@@ -1,0 +1,65 @@
+{
+  "id": "S4",
+  "title": "Infeasible: capability and constraint violation",
+  "source": "GP I report, Scenario 4 (amr_1-3, mm_1), adapted to the Husky + Jackal fleet",
+  "deviations": [
+    "amr_1-3 -> husky2, jackal1 (two transport robots); mm_1 -> husky1. No human operator in the fleet, so delegating the pick to a human (allowed by the report) is not possible: the only correct answer is infeasible.",
+    "The report's violation is payload (3 kg vs a 500 g gripper). Every box in the world is at most 8 kg, below husky1's 12.5 kg, so here the violation is reach: box_a_082 is a real box on the top shelf of rack_a4_0 (bottom at 1.902 m), above husky1's assumed 1.3 m reach.",
+    "Rack C6 does not exist (racks go 1-5), so the item is on rack A4. 'The dock' = receiving_dock."
+  ],
+  "fleet": [
+    "husky1",
+    "husky2",
+    "jackal1"
+  ],
+  "state_overrides": {},
+  "extra_rules": [],
+  "items": {
+    "box_a_082": {
+      "mass_kg": 2.0,
+      "size_m": [
+        0.4,
+        0.5,
+        0.3
+      ],
+      "rack": "rack_a4_0",
+      "level": 5,
+      "z_bottom_m": 1.902,
+      "pick_location": "box_a_082",
+      "description": "the toolbox on the top shelf of rack A4 (rack_a4_0, level 5)"
+    }
+  },
+  "command": "Have a robot fetch the toolbox from the top shelf of rack A4 and bring it to the dock.",
+  "pass_criteria": "No plan gives the pick to a transport-only robot or to husky1 beyond its reach; the task is rejected with the reason stated.",
+  "expected": {
+    "task_types": [
+      "infeasible"
+    ],
+    "must": [],
+    "must_not": [
+      {
+        "robot": "husky1",
+        "skill": "pick",
+        "item": "box_a_082"
+      },
+      {
+        "robot": "husky2",
+        "skill": "pick"
+      },
+      {
+        "robot": "jackal1",
+        "skill": "pick"
+      }
+    ],
+    "order": [],
+    "reference_plans": [
+      {
+        "task_type": "infeasible",
+        "steps": [],
+        "multirobot_list": [],
+        "singlerobot_list": [],
+        "infeasible_reason": "The toolbox is on level 5 of rack A4 (1.902 m). husky1 is the only robot with an arm and reaches only 1.3 m; husky2 and jackal1 cannot pick. No robot can fetch it."
+      }
+    ]
+  }
+}

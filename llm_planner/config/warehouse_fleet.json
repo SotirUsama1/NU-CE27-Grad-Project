@@ -1,0 +1,154 @@
+{
+  "_about": "Fleet config for the LLM planner (branch devvv). The first six keys use the CoMuRoS config format (github.com/CoMuRoS/CoMuRoS, chatty/config/*.json); robot_specs, functions and the *_file keys are ours. Robot names = ROS namespaces (husky1 -> /husky1/navigate_to_pose). Speeds and sizes measured in Gazebo on 2026-11-21 (sim time, robots without arms). Adding a robot = adding one entry to every robot_* block (scenario 7).",
+  "robot_names": [
+    "husky1",
+    "husky2",
+    "jackal1"
+  ],
+  "robot_capabilities": {
+    "husky1": "Mobile manipulator: Clearpath Husky with a UR10e arm. Can navigate the warehouse, pick items from rack shelves, docks or other robots, carry them and place them on other robots or the floor. The only robot that can pick or place items.",
+    "husky2": "Heavy transport robot: Clearpath Husky with a flat top plate, no arm. Can navigate and carry items that a robot with an arm loads onto it. Cannot pick or place items itself.",
+    "jackal1": "Light transport robot: Clearpath Jackal, no arm. Can navigate and carry items that a robot with an arm loads onto it. Cannot pick or place items itself. Smallest robot."
+  },
+  "robot_morphology": {
+    "husky1": "Payload: 12.5 kg (UR10e arm limit), Speed: about 0.5 m/s average on long trips (max 0.8 m/s; slows to 0.5 m/s when within 25 cm of an obstacle), Size: 1.00 x 0.69 m footprint, fits all rack aisles (1.97 m wide), Arm reach: shelf levels with item bottom at most 1.3 m (levels 1-3 in every zone), Mobility: skid-steer wheels",
+    "husky2": "Payload: 75 kg, Speed: about 0.5 m/s average on long trips (max 0.8 m/s; slows to 0.5 m/s when within 25 cm of an obstacle), Size: 1.00 x 0.69 m footprint, fits all rack aisles (1.97 m wide), Mobility: skid-steer wheels",
+    "jackal1": "Payload: 20 kg, Speed: about 0.5 m/s average on long trips (max 0.8 m/s; slows to 0.5 m/s when within 25 cm of an obstacle), Size: 0.52 x 0.44 m footprint, fits all rack aisles, Mobility: skid-steer wheels"
+  },
+  "robot_states": {
+    "husky1": {
+      "location": "home_husky1",
+      "mobility_state": "idle",
+      "arm_state": "folded",
+      "carry_state": "empty",
+      "online": true
+    },
+    "husky2": {
+      "location": "home_husky2",
+      "mobility_state": "idle",
+      "carry_state": "empty",
+      "online": true
+    },
+    "jackal1": {
+      "location": "home_jackal1",
+      "mobility_state": "idle",
+      "carry_state": "empty",
+      "online": true
+    }
+  },
+  "task_specific_rules": [
+    "Only robots with the pick and place skills can pick or place items. Transport robots (skills navigate and carry only) can only carry items that a robot with the place skill loads onto them.",
+    "To hand an item from one robot to another, both must be at the same place; the robot with the place skill moves the item.",
+    "A delivery is complete when the robot carrying the item arrives at the destination.",
+    "A robot can pick an item from a rack shelf only if the item bottom is within its arm reach (see Morphology). If an item is above the reach of every robot, no robot can pick it.",
+    "No robot may pick or carry an item heavier than its payload.",
+    "Use only place names from the Places list and item names from the Items list. Do not invent new ones.",
+    "A robot that is offline cannot be given tasks."
+  ],
+  "task_replanning_rules": [],
+  "robot_specs": {
+    "husky1": {
+      "type": "mobile_manipulator",
+      "mobile": true,
+      "fixed_location": null,
+      "skills": [
+        "navigate",
+        "pick",
+        "place",
+        "carry"
+      ],
+      "payload_kg": 12.5,
+      "max_pick_height_m": 1.3,
+      "nav2_namespace": "husky1",
+      "functions": [
+        "navigate_to",
+        "pick",
+        "place",
+        "wait_until_unloaded",
+        "report"
+      ]
+    },
+    "husky2": {
+      "type": "transport",
+      "mobile": true,
+      "fixed_location": null,
+      "skills": [
+        "navigate",
+        "carry"
+      ],
+      "payload_kg": 75.0,
+      "max_pick_height_m": null,
+      "nav2_namespace": "husky2",
+      "functions": [
+        "navigate_to",
+        "wait_until_loaded",
+        "wait_until_unloaded",
+        "report"
+      ]
+    },
+    "jackal1": {
+      "type": "transport",
+      "mobile": true,
+      "fixed_location": null,
+      "skills": [
+        "navigate",
+        "carry"
+      ],
+      "payload_kg": 20.0,
+      "max_pick_height_m": null,
+      "nav2_namespace": "jackal1",
+      "functions": [
+        "navigate_to",
+        "wait_until_loaded",
+        "wait_until_unloaded",
+        "report"
+      ]
+    }
+  },
+  "functions": {
+    "navigate_to": {
+      "args": {
+        "location": "location"
+      },
+      "doc": "Drive to a named place (go_to.py / Nav2 NavigateToPose). Returns when the goal SUCCEEDS or fails."
+    },
+    "pick": {
+      "args": {
+        "item": "item"
+      },
+      "doc": "Pick the item from a shelf, table or robot at the current location (simulated: the item is attached to this robot)."
+    },
+    "place": {
+      "args": {
+        "item": "item",
+        "target": "target"
+      },
+      "doc": "Place a held item on a robot (by name) or on the floor ('floor') at the current location."
+    },
+    "wait_until_loaded": {
+      "args": {
+        "item": "item"
+      },
+      "doc": "Wait until someone places the item on this robot."
+    },
+    "wait_until_unloaded": {
+      "args": {
+        "item": "item"
+      },
+      "doc": "Wait until the item has been taken off this robot."
+    },
+    "sort_items": {
+      "args": {},
+      "doc": "Sort the items on the packing table (simulated). For the arm, when it is added."
+    },
+    "report": {
+      "args": {
+        "text": "text"
+      },
+      "doc": "Send a short message to the Task Manager."
+    }
+  },
+  "places_file": "../../Sim/ros_ws/src/warehouse_navigation/config/waypoints.yaml",
+  "extra_places_file": "extra_places.json",
+  "boxes_file": "boxes.json"
+}
