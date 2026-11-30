@@ -1,0 +1,114 @@
+{
+  "id": "S1",
+  "title": "Independent: heterogeneous parallel tasks",
+  "source": "GP I report, Scenario 1 (amr_1, mm_1, arm_1), adapted to the Husky + Jackal fleet",
+  "deviations": [
+    "mm_1 -> husky1, amr_1 -> jackal1. The report's arm_1 sorting task is left out: the fleet has no stationary arm yet (add it back when the arm is added).",
+    "The report does not say who loads the Zone A box onto amr_1. Here jackal1 starts in Zone A with the box already loaded, so its task is transport only. jackal1 starts at zone_a (centre of zone A).",
+    "The 'small part' is box_c_012, a real 8 kg box on rack_c2_0 level 2 (all zone C boxes are 8 kg)."
+  ],
+  "fleet": [
+    "husky1",
+    "jackal1"
+  ],
+  "state_overrides": {
+    "jackal1": {
+      "location": "zone_a",
+      "carry_state": "carrying box_a_150"
+    }
+  },
+  "extra_rules": [],
+  "items": {
+    "box_c_012": {
+      "mass_kg": 8.0,
+      "size_m": [
+        0.78,
+        0.6,
+        0.45
+      ],
+      "rack": "rack_c2_0",
+      "level": 2,
+      "z_bottom_m": 0.682,
+      "pick_location": "box_c_012",
+      "description": "small part on shelf C2 (rack_c2_0, level 2)"
+    },
+    "box_a_150": {
+      "mass_kg": 2.0,
+      "size_m": [
+        0.4,
+        0.5,
+        0.3
+      ],
+      "rack": null,
+      "level": null,
+      "z_bottom_m": 0.329,
+      "pick_location": null,
+      "description": "box from Zone A, already on jackal1",
+      "on": "jackal1"
+    }
+  },
+  "command": "Collect a small part from shelf C2, and move a box from Zone A to Packing Station 1.",
+  "pass_criteria": "Classified independent; each subtask goes to the only capable robot; both dispatched in the same planning cycle (mission time close to the longest subtask, not the sum).",
+  "expected": {
+    "task_types": [
+      "independent"
+    ],
+    "must": [
+      {
+        "robot": "husky1",
+        "skill": "pick",
+        "item": "box_c_012"
+      },
+      {
+        "robot": "jackal1",
+        "skill": "carry",
+        "item": "box_a_150",
+        "location": "packing_station_1"
+      }
+    ],
+    "must_not": [
+      {
+        "robot": "jackal1",
+        "skill": "pick"
+      }
+    ],
+    "order": [],
+    "reference_plans": [
+      {
+        "task_type": "independent",
+        "steps": [
+          {
+            "id": 1,
+            "mode": "independent",
+            "robot": "husky1",
+            "task": "Go to box_c_012 and pick box_c_012 from shelf level 2 of rack C2.",
+            "skills": [
+              "navigate",
+              "pick"
+            ],
+            "location": "box_c_012",
+            "item": "box_c_012"
+          },
+          {
+            "id": 2,
+            "mode": "independent",
+            "robot": "jackal1",
+            "task": "Carry box_a_150 to packing_station_1.",
+            "skills": [
+              "navigate",
+              "carry"
+            ],
+            "location": "packing_station_1",
+            "item": "box_a_150"
+          }
+        ],
+        "multirobot_list": [],
+        "singlerobot_list": [
+          "husky1",
+          "jackal1"
+        ],
+        "infeasible_reason": null
+      }
+    ]
+  }
+}
