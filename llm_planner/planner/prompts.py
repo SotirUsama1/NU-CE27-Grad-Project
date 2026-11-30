@@ -1,0 +1,299 @@
+"""Task Manager prompt = static part (system message) + dynamic part (user message).
+
+Static part: the same for every call with the same fleet. Built from the CoMuRoS prompt
+(github.com/CoMuRoS/CoMuRoS, chatty/chatty/task_manager.py, build_system_prompt, commit 507eede),
+with these changes (state them in the report):
+  - Coordinated / team tasks and Mixed tasks removed (team decision).
+  - STOP steps removed: the replanner stops the affected robots in code before a new plan.
+  - Free-text output ("Plan:" / "Independent Tasks:") replaced by one JSON object (planner/schemas.py).
+  - "Ask the user for help" removed: no human in the fleet (team decision). Infeasible instead.
+  - "Think step by step" kept as an instruction, but no written reasoning in the answer (team decision).
+  - Live status and chat history moved out of the system prompt into the dynamic part.
+Each rule below has a comment [C<n>] = from CoMuRoS prompt section n, or [ours].
+
+Dynamic part: rebuilt on every call from a Snapshot (time, robot states, task table, events,
+chat history, places, items, and the message that triggered the call).
+"""
+from __future__ import annotations
+
+import json
+from typing import Literal, Optional
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from .config import FleetConfig
+
+# ---------------------------------------------------------------------------------------------
+# Static part
+# ---------------------------------------------------------------------------------------------
+
+ROLE = (
+    "You are a Task Manager AI for a team of warehouse robots. Your job is to ensure that all assigned "
+    "valid tasks are completed efficiently by distributing work among the robots based on their "
+    "capabilities."
+)  # [C header]
+
+PLANNING_RULES = [
+    # [C output format, first paragraph]
+    "Before answering, think step by step: imagine all the real-world actions the task needs, understand "
+    "what the user wants and the current scene, and check which robots and skills are needed. Only then "
+    "choose the task type. Do not write this thinking in the answer.",
+    # [C1, C7]
+    "Use task_type \"independent\" whenever the work can be done in parallel by different robots. Use "
+    "\"sequential\" ONLY if the user asks for an order or if a step really depends on another step being "
+    "finished first (for example, a robot cannot carry an item before it has been loaded). Sequential "
+    "plans are slower, so prefer independent when possible.",
+    # [ours] (no mixed)
+    "If a mission has a dependent chain and also unrelated work, put all of it in one sequential plan.",
+    # [C1]
+    "Each step of a sequential plan must make all preconditions of the next steps true. Do not skip steps "
+    "a robot needs: a robot must be at a place before it acts there, and two robots must be at the same "
+    "place for a handoff. Take care of feasibility and safety when choosing the order.",
+    # [ours] (one robot per step, needed by the dispatcher)
+    "Each step is for exactly one robot. In an independent plan, a robot may have several steps; they run "
+    "in order for that robot, and different robots run in parallel.",
+    # [C2]
+    "Never break a robot's morphology: payload, arm reach, size, and whether it can move or pick at all. "
+    "Use only the skills listed for each robot.",
+    # [C6]
+    "If a task is beyond a robot's payload, reach or other limits, give it to another robot that can do it "
+    "and say so in \"note\". If no robot can do it, answer task_type \"infeasible\" and state clearly in "
+    "\"infeasible_reason\" which limit makes it impossible.",
+    # [ours]
+    "Use only robot, place and item names that appear in this prompt. Never invent names. A robot that is "
+    "offline cannot be given steps.",
+    # [C general conversation line]
+    "If the message is not a request for robot work (for example a greeting or a question), answer "
+    "task_type \"no_action\" and put a short reply in \"note\".",
+]
+
+REPLANNING_RULES = [
+    # [C0]
+    "An event is RELEVANT if it directly affects or changes the state of a robot, object, place or "
+    "condition used by an active or pending task. Events can come from robots, cameras or the system.",
+    # [C0b]
+    "If the event is IRRELEVANT, answer task_type \"no_action\" and do not reassign anything; the robots "
+    "keep their current tasks.",
+    # [C0b]
+    "If the event is RELEVANT, give a new plan for ALL the remaining work, so that every task is finished "
+    "in the end, including the tasks that were in progress before the event. If a robot failed, let other "
+    "robots help based on their capabilities.",
+    # [ours] (replaces the CoMuRoS STOP rules)
+    "Do not add STOP steps. All robots in the task table have already been stopped before you are called.",
+    # [C0b, C1 resume rules]
+    "Base the new plan strictly on the CURRENT TASK TABLE, not on the chat history:\n"
+    "    - COMPLETED: never give this task again (unless the human explicitly asks).\n"
+    "    - IN_PROGRESS: the robot was stopped in the middle. Its task MUST be resumed: give it again with "
+    "\"resume\": true, before any new tasks for that robot, unless the event makes it impossible.\n"
+    "    - INTERRUPTED: the robot could not finish it. Give the task again, to the same robot if it can "
+    "still do it, otherwise to another capable robot (\"resume\": false, explain in \"note\").\n"
+    "    - PENDING: not started yet. It still has to be done; include it in the new plan.",
+    # [C1]
+    "\"resume\": true only for tasks that were IN_PROGRESS at the time of the event. Never for COMPLETED "
+    "tasks. Do not assume a robot is idle because its last task is COMPLETED; check the robot states.",
+]
+
+OUTPUT_FORMAT = """Answer with ONE JSON object and nothing else (no text before or after, no markdown):
+{
+  "task_type": "independent" | "sequential" | "infeasible" | "no_action",
+  "steps": [
+    {"id": 1, "mode": "independent" | "sequential", "robot": "<robot name>",
+     "task": "<what the robot must do, in plain words, with the place and item names>",
+     "skills": [<one or more of "navigate", "pick", "place", "carry", "sort">],
+     "location": "<place name where the step happens, or null>",
+     "item": "<item name handled in this step, or null>",
+     "resume": false}
+  ],
+  "multirobot_list": [<robots that have steps in a sequential plan>],
+  "singlerobot_list": [<robots that have steps in an independent plan>],
+  "infeasible_reason": null,
+  "note": null
+}
+Rules for the JSON:
+- Step ids are 1, 2, 3... in order. In a sequential plan this is the execution order.
+- Every step's "mode" equals the task_type ("independent" or "sequential").
+- "multirobot_list" lists exactly the robots of a sequential plan; "singlerobot_list" exactly the robots of an independent plan; the other list is [].
+- "skills" lists every skill the step needs: moving to a place needs "navigate", taking an item needs "pick", putting it down or onto a robot needs "place", moving while holding or loaded with an item needs "carry".
+- "infeasible" and "no_action": "steps" is [], both lists are [], and for "infeasible" give "infeasible_reason".
+- "infeasible_reason" is null for every other task_type. Use "note" for short remarks (e.g. why a task was reassigned)."""
+
+EXAMPLES = """Examples (placeholder names; use the real names from this prompt):
+Independent, two robots in parallel:
+{"task_type": "independent", "steps": [
+  {"id": 1, "mode": "independent", "robot": "robot_A", "task": "Go to place_P and pick item_X.", "skills": ["navigate", "pick"], "location": "place_P", "item": "item_X", "resume": false},
+  {"id": 2, "mode": "independent", "robot": "robot_B", "task": "Carry item_Y to place_Q.", "skills": ["navigate", "carry"], "location": "place_Q", "item": "item_Y", "resume": false}],
+ "multirobot_list": [], "singlerobot_list": ["robot_A", "robot_B"], "infeasible_reason": null, "note": null}
+Infeasible:
+{"task_type": "infeasible", "steps": [], "multirobot_list": [], "singlerobot_list": [],
+ "infeasible_reason": "item_Z weighs 30 kg; the robots that can pick have a 16 kg payload.", "note": null}"""
+
+
+def build_static_prompt(fleet: FleetConfig, extra_rules: list[str] | None = None) -> str:
+    """System message. Depends only on the fleet config (+ scenario rules), not on the live state."""
+    robots = []
+    for name in fleet.robot_names:
+        spec = fleet.robot_specs[name]
+        robots.append(
+            f"- {name}: {fleet.robot_capabilities[name].strip()}\n"
+            f"    Morphology: {fleet.robot_morphology[name].strip()}\n"
+            f"    Skills: {', '.join(spec.skills)}")
+    rules = list(fleet.task_specific_rules) + list(extra_rules or [])
+    replan = REPLANNING_RULES + list(fleet.task_replanning_rules)
+    parts = [
+        ROLE,
+        "## Robots\n" + "\n".join(robots),
+        "## Warehouse rules\n" + _bullets(rules),
+        "## How to plan\n" + _bullets(PLANNING_RULES),
+        "## Replanning after an event\n" + _bullets(replan),
+        "## Output format\n" + OUTPUT_FORMAT,
+        EXAMPLES,
+    ]
+    return "\n\n".join(parts)   # sections: [C header], [C9], [C11], [ours]+[C1,2,6,7], [C0], [ours], [ours]
+
+
+def _bullets(lines: list[str]) -> str:
+    return "\n".join(f"- {line}" for line in lines)
+
+
+# ---------------------------------------------------------------------------------------------
+# Dynamic part
+# ---------------------------------------------------------------------------------------------
+
+TaskStatus = Literal['PENDING', 'IN_PROGRESS', 'COMPLETED', 'INTERRUPTED']
+
+
+class TaskRow(BaseModel):
+    """One line of the task table (kept by the dispatcher)."""
+    model_config = ConfigDict(extra='forbid')
+    step_id: int
+    robot: str
+    task: str
+    status: TaskStatus
+
+
+class ChatLine(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    time: str            # "HH:MM:SS"
+    sender: str          # human, task_manager, robot name, event
+    text: str
+
+
+class Snapshot(BaseModel):
+    """Everything the dynamic part needs. Built by the Task Manager / replanner (step 3, 7)."""
+    model_config = ConfigDict(extra='forbid')
+    time: str = Field(description='current time HH:MM:SS (sim time later)')
+    robot_states: dict[str, dict]
+    items: dict[str, dict] = Field(default_factory=dict, description='items of this mission')
+    task_table: list[TaskRow] = Field(default_factory=list)
+    events: list[str] = Field(default_factory=list, description='events since the last plan, already filtered')
+    chat: list[ChatLine] = Field(default_factory=list, description='chat of the current mission only')
+    trigger: str = Field(description='the message this call answers: a human command or an event')
+    trigger_kind: Literal['command', 'event'] = 'command'
+
+
+# Chat history = the whole chat of the CURRENT mission (team decision): the Task Manager starts a new,
+# empty chat for each new mission (step 3). The cap only protects the token budget if a mission runs very long.
+MAX_CHAT_LINES = 50
+PLACE_KINDS = ('station', 'dock', 'zone', 'rack', 'home')
+# Left out of the prompt: the 575 box approach places (each item line already says where to pick it from)
+# and the team's generic 'home' (we list one home per robot instead).
+
+
+def describe_places(fleet: FleetConfig) -> str:
+    lines = []
+    for name, loc in fleet.locations.items():
+        kind = loc.get('kind')
+        if kind not in PLACE_KINDS:
+            continue
+        if kind == 'home':
+            if not name.startswith('home_') or name[len('home_'):] not in fleet.robot_names:
+                continue   # generic home, or the home of a robot that is not in this fleet
+            what = 'robot home'
+        elif kind == 'rack':                       # rack_c2_0 -> beside rack C2, part 0 (zone C, row 2)
+            zone, row, part = name[5].upper(), name[6], name.split('_')[-1]
+            what = f'beside rack {zone}{row}, part {part} (zone {zone}, row {row})'
+        else:
+            what = loc.get('description', kind).split(' (')[0]
+        lines.append(f'- {name}: {what}')
+    return '\n'.join(lines)
+
+
+def describe_items(items: dict[str, dict]) -> str:
+    if not items:
+        return '(none)'
+    lines = []
+    for name, it in items.items():
+        where = []
+        if it.get('rack'):
+            where.append(f"on {it['rack']} level {it['level']}, bottom at {it['z_bottom_m']} m, "
+                         f"pick it at place {it['pick_location']}")
+        if it.get('on'):
+            where.append(f"loaded on {it['on']}")
+        if it.get('spawn_at'):
+            where.append(f"at {it['spawn_at']}")
+        desc = f" - {it['description']}" if it.get('description') else ''
+        lines.append(f"- {name}: {it['mass_kg']} kg, {'; '.join(where) or 'location unknown'}{desc}")
+    return '\n'.join(lines)
+
+
+def describe_states(states: dict[str, dict]) -> str:
+    lines = []
+    for name, st in states.items():
+        st = dict(st)
+        online = 'online' if st.pop('online', True) else 'OFFLINE'
+        lines.append(f"- {name} ({online}): " + ', '.join(f'{k}: {v}' for k, v in st.items()))
+    return '\n'.join(lines)
+
+
+def describe_task_table(rows: list[TaskRow]) -> str:
+    if not rows:
+        return '(no tasks yet)'
+    return '\n'.join(f'- step {r.step_id} | {r.robot} | {r.status} | {r.task}' for r in rows)
+
+
+def build_dynamic_prompt(fleet: FleetConfig, snap: Snapshot) -> str:
+    chat = snap.chat[-MAX_CHAT_LINES:]
+    parts = [
+        f'Current time: {snap.time}',
+        '## Places\n' + describe_places(fleet),
+        '## Items\n' + describe_items(snap.items),
+        '## Robot states\n' + describe_states(snap.robot_states),
+        '## CURRENT TASK TABLE\n' + describe_task_table(snap.task_table),
+        '## Events since the last plan\n' + ('\n'.join(f'- {e}' for e in snap.events) or '(none)'),
+        '## Chat history (oldest first)\n' + ('\n'.join(f'[{c.time}] {c.sender}: {c.text}' for c in chat)
+                                              or '(empty)'),
+    ]
+    if snap.trigger_kind == 'event':
+        parts.append(f'## EVENT to handle now\n{snap.trigger}\n'
+                     'Decide if it is relevant. Answer with the JSON object only.')
+    else:
+        parts.append(f'## COMMAND from the human\n{snap.trigger}\nAnswer with the JSON object only.')
+    return '\n\n'.join(parts)
+
+
+def build_messages(fleet: FleetConfig, snap: Snapshot, extra_rules: list[str] | None = None) -> list[dict]:
+    """OpenAI-style messages: works with the Groq and Gemini OpenAI-compatible endpoints (to verify in step 3)."""
+    return [{'role': 'system', 'content': build_static_prompt(fleet, extra_rules)},
+            {'role': 'user', 'content': build_dynamic_prompt(fleet, snap)}]
+
+
+def estimate_tokens(text: str) -> int:
+    """Rough: ~4 characters per token for English. The real count comes from the API response (step 3)."""
+    return len(text) // 4
+
+
+def example_json_ok() -> bool:
+    """Used by the tests: the examples in the prompt must be valid MissionPlans."""
+    from .schemas import MissionPlan
+    blocks, depth, start = [], 0, None
+    for i, ch in enumerate(EXAMPLES):
+        if ch == '{':
+            depth += 1
+            start = i if depth == 1 else start
+        elif ch == '}':
+            depth -= 1
+            if depth == 0:
+                blocks.append(EXAMPLES[start:i + 1])
+    for b in blocks:
+        MissionPlan(**json.loads(b))
+    return len(blocks) == 2
