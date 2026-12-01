@@ -197,3 +197,22 @@ def test_reasoning_tokens_are_read():
                                               'completion_tokens_details': {'reasoning_tokens': 850}}})])
     res = _tm(sc, fleet, client).plan(sc.command, items=sc.items, states=sc.states(fleet))
     assert res.tokens['reasoning'] == 850 and res.tokens['prompt'] == 3446
+
+
+def test_requests_name_themselves_and_1010_message(monkeypatch):
+    """Groq's firewall blocks Python's default user agent (HTTP 403, error code 1010)."""
+    import io
+    import urllib.error
+    import planner.llm_client as lc
+    seen = {}
+
+    def fake_urlopen(req, timeout=None):
+        seen['ua'] = req.get_header('User-agent')
+        raise urllib.error.HTTPError(req.full_url, 403, 'Forbidden', {}, io.BytesIO(b'error code: 1010'))
+
+    monkeypatch.setattr(lc.urllib.request, 'urlopen', fake_urlopen)
+    client = LLMClient(provider='groq', sleep=lambda s: None)
+    client._api_key = 'k'
+    with pytest.raises(LLMError, match='firewall'):
+        client.chat([{'role': 'user', 'content': 'x'}])
+    assert seen['ua'] == lc.USER_AGENT and 'urllib/3' not in seen['ua'].lower()
