@@ -278,8 +278,9 @@ def build_messages(fleet: FleetConfig, snap: Snapshot, extra_rules: list[str] | 
 
 
 def estimate_tokens(text: str) -> int:
-    """Rough: ~4 characters per token for English. The real count comes from the API response (step 3)."""
-    return len(text) // 4
+    """Rough estimate. Calibrated on the first real Gemini call (2026-11-30): S4 was 3,446 prompt tokens,
+    about 3.25 characters per token. The real count is in the call log (usage from the API)."""
+    return int(len(text) / 3.25)
 
 
 def example_json_ok() -> bool:

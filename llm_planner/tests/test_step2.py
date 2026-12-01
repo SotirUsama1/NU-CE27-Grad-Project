@@ -104,4 +104,4 @@ def test_offline_robot_is_marked():
 def test_prompt_size(name):
     _, _, msgs = _messages(name)
     total = sum(estimate_tokens(m['content']) for m in msgs)
-    assert total < 3500, total
+    assert total < 4500, total     # real S4 prompt: 3,446 tokens (Gemini, 2026-11-30)

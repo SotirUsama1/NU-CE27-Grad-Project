@@ -42,6 +42,7 @@ class Attempt:
     prompt_tokens: Optional[int] = None
     completion_tokens: Optional[int] = None
     cached_tokens: Optional[int] = None
+    reasoning_tokens: Optional[int] = None
     latency_s: float = 0.0
     rate_limit_wait_s: float = 0.0
 
@@ -76,7 +77,7 @@ class PlanResult:
             vals = [getattr(a, key) for a in self.attempts if getattr(a, key) is not None]
             return sum(vals) if vals else None
         return {'prompt': total('prompt_tokens'), 'completion': total('completion_tokens'),
-                'cached': total('cached_tokens')}
+                'reasoning': total('reasoning_tokens'), 'cached': total('cached_tokens')}
 
 
 def extract_json(text: str) -> tuple[Optional[dict], bool, str]:
@@ -189,13 +190,15 @@ class TaskManager:
             try:
                 reply = self.client.chat(messages)
             except LLMError as e:
-                result.attempts.append(Attempt(n=n, outcome='api_error', errors=[str(e)], raw_text=''))
+                result.attempts.append(Attempt(n=n, outcome='api_error', errors=[str(e)], raw_text='',
+                                               rate_limit_wait_s=e.waited))
                 self._log(result, result.attempts[-1], trigger)
                 break
             plan, outcome, errors, extracted = check_answer(reply.text, self.fleet, items, states)
             att = Attempt(n=n, outcome=outcome, errors=errors, raw_text=reply.text, extracted=extracted,
                           prompt_tokens=reply.prompt_tokens, completion_tokens=reply.completion_tokens,
-                          cached_tokens=reply.cached_tokens, latency_s=reply.latency_s,
+                          cached_tokens=reply.cached_tokens, reasoning_tokens=reply.reasoning_tokens,
+                          latency_s=reply.latency_s,
                           rate_limit_wait_s=reply.rate_limit_wait_s)
             result.attempts.append(att)
             self._log(result, att, trigger)

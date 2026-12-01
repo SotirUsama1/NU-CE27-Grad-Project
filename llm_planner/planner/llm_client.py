@@ -25,6 +25,14 @@ ENV_FILE = os.path.join(os.path.dirname(__file__), '..', '.env')
 class LLMError(RuntimeError):
     """The call failed for a reason a retry will not fix (bad key, unknown model, out of waits...)."""
 
+    def __init__(self, message: str, waited: float = 0.0):
+        super().__init__(message)
+        self.waited = waited    # seconds spent waiting on 429/5xx before giving up
+
+
+# Waits when the provider gives no retry-after (e.g. Gemini 503 "high demand"): 5, 15, 30, 60 s.
+BACKOFF_S = [5.0, 15.0, 30.0, 60.0]
+
 
 @dataclass
 class LLMReply:
@@ -33,6 +41,7 @@ class LLMReply:
     prompt_tokens: Optional[int] = None
     completion_tokens: Optional[int] = None
     cached_tokens: Optional[int] = None
+    reasoning_tokens: Optional[int] = None   # "thinking" tokens, if the provider reports them
     latency_s: float = 0.0            # time of the successful HTTP call only
     rate_limit_wait_s: float = 0.0    # time spent waiting after 429 / 5xx
     http_attempts: int = 1
@@ -40,8 +49,10 @@ class LLMReply:
     usage: dict = field(default_factory=dict)
 
 
-def load_env(path: str = ENV_FILE) -> None:
-    """Read KEY=value lines from .env into os.environ (values already set in the shell win)."""
+def load_env(path: str | None = None) -> None:
+    """Read KEY=value lines from .env into os.environ (values already set in the shell win).
+    The default path is looked up at call time, so tests can point ENV_FILE elsewhere."""
+    path = path or ENV_FILE
     if not os.path.isfile(path):
         return
     for line in open(path, encoding='utf-8'):
@@ -118,28 +129,31 @@ class LLMClient:
                 return self._reply(data, latency, waited, attempts)
             msg = (data.get('error') or {}).get('message', '') if isinstance(data, dict) else str(data)
             if status in (429, 500, 502, 503, 504, 0) and attempts <= self.cfg['max_rate_limit_waits']:
-                wait = _retry_after(headers, default=5.0 * attempts)
+                wait = _retry_after(headers, default=BACKOFF_S[min(attempts, len(BACKOFF_S)) - 1])
                 wait = min(wait, self.cfg['max_wait_s'])
                 self.sleep(wait)
                 waited += wait
                 continue
             if status in (401, 403):
-                raise LLMError(f'{self.provider}: API key rejected (HTTP {status}): {msg}')
+                raise LLMError(f'{self.provider}: API key rejected (HTTP {status}): {msg}', waited)
             if status == 404:
-                raise LLMError(f'{self.provider}: model {self.model!r} not found (HTTP 404): {msg}')
-            raise LLMError(f'{self.provider}: HTTP {status} after {attempts} tries: {msg}')
+                raise LLMError(f'{self.provider}: model {self.model!r} not found (HTTP 404): {msg}', waited)
+            raise LLMError(f'{self.provider}: HTTP {status} after {attempts} tries '
+                           f'({waited:.0f} s of waiting): {msg}', waited)
 
     def _reply(self, data: dict, latency: float, waited: float, attempts: int) -> LLMReply:
         try:
             choice = data['choices'][0]
             text = choice['message'].get('content') or ''
         except (KeyError, IndexError, TypeError):
-            raise LLMError(f'{self.provider}: unexpected response: {json.dumps(data)[:300]}')
+            raise LLMError(f'{self.provider}: unexpected response: {json.dumps(data)[:300]}', waited)
         usage = data.get('usage') or {}
         details = usage.get('prompt_tokens_details') or {}
+        out_details = usage.get('completion_tokens_details') or {}
         return LLMReply(text=text, model=data.get('model', self.model),
                         prompt_tokens=usage.get('prompt_tokens'), completion_tokens=usage.get('completion_tokens'),
-                        cached_tokens=details.get('cached_tokens'), latency_s=latency, rate_limit_wait_s=waited,
+                        cached_tokens=details.get('cached_tokens'),
+                        reasoning_tokens=out_details.get('reasoning_tokens'), latency_s=latency, rate_limit_wait_s=waited,
                         http_attempts=attempts, finish_reason=choice.get('finish_reason'), usage=usage)
 
 
