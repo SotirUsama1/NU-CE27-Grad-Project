@@ -50,7 +50,7 @@ def test_good_first_answer(tmp_path):
     res = _tm(sc, fleet, client, tmp_path).plan(sc.command, items=sc.items, states=sc.states(fleet))
     assert res.ok and res.first_outcome == 'ok' and res.retries == 0
     assert score(res.plan, sc, fleet) == []
-    assert res.tokens == {'prompt': 2700, 'completion': 300, 'cached': 2000}
+    assert res.tokens == {'prompt': 2700, 'completion': 300, 'reasoning': None, 'cached': 2000}
     lines = CallLog(str(tmp_path / 'calls.jsonl')).read()
     assert len(lines) == 1 and lines[0]['outcome'] == 'ok' and lines[0]['n'] == 1
 
@@ -178,3 +178,22 @@ def test_find_items():
     assert c2 and all(it['rack'].startswith('rack_c2_') for it in c2.values())
     assert all(it['rack'] == 'rack_a4_0' for it in find_items('rack_a4_0 top shelf', fleet).values())
     assert find_items('go home', fleet) == {}
+
+
+def test_overload_backoff_and_wait_is_recorded_on_failure():
+    sc, fleet, _ = _s2()
+    busy = (503, {}, {'error': {'message': 'This model is currently experiencing high demand.'}})
+    client = FakeClient([busy] * 5)
+    res = _tm(sc, fleet, client).plan(sc.command, items=sc.items, states=sc.states(fleet))
+    assert client.slept == [5.0, 15.0, 30.0, 60.0]
+    assert res.first_outcome == 'api_error' and res.attempts[0].rate_limit_wait_s == 110.0
+    assert '110 s of waiting' in res.attempts[0].errors[0]
+
+
+def test_reasoning_tokens_are_read():
+    sc, fleet, good = _s2()
+    client = FakeClient([(200, {}, {'choices': [{'message': {'content': good}}],
+                                    'usage': {'prompt_tokens': 3446, 'completion_tokens': 93,
+                                              'completion_tokens_details': {'reasoning_tokens': 850}}})])
+    res = _tm(sc, fleet, client).plan(sc.command, items=sc.items, states=sc.states(fleet))
+    assert res.tokens['reasoning'] == 850 and res.tokens['prompt'] == 3446
