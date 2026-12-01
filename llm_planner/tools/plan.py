@@ -6,6 +6,7 @@
     python3 tools/plan.py S2 --provider groq --runs 5 # 5 runs on Groq, with a summary
     python3 tools/plan.py --command "Bring box_a_147 to packing_station_1"   # free command, whole fleet
     python3 tools/plan.py S2 --dry-run                # show the request, send nothing
+    python3 tools/plan.py --list-models --provider gemini   # model IDs your key can use
 
 Every attempt is logged to logs/<date>.jsonl (one JSON line each).
 """
@@ -49,7 +50,12 @@ def main():
     ap.add_argument('--runs', type=int, default=1)
     ap.add_argument('--log', default=os.path.join(HERE, '..', 'logs', time.strftime('%Y-%m-%d') + '.jsonl'))
     ap.add_argument('--dry-run', action='store_true')
+    ap.add_argument('--list-models', action='store_true', help='list the model IDs your key can use')
     a = ap.parse_args()
+    if a.list_models:
+        for m in LLMClient(provider=a.provider).list_models():
+            print(m)
+        return
     if not a.scenario and not a.command:
         ap.error('give a scenario (e.g. S2) or --command "..."')
 
@@ -96,7 +102,8 @@ def main():
             problems = score(res.plan, sc, fleet)
             passed += not problems
             print('  GRADE: PASS' if not problems else '  GRADE: FAIL\n' + '\n'.join(f'   - {p}' for p in problems))
-        if first == 'api_error' and res.attempts and 'API key' in res.attempts[0].errors[0]:
+        if first == 'api_error' and res.attempts and any(
+                k in res.attempts[0].errors[0] for k in ('API key', 'firewall', 'not found')):
             break
 
     n = a.runs

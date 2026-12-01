@@ -30,6 +30,10 @@ class LLMError(RuntimeError):
         self.waited = waited    # seconds spent waiting on 429/5xx before giving up
 
 
+# Our own client name. Python's default "Python-urllib/3.x" is blocked by Groq's Cloudflare firewall
+# (HTTP 403, "error code: 1010"), so every request names itself.
+USER_AGENT = 'nu-ce27-llm-planner/0.3 (python urllib)'
+
 # Waits when the provider gives no retry-after (e.g. Gemini 503 "high demand"): 5, 15, 30, 60 s.
 BACKOFF_S = [5.0, 15.0, 30.0, 60.0]
 
@@ -103,7 +107,8 @@ class LLMClient:
         req = urllib.request.Request(
             self.p['base_url'].rstrip('/') + '/chat/completions',
             data=json.dumps(body).encode('utf-8'), method='POST',
-            headers={'Content-Type': 'application/json', 'Authorization': f'Bearer {self.api_key}'})
+            headers={'Content-Type': 'application/json', 'Authorization': f'Bearer {self.api_key}',
+                     'User-Agent': USER_AGENT, 'Accept': 'application/json'})
         try:
             with urllib.request.urlopen(req, timeout=self.cfg['timeout_s']) as r:
                 return r.status, dict(r.headers), json.loads(r.read().decode('utf-8'))
@@ -134,12 +139,28 @@ class LLMClient:
                 self.sleep(wait)
                 waited += wait
                 continue
+            if status == 403 and '1010' in msg:
+                raise LLMError(f'{self.provider}: request blocked by the provider\'s firewall (Cloudflare 1010, '
+                               f'not a key problem): {msg}', waited)
             if status in (401, 403):
                 raise LLMError(f'{self.provider}: API key rejected (HTTP {status}): {msg}', waited)
             if status == 404:
                 raise LLMError(f'{self.provider}: model {self.model!r} not found (HTTP 404): {msg}', waited)
             raise LLMError(f'{self.provider}: HTTP {status} after {attempts} tries '
                            f'({waited:.0f} s of waiting): {msg}', waited)
+
+    def list_models(self) -> list[str]:
+        """Model IDs this key can use (GET <base_url>models, OpenAI-compatible)."""
+        req = urllib.request.Request(
+            self.p['base_url'].rstrip('/') + '/models', method='GET',
+            headers={'Authorization': f'Bearer {self.api_key}', 'User-Agent': USER_AGENT, 'Accept': 'application/json'})
+        try:
+            with urllib.request.urlopen(req, timeout=self.cfg['timeout_s']) as r:
+                data = json.loads(r.read().decode('utf-8'))
+        except urllib.error.HTTPError as e:
+            raise LLMError(f'{self.provider}: listing models failed (HTTP {e.code}): '
+                           f'{e.read().decode("utf-8", "replace")[:300]}')
+        return sorted(m.get('id', '') for m in data.get('data', []))
 
     def _reply(self, data: dict, latency: float, waited: float, attempts: int) -> LLMReply:
         try:
