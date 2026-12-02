@@ -18,10 +18,17 @@
          starts (scripts/arm_pose.py).
        * Even with real torques, turning the shoulder while the UR10e stands fully upright made Gazebo's solver
          blow up. arm_pose.py turns the arm only while it is tucked (bent), which works for every arm.
+     Every arm carries a vacuum suction gripper on its tool flange (warehouse_gripper suction_gripper.xacro),
+     switched by the service /<namespace>/suction/set_vacuum.
      Comments in this file must not contain a colon followed by a space or a line end (Gazebo passes the text on as a ROS parameter). -->
 <robot xmlns:xacro="http://ros.org/wiki/xacro">
 
   <xacro:include filename="$(find ur_description)/urdf/ur_macro.xacro" />
+  <xacro:include filename="$(find warehouse_gripper)/urdf/suction_gripper.xacro" />
+
+  <!-- Suction gripper on the tool flange per arm type (warehouse_gripper suction_gripper.xacro). The big arm
+       gets the 12-cup plate, the smaller arms the 6-cup one. -->
+  <xacro:property name="gripper_size" value="${dict(ur10e='large', ur5e='small', ur3e='small')}" />
 
   <!-- PID gains per arm type and joint, as [kp, ki, kd, integral limit]. Bigger arms carry more weight on the
        shoulder and elbow; the wrists are light, and too much gain there makes them shake. -->
@@ -82,6 +89,9 @@
       <xacro:arm_joint_control joint="wrist_2_joint" gains="${gains['wrist_2_joint']}" />
       <xacro:arm_joint_control joint="wrist_3_joint" gains="${gains['wrist_3_joint']}" />
     </ros2_control>
+
+    <xacro:suction_gripper parent="arm_tool0" prefix="arm_" size="${gripper_size[arm_type]}"
+                           namespace="$(arg namespace)" pad_link="arm_wrist_3_link" />
   </xacro:macro>
 
 </robot>

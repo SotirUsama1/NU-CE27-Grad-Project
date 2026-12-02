@@ -28,7 +28,9 @@ from trajectory_msgs.msg import JointTrajectoryPoint
 JOINTS = ['arm_shoulder_pan_joint', 'arm_shoulder_lift_joint', 'arm_elbow_joint',
           'arm_wrist_1_joint', 'arm_wrist_2_joint', 'arm_wrist_3_joint']
 POSES = {
-    'travel': [3.14, -3.14, 3.0, 3.28, 0.0, 0.0],
+    # wrist turned so the suction gripper (warehouse_gripper) points inwards: on every arm it then stays inside
+    # the robot's outline and above the lidar
+    'travel': [3.14, -3.14, 3.0, 2.094, -2.094, 1.571],
     'tuck': [3.14, -0.8, 2.6, -2.6, 0.0, 0.0],
     'zero': [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
 }
