@@ -92,6 +92,15 @@
 
     <xacro:suction_gripper parent="arm_tool0" prefix="arm_" size="${gripper_size[arm_type]}"
                            namespace="$(arg namespace)" pad_link="arm_wrist_3_link" />
+
+    <!-- Parking brake (warehouse_gripper src/parking_brake.cpp), service parking_brake. The arm's torques
+         would otherwise slide the robot on its wheels while it picks. -->
+    <gazebo>
+      <plugin name="parking_brake" filename="libparking_brake.so">
+        <ros><namespace>$(arg namespace)</namespace><remapping>__ns:=/$(arg namespace)</remapping></ros>
+        <base_link>base_link</base_link>
+      </plugin>
+    </gazebo>
   </xacro:macro>
 
 </robot>

@@ -10,15 +10,17 @@ Poses (joint angles in rad: shoulder_pan, shoulder_lift, elbow, wrist_1, wrist_2
   tuck    bent up close to its base: the arm turns in this pose
   zero    stretched out forward (all joints 0): how the arm spawns in Gazebo
 
-Every move goes in three steps: tuck without turning, turn while tucked, then into the pose.
+The robot's parking brake is on while the arm moves. Every move goes in three steps: tuck without turning, turn while tucked, then into the pose.
 So a stretched-out arm never sweeps sideways across racks or other robots. (Turning the arm while it
 stands fully upright made Gazebo's physics blow up with the UR10e; tucked it is fine.)
 The launch files run `arm_pose.py travel` once the arm controller has started.
 """
 import argparse
 import sys
+import time
 
 import rclpy
+import rclpy.parameter
 from builtin_interfaces.msg import Duration
 from control_msgs.action import FollowJointTrajectory
 from rclpy.action import ActionClient
@@ -31,7 +33,9 @@ POSES = {
     # wrist turned so the suction gripper (warehouse_gripper) points inwards: on every arm it then stays inside
     # the robot's outline and above the lidar
     'travel': [3.14, -3.14, 3.0, 2.094, -2.094, 1.571],
-    'tuck': [3.14, -0.8, 2.6, -2.6, 0.0, 0.0],
+    # wrist turned so the suction gripper points sideways-up: while the arm turns, no part of it comes lower
+    # than about 0.4 m above base_link (it used to sweep down to the floor behind the robot)
+    'tuck': [3.14, -0.8, 2.6, 0.0, -1.571, 0.0],
     'zero': [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
 }
 STEP_S = 3.0   # seconds per step of a move
@@ -41,8 +45,8 @@ def current_pan(node, timeout):
     """The arm's shoulder_pan angle now, from joint_states (None if it does not come)."""
     got = {}
     sub = node.create_subscription(JointState, 'joint_states', lambda m: got.setdefault('m', m), 10)
-    end = node.get_clock().now().nanoseconds + timeout * 1e9
-    while 'm' not in got and node.get_clock().now().nanoseconds < end:
+    end = time.time() + timeout      # real seconds (the node runs on simulation time, which may not have started)
+    while 'm' not in got and time.time() < end:
         rclpy.spin_once(node, timeout_sec=0.2)
     node.destroy_subscription(sub)
     m = got.get('m')
@@ -51,7 +55,10 @@ def current_pan(node, timeout):
 
 def move(robot, pose, timeout=60.0):
     """Send the arm of `robot` to `pose` (tuck, turn, pose); True if it got there."""
-    node = rclpy.create_node('arm_pose', namespace=robot)
+    # simulation time: the waits below hold however slowly Gazebo runs (it can be 50 times slower than real time
+    # while the warehouse's boxes settle at start-up)
+    node = rclpy.create_node('arm_pose', namespace=robot,
+                             parameter_overrides=[rclpy.parameter.Parameter('use_sim_time', value=True)])
     client = ActionClient(node, FollowJointTrajectory, 'arm_controller/follow_joint_trajectory')
     try:
         if not client.wait_for_server(timeout_sec=timeout):
@@ -70,6 +77,7 @@ def move(robot, pose, timeout=60.0):
             t = STEP_S * i
             goal.trajectory.points.append(JointTrajectoryPoint(
                 positions=positions, time_from_start=Duration(sec=int(t), nanosec=int((t % 1) * 1e9))))
+        brake(node, True)    # the arm's torques would slide the robot on its wheels
         sent = client.send_goal_async(goal)
         rclpy.spin_until_future_complete(node, sent, timeout_sec=timeout)
         handle = sent.result()
@@ -77,13 +85,28 @@ def move(robot, pose, timeout=60.0):
             print(f'{robot}: arm_controller refused the move', file=sys.stderr)
             return False
         done = handle.get_result_async()
-        rclpy.spin_until_future_complete(node, done, timeout_sec=timeout)
-        result = done.result()
+        clock = node.get_clock()
+        while clock.now().nanoseconds == 0:
+            rclpy.spin_once(node, timeout_sec=0.1)
+        end = clock.now().nanoseconds * 1e-9 + STEP_S * len(steps) * 2 + 10     # simulated seconds
+        while not done.done() and clock.now().nanoseconds * 1e-9 < end:
+            rclpy.spin_once(node, timeout_sec=0.1)
+        result = done.result() if done.done() else None
         ok = result is not None and result.result.error_code == FollowJointTrajectory.Result.SUCCESSFUL
         print(f'{robot}: arm {"reached" if ok else "did not reach"} {pose}')
         return ok
     finally:
+        brake(node, False)
         node.destroy_node()
+
+
+def brake(node, on):
+    """The robot's parking brake (warehouse_gripper parking_brake plugin), if it has one"""
+    from std_srvs.srv import SetBool
+    cli = node.create_client(SetBool, 'parking_brake')
+    if cli.wait_for_service(timeout_sec=3.0):
+        f = cli.call_async(SetBool.Request(data=on))
+        rclpy.spin_until_future_complete(node, f, timeout_sec=5.0)
 
 
 def main():

@@ -12,7 +12,14 @@ find_package(std_srvs REQUIRED)
 add_library(vacuum_gripper SHARED src/vacuum_gripper.cpp)
 ament_target_dependencies(vacuum_gripper gazebo_dev gazebo_ros rclcpp std_msgs std_srvs)
 
-install(TARGETS vacuum_gripper LIBRARY DESTINATION lib)
+# Gazebo plugin: holds the robot's base still while the arm works (src/parking_brake.cpp)
+add_library(parking_brake SHARED src/parking_brake.cpp)
+ament_target_dependencies(parking_brake gazebo_dev gazebo_ros rclcpp std_srvs)
+
+install(TARGETS vacuum_gripper parking_brake LIBRARY DESTINATION lib)
 install(DIRECTORY urdf DESTINATION share/${PROJECT_NAME})
+
+# pick.py: pick a box with the arm and the gripper (test of step 2)
+install(PROGRAMS scripts/pick.py DESTINATION lib/${PROJECT_NAME})
 
 ament_package()
