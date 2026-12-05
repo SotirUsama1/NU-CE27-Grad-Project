@@ -45,6 +45,7 @@ CLOSE_ENOUGH_M = 0.5          # a trip that stalls or is given up this close to 
 MAX_CARRY_BEHIND_M = 8.0      # a robot carrying a box hanging behind it (the Jackal) only drives this far
                               # (straight line): on long trips through traffic the box can be shaken off
 STALL_SECONDS = 25.0          # no 0.15 m or 0.15 rad of movement for this long means the robot is pinned
+PINNED_RECOVERIES = 2         # recoveries tried inside the planner's keep-out zone before getting out at once
 CONTACT_WHEELS = ('front_left_wheel', 'front_right_wheel', 'rear_left_wheel', 'rear_right_wheel')
 STATUS_NAMES = {GoalStatus.STATUS_SUCCEEDED: 'SUCCEEDED', GoalStatus.STATUS_ABORTED: 'ABORTED',
                 GoalStatus.STATUS_CANCELED: 'CANCELED'}
@@ -296,7 +297,10 @@ class RobotNavigator:
 
     def _navigate_once(self, x, y, yaw, timeout, stats):
         """One navigate_to_pose goal. Returns 'SUCCEEDED', 'ABORTED', 'TIMEOUT' or 'CANCELED'."""
+        here_recoveries = [0]
+
         def feedback(msg):
+            here_recoveries[0] = msg.feedback.number_of_recoveries
             stats['recoveries'] = max(stats['recoveries'], msg.feedback.number_of_recoveries)
             stats['remaining'] = msg.feedback.distance_remaining
 
@@ -332,11 +336,29 @@ class RobotNavigator:
                     handle.cancel_goal_async()
                     self._wait(result, 5.0)
                     return 'STALLED'
+            # Inside the planner's keep-out zone (closer than PASS_CLEARANCE to a rack or wall) and Nav2 has
+            # already tried PINNED_RECOVERIES recoveries: the planner cannot start from here, and Nav2's next
+            # recoveries will not help either (13 of them, a minute, at rack D5). Get out at once (unstick).
+            if now is not None and here_recoveries[0] >= PINNED_RECOVERIES and self.in_keep_out(now):
+                self.log.warning(f'inside the keep-out zone at ({now[0]:.2f}, {now[1]:.2f}) after '
+                                 f'{here_recoveries[0]} recoveries: getting out')
+                handle.cancel_goal_async()
+                self._wait(result, 5.0)
+                return 'STALLED'
             time.sleep(0.5)
         self._active_goal = None
         return STATUS_NAMES.get(result.result().status, 'ABORTED')
 
     # ---------------------------------------------------------------- getting out of a tight spot
+    def in_keep_out(self, pose):
+        """True if (x, y) of `pose` is closer than PASS_CLEARANCE to a wall or rack on the map"""
+        if self.map is None:
+            return False
+        m = map_data(self.map)
+        r, c = m['grid'].cell(pose[0], pose[1])
+        passable = m['passable']
+        return 0 <= r < passable.shape[0] and 0 <= c < passable.shape[1] and not passable[r, c]
+
     def _clear_behind(self):
         return self._clear_along(-1.0)
 

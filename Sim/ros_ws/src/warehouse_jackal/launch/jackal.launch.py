@@ -18,11 +18,12 @@ Usage (inside the container), alone or joining a running Gazebo (gazebo:=false),
 With a UR3e arm on the rear mount (warehouse_husky urdf/ur_arm.urdf.xacro), folded once it is up:
   ros2 launch warehouse_jackal jackal.launch.py gazebo:=false namespace:=jackal1 x:=-5.5 y:=4.0 arm:=ur3e
 """
+import importlib.util
 import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import (DeclareLaunchArgument, ExecuteProcess, RegisterEventHandler,
+from launch.actions import (DeclareLaunchArgument, ExecuteProcess, OpaqueFunction, RegisterEventHandler,
                             SetEnvironmentVariable)
 from launch.conditions import IfCondition
 from launch.event_handlers import OnProcessExit
@@ -34,6 +35,18 @@ from launch_ros.parameter_descriptions import ParameterValue
 # Each robot has its own TF tree, /<namespace>/tf, with plain frame names (the usual Nav2 multi-robot setup).
 # Every node that publishes or reads TF gets these remappings.
 TF_REMAPS = [('/tf', 'tf'), ('/tf_static', 'tf_static')]
+
+
+def start_gzserver(context):
+    """gzserver with the world at physics_hz steps per second (warehouse_husky husky.launch.py world_at_rate)"""
+    spec = importlib.util.spec_from_file_location('husky_launch', os.path.join(
+        get_package_share_directory('warehouse_husky'), 'launch', 'husky.launch.py'))
+    husky_launch = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(husky_launch)
+    world = husky_launch.world_at_rate(LaunchConfiguration('world_path').perform(context),
+                                       LaunchConfiguration('physics_hz').perform(context))
+    return [ExecuteProcess(cmd=['gzserver', '-s', 'libgazebo_ros_init.so', '-s', 'libgazebo_ros_factory.so', world],
+                           output='screen')]
 
 
 def generate_launch_description():
@@ -69,12 +82,7 @@ def generate_launch_description():
         os.path.dirname(get_package_share_directory('husky_description')),
     ])
 
-    gzserver = ExecuteProcess(
-        cmd=['gzserver', '-s', 'libgazebo_ros_init.so', '-s', 'libgazebo_ros_factory.so',
-             LaunchConfiguration('world_path')],
-        output='screen',
-        condition=IfCondition(LaunchConfiguration('gazebo')),
-    )
+    gzserver = OpaqueFunction(function=start_gzserver, condition=IfCondition(LaunchConfiguration('gazebo')))
     gzclient = ExecuteProcess(cmd=['gzclient'], output='screen', condition=IfCondition(PythonExpression([
         "'", LaunchConfiguration('gazebo'), "' == 'true' and '", LaunchConfiguration('gui'), "' == 'true'"])))
 
@@ -154,6 +162,9 @@ def generate_launch_description():
         DeclareLaunchArgument('world_path', default_value='',
                               description='World file, relative to Sim/worlds or absolute; empty world if unset'),
         DeclareLaunchArgument('gui', default_value='true', description='Open the Gazebo window'),
+        DeclareLaunchArgument('physics_hz', default_value='500',
+                              description='Physics steps per simulated second (500: up to 2x faster than the '
+                                          "world's own 1000; 0 = as in the world file)"),
         DeclareLaunchArgument('gazebo', default_value='true',
                               description='Start Gazebo; false to add this robot to a Gazebo that is already running'),
         DeclareLaunchArgument('namespace', default_value='jackal1',

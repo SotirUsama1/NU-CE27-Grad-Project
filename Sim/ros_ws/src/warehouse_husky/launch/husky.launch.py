@@ -19,12 +19,16 @@ A second robot joins the running Gazebo (gazebo:=false) under another namespace 
   ros2 launch warehouse_husky husky.launch.py gazebo:=false namespace:=husky2 x:=-1.5 y:=4.0
 With an arm on the top plate (urdf/ur_arm.urdf.xacro), moved by arm_controller:
   ros2 launch warehouse_husky husky.launch.py world_path:=... arm:=ur10e
+Physics runs at 500 steps per simulated second (half the world file's 1000, so up to twice as fast);
+physics_hz:=0 keeps the world file's own rate.
 """
 import os
+import re
+import tempfile
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import (DeclareLaunchArgument, ExecuteProcess, RegisterEventHandler,
+from launch.actions import (DeclareLaunchArgument, ExecuteProcess, OpaqueFunction, RegisterEventHandler,
                             SetEnvironmentVariable)
 from launch.conditions import IfCondition
 from launch.event_handlers import OnProcessExit
@@ -36,6 +40,41 @@ from launch_ros.parameter_descriptions import ParameterValue
 # Each robot has its own TF tree, /<namespace>/tf, with plain frame names (the usual Nav2 multi-robot setup).
 # Every node that publishes or reads TF gets these remappings.
 TF_REMAPS = [('/tf', 'tf'), ('/tf_static', 'tf_static')]
+
+
+def world_at_rate(world, hz):
+    """The world file to start Gazebo with, its physics running at `hz` steps per simulated second.
+
+    Why: Gazebo's physics is most of the work on a laptop; the warehouse world steps 1000 times per simulated
+    second (max_step_size 0.001). At 500 (0.002 s steps) each simulated second costs about half as much, so the
+    simulation runs up to twice as fast. Arms, suction and wheels were tested at 500.
+    How: a copy of the world (in /tmp) with max_step_size 1/hz and real_time_update_rate hz; the world file
+    itself is not changed. The world as it is for hz 0 or empty, or if the file is not found."""
+    try:
+        hz = float(hz)
+    except ValueError:
+        hz = 0.0
+    if not world or hz <= 0:
+        return world
+    dirs = [''] if os.path.isabs(world) else os.environ.get('GAZEBO_RESOURCE_PATH', '').split(':') + [os.getcwd()]
+    path = next((os.path.join(d, world) for d in dirs if os.path.isfile(os.path.join(d, world))), None)
+    if path is None:
+        return world
+    text = open(path).read()
+    text = re.sub(r'<max_step_size>[^<]*</max_step_size>', f'<max_step_size>{1.0 / hz:g}</max_step_size>', text, count=1)
+    text = re.sub(r'<real_time_update_rate>[^<]*</real_time_update_rate>',
+                  f'<real_time_update_rate>{hz:g}</real_time_update_rate>', text, count=1)
+    out = os.path.join(tempfile.gettempdir(), f'{os.path.splitext(os.path.basename(path))[0]}_{hz:g}hz.world')
+    with open(out, 'w') as f:
+        f.write(text)
+    return out
+
+
+def start_gzserver(context):
+    world = world_at_rate(LaunchConfiguration('world_path').perform(context),
+                          LaunchConfiguration('physics_hz').perform(context))
+    return [ExecuteProcess(cmd=['gzserver', '-s', 'libgazebo_ros_init.so', '-s', 'libgazebo_ros_factory.so', world],
+                           output='screen')]
 
 
 def generate_launch_description():
@@ -71,12 +110,7 @@ def generate_launch_description():
         os.path.dirname(get_package_share_directory('jackal_description')),
     ])
 
-    gzserver = ExecuteProcess(
-        cmd=['gzserver', '-s', 'libgazebo_ros_init.so', '-s', 'libgazebo_ros_factory.so',
-             LaunchConfiguration('world_path')],
-        output='screen',
-        condition=IfCondition(LaunchConfiguration('gazebo')),
-    )
+    gzserver = OpaqueFunction(function=start_gzserver, condition=IfCondition(LaunchConfiguration('gazebo')))
     gzclient = ExecuteProcess(cmd=['gzclient'], output='screen', condition=IfCondition(PythonExpression([
         "'", LaunchConfiguration('gazebo'), "' == 'true' and '", LaunchConfiguration('gui'), "' == 'true'"])))
 
@@ -158,6 +192,9 @@ def generate_launch_description():
         DeclareLaunchArgument('world_path', default_value='',
                               description='World file, relative to Sim/worlds or absolute; empty world if unset'),
         DeclareLaunchArgument('gui', default_value='true', description='Open the Gazebo window'),
+        DeclareLaunchArgument('physics_hz', default_value='500',
+                              description='Physics steps per simulated second (500: up to 2x faster than the '
+                                          "world's own 1000; 0 = as in the world file)"),
         DeclareLaunchArgument('gazebo', default_value='true',
                               description='Start Gazebo; false to add this robot to a Gazebo that is already running'),
         DeclareLaunchArgument('namespace', default_value='husky1',

@@ -191,7 +191,9 @@ class TrafficGuard(Node):
             if higher and blocks and t - self.blocking_since[name] > BACK_AFTER_S and t >= self.back_after:
                 back = not ahead      # it is ahead: back up (forward=False); behind: go forward
                 state, reason = 'BACK', f'backing away from {name} ({gap:.2f} m), it waits for me'
-            if gap < 2.0 and t - self.last_debug >= DEBUG_S:
+            # only while something happens (one of us drives or moves, or I am not GO): parked robots stay quiet
+            busy = driving or moving or state != 'GO'
+            if gap < 2.0 and busy and t - self.last_debug >= DEBUG_S:
                 self.get_logger().info(
                     f'{self.me} at ({me[0]:.2f}, {me[1]:.2f}) sees {name} at ({centre[0]:.2f}, {centre[1]:.2f}): gap '
                     f'{gap:.2f} m, {"moving" if moving else f"still {still_for:.0f} s"}, '

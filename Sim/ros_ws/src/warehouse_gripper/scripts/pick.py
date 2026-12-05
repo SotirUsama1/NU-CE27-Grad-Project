@@ -25,7 +25,9 @@ Picking, each move one trajectory for arm_controller:
   4. straight up until it clears the robot, then over the robot (the carry pose)
 Placing: from the carry pose to above the floor behind the robot, straight down, vacuum off, up, travel pose.
 Every move is checked first against the box (standing or carried), the robot's body and the floor.
-Prints one JSON line with the result: status PICKED (--test), CARRYING, PLACED, TOO_HEAVY, NOT_HELD or ERROR.
+Prints one JSON line with the result: status PICKED (--test), CARRYING, PLACED, TOO_HEAVY, NOT_HELD or ERROR,
+and "time": where the time went (real seconds in all, deciding, asking Gazebo; simulated seconds in all and of
+arm motion).
 """
 import argparse
 import json
@@ -60,7 +62,14 @@ HOVER = 0.005           # the cup faces stop this far above the box top: the cup
 HIGHS = (0.45, 0.55, 0.70, 0.30, 0.20, 0.12)   # first go this high above the box, then straight down (a
                                                # joint move sweeps sideways); higher for big boxes close to the
                                                # robot, lower for short arms
-JOINT_SPEED = 0.6       # rad/s for the slowest-planned joint of a move
+JOINT_SPEED = 1.0       # rad/s for the slowest-planned joint of a move (0.6 before: slow on a slow simulation;
+                        # the parking brake holds the robot still while the arm moves, so faster moves are safe)
+# shortest time (s) of one step: of a big joint move, of a step of a straight line, and of the last steps of
+# a straight line before the box or the floor (slower there, so the arm does not overshoot into it)
+BIG_STEP, LINE_STEP, LAST_STEPS = 1.0, 0.25, 0.4
+VACUUM_S = 0.6          # s to wait after the valve opens: the cups reach 95 % in 0.45 s (evacuation_time 0.15)
+RELEASE_S = 0.8         # s after it closes: the vacuum is 95 % gone in 0.75 s (release_time 0.25)
+TIMES = {'gz_s': 0.0, 'gz_calls': 0, 'plan_s': 0.0, 'arm_sim_s': 0.0}   # where the time goes (in the result)
 # Payload limit of each arm (kg), and how to tell the arms apart: the length of the upper arm (m)
 PAYLOAD_KG = {'ur10e': 10.0, 'ur5e': 5.0, 'ur3e': 3.0}
 UPPER_ARM = {'ur10e': 0.6127, 'ur5e': 0.425, 'ur3e': 0.24355}
@@ -151,23 +160,43 @@ class Kinematics:
         length = np.linalg.norm(self.joint_of['arm_forearm_link'][3][:3, 3])
         return min(UPPER_ARM, key=lambda t: abs(UPPER_ARM[t] - length))
 
+    def within_reach(self, target):
+        """False if arm_tool0 cannot get to the 4x4 `target` whatever the joints: farther from the shoulder than
+        all the arm's links end to end. A quick test before the slow inverse kinematics (the UR3e tried
+        approach heights it can never reach for 100 s)."""
+        if not hasattr(self, '_reach'):
+            self._shoulder = self.pose('arm_shoulder_link', np.zeros(6))[:3, 3]     # on the pan axis
+            self._reach = sum(np.linalg.norm(origin[:3, 3])
+                              for _, _, _, origin, _ in self.chain('arm_tool0', 'arm_shoulder_link'))
+        return np.linalg.norm(target[:3, 3] - self._shoulder) <= self._reach + 0.01
+
     def ik(self, target, seed, iters=300):
-        """Joint angles putting arm_tool0 at the 4x4 `target` (base_link), from `seed`; None if not reachable."""
+        """Joint angles putting arm_tool0 at the 4x4 `target` (base_link), from `seed`; None if not reachable.
+        Gives up early once the error has not shrunk for 25 steps: then it does not converge from this seed
+        (out of reach, or a bad start). Same answers as running all 300 steps, several times faster.
+        (An exact Jacobian instead of the finite differences below was 4x faster again, but changed which
+        solution some start guesses end in, and lost the 8 kg box at the far end of its distance range.)"""
         q = np.array(seed, float)
-        for _ in range(iters):
+        best, best_at = float('inf'), 0
+        for k in range(iters):
             t = self.tool(q)
-            dp = target[:3, 3] - t[:3, 3]
-            dr = 0.5 * sum(np.cross(t[:3, i], target[:3, i]) for i in range(3))
-            err = np.concatenate([dp, dr])
-            if np.linalg.norm(dp) < 1e-3 and np.linalg.norm(dr) < 5e-3:
-                return q
             jac = np.zeros((6, 6))
             for i in range(6):
                 dq = q.copy()
                 dq[i] += 1e-5
                 td = self.tool(dq)
                 jac[:3, i] = (td[:3, 3] - t[:3, 3]) / 1e-5
-                jac[3:, i] = 0.5 * sum(np.cross(t[:3, k], td[:3, k]) for k in range(3)) / 1e-5
+                jac[3:, i] = 0.5 * sum(np.cross(t[:3, j], td[:3, j]) for j in range(3)) / 1e-5
+            dp = target[:3, 3] - t[:3, 3]
+            dr = 0.5 * sum(np.cross(t[:3, i], target[:3, i]) for i in range(3))
+            err = np.concatenate([dp, dr])
+            if np.linalg.norm(dp) < 1e-3 and np.linalg.norm(dr) < 5e-3:
+                return q
+            e = np.linalg.norm(err)
+            if e < best * 0.99:
+                best, best_at = e, k
+            elif k - best_at > 25:        # no real progress for 25 steps: stuck (out of reach or a bad start)
+                return None
             lam = 0.05
             q = q + jac.T @ np.linalg.solve(jac @ jac.T + lam ** 2 * np.eye(6), err)
             q = np.clip(q, self.lo, self.hi)
@@ -177,14 +206,21 @@ class Kinematics:
 # ---------------------------------------------------------------- Gazebo ground truth
 def gz(*args):
     """Run Gazebo's command-line tool (`gz model ...`) and return what it prints.
-    It asks the running gzserver over Gazebo's own messaging; while Gazebo is busy (several robots driving) the
-    answer can take long, so wait up to 2 minutes and try 3 times."""
-    for attempt in range(3):
+    It asks the running gzserver over Gazebo's own messaging. An answer usually takes about a second, much
+    longer while Gazebo is very busy (the boxes settling at start); and now and then a call hangs and never
+    answers (once for 2 minutes, then the next try answered at once). So each try waits longer than the one
+    before: a hung call is tried again after 20 s, a slow Gazebo still gets up to 2 minutes."""
+    timeouts = (20, 40, 90, 120)
+    for attempt, limit in enumerate(timeouts):
+        t0 = time.time()
         try:
-            return subprocess.run(['gz', *args], capture_output=True, text=True, timeout=120).stdout
+            return subprocess.run(['gz', *args], capture_output=True, text=True, timeout=limit).stdout
         except subprocess.TimeoutExpired:
-            if attempt == 2:
-                raise RuntimeError(f'Gazebo did not answer `gz {" ".join(args)}` (3 tries, 2 minutes each)')
+            if attempt == len(timeouts) - 1:
+                raise RuntimeError(f'Gazebo did not answer `gz {" ".join(args)}` ({len(timeouts)} tries)')
+        finally:
+            TIMES['gz_s'] += time.time() - t0
+            TIMES['gz_calls'] += 1
 
 
 def gz_read(args, parse, what):
@@ -221,13 +257,15 @@ def wake(model):
         gz('model', '-m', model, '-x', str(x), '-y', str(y), '-z', str(z + dz), '-Y', str(yaw))
 
 
-def gz_box_size(model):
+def gz_box_info(model):
+    """(size [x, y, z], mass) of a box model, from one `gz model -i`"""
     import re
 
-    def parse(info):   # the collision box of the model: "box { size { x: .. y: .. z: .. } }"
+    def parse(info):   # the collision box of the model: "box { size { x: .. y: .. z: .. } }", and "mass: .."
         m = re.search(r'box\s*\{\s*size\s*\{\s*x:\s*([\d.e-]+)\s*y:\s*([\d.e-]+)\s*z:\s*([\d.e-]+)', info)
-        return [float(m.group(i)) for i in (1, 2, 3)] if m else None
-    return gz_read(('model', '-m', model, '-i'), parse, f'box shape of {model}')
+        mass = re.search(r'mass:\s*([\d.e-]+)', info)
+        return ([float(m.group(i)) for i in (1, 2, 3)], float(mass.group(1))) if m and mass else None
+    return gz_read(('model', '-m', model, '-i'), parse, f'box shape and mass of {model}')
 
 
 # ---------------------------------------------------------------- the robot
@@ -299,21 +337,24 @@ class Arm:
             rclpy.spin_once(self.node, timeout_sec=0.1)
         return list(self.state['q'])
 
-    def move(self, points, min_step=1.0):
-        """Run through joint positions, timing each step by its largest joint change."""
+    def move(self, points, min_step=BIG_STEP):
+        """Run through joint positions, timing each step by its largest joint change. `min_step`: the shortest
+        time of a step (s), one for all or a list with one per point."""
         if not self.traj.wait_for_server(timeout_sec=20):
             raise RuntimeError('no arm_controller')
+        steps = min_step if isinstance(min_step, (list, tuple)) else [min_step] * len(points)
         goal = FollowJointTrajectory.Goal()
         goal.trajectory.joint_names = JOINTS
         t, prev = 0.0, self.joints()
-        for p in points:
-            t += max(min_step, max(abs(a - b) for a, b in zip(p, prev)) / JOINT_SPEED)
+        for p, step in zip(points, steps):
+            t += max(step, max(abs(a - b) for a, b in zip(p, prev)) / JOINT_SPEED)
             goal.trajectory.points.append(JointTrajectoryPoint(
                 positions=[float(v) for v in p], time_from_start=Duration(sec=int(t), nanosec=int((t % 1) * 1e9))))
             prev = p
         h = self.wait(self.traj.send_goal_async(goal), 20)
         if h is None or not h.accepted:
             raise RuntimeError('arm_controller refused the move')
+        TIMES['arm_sim_s'] += t
         r = self.wait(h.get_result_async(), t * 2 + 10)
         if r is None or r.result.error_code != FollowJointTrajectory.Result.SUCCESSFUL:
             raise RuntimeError(f'arm did not finish the move ({r.result.error_string if r else "timeout"})')
@@ -360,6 +401,20 @@ class Arm:
         self.wait(self.valve.call_async(SetBool.Request(data=on)), 10)
 
 
+def towards(points):
+    """step times for a straight line ending at the box or the floor: quick, the last 3 steps slower"""
+    return [LINE_STEP] * max(0, len(points) - 3) + [LAST_STEPS] * min(3, len(points))
+
+
+def planning(f, *args):
+    """f(*args), with its time added to TIMES['plan_s']"""
+    t0 = time.time()
+    try:
+        return f(*args)
+    finally:
+        TIMES['plan_s'] += time.time() - t0
+
+
 def straight(kin, start_q, frm, to, steps):
     """IK points along the straight line from tool pose `frm` to `to` (only the position changes)."""
     out, q = [], start_q
@@ -388,6 +443,8 @@ def wrapped(kin, q, ref):
 def solutions(kin, target, ref):
     """IK solutions for the tool pose `target` from several seeds, wrapped near `ref`, nearest first"""
     out = []
+    if not kin.within_reach(target):
+        return out
     # start guesses: 12 shoulder turns x 3 arm bends (with one bend only, good poses for big boxes were missed)
     for seed_pan in np.linspace(-math.pi, math.pi, 12, endpoint=False):
         for seed in ([-1.2, 1.5, -1.9, -1.57, 0.0], [-1.8, 2.2, -2.0, -1.57, 0.0], [-0.9, 1.0, -1.6, -1.57, 0.0]):
@@ -404,8 +461,7 @@ class Task:
         self.arm, self.kin, self.box = arm, arm.kin, box
         self.robot_name = arm.robot_name
         self.world_base = gz_pose(arm.robot) @ self.kin.pose('base_link', base=self.kin.root)
-        self.size = gz_box_size(box)
-        self.mass = gz_mass(box)
+        self.size, self.mass = gz_box_info(box)
         self.long_side, self.short_side, self.height = max(self.size[:2]), min(self.size[:2]), self.size[2]
         self.hx, self.hy = OUTLINE.get(self.robot_name, (0.3, 0.2))
         self.floor = (np.linalg.inv(self.world_base) @ np.append(self.world_base[:3, 3] * [1, 1, 0], 1))[2]
@@ -528,15 +584,6 @@ class Task:
                 yield self.tool_at(np.array([cx, 0.0, face_z]), xa)
 
 
-def gz_mass(model):
-    import re
-
-    def parse(info):
-        m = re.search(r'mass:\s*([\d.e-]+)', info)
-        return float(m.group(1)) if m else None
-    return gz_read(('model', '-m', model, '-i'), parse, f'mass of {model}')
-
-
 def note(arm, task, trace, stage, on):
     """where the box is and where the cup faces really are (measured joints), after a move"""
     if not on:
@@ -556,7 +603,9 @@ def plan_approach(kin, task):
     every IK solution, shortest move from the tuck pose first; the first one whose joint move from tuck and whose
     straight way down keep the arm (and on the way there the plate) clear of the box"""
     top = task.top
-    for high in HIGHS:
+    # the short UR3e reaches its boxes from 0.30 m at most: the higher ones first only cost time (14 s)
+    highs = sorted(HIGHS, key=lambda h: h > 0.30) if kin.arm_type() == 'ur3e' else HIGHS
+    for high in highs:
         for xa in (task.long_axis, -task.long_axis):
             target = task.tool_at(top + [0, 0, high], xa)
             for q in solutions(kin, target, [0.0] + TUCK):
@@ -583,6 +632,29 @@ def stand_off_move(task):
     return 0.0 if smallest <= gap <= largest else wanted - gap
 
 
+def plan_carry(kin, task, top, xa, up, lift):
+    """(moves, where) from the lifted pose `up[-1]` to the carry pose: over the robot (straight up until the box
+    clears it, then over it); if the arm does not reach that high (the short UR3e), low behind the robot.
+    moves = [(points, min_step), ...]; (None, None) if there is no carry pose."""
+    lifted = task.tool_at(top + [0, 0, lift], xa)
+    raise_to = max(task.lidar + LIDAR_CLEAR + task.height + 0.05, top[2] + lift)
+    raised = straight(kin, up[-1], lifted, task.tool_at(np.append(top[:2], raise_to), xa), 8)
+    if raised is not None:
+        for target in task.carry_targets():
+            q = next((q for q in solutions(kin, target, raised[-1])[:4]
+                      if task.path_clear(raised[-1], q, task.held_box_clear)), None)
+            if q is not None:
+                return [(raised, LINE_STEP), ([list(q)], 1.5)], 'over'
+    if task.held_box_clear(up[-1]) and task.outside_outline(up[-1]):
+        return [], 'behind'          # already hanging clear behind the robot: carry it as it is
+    for target in task.carry_behind_targets():
+        q = next((q for q in solutions(kin, target, up[-1])[:4]
+                  if task.path_clear(up[-1], q, task.held_box_clear)), None)
+        if q is not None:
+            return [([list(q)], 1.5)], 'behind'
+    return None, None
+
+
 def pick(arm, task, args, result, trace):
     """payload check, then pick the box up; with args.test lift it and put it back, else end in the carry pose"""
     kin = arm.kin
@@ -599,7 +671,7 @@ def pick(arm, task, args, result, trace):
         arm.drive(abs(move), forward=(move > 0) == box_behind)   # away from a box behind = forward
         result['moved_m'] = round(move, 2)
         task.__init__(arm, task.box)                             # where everything is now
-    best = plan_approach(kin, task)
+    best = planning(plan_approach, kin, task)
     if best is None:
         pan = math.atan2(task.top[1] - kin.pose('arm_base_link')[1, 3], task.top[0] - kin.pose('arm_base_link')[0, 3])
         if not any(task.arm_clear_of_box(np.array([p] + TUCK)) for p in pan + np.linspace(-1.0, 1.0, 9)):
@@ -611,28 +683,27 @@ def pick(arm, task, args, result, trace):
     result['approach_height_m'] = high
     result['approach_stages'] = len(way_there)
 
-    z0 = gz_pose(task.box)[2, 3]
+    z0 = (task.world_base @ task.frame)[2, 3]                                     # box height now (world)
     pan = q_above[0]
     arm.brake(True)                                                               # hold the base still
-    arm.move([[arm.joints()[0]] + TUCK], min_step=2.0)                            # tuck
-    arm.move([[pan] + TUCK], min_step=2.0)                                        # turn
-    arm.move(way_there, min_step=2.0)                                             # high above the box
+    arm.move([[arm.joints()[0]] + TUCK, [pan] + TUCK])                            # tuck, then turn
+    arm.move(way_there)                                                           # high above the box
     note(arm, task, trace, 'above', args.trace)
     # the box may have been nudged: go down to where it is now
     wake(task.box)
     high_pose = task.tool_at(top + [0, 0, high], xa)
     top = task.read_box()
-    down = straight(kin, q_above, high_pose, task.tool_at(top + [0, 0, HOVER], xa), 12)
-    up = straight(kin, down[-1], task.tool_at(top + [0, 0, HOVER], xa), task.tool_at(top + [0, 0, args.lift], xa), 6) \
-        if down else None
+    down = planning(straight, kin, q_above, high_pose, task.tool_at(top + [0, 0, HOVER], xa), 12)
+    up = planning(straight, kin, down[-1], task.tool_at(top + [0, 0, HOVER], xa),
+                  task.tool_at(top + [0, 0, args.lift], xa), 6) if down else None
     if up is None:
         raise RuntimeError('cannot go straight down onto the box and lift it (no IK solution)')
-    arm.move(down, min_step=0.5)                                                  # down onto the box
+    arm.move(down, min_step=towards(down))                                        # down onto the box
     arm.vacuum(True)
-    arm.spin(1.5)
+    arm.spin(VACUUM_S)
     result['vacuum_kpa_on_contact'] = round(arm.state.get('vacuum', 0.0), 1)
-    arm.move(up, min_step=0.5)                                                    # lift
-    arm.spin(1.0)
+    arm.move(up, min_step=[LAST_STEPS] + [LINE_STEP] * (len(up) - 1))           # lift (gently off the floor)
+    arm.spin(0.3)
     rose = gz_pose(task.box)[2, 3] - z0
     result['box_rose_m'] = round(rose, 3)
     held = arm.holding() and rose > args.lift * 0.7
@@ -643,50 +714,33 @@ def pick(arm, task, args, result, trace):
             arm.spin(args.hold)
             result['vacuum_kpa_lifted'] = round(arm.state.get('vacuum', 0.0), 1)
             held = arm.holding() and gz_pose(task.box)[2, 3] - z0 > args.lift * 0.7
-        arm.move(list(reversed(up))[1:] + [down[-1]], min_step=0.5)              # back down
+        back_down = list(reversed(up))[1:] + [down[-1]]
+        arm.move(back_down, min_step=towards(back_down))                         # back down
         arm.vacuum(False)
-        arm.spin(1.5)
-        arm.move(list(reversed(down))[1:] + [list(q_above)], min_step=0.5)       # up off the box
+        arm.spin(RELEASE_S)
+        arm.move(list(reversed(down))[1:] + [list(q_above)], min_step=LINE_STEP) # up off the box
         result['box_after_release_z_change_m'] = round(gz_pose(task.box)[2, 3] - z0, 3)
-        arm.move([[pan] + TUCK, [TRAVEL[0]] + TUCK, TRAVEL], min_step=2.0)        # tuck, turn, travel
+        arm.move([[pan] + TUCK, [TRAVEL[0]] + TUCK, TRAVEL])                       # tuck, turn, travel
         result['status'] = ('PICKED' if held else 'NOT_HELD')
         return
 
     # carry: over the robot (straight up until the box clears it, then over it); if the arm does not reach that
     # high (the short UR3e), low behind the robot, with Nav2's footprint made longer to include the box
-    lifted = task.tool_at(top + [0, 0, args.lift], xa)
-    moves, where = None, None
-    raise_to = max(task.lidar + LIDAR_CLEAR + task.height + 0.05, top[2] + args.lift)
-    raised = straight(kin, up[-1], lifted, task.tool_at(np.append(top[:2], raise_to), xa), 8)
-    if raised is not None:
-        for target in task.carry_targets():
-            q = next((q for q in solutions(kin, target, raised[-1])[:4]
-                      if task.path_clear(raised[-1], q, task.held_box_clear)), None)
-            if q is not None:
-                moves, where = [(raised, 0.5), ([list(q)], 3.0)], 'over'
-                break
-    if moves is None and task.held_box_clear(up[-1]) and task.outside_outline(up[-1]):
-        moves, where = [], 'behind'          # already hanging clear behind the robot: carry it as it is
-    if moves is None:
-        for target in task.carry_behind_targets():
-            q = next((q for q in solutions(kin, target, up[-1])[:4]
-                      if task.path_clear(up[-1], q, task.held_box_clear)), None)
-            if q is not None:
-                moves, where = [([list(q)], 3.0)], 'behind'
-                break
+    moves, where = planning(plan_carry, kin, task, top, xa, up, args.lift)
     if moves is None:
         # put it back where it was and let go, so the robot is not left holding it
-        arm.move(list(reversed(up))[1:] + [down[-1]], min_step=0.5)
+        back_down = list(reversed(up))[1:] + [down[-1]]
+        arm.move(back_down, min_step=towards(back_down))
         arm.vacuum(False)
-        arm.spin(1.5)
-        arm.move(list(reversed(down))[1:] + [list(q_above)], min_step=0.5)
-        arm.move([[pan] + TUCK, [TRAVEL[0]] + TUCK, TRAVEL], min_step=2.0)
+        arm.spin(RELEASE_S)
+        arm.move(list(reversed(down))[1:] + [list(q_above)], min_step=LINE_STEP)
+        arm.move([[pan] + TUCK, [TRAVEL[0]] + TUCK, TRAVEL])
         raise RuntimeError('no carry pose (over or behind the robot) the box can be moved to; put it back')
     for points, step in moves:
         arm.move(points, min_step=step)
     if where == 'behind':
         arm.footprint(task.carry_behind_footprint(arm.joints()))
-    arm.spin(2.0)
+    arm.spin(0.5)
     note(arm, task, trace, 'carry', args.trace)
     result['carry'] = where
     result['vacuum_kpa_carrying'] = round(arm.state.get('vacuum', 0.0), 1)
@@ -706,15 +760,50 @@ def place(arm, task, args, result, trace):
     if not (by_vacuum or by_position):
         raise RuntimeError('the box is not on the gripper (vacuum %s kPa, its top not at the cup faces: %s)'
                            % (arm.state.get('vacuum', 'no message'), task.plate_offset))
-    # on the floor PLACE_GAP from the robot: behind it, else beside it, else in front. The box is first carried
-    # over the spot at carry height (so it clears the robot), then lowered straight down.
+    q_now = np.array(arm.joints())
+    best = planning(plan_place, kin, task, q_now)
+    if best is None:
+        raise RuntimeError('no place on the floor next to the robot the box can be put down without hitting it')
+    result['placed'] = best[0]
+    _, q_above, way_down = best
+    arm.brake(True)
+    arm.move([list(q_above)], min_step=1.5)
+    arm.move(way_down, min_step=towards(way_down))
+    note(arm, task, trace, 'down', args.trace)
+    arm.vacuum(False)
+    arm.spin(RELEASE_S)
+    arm.move(list(reversed(way_down))[1:] + [list(q_above)], min_step=LINE_STEP)
+    b = gz_pose(task.box)
+    tilt = math.degrees(math.acos(min(1.0, abs(b[2, 2]))))
+    result['box_on_floor'] = bool(abs(b[2, 3] - task.height / 2) < 0.03 and tilt < 5)
+    result['box_at'] = [round(b[0, 3], 3), round(b[1, 3], 3), round(b[2, 3], 3)]
+    # straight up off the box first, so folding the arm does not sweep through it
+    here = kin.tool(np.array(q_above))
+    for rise in (0.25, 0.15):
+        clear = here.copy()
+        clear[2, 3] += rise
+        way_up = planning(straight, kin, q_above, here, clear, 6)
+        if way_up is not None:
+            arm.move(way_up, min_step=LINE_STEP)
+            q_above = way_up[-1]
+            break
+    pan = q_above[0]
+    arm.move([[pan] + TUCK, [TRAVEL[0]] + TUCK, TRAVEL])                           # tuck, turn, travel
+    arm.footprint(task.footprint())        # back to the robot's own outline
+    result['status'] = 'PLACED' if result['box_on_floor'] else 'PLACED_BADLY'
+
+
+def plan_place(kin, task, q_now):
+    """(name, joint pose above the spot, joint points down to it) for putting the box held at q_now on the
+    floor, or None. On the floor PLACE_GAP from the robot: behind it, else beside it, else in front. The box is
+    first carried over the spot at carry height (so it clears the robot), then lowered straight down. A box
+    carried behind the robot goes straight down where it hangs."""
     z = task.floor + 0.01 + task.height                 # cup faces when the box stands 1 cm above the floor
     carry_z = task.lidar + LIDAR_CLEAR + task.height + 0.05
     back = task.hx + PLACE_GAP + task.long_side / 2
     side = task.hy + PLACE_GAP + task.short_side / 2
     spots = [('behind', [-back, 0.0, z], [1, 0, 0]), ('left', [0.0, side, z], [1, 0, 0]),
              ('right', [0.0, -side, z], [1, 0, 0]), ('in front', [back, 0.0, z], [1, 0, 0])]
-    q_now = np.array(arm.joints())
     best = None
     if task.outside_outline(q_now):
         # carried behind the robot: straight down where it hangs
@@ -739,35 +828,7 @@ def place(arm, task, args, result, trace):
                 break
         if best:
             break
-    if best is None:
-        raise RuntimeError('no place on the floor next to the robot the box can be put down without hitting it')
-    result['placed'] = best[0]
-    _, q_above, way_down = best
-    arm.brake(True)
-    arm.move([list(q_above)], min_step=3.0)
-    arm.move(way_down, min_step=0.5)
-    note(arm, task, trace, 'down', args.trace)
-    arm.vacuum(False)
-    arm.spin(1.5)
-    arm.move(list(reversed(way_down))[1:] + [list(q_above)], min_step=0.5)
-    b = gz_pose(task.box)
-    tilt = math.degrees(math.acos(min(1.0, abs(b[2, 2]))))
-    result['box_on_floor'] = bool(abs(b[2, 3] - task.height / 2) < 0.03 and tilt < 5)
-    result['box_at'] = [round(b[0, 3], 3), round(b[1, 3], 3), round(b[2, 3], 3)]
-    # straight up off the box first, so folding the arm does not sweep through it
-    here = kin.tool(np.array(q_above))
-    for rise in (0.25, 0.15):
-        clear = here.copy()
-        clear[2, 3] += rise
-        way_up = straight(kin, q_above, here, clear, 6)
-        if way_up is not None:
-            arm.move(way_up, min_step=0.5)
-            q_above = way_up[-1]
-            break
-    pan = q_above[0]
-    arm.move([[pan] + TUCK, [TRAVEL[0]] + TUCK, TRAVEL], min_step=2.0)            # tuck, turn, travel
-    arm.footprint(task.footprint())        # back to the robot's own outline
-    result['status'] = 'PLACED' if result['box_on_floor'] else 'PLACED_BADLY'
+    return best
 
 
 def main():
@@ -781,8 +842,11 @@ def main():
     ap.add_argument('--trace', action='store_true', help='report the box and the cups after the main moves')
     args, _ = ap.parse_known_args()
 
+    wall0 = time.time()
     rclpy.init()
     arm = Arm(args.robot)
+    arm.spin(0.0)                     # until the simulation clock is known
+    sim0 = arm.now()
     result = {'robot': args.robot, 'box': args.box, 'action': 'place' if args.place else 'pick'}
     trace = []
     try:
@@ -801,6 +865,11 @@ def main():
         pass
     if trace:
         result['trace'] = trace
+    # where the time went: real seconds in all, deciding (inverse kinematics and collision checks) and asking
+    # Gazebo (gz), and simulated seconds in all and of planned arm motion
+    result['time'] = {'real_s': round(time.time() - wall0, 1), 'deciding_s': round(TIMES['plan_s'], 1),
+                      'gz_s': round(TIMES['gz_s'], 1), 'gz_calls': TIMES['gz_calls'],
+                      'sim_s': round(arm.now() - sim0, 1), 'arm_moving_sim_s': round(TIMES['arm_sim_s'], 1)}
     print(json.dumps(result))
     arm.node.destroy_node()
     rclpy.try_shutdown()
