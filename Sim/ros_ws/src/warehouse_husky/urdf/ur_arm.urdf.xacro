@@ -60,8 +60,9 @@
 
   <!-- arm_type   ur3e, ur5e or ur10e
        parent     the link of the robot the arm base is bolted to
-       origin     where on that link -->
-  <xacro:macro name="ur_arm" params="arm_type parent *origin">
+       origin     where on that link
+       drive_topic  the wheel controller's velocity command (the parking brake lets a parked robot drive on it) -->
+  <xacro:macro name="ur_arm" params="arm_type parent drive_topic *origin">
     <xacro:property name="config" value="$(find ur_description)/config/${arm_type}" />
     <xacro:property name="gains" value="${arm_gains[arm_type]}" />
     <xacro:ur_robot
@@ -93,12 +94,14 @@
     <xacro:suction_gripper parent="arm_tool0" prefix="arm_" size="${gripper_size[arm_type]}"
                            namespace="$(arg namespace)" pad_link="arm_wrist_3_link" />
 
-    <!-- Parking brake (warehouse_gripper src/parking_brake.cpp), service parking_brake. The arm's torques
-         would otherwise slide the robot on its wheels while it picks. -->
+    <!-- Parking brake (warehouse_gripper src/parking_brake.cpp), services parking_brake (hard) and park (lets
+         drive commands through). The arm's torques would otherwise slide the robot on its wheels while it picks,
+         and a robot standing still with a box slides away. -->
     <gazebo>
       <plugin name="parking_brake" filename="libparking_brake.so">
         <ros><namespace>$(arg namespace)</namespace><remapping>__ns:=/$(arg namespace)</remapping></ros>
         <base_link>base_link</base_link>
+        <drive_topic>${drive_topic}</drive_topic>
       </plugin>
     </gazebo>
   </xacro:macro>

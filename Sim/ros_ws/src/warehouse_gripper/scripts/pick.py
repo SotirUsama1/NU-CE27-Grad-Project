@@ -9,8 +9,10 @@
 Payload check first: a box heavier than the arm may carry (UR10e 10 kg, UR5e 5 kg, UR3e 3 kg) is refused
 (status TOO_HEAVY) before anything moves.
 While carrying, the box hangs under the plate above the robot: inside its outline (so Nav2's footprint still
-holds) and its bottom 8 cm above the lidar (so the lidar does not see it). The brake is off then, so the
-robot can drive (warehouse_navigation go_to.py); the vacuum stays on.
+holds) and its bottom 8 cm above the lidar (so the lidar does not see it). The robot stays parked (a robot standing
+still with a box slides away otherwise; parked, it still drives when told to); warehouse_navigation go_to.py
+releases it while driving. The vacuum
+stays on.
 
 Where the box and the robot are comes from Gazebo (`gz model -p`, the simulator's ground truth; there is no
 camera yet). The arm joint angles come from inverse kinematics on the robot's own description, so it works
@@ -282,6 +284,7 @@ class Arm:
         self.traj = ActionClient(self.node, FollowJointTrajectory, 'arm_controller/follow_joint_trajectory')
         self.valve = self.node.create_client(SetBool, 'suction/set_vacuum')
         self.brake_srv = self.node.create_client(SetBool, 'parking_brake')
+        self.park_srv = self.node.create_client(SetBool, 'park')
         self.state = {}
         self.node.create_subscription(JointState, 'joint_states', self.on_joints, 10)
         self.node.create_subscription(Bool, 'suction/part_present', lambda m: self.state.__setitem__('present', m.data), 10)
@@ -307,17 +310,23 @@ class Arm:
 
     def spin(self, seconds):
         """wait `seconds` of simulated time"""
-        while self.now() == 0.0:      # no /clock message yet
-            rclpy.spin_once(self.node, timeout_sec=0.05)
-        end = self.now() + seconds
+        end = self.fresh_now() + seconds
         while self.now() < end:
             rclpy.spin_once(self.node, timeout_sec=0.05)
 
+    def fresh_now(self):
+        """The simulated time now. The node's clock moves only while it spins: after a long stretch without
+        (slow gz calls, 25 s with three robots asking at once) it lags, and a timeout counted from it ended at
+        once, as soon as the next /clock message came in (an arm move given up 0.4 s before it finished)."""
+        for _ in range(300):                              # take in everything waiting, the latest /clock with it
+            rclpy.spin_once(self.node, timeout_sec=0.0)
+        while self.now() == 0.0:                          # no /clock message yet
+            rclpy.spin_once(self.node, timeout_sec=0.05)
+        return self.now()
+
     def wait(self, future, sim_seconds, wall_limit=1800.0):
         """spin until `future` is done, at most `sim_seconds` of simulated time (and wall_limit real seconds)"""
-        while self.now() == 0.0:
-            rclpy.spin_once(self.node, timeout_sec=0.05)
-        end, wall_end = self.now() + sim_seconds, time.time() + wall_limit
+        end, wall_end = self.fresh_now() + sim_seconds, time.time() + wall_limit
         while not future.done() and self.now() < end and time.time() < wall_end:
             rclpy.spin_once(self.node, timeout_sec=0.05)
         return future.result() if future.done() else None
@@ -394,10 +403,13 @@ class Arm:
                 p.publish(msg)
             rclpy.spin_once(self.node, timeout_sec=0.1)
 
-    def brake(self, on):
-        if not self.brake_srv.wait_for_service(timeout_sec=10):
+    def brake(self, on, park=False):
+        """Brake on (hard: nothing moves the robot) or off. park=True: the park brake instead, which holds the robot
+        while it stands but lets drive commands through (another robot's traffic guard may ask it to back away)."""
+        srv = self.park_srv if park else self.brake_srv
+        if not srv.wait_for_service(timeout_sec=10):
             raise RuntimeError('no parking_brake service')
-        self.wait(self.brake_srv.call_async(SetBool.Request(data=on)), 10)
+        self.wait(srv.call_async(SetBool.Request(data=on)), 10)
 
     def vacuum(self, on):
         if not self.valve.wait_for_service(timeout_sec=10):
@@ -870,12 +882,14 @@ def main():
     except Exception as e:   # noqa: BLE001 - report every failure as a result
         result['status'] = 'ERROR'
         result['error'] = str(e)
-    # A robot left holding a box behind it keeps its brake on: its arm leans back to hold the box, and in that
-    # pose the Jackal slides away on its own (3 m while waiting its turn). go_to.py releases the brake only
-    # while it drives.
-    keep_braked = result.get('status') == 'CARRYING' and result.get('carry') == 'behind'
+    # A robot left holding a box stays parked: standing still with a box, a robot slides away on its own,
+    # wheels not turning (the Jackal 3 m while waiting its turn, the Husky with the UR10e 10 m: the wheels are
+    # driven by setting their speed, outside Gazebo's physics, and with a heavy arm holding a load that leaks
+    # motion into the robot). Parked, not braked: it still drives when told to (traffic guard backing away);
+    # go_to.py releases it while it drives.
+    keep_parked = result.get('status') == 'CARRYING'
     try:
-        arm.brake(keep_braked)
+        arm.brake(keep_parked, park=keep_parked)
     except Exception:   # noqa: BLE001
         pass
     if trace:

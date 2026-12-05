@@ -119,9 +119,15 @@ class RobotNavigator:
         self._footprint_param = self.node.create_client(GetParameters, 'local_costmap/local_costmap/get_parameters')
         self.normal_half_length = None
         # the parking brake of a robot with an arm (warehouse_gripper parking_brake plugin): released while driving,
-        # put back on after a trip while the robot carries a box behind it (it would slide away otherwise)
+        # parked after a trip while the robot holds a box (it would slide away otherwise: standing still with a
+        # box, the Jackal slid 3 m and the Husky with the UR10e 10 m, wheels not turning). Parked, it still drives
+        # when told to (traffic_guard.py backing it away from another robot).
+        from std_msgs.msg import Bool
         from std_srvs.srv import SetBool
         self._brake = self.node.create_client(SetBool, 'parking_brake')
+        self._park = self.node.create_client(SetBool, 'park')
+        self.holding = False     # the suction gripper holds a box (warehouse_gripper vacuum_gripper part_present)
+        self.node.create_subscription(Bool, 'suction/part_present', lambda m: setattr(self, 'holding', m.data), 10)
         self.map = None
         self.node.create_subscription(
             OccupancyGrid, 'map', self._on_map,
@@ -211,12 +217,14 @@ class RobotNavigator:
         return ready
 
     # ---------------------------------------------------------------- goal checking
-    def brake(self, on):
-        """the robot's parking brake on or off, if it has one (robots with an arm)"""
+    def brake(self, on, park=False):
+        """the robot's parking brake on or off, if it has one (robots with an arm). park=True: the park brake,
+        which holds the robot while it stands but lets drive commands through."""
         from std_srvs.srv import SetBool
-        if not self._brake.wait_for_service(timeout_sec=1.0):
+        srv = self._park if park else self._brake
+        if not srv.wait_for_service(timeout_sec=1.0):
             return
-        f = self._brake.call_async(SetBool.Request(data=on))
+        f = srv.call_async(SetBool.Request(data=on))
         end = time.monotonic() + 5.0
         while not f.done() and time.monotonic() < end:
             time.sleep(0.05)
@@ -504,6 +512,11 @@ class RobotNavigator:
 
     def go_to_pose(self, x, y, yaw=0.0, timeout=600.0, max_attempts=3, place=None, check=True):
         self._cancel.clear()
+        # the simulated time the trip starts (for duration_s): wait for the first /clock message, as a program just
+        # started may not have it yet (0, and then the whole simulated time was reported as the trip's duration)
+        end = time.monotonic() + 5.0
+        while self.node.get_clock().now().nanoseconds == 0 and time.monotonic() < end:
+            time.sleep(0.05)
         stats = {'t_call': time.monotonic(), 'recoveries': 0, 'distance': 0.0, 'remaining': None,
                  'attempts': 0, 'unsticks': 0, 'sim_t0': self.node.get_clock().now(),
                  'collisions0': self.collisions()[0], 'touched0': self.collisions()[1]}
@@ -536,8 +549,8 @@ class RobotNavigator:
                 stats['close_enough'] = round(math.dist(near[:2], (x, y)), 2)
                 status = 'SUCCEEDED'
                 break
-        if self.carrying_behind():
-            self.brake(True)
+        if self.holding or self.carrying_behind():
+            self.brake(True, park=True)
         here = self.pose(0.5)
         if status == 'SUCCEEDED' and here is not None and math.dist(here[:2], (x, y)) > 0.6:
             status = 'ABORTED'      # reported success but the position estimate says otherwise

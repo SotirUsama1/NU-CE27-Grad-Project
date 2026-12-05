@@ -4,6 +4,7 @@ project(warehouse_gripper)
 find_package(ament_cmake REQUIRED)
 find_package(gazebo_dev REQUIRED)
 find_package(gazebo_ros REQUIRED)
+find_package(geometry_msgs REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(std_srvs REQUIRED)
@@ -14,7 +15,7 @@ ament_target_dependencies(vacuum_gripper gazebo_dev gazebo_ros rclcpp std_msgs s
 
 # Gazebo plugin: holds the robot's base still while the arm works (src/parking_brake.cpp)
 add_library(parking_brake SHARED src/parking_brake.cpp)
-ament_target_dependencies(parking_brake gazebo_dev gazebo_ros rclcpp std_srvs)
+ament_target_dependencies(parking_brake gazebo_dev gazebo_ros geometry_msgs rclcpp std_srvs)
 
 install(TARGETS vacuum_gripper parking_brake LIBRARY DESTINATION lib)
 install(DIRECTORY urdf DESTINATION share/${PROJECT_NAME})

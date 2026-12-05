@@ -292,7 +292,8 @@
 
   <xacro:if value="${'$(arg arm)' != 'none'}">
     <xacro:include filename="$(find warehouse_husky)/urdf/ur_arm.urdf.xacro" />
-    <xacro:ur_arm arm_type="$(arg arm)" parent="rear_mount">
+    <xacro:ur_arm arm_type="$(arg arm)" parent="rear_mount"
+                drive_topic="jackal_velocity_controller/cmd_vel_unstamped">
       <origin xyz="0 0 0" rpy="0 0 0" />
     </xacro:ur_arm>
   </xacro:if>
