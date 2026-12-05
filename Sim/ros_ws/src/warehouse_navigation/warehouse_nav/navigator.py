@@ -40,6 +40,8 @@ LASER_X = 0.32               # m, lidar ahead of base_link on the Husky; only un
 PASS_CLEARANCE = 0.625        # the planner's keep-out distance (half width + footprint padding)
 GOAL_CLEARANCE = 0.75         # room a goal needs all round
 ESCAPE_MARGIN = 0.15         # m beyond the planner's keep-out distance that unstick drives to
+CLOSE_ENOUGH_M = 0.5          # a trip that stalls or is given up this close to its goal counts as arrived: Nav2's
+                              # controller sometimes cannot make the last small correction into its 0.25 m tolerance
 MAX_CARRY_BEHIND_M = 8.0      # a robot carrying a box hanging behind it (the Jackal) only drives this far
                               # (straight line): on long trips through traffic the box can be shaken off
 STALL_SECONDS = 25.0          # no 0.15 m or 0.15 rad of movement for this long means the robot is pinned
@@ -507,6 +509,11 @@ class RobotNavigator:
             status = self._navigate_once(x, y, yaw, timeout, stats)
             if status in ('SUCCEEDED', 'CANCELED', 'TIMEOUT'):
                 break
+            near = self.pose(0.5)
+            if status in ('STALLED', 'ABORTED') and near is not None and math.dist(near[:2], (x, y)) <= CLOSE_ENOUGH_M:
+                stats['close_enough'] = round(math.dist(near[:2], (x, y)), 2)
+                status = 'SUCCEEDED'
+                break
         if self.carrying_behind():
             self.brake(True)
         here = self.pose(0.5)
@@ -515,6 +522,8 @@ class RobotNavigator:
         messages = {'SUCCEEDED': 'arrived', 'ABORTED': 'Nav2 gave up after all attempts',
                     'TIMEOUT': 'did not arrive in time', 'CANCELED': 'cancelled',
                     'STUCK': 'robot is stuck and could not back out', 'STALLED': 'robot made no progress'}
+        if status == 'SUCCEEDED' and 'close_enough' in stats:
+            messages['SUCCEEDED'] = f'arrived ({stats["close_enough"]:.2f} m from the goal: close enough)'
         return self._result(status == 'SUCCEEDED', place, goal, status, messages.get(status, status), stats)
 
     def _result(self, success, place, goal, status, message, stats):

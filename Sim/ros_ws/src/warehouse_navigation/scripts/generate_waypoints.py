@@ -39,7 +39,9 @@ FIXED_PLACES = {
     'home_husky2': (-1.5, 4.0, 0.0, 'home', 'start pose of husky2'),
     'home_jackal1': (-5.5, 4.0, 0.0, 'home', 'start pose of jackal1'),
     'packing_station_1': (9.0, 10.5, 0.0, 'station', 'packing station 1 (floor point, no model)'),
-    'receiving_dock': (-3.74, 24.355, 1.57, 'dock', 'receiving dock (floor point, no model)'),
+    # heading: the way robots arrive (from the dock entrance at about (-0.84, 20.25)), so they need not turn
+    # on the spot next to the dock walls (with 1.57, north, husky2 stalled 0.4 m short turning)
+    'receiving_dock': (-3.74, 24.355, 2.19, 'dock', 'receiving dock (floor point, no model)'),
     # Where the Jackal sets down the small boxes it carries hanging behind it: near its start (under 6 m, the
     # longest trip it may make while carrying, warehouse_nav navigator.py MAX_CARRY_BEHIND_M), with 1.3 m of
     # room, away from the Huskies' start places and routes

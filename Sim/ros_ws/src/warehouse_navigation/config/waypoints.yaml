@@ -1239,7 +1239,7 @@ places:
     description: rack D5_0}
   rack_d5_1: {x: -0.19, y: 12.2, yaw: -0.38, kind: rack, clearance: 0.95, distance_to_target: 0.93,
     description: rack D5_1}
-  receiving_dock: {x: -3.74, y: 24.355, yaw: 1.57, kind: dock, clearance: 1.9, distance_to_target: 0.0,
+  receiving_dock: {x: -3.74, y: 24.355, yaw: 2.19, kind: dock, clearance: 1.9, distance_to_target: 0.0,
     description: 'receiving dock (floor point, no model)'}
   truck: {x: 0.16, y: 26.4, yaw: 1.95, kind: dock, clearance: 0.95, distance_to_target: 0.29,
     description: delivery truck}
