@@ -40,7 +40,8 @@ def generate_launch_description():
     localization = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(pkg_share, 'launch', 'localization.launch.py')),
         launch_arguments={name: LaunchConfiguration(name) for name in (
-            'x', 'y', 'yaw', 'rviz', 'namespace', 'other_namespace', 'third_namespace', 'robot_type')}.items(),
+            'x', 'y', 'yaw', 'rviz', 'namespace', 'other_namespace', 'third_namespace', 'robot_type',
+            'localization')}.items(),
     )
 
     # The servers and their lifecycle manager run in one process, for the same reason as in
@@ -136,6 +137,8 @@ def generate_launch_description():
         DeclareLaunchArgument('y', default_value='2.0', description='Robot spawn y'),
         DeclareLaunchArgument('yaw', default_value='0.0', description='Robot spawn yaw (rad)'),
         DeclareLaunchArgument('rviz', default_value='true', description='Open RViz'),
+        DeclareLaunchArgument('localization', default_value='ground_truth',
+                              description='ground_truth (exact position from Gazebo) or amcl'),
         DeclareLaunchArgument('robot_type', default_value='husky',
                               description='husky or jackal: sets the robot outline in the costmaps'),
         DeclareLaunchArgument('namespace', default_value='husky1', description='Robot to navigate (its namespace)'),

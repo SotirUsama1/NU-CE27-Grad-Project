@@ -1,4 +1,5 @@
-"""Localize the Husky on the warehouse map with AMCL.
+"""Localize the robot on the warehouse map: with its exact position from Gazebo (localization:=ground_truth,
+the default: scripts/ground_truth_localization.py) or with AMCL (localization:=amcl).
 
 Loads maps/warehouse.yaml with map_server (/map, racks solid: what the planner uses and RViz shows)
 and maps/warehouse_lidar.yaml with map_server_lidar (/map_lidar, racks post by post: what the lidar
@@ -22,7 +23,7 @@ from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, GroupAction, SetEnvironmentVariable
 from launch.conditions import IfCondition
-from launch.substitutions import LaunchConfiguration
+from launch.substitutions import LaunchConfiguration, PythonExpression
 from launch_ros.actions import ComposableNodeContainer, Node, PushRosNamespace
 from launch_ros.descriptions import ComposableNode, ParameterValue
 from nav2_common.launch import ReplaceString
@@ -38,17 +39,8 @@ def generate_launch_description():
     # As separate processes, the manager sometimes asked a server to start before ROS had finished
     # connecting them; the server's reply was lost and the start-up hung. Inside one process they
     # are connected at once.
-    container = ComposableNodeContainer(
-        name='localization_container',
-        namespace='',
-        package='rclcpp_components',
-        executable='component_container_isolated',   # each node gets its own thread
-        # the settings file is also given to the whole process: the costmaps are extra nodes created
-        # inside the planner and controller, and only process-wide settings reach them
-        parameters=[params],
-        remappings=TF_REMAPS,
-        output='screen',
-        composable_node_descriptions=[
+    def map_servers():
+        return [
             ComposableNode(
                 package='nav2_map_server',
                 plugin='nav2_map_server::MapServer',
@@ -64,7 +56,12 @@ def generate_launch_description():
                 parameters=[params, {'yaml_filename': os.path.join(pkg_share, 'maps', 'warehouse_lidar.yaml')}],
                 remappings=TF_REMAPS,
             ),
-            ComposableNode(
+        ]
+
+    def container(with_amcl, condition):
+        nodes = map_servers()
+        if with_amcl:
+            nodes.append(ComposableNode(
                 package='nav2_amcl',
                 plugin='nav2_amcl::AmclNode',
                 name='amcl',
@@ -74,15 +71,40 @@ def generate_launch_description():
                     'initial_pose.yaw': ParameterValue(LaunchConfiguration('yaw'), value_type=float),
                 }],
                 remappings=TF_REMAPS,
-            ),
-            # map_server and amcl are lifecycle nodes: they only start working once configured and activated
-            ComposableNode(
-                package='nav2_lifecycle_manager',
-                plugin='nav2_lifecycle_manager::LifecycleManager',
-                name='lifecycle_manager_localization',
-                parameters=[{'node_names': ['map_server', 'map_server_lidar', 'amcl'], 'autostart': True, 'use_sim_time': True}],
-            ),
-        ],
+            ))
+        # map_server (and amcl) are lifecycle nodes: they only start working once configured and activated
+        nodes.append(ComposableNode(
+            package='nav2_lifecycle_manager',
+            plugin='nav2_lifecycle_manager::LifecycleManager',
+            name='lifecycle_manager_localization',
+            parameters=[{'node_names': ['map_server', 'map_server_lidar'] + (['amcl'] if with_amcl else []),
+                         'autostart': True, 'use_sim_time': True}],
+        ))
+        return ComposableNodeContainer(
+            name='localization_container',
+            namespace='',
+            package='rclcpp_components',
+            executable='component_container_isolated',   # each node gets its own thread
+            # the settings file is also given to the whole process: the costmaps are extra nodes created
+            # inside the planner and controller, and only process-wide settings reach them
+            parameters=[params],
+            remappings=TF_REMAPS,
+            output='screen',
+            composable_node_descriptions=nodes,
+            condition=condition,
+        )
+
+    use_amcl = IfCondition(PythonExpression(["'", LaunchConfiguration('localization'), "' == 'amcl'"]))
+    use_truth = IfCondition(PythonExpression(["'", LaunchConfiguration('localization'), "' != 'amcl'"]))
+    # localization:=ground_truth: the exact position from Gazebo in place of AMCL (scripts/ground_truth_localization.py)
+    ground_truth = Node(
+        package='warehouse_navigation',
+        executable='ground_truth_localization.py',
+        name='ground_truth_localization',
+        parameters=[{'use_sim_time': True}],
+        remappings=TF_REMAPS,
+        output='screen',
+        condition=use_truth,
     )
 
     # navigation.rviz is a template: <robot_namespace> is this robot, <other_namespace> and
@@ -121,5 +143,9 @@ def generate_launch_description():
                               description='Other robot whose pose and route RViz also shows'),
         DeclareLaunchArgument('third_namespace', default_value='jackal1',
                               description='Third robot whose pose and route RViz shows (purple)'),
-        GroupAction([PushRosNamespace(namespace), container, rviz]),   # all of it under the robot's namespace
+        DeclareLaunchArgument('localization', default_value='ground_truth',
+                              description='ground_truth: the exact position from Gazebo; amcl: lidar scan matched '
+                                          'against the map (what a real robot would do)'),
+        GroupAction([PushRosNamespace(namespace), container(True, use_amcl), container(False, use_truth),
+                     ground_truth, rviz]),   # all of it under the robot's namespace
     ])

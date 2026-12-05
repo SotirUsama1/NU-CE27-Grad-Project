@@ -9,8 +9,10 @@ What: this node takes this robot's real scan (scan) and shortens every beam that
 outline, as if the lidar could see the other bodies, and publishes the result on scan_costmap. It also drops
 every hit inside this robot's own outline: the base of its arm (warehouse_husky urdf/ur_arm.urdf.xacro) stands
 behind the lidar, and Nav2 would otherwise take the robot for always touching an obstacle. The costmaps
-use scan_costmap (warehouse_nav/nav2_launch.py); AMCL keeps the real scan, because other robots are not on
-the map.
+use scan_costmap (warehouse_nav/nav2_launch.py).
+It also publishes scan_localization, for AMCL: the real scan without this robot's own body, but without the
+other robots either (they are not on the map). With an arm stretched out (carrying a box) the lidar saw its
+own arm, AMCL took it for walls that are not on the map and put the Jackal 2.3 m away from where it was.
 
   * Other robots are found by their /<name>/tf topics, so a new robot (a second Husky, a Jackal) needs no setup.
   * A robot's outline is its own costmap footprint (/<name>/local_costmap/published_footprint), so every robot
@@ -118,6 +120,7 @@ class OtherRobotsScan(Node):
         self.own_outline = None   # N x 2, this robot's footprint in its base_link (from its own local costmap)
         self.create_subscription(PolygonStamped, 'local_costmap/published_footprint', self.on_own_footprint, 5)
         self.pub = self.create_publisher(LaserScan, 'scan_costmap', qos_profile_sensor_data)
+        self.pub_localization = self.create_publisher(LaserScan, 'scan_localization', qos_profile_sensor_data)
         self.create_subscription(LaserScan, 'scan', self.on_scan, qos_profile_sensor_data)
         self.create_timer(DISCOVER_S, self.discover)
         self.discover()
@@ -157,6 +160,7 @@ class OtherRobotsScan(Node):
 
     def on_scan(self, scan):
         ranges = self.drop_own_body(scan, np.array(scan.ranges, dtype=float))
+        self.pub_localization.publish(self.scan_like(scan, ranges))
         outlines = [o for o in (r.outline_in_map() for r in self.others.values()) if o is not None]
         if outlines:
             try:
@@ -166,12 +170,17 @@ class OtherRobotsScan(Node):
             if laser is not None:
                 hit = self.ray_cast(scan, [express_in(o, *laser) for o in outlines])
                 ranges = np.minimum(ranges, np.maximum(hit, scan.range_min))
+        self.pub.publish(self.scan_like(scan, ranges))
+
+    @staticmethod
+    def scan_like(scan, ranges):
+        """a copy of `scan` with other ranges"""
         out = LaserScan()
         out.header, out.angle_min, out.angle_max = scan.header, scan.angle_min, scan.angle_max
         out.angle_increment, out.time_increment, out.scan_time = scan.angle_increment, scan.time_increment, scan.scan_time
         out.range_min, out.range_max, out.intensities = scan.range_min, scan.range_max, scan.intensities
         out.ranges = ranges.astype(np.float32).tolist()
-        self.pub.publish(out)
+        return out
 
     @staticmethod
     def ray_cast(scan, outlines):

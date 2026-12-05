@@ -24,7 +24,7 @@ amcl:
     global_frame_id: map
     odom_frame_id: odom
     base_frame_id: base_link
-    scan_topic: scan
+    scan_topic: scan_localization   # the real scan without this robot's own body (scripts/other_robots.py)
     # The lidar map (warehouse_lidar): racks drawn post by post, as the lidar sees them. The solid
     # map used for planning would make scans that pass between the posts look wrong.
     map_topic: map_lidar

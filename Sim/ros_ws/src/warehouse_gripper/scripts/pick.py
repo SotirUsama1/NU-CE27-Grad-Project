@@ -791,8 +791,12 @@ def main():
     except Exception as e:   # noqa: BLE001 - report every failure as a result
         result['status'] = 'ERROR'
         result['error'] = str(e)
+    # A robot left holding a box behind it keeps its brake on: its arm leans back to hold the box, and in that
+    # pose the Jackal slides away on its own (3 m while waiting its turn). go_to.py releases the brake only
+    # while it drives.
+    keep_braked = result.get('status') == 'CARRYING' and result.get('carry') == 'behind'
     try:
-        arm.brake(False)
+        arm.brake(keep_braked)
     except Exception:   # noqa: BLE001
         pass
     if trace:

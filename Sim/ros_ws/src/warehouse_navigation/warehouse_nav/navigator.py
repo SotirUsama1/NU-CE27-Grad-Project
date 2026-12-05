@@ -40,7 +40,7 @@ LASER_X = 0.32               # m, lidar ahead of base_link on the Husky; only un
 PASS_CLEARANCE = 0.625        # the planner's keep-out distance (half width + footprint padding)
 GOAL_CLEARANCE = 0.75         # room a goal needs all round
 ESCAPE_MARGIN = 0.15         # m beyond the planner's keep-out distance that unstick drives to
-MAX_CARRY_BEHIND_M = 6.0      # a robot carrying a box hanging behind it (the Jackal) only drives this far
+MAX_CARRY_BEHIND_M = 8.0      # a robot carrying a box hanging behind it (the Jackal) only drives this far
                               # (straight line): on long trips through traffic the box can be shaken off
 STALL_SECONDS = 25.0          # no 0.15 m or 0.15 rad of movement for this long means the robot is pinned
 CONTACT_WHEELS = ('front_left_wheel', 'front_right_wheel', 'rear_left_wheel', 'rear_right_wheel')
@@ -115,6 +115,10 @@ class RobotNavigator:
         from rcl_interfaces.srv import GetParameters
         self._footprint_param = self.node.create_client(GetParameters, 'local_costmap/local_costmap/get_parameters')
         self.normal_half_length = None
+        # the parking brake of a robot with an arm (warehouse_gripper parking_brake plugin): released while driving,
+        # put back on after a trip while the robot carries a box behind it (it would slide away otherwise)
+        from std_srvs.srv import SetBool
+        self._brake = self.node.create_client(SetBool, 'parking_brake')
         self.map = None
         self.node.create_subscription(
             OccupancyGrid, 'map', self._on_map,
@@ -204,6 +208,16 @@ class RobotNavigator:
         return ready
 
     # ---------------------------------------------------------------- goal checking
+    def brake(self, on):
+        """the robot's parking brake on or off, if it has one (robots with an arm)"""
+        from std_srvs.srv import SetBool
+        if not self._brake.wait_for_service(timeout_sec=1.0):
+            return
+        f = self._brake.call_async(SetBool.Request(data=on))
+        end = time.monotonic() + 5.0
+        while not f.done() and time.monotonic() < end:
+            time.sleep(0.05)
+
     def carrying_behind(self):
         """True if this robot carries a box hanging behind it: its costmap footprint, which warehouse_gripper
         pick.py makes longer while it does, is clearly longer than the footprint it was configured with."""
@@ -481,6 +495,7 @@ class RobotNavigator:
                                     f'(this one is {math.dist(here[:2], (x, y)):.1f} m); put it down first', stats)
         if not self.nav.wait_for_server(timeout_sec=60.0):     # start_fleet.py may be restarting this robot's Nav2
             return self._result(False, place, goal, 'NAV2_DOWN', 'Nav2 is not available', stats)
+        self.brake(False)
         status = 'ABORTED'
         for attempt in range(1, max_attempts + 1):
             stats['attempts'] = attempt
@@ -492,6 +507,8 @@ class RobotNavigator:
             status = self._navigate_once(x, y, yaw, timeout, stats)
             if status in ('SUCCEEDED', 'CANCELED', 'TIMEOUT'):
                 break
+        if self.carrying_behind():
+            self.brake(True)
         here = self.pose(0.5)
         if status == 'SUCCEEDED' and here is not None and math.dist(here[:2], (x, y)) > 0.6:
             status = 'ABORTED'      # reported success but the position estimate says otherwise
