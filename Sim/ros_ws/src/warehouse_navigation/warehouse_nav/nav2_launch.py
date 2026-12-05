@@ -26,7 +26,8 @@ def nav2_params(pkg_share, namespace, robot_type='husky'):
         robots (scripts/other_robots.py), which the lidar beam passes over. In Humble a costmap resolves a relative
         topic inside its own namespace (/husky1/global_costmap/scan), so it must be written out in full;
       * both costmaps' footprint set to the outline of `robot_type` (a launch substitution, see FOOTPRINTS);
-      * the collision monitor's slowdown zone of `robot_type` switched on, the other one off."""
+      * the collision monitor's slowdown zone of `robot_type` switched on, the other one off;
+      * the behavior tree: config/navigate_wait_recovery.xml of this package (full path)."""
     scan = ['/', namespace, '/scan_costmap']
     footprint = PythonExpression([repr(FOOTPRINTS), "['", robot_type, "']"])
 
@@ -44,4 +45,6 @@ def nav2_params(pkg_share, namespace, robot_type='husky'):
             'local_costmap.local_costmap.ros__parameters.footprint': footprint,
             'collision_monitor.ros__parameters.slowdown_husky.enabled': zone_on('husky'),
             'collision_monitor.ros__parameters.slowdown_jackal.enabled': zone_on('jackal'),
+            'bt_navigator.ros__parameters.default_nav_to_pose_bt_xml':
+                os.path.join(pkg_share, 'config', 'navigate_wait_recovery.xml'),
         })

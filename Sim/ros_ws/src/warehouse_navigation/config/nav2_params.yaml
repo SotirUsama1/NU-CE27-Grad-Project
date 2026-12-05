@@ -316,12 +316,16 @@ controller_server:
         cost_power: 1
         cost_weight: 5.0
         threshold_to_consider: 0.5
-      # The skid-steer Husky does not turn on the spot below about 0.15 rad/s: avoid such weak commands
+      # Avoid very weak commands. Its cost is (deadband - |speed|) for speeds below the deadband, so it also
+      # punishes driving exactly straight (turn 0): with a 0.15 rad/s turn deadband the robots zig-zagged
+      # (0.48 rad/s mean turn command while cruising, 0.76 left/right swaps per m); with Nav2's 0.05 they
+      # drive straight (0.23 rad/s, 0.17 per m) and arrive sooner. Turning on the spot slower than the
+      # Husky can (about 0.15 rad/s) is left to the behaviors (min_rotational_vel 0.4 below).
       VelocityDeadbandCritic:
         enabled: true
         cost_power: 1
         cost_weight: 35.0
-        deadband_velocities: [0.05, 0.05, 0.15]
+        deadband_velocities: [0.05, 0.05, 0.05]
 
 # ---------------------------------------------------------------------------------------------
 # Collision monitor: slows the robot down when something is close, everywhere else full speed.
@@ -403,9 +407,10 @@ behavior_server:
 # BT Navigator: the "boss". Takes a goal (from RViz's Nav2 Goal button on /goal_pose, or the
 # navigate_to_pose action) and runs a behavior tree that calls the planner, the controller and,
 # when something fails, the recovery behaviors.
-# The tree used is Nav2's default, navigate_to_pose_w_replanning_and_recovery.xml (in the
-# nav2_bt_navigator package): replan every second, and on failure clear the costmaps, spin 90
-# degrees, wait 5 s or back up 0.3 m, then try again, up to 6 times.
+# The tree used is config/navigate_wait_recovery.xml: Nav2's default (replan every second, and
+# on failure clear the costmaps), but its recoveries are wait 3 s, back up 0.3 m, wait 3 s (no
+# 90 degree spin: beside a rack it swung robots with arms into the rack, and it never clears an
+# aisle another robot blocks), up to 10 times.
 # ---------------------------------------------------------------------------------------------
 
 bt_navigator:
@@ -416,7 +421,8 @@ bt_navigator:
     odom_topic: odometry/filtered
     bt_loop_duration: 10           # ms between ticks of the tree
     default_server_timeout: 20     # ms to wait for a planner / controller reply each tick
-    # default_nav_to_pose_bt_xml is left unset: the default tree described above is used
+    # the tree described above; warehouse_nav/nav2_launch.py makes this the full path in this package
+    default_nav_to_pose_bt_xml: navigate_wait_recovery.xml
 
 # Helper nodes the navigator creates internally
 bt_navigator_navigate_to_pose_rclcpp_node:
