@@ -187,11 +187,27 @@ def gz(*args):
                 raise RuntimeError(f'Gazebo did not answer `gz {" ".join(args)}` (3 tries, 2 minutes each)')
 
 
+def gz_read(args, parse, what):
+    """`gz <args>`, parsed by `parse` (None if the answer cannot be read). A busy Gazebo sometimes answers with
+    empty or cut-off text, so ask up to 5 times."""
+    for attempt in range(5):
+        value = parse(gz(*args))
+        if value is not None:
+            return value
+        time.sleep(1.0 + attempt)
+    raise RuntimeError(f'no {what} from Gazebo (asked 5 times)')
+
+
+def _floats(text, n):
+    try:
+        v = [float(x) for x in text.split()[:n]]
+    except ValueError:
+        return None
+    return v if len(v) == n else None
+
+
 def gz_pose(model):
-    out = gz('model', '-m', model, '-p').split()
-    if len(out) < 6:
-        raise RuntimeError(f'no Gazebo model named {model}')
-    v = [float(x) for x in out[:6]]
+    v = gz_read(('model', '-m', model, '-p'), lambda out: _floats(out, 6), f'pose of {model} (is it a model?)')
     return transform(v[:3], v[3:])
 
 
@@ -206,13 +222,12 @@ def wake(model):
 
 
 def gz_box_size(model):
-    info = gz('model', '-m', model, '-i')
-    # the collision box of the model: "box { size { x: .. y: .. z: .. } }"
     import re
-    m = re.search(r'box\s*\{\s*size\s*\{\s*x:\s*([\d.e-]+)\s*y:\s*([\d.e-]+)\s*z:\s*([\d.e-]+)', info)
-    if not m:
-        raise RuntimeError(f'{model} has no box collision shape')
-    return [float(m.group(i)) for i in (1, 2, 3)]
+
+    def parse(info):   # the collision box of the model: "box { size { x: .. y: .. z: .. } }"
+        m = re.search(r'box\s*\{\s*size\s*\{\s*x:\s*([\d.e-]+)\s*y:\s*([\d.e-]+)\s*z:\s*([\d.e-]+)', info)
+        return [float(m.group(i)) for i in (1, 2, 3)] if m else None
+    return gz_read(('model', '-m', model, '-i'), parse, f'box shape of {model}')
 
 
 # ---------------------------------------------------------------- the robot
@@ -483,6 +498,7 @@ class Task:
         up = self.frame[:3, 2] * np.sign(self.frame[2, 2] or 1.0)      # the box's axis that points up
         upper = self.frame[:3, 3] + up * self.height / 2
         p = (np.linalg.inv(self.kin.tool(q)) @ np.append(upper, 1))[:3]  # in the tool frame (z = towards the cups)
+        self.plate_offset = f'box top in the gripper frame {np.round(p, 3).tolist()}, cup faces at z {PLATE}'
         return abs(p[2] - PLATE) < tol and abs(p[0]) < self.long_side / 2 and abs(p[1]) < self.long_side / 2
 
     def outside_outline(self, q):
@@ -514,11 +530,11 @@ class Task:
 
 def gz_mass(model):
     import re
-    info = gz('model', '-m', model, '-i')
-    m = re.search(r'mass:\s*([\d.e-]+)', info)
-    if not m:
-        raise RuntimeError(f'no mass for {model}')
-    return float(m.group(1))
+
+    def parse(info):
+        m = re.search(r'mass:\s*([\d.e-]+)', info)
+        return float(m.group(1)) if m else None
+    return gz_read(('model', '-m', model, '-i'), parse, f'mass of {model}')
 
 
 def note(arm, task, trace, stage, on):
@@ -680,11 +696,16 @@ def pick(arm, task, args, result, trace):
 def place(arm, task, args, result, trace):
     """put the carried box down on the floor behind the robot, let go, fold the arm"""
     kin = arm.kin
-    arm.holding()                           # read the gripper's state (reported below)
+    by_vacuum = arm.holding()               # vacuum >= HOLD_KPA or part_present
+    by_position = task.on_plate(arm.joints())
     result['vacuum_kpa_before'] = arm.state.get('vacuum')
-    if not task.on_plate(arm.joints()):
-        raise RuntimeError('the box is not on the gripper (its top is not at the cup faces; vacuum %s kPa)'
-                           % arm.state.get('vacuum', 'no message'))
+    if by_vacuum != by_position:
+        result['held_check'] = f'vacuum says {by_vacuum}, position says {by_position} ({task.plate_offset})'
+    # held if either says so: the vacuum can dip while driving although the box is still held, and the position
+    # check needs the box's pose from Gazebo
+    if not (by_vacuum or by_position):
+        raise RuntimeError('the box is not on the gripper (vacuum %s kPa, its top not at the cup faces: %s)'
+                           % (arm.state.get('vacuum', 'no message'), task.plate_offset))
     # on the floor PLACE_GAP from the robot: behind it, else beside it, else in front. The box is first carried
     # over the spot at carry height (so it clears the robot), then lowered straight down.
     z = task.floor + 0.01 + task.height                 # cup faces when the box stands 1 cm above the floor

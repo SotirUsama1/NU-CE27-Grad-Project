@@ -40,6 +40,11 @@ FIXED_PLACES = {
     'home_jackal1': (-5.5, 4.0, 0.0, 'home', 'start pose of jackal1'),
     'packing_station_1': (9.0, 10.5, 0.0, 'station', 'packing station 1 (floor point, no model)'),
     'receiving_dock': (-3.74, 24.355, 1.57, 'dock', 'receiving dock (floor point, no model)'),
+    # Where the Jackal sets down the small boxes it carries hanging behind it: near its start (under 6 m, the
+    # longest trip it may make while carrying, warehouse_nav navigator.py MAX_CARRY_BEHIND_M), with 1.3 m of
+    # room, away from the Huskies' start places and routes
+    'jackal_drop_1': (-6.04, -0.30, 0.0, 'drop', 'Jackal drop place, south of its start'),
+    'jackal_drop_2': (-4.84, 8.95, 0.0, 'drop', 'Jackal drop place, north of its start'),
 }
 
 

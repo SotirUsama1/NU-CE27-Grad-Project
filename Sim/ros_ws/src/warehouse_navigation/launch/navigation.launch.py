@@ -120,6 +120,16 @@ def generate_launch_description():
         output='screen',
     )
 
+    # Stops this robot before it drives into another one (see scripts/traffic_guard.py)
+    traffic_guard = Node(
+        package='warehouse_navigation',
+        executable='traffic_guard.py',
+        name='traffic_guard',
+        parameters=[{'use_sim_time': True}],
+        remappings=TF_REMAPS,
+        output='screen',
+    )
+
     return LaunchDescription([
         fastdds_profile,
         DeclareLaunchArgument('x', default_value='-1.5', description='Robot spawn x (same as husky.launch.py)'),
@@ -134,5 +144,5 @@ def generate_launch_description():
         DeclareLaunchArgument('third_namespace', default_value='jackal1',
                               description='Third robot whose pose and route RViz shows (purple)'),
         localization,   # puts its own nodes under the namespace
-        GroupAction([PushRosNamespace(LaunchConfiguration('namespace')), container, other_robots]),
+        GroupAction([PushRosNamespace(LaunchConfiguration('namespace')), container, other_robots, traffic_guard]),
     ])

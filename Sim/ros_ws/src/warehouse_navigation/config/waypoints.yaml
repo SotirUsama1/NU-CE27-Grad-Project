@@ -1161,6 +1161,10 @@ places:
     description: start pose of husky2}
   home_jackal1: {x: -5.5, y: 4.0, yaw: 0.0, kind: home, clearance: 1.15, distance_to_target: 0.0,
     description: start pose of jackal1}
+  jackal_drop_1: {x: -6.04, y: -0.3, yaw: 0.0, kind: drop, clearance: 1.35, distance_to_target: 0.0,
+    description: 'Jackal drop place, south of its start'}
+  jackal_drop_2: {x: -4.84, y: 8.95, yaw: 0.0, kind: drop, clearance: 1.5, distance_to_target: 0.0,
+    description: 'Jackal drop place, north of its start'}
   packing_station_1: {x: 9.0, y: 10.5, yaw: 0.0, kind: station, clearance: 2.44, distance_to_target: 0.0,
     description: 'packing station 1 (floor point, no model)'}
   rack_a1_0: {x: -0.59, y: -5.75, yaw: 2.03, kind: rack, clearance: 0.95, distance_to_target: 0.93,

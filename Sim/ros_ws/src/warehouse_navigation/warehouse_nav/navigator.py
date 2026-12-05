@@ -40,6 +40,8 @@ LASER_X = 0.32               # m, lidar ahead of base_link on the Husky; only un
 PASS_CLEARANCE = 0.625        # the planner's keep-out distance (half width + footprint padding)
 GOAL_CLEARANCE = 0.75         # room a goal needs all round
 ESCAPE_MARGIN = 0.15         # m beyond the planner's keep-out distance that unstick drives to
+MAX_CARRY_BEHIND_M = 6.0      # a robot carrying a box hanging behind it (the Jackal) only drives this far
+                              # (straight line): on long trips through traffic the box can be shaken off
 STALL_SECONDS = 25.0          # no 0.15 m or 0.15 rad of movement for this long means the robot is pinned
 CONTACT_WHEELS = ('front_left_wheel', 'front_right_wheel', 'rear_left_wheel', 'rear_right_wheel')
 STATUS_NAMES = {GoalStatus.STATUS_SUCCEEDED: 'SUCCEEDED', GoalStatus.STATUS_ABORTED: 'ABORTED',
@@ -109,6 +111,10 @@ class RobotNavigator:
         # fit any robot type, a Husky or a Jackal
         self.half_length, self.half_width, self.laser_x = HALF_LENGTH, HALF_WIDTH, None
         self.node.create_subscription(PolygonStamped, 'local_costmap/published_footprint', self._on_footprint, 5)
+        # its configured footprint, to tell when it carries a box behind it (see carrying_behind)
+        from rcl_interfaces.srv import GetParameters
+        self._footprint_param = self.node.create_client(GetParameters, 'local_costmap/local_costmap/get_parameters')
+        self.normal_half_length = None
         self.map = None
         self.node.create_subscription(
             OccupancyGrid, 'map', self._on_map,
@@ -198,6 +204,23 @@ class RobotNavigator:
         return ready
 
     # ---------------------------------------------------------------- goal checking
+    def carrying_behind(self):
+        """True if this robot carries a box hanging behind it: its costmap footprint, which warehouse_gripper
+        pick.py makes longer while it does, is clearly longer than the footprint it was configured with."""
+        if self.normal_half_length is None:
+            from rcl_interfaces.srv import GetParameters
+            if not self._footprint_param.wait_for_service(timeout_sec=5.0):
+                return False
+            f = self._footprint_param.call_async(GetParameters.Request(names=['footprint']))
+            end = time.monotonic() + 5.0
+            while not f.done() and time.monotonic() < end:
+                time.sleep(0.05)
+            if not f.done():
+                return False
+            pts = [tuple(p) for p in __import__('json').loads(f.result().values[0].string_value)]
+            self.normal_half_length = max(abs(px) for px, _ in pts)
+        return self.half_length > self.normal_half_length + 0.1
+
     def check_goal(self, x, y):
         """None if a goal at (x, y) is fine, else the reason it is not."""
         if self.map is None:
@@ -451,6 +474,11 @@ class RobotNavigator:
             reason = self.check_goal(x, y)
             if reason:
                 return self._result(False, place, goal, 'INVALID_GOAL', f'goal ({x:.2f}, {y:.2f}) rejected: {reason}', stats)
+            here = self.pose(2.0)
+            if self.carrying_behind() and here is not None and math.dist(here[:2], (x, y)) > MAX_CARRY_BEHIND_M:
+                return self._result(False, place, goal, 'TOO_FAR_WHILE_CARRYING',
+                                    f'carrying a box behind the robot: only trips up to {MAX_CARRY_BEHIND_M:.0f} m '
+                                    f'(this one is {math.dist(here[:2], (x, y)):.1f} m); put it down first', stats)
         if not self.nav.wait_for_server(timeout_sec=60.0):     # start_fleet.py may be restarting this robot's Nav2
             return self._result(False, place, goal, 'NAV2_DOWN', 'Nav2 is not available', stats)
         status = 'ABORTED'

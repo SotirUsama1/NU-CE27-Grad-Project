@@ -16,7 +16,8 @@ the map.
   * A robot's outline is its own costmap footprint (/<name>/local_costmap/published_footprint), so every robot
     type gets its real size.
   * A robot's position is its map -> base_link from its own TF tree (/<name>/tf), fresh at the TF rate.
-  * A robot whose position is older than STALE_S (navigation stopped) is ignored.
+  * A robot whose position is older than STALE_S (navigation stopped long ago) is ignored; until then its last
+    known position is used.
 
 Started by navigation.launch.py, one per robot, in the robot's namespace:
   ros2 run warehouse_navigation other_robots.py --ros-args -r __ns:=/husky1 -r /tf:=tf -r /tf_static:=tf_static
@@ -35,7 +36,8 @@ from sensor_msgs.msg import LaserScan
 from tf2_msgs.msg import TFMessage
 from tf2_ros import Buffer, TransformListener
 
-STALE_S = 2.0          # ignore a robot whose map -> base_link is older than this (s, sim time)
+STALE_S = 30.0         # ignore a robot whose map -> base_link is older than this (s, sim time). Long: a robot
+                       # does not vanish when its position comes late (a busy simulation with three robots)
 DISCOVER_S = 2.0       # look for new robots this often (s)
 TF_QOS = QoSProfile(depth=100)
 TF_STATIC_QOS = QoSProfile(depth=100, durability=DurabilityPolicy.TRANSIENT_LOCAL,

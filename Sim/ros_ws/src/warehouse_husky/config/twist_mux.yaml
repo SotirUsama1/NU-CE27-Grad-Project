@@ -26,3 +26,9 @@
         topic   : e_stop
         timeout : 0.0
         priority: 255
+      # warehouse_navigation scripts/traffic_guard.py: true while this robot must wait for another one.
+      # Blocks Nav2 (priority 5), not the keyboard (7).
+      traffic:
+        topic   : traffic_stop
+        timeout : 0.0
+        priority: 6
