@@ -78,11 +78,15 @@ OUTLINE = {'husky': (0.50, 0.345), 'jackal': (0.26, 0.22)}
 HOLD_KPA = 10.0         # a gripper with at least this much vacuum is holding something
 LIDAR_CLEAR = 0.08      # a carried box hangs with its bottom this far above the lidar, inside the outline
 PLACE_GAP = 0.06        # a placed box goes down this far behind the robot's rear
+AWAY_M = 0.30           # then the robot drives this far forward, away from it: the box is lower than the lidar,
+                        # so Nav2 does not see it, and a robot turning on the spot right next to it (a Husky's
+                        # corners sweep 0.61 m from its centre, the box stood 0.56 m away) drove into it and got stuck
 # Tall boxes (the 8 kg ones, 0.45 m) can only be picked from a certain distance: closer, the folded arm would
 # hit them while turning; further, the arm does not reach. Measured once for the UR10e (the only arm allowed to
 # lift them): gaps of 0.40-0.45 m work also when the robot stops 3 cm or 2 degrees off. It drives to 0.42 m.
 TALL_BOX = 0.35                  # m: boxes at least this tall follow the rule
 TALL_GAP = (0.38, 0.47, 0.42)    # m: smallest, largest, wanted gap between the robot's end and the box
+NEAR_GAP = (-1.0, 0.25, 0.10)    # the same for other boxes: any gap up to 0.25 m is fine, further: back up to 0.10
 BEHIND_GAP = 0.08       # a box carried behind the robot (short arms) hangs this far behind its rear,
 CARRY_LOW = 0.08        # with its bottom this high above the floor
 
@@ -359,13 +363,13 @@ class Arm:
         if r is None or r.result.error_code != FollowJointTrajectory.Result.SUCCESSFUL:
             raise RuntimeError(f'arm did not finish the move ({r.result.error_string if r else "timeout"})')
 
-    def drive(self, distance, forward=True, speed=0.1):
+    def drive(self, distance, forward=True, speed=0.1, wait_s=30):
         """drive straight by `distance` m with Nav2's drive_on_heading (forward) or backup behaviour: slowly, and
         Nav2 stops it before it hits anything"""
         from nav2_msgs.action import BackUp, DriveOnHeading
         action, name = (DriveOnHeading, 'drive_on_heading') if forward else (BackUp, 'backup')
         client = ActionClient(self.node, action, name)
-        if not client.wait_for_server(timeout_sec=30):
+        if not client.wait_for_server(timeout_sec=wait_s):
             raise RuntimeError(f'no Nav2 {name} behaviour (is Nav2 running?) to move away from the box')
         goal = action.Goal()
         goal.target.x, goal.speed = float(distance), float(speed)
@@ -619,16 +623,18 @@ def plan_approach(kin, task):
 
 
 def stand_off_move(task):
-    """How far the robot must drive (+ away from the box, - towards it) so a tall box is at TALL_GAP from it;
-    0 if the box is not tall, already at a good distance, or not in front of or behind the robot."""
-    if task.height < TALL_BOX:
-        return 0.0
+    """How far the robot must drive (+ away from the box, - towards it) so the box is at a good distance from it:
+    a tall box at TALL_GAP; another box no further than NEAR_GAP (a box the robot put down itself is AWAY_M
+    further: too far for the UR3e, and too far for the UR5e to swing it over the robot). 0 if the box is
+    already at a good distance, or not in front of or behind the robot."""
     b = task.frame[:3, 3]
     if abs(b[1]) > task.hy:                               # beside the robot: driving along it would not help
         return 0.0
     half = abs(task.frame[0, 0]) * task.size[0] / 2 + abs(task.frame[0, 1]) * task.size[1] / 2   # along the robot
     gap = abs(b[0]) - half - task.hx                    # between the robot's end and the box
-    smallest, largest, wanted = TALL_GAP
+    if gap > 0.8 and task.height < TALL_BOX:            # not a box next to the robot: do not drive towards it
+        return 0.0
+    smallest, largest, wanted = TALL_GAP if task.height >= TALL_BOX else NEAR_GAP
     return 0.0 if smallest <= gap <= largest else wanted - gap
 
 
@@ -666,7 +672,7 @@ def pick(arm, task, args, result, trace):
         return
     move = stand_off_move(task)
     if abs(move) > 0.02:
-        # a tall box at the wrong distance: drive to the measured good one (Nav2 checks for obstacles)
+        # at the wrong distance: drive to a good one (slowly; Nav2 checks for obstacles)
         box_behind = task.frame[0, 3] < 0
         arm.drive(abs(move), forward=(move > 0) == box_behind)   # away from a box behind = forward
         result['moved_m'] = round(move, 2)
@@ -791,6 +797,15 @@ def place(arm, task, args, result, trace):
     arm.move([[pan] + TUCK, [TRAVEL[0]] + TUCK, TRAVEL])                           # tuck, turn, travel
     arm.footprint(task.footprint())        # back to the robot's own outline
     result['status'] = 'PLACED' if result['box_on_floor'] else 'PLACED_BADLY'
+    # move away from the box (behind the robot) before anything else; Nav2 checks there is room in front
+    if result['placed'] in ('behind', 'where it hung'):
+        arm.brake(False)
+        try:
+            arm.drive(AWAY_M, forward=True, wait_s=5)
+            result['moved_away_m'] = AWAY_M
+        except RuntimeError as e:      # no Nav2 running, or no room: it stays where it is
+            result['moved_away_m'] = 0.0
+            result['move_away_note'] = str(e)
 
 
 def plan_place(kin, task, q_now):
