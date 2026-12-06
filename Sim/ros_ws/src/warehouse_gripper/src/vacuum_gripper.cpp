@@ -24,6 +24,12 @@
 //   /suction/vacuum       (std_msgs/Float64)   mean vacuum of the cups in kPa below atmosphere
 //   /suction/part_present (std_msgs/Bool)      vacuum switch, on above switch_ratio * max_vacuum
 // Only box collision shapes are gripped.
+// Attach mode (<attach>true</attach>, what our robots use): no cup physics. With the valve on and at least
+// <attach_min_cups> cups over one box face, no more than <attach_distance> from it (and not tilted beyond
+// max_seal_angle), the box is held rigidly where it is on the plate: put back at that pose on the plate after
+// every physics step (as the parking brake holds a robot), so it neither slips nor loads the arm's joints. The
+// vacuum then reads full and part_present true; valve off lets go (the box falls). The suction model slipped
+// boxes held by their side, missed boxes Gazebo had put to sleep and cups a few mm short of the face.
 
 #include <gazebo/common/Plugin.hh>
 #include <gazebo/physics/physics.hh>
@@ -73,6 +79,9 @@ public:
     friction_ = sdf->Get<double>("friction", friction_).first;
     lip_stiffness_ = sdf->Get<double>("lip_stiffness", lip_stiffness_).first;
     lip_damping_ = sdf->Get<double>("lip_damping", lip_damping_).first;
+    attach_ = sdf->Get<bool>("attach", attach_).first;
+    attach_distance_ = sdf->Get<double>("attach_distance", attach_distance_).first;
+    attach_min_cups_ = sdf->Get<int>("attach_min_cups", attach_min_cups_).first;
 
     // <cups>x1 y1 x2 y2 ...</cups>, cup centres on the plate face in the pad link frame.
     std::istringstream cups(sdf->Get<std::string>("cups", "0 0").first);
@@ -94,6 +103,9 @@ public:
 
     update_ = gazebo::event::Events::ConnectWorldUpdateBegin(
       std::bind(&VacuumGripper::OnUpdate, this, std::placeholders::_1));
+    if (attach_) {   // after the physics step (and the arm's controllers), so the box ends every step on the plate
+      hold_ = gazebo::event::Events::ConnectWorldUpdateEnd(std::bind(&VacuumGripper::Hold, this));
+    }
   }
 
 private:
@@ -196,11 +208,114 @@ private:
     return best;
   }
 
+  // Attach mode: the box link with the most cups over one of its faces, within attach_distance; null if fewer
+  // than attach_min_cups.
+  gazebo::physics::LinkPtr AttachSearch(const ignition::math::Pose3d & pad_pose,
+    const ignition::math::Vector3d & n) const
+  {
+    gazebo::physics::LinkPtr best;
+    int best_cups = 0;
+    const auto margin = ignition::math::Vector3d::One * (cup_radius_ + attach_distance_ + stroke_);
+    for (const auto & m : world_->Models()) {
+      if (m == model_ || m->IsStatic()) {
+        continue;
+      }
+      for (const auto & link : m->GetLinks()) {
+        auto bb = link->BoundingBox();
+        bb.Min() -= margin;
+        bb.Max() += margin;
+        for (const auto & col : link->GetCollisions()) {
+          auto box = boost::dynamic_pointer_cast<gazebo::physics::BoxShape>(col->GetShape());
+          if (!box) {
+            continue;
+          }
+          const auto pose = col->WorldPose();
+          const auto half = box->Size() / 2;
+          const auto ln = pose.Rot().RotateVectorReverse(n);
+          int axis = 0;
+          for (int i = 1; i < 3; ++i) {
+            if (std::abs(ln[i]) > std::abs(ln[axis])) {
+              axis = i;
+            }
+          }
+          if (std::acos(std::min(std::abs(ln[axis]), 1.0)) >= max_seal_angle_) {
+            continue;
+          }
+          const double out = ln[axis] > 0 ? -1.0 : 1.0;
+          const int a1 = (axis + 1) % 3, a2 = (axis + 2) % 3;
+          int cups = 0;
+          for (const auto & cup : cups_) {
+            const auto c = pad_pose.CoordPositionAdd(cup.offset);
+            if (!bb.Contains(c)) {
+              continue;
+            }
+            const auto lc = pose.Rot().RotateVectorReverse(c - pose.Pos());
+            const double gap = out * lc[axis] - half[axis];
+            if (gap > attach_distance_ || gap < -stroke_) {
+              continue;
+            }
+            if (std::abs(lc[a1]) <= half[a1] - cup_radius_ / 2 && std::abs(lc[a2]) <= half[a2] - cup_radius_ / 2) {
+              ++cups;
+            }
+          }
+          if (cups > best_cups) {
+            best_cups = cups;
+            best = link;
+          }
+        }
+      }
+    }
+    return best_cups >= attach_min_cups_ ? best : nullptr;
+  }
+
+  // Attach mode, after every physics step: the held box back at its pose on the plate, moving with it
+  void Hold()
+  {
+    auto link = held_;
+    if (!link) {
+      return;
+    }
+    const auto pad_pose = pad_->WorldPose();
+    link->GetModel()->SetWorldPose(held_offset_ + pad_pose);
+    link->SetLinearVel(pad_->WorldLinearVel());
+    link->SetAngularVel(pad_->WorldAngularVel());
+  }
+
+  void OnAttachUpdate(double dt)
+  {
+    const auto pad_pose = pad_->WorldPose();
+    const auto n = pad_pose.Rot().RotateVector(ignition::math::Vector3d::UnitZ);
+    if (!valve_) {
+      if (held_) {
+        held_->SetLinearVel(ignition::math::Vector3d::Zero);
+        held_->SetAngularVel(ignition::math::Vector3d::Zero);
+        held_.reset();
+      }
+    } else if (!held_) {
+      auto link = AttachSearch(pad_pose, n);
+      if (link) {
+        link->SetEnabled(true);           // a box Gazebo has put to sleep
+        // the box's model pose in the pad frame, kept from now on
+        held_offset_ = link->GetModel()->WorldPose() - pad_pose;
+        held_ = link;
+      }
+    }
+    // what a real gripper's sensors would show: full vacuum while it holds a box, none otherwise
+    const double target = held_ ? max_vacuum_ : 0.0;
+    const double tau = target > attach_vacuum_ ? evacuation_time_ : release_time_;
+    attach_vacuum_ += (target - attach_vacuum_) * (1.0 - std::exp(-dt / tau));
+  }
+
   void OnUpdate(const gazebo::common::UpdateInfo & info)
   {
     const double dt = (info.simTime - last_time_).Double();
     last_time_ = info.simTime;
     if (dt <= 0.0 || dt > 0.1) {
+      return;
+    }
+    if (attach_) {
+      OnAttachUpdate(dt);
+      Publish(info, attach_vacuum_);
       return;
     }
 
@@ -284,9 +399,13 @@ private:
       link->AddForceAtWorldPosition(lip, a);
     }
 
+    Publish(info, cups_.empty() ? 0.0 : total / cups_.size());
+  }
+
+  void Publish(const gazebo::common::UpdateInfo & info, double mean)
+  {
     if ((info.simTime - last_publish_).Double() >= 0.05) {
       last_publish_ = info.simTime;
-      const double mean = cups_.empty() ? 0.0 : total / cups_.size();
       std_msgs::msg::Float64 v;
       v.data = mean / 1000.0;
       vacuum_pub_->publish(v);
@@ -301,7 +420,7 @@ private:
   gazebo::physics::ModelPtr model_;
   gazebo::physics::WorldPtr world_;
   gazebo::physics::LinkPtr pad_;
-  gazebo::event::ConnectionPtr update_;
+  gazebo::event::ConnectionPtr update_, hold_;
   gazebo::common::Time last_time_, last_publish_;
   std::vector<Cup> cups_;
 
@@ -320,6 +439,12 @@ private:
   double friction_{0.6};
   double lip_stiffness_{5000.0};
   double lip_damping_{50.0};
+  bool attach_{false};
+  double attach_distance_{0.015};
+  int attach_min_cups_{2};
+  double attach_vacuum_{0.0};
+  gazebo::physics::LinkPtr held_;
+  ignition::math::Pose3d held_offset_;
 
   std::atomic<bool> valve_{false};
   bool present_{false};

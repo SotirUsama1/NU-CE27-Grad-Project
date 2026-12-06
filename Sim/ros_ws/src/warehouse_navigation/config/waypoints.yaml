@@ -1241,6 +1241,1563 @@ places:
     description: rack D5_1}
   receiving_dock: {x: -3.74, y: 24.355, yaw: 2.19, kind: dock, clearance: 1.9, distance_to_target: 0.0,
     description: 'receiving dock (floor point, no model)'}
+  shelf_box_a_001: {x: -0.53, y: -5.45, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-001 (rack_a1_0, level 2)', rack: rack_a1_0, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_a_002: {x: -3.46, y: -5.45, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box A-002 (rack_a1_0, level 3)', rack: rack_a1_0, level: 3,
+    side: -1, aisle: 6.05}
+  shelf_box_a_003: {x: -0.53, y: -5.45, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-003 (rack_a1_0, level 5)', rack: rack_a1_0, level: 5,
+    side: 1, aisle: 2.0}
+  shelf_box_a_004: {x: -3.46, y: -4.5, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box A-004 (rack_a1_0, level 2)', rack: rack_a1_0, level: 2,
+    side: -1, aisle: 6.05}
+  shelf_box_a_005: {x: -0.53, y: -4.5, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-005 (rack_a1_0, level 3)', rack: rack_a1_0, level: 3,
+    side: 1, aisle: 2.0}
+  shelf_box_a_006: {x: -0.53, y: -3.53, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-006 (rack_a1_0, level 1)', rack: rack_a1_0, level: 1,
+    side: 1, aisle: 2.0}
+  shelf_box_a_008: {x: -0.53, y: -2.56, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-008 (rack_a1_0, level 4)', rack: rack_a1_0, level: 4,
+    side: 1, aisle: 2.0}
+  shelf_box_a_009: {x: -0.43, y: -1.6, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box A-009 (rack_a1_0, level 1)', rack: rack_a1_0, level: 1,
+    side: 1, aisle: 6.05}
+  shelf_box_a_010: {x: -0.43, y: -1.6, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box A-010 (rack_a1_0, level 2)', rack: rack_a1_0, level: 2,
+    side: 1, aisle: 6.05}
+  shelf_box_a_011: {x: -3.46, y: -0.65, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box A-011 (rack_a1_0, level 3)', rack: rack_a1_0, level: 3,
+    side: -1, aisle: 6.05}
+  shelf_box_a_012: {x: -3.46, y: -0.65, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box A-012 (rack_a1_0, level 5)', rack: rack_a1_0, level: 5,
+    side: -1, aisle: 6.05}
+  shelf_box_a_013: {x: 2.27, y: -8.44, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-013 (rack_a2_0, level 1)', rack: rack_a2_0, level: 1,
+    side: 1, aisle: 2.0}
+  shelf_box_a_014: {x: 2.27, y: -8.44, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-014 (rack_a2_0, level 2)', rack: rack_a2_0, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_a_015: {x: 2.27, y: -8.44, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-015 (rack_a2_0, level 3)', rack: rack_a2_0, level: 3,
+    side: 1, aisle: 2.0}
+  shelf_box_a_016: {x: -0.46, y: -7.49, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 0.9,
+    description: 'in front of box A-016 (rack_a2_0, level 3)', rack: rack_a2_0, level: 3,
+    side: -1, aisle: 1.8}
+  shelf_box_a_017: {x: 2.27, y: -7.49, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-017 (rack_a2_0, level 5)', rack: rack_a2_0, level: 5,
+    side: 1, aisle: 2.0}
+  shelf_box_a_018: {x: -0.46, y: -6.52, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 0.9,
+    description: 'in front of box A-018 (rack_a2_0, level 1)', rack: rack_a2_0, level: 1,
+    side: -1, aisle: 1.8}
+  shelf_box_a_019: {x: -0.46, y: -6.52, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 0.9,
+    description: 'in front of box A-019 (rack_a2_0, level 3)', rack: rack_a2_0, level: 3,
+    side: -1, aisle: 1.8}
+  shelf_box_a_020: {x: -0.46, y: -6.52, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 0.9,
+    description: 'in front of box A-020 (rack_a2_0, level 5)', rack: rack_a2_0, level: 5,
+    side: -1, aisle: 1.8}
+  shelf_box_a_021: {x: 2.27, y: -5.55, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-021 (rack_a2_0, level 2)', rack: rack_a2_0, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_a_022: {x: -0.56, y: -5.55, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-022 (rack_a2_0, level 3)', rack: rack_a2_0, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_a_023: {x: 2.27, y: -4.58, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-023 (rack_a2_0, level 1)', rack: rack_a2_0, level: 1,
+    side: 1, aisle: 2.0}
+  shelf_box_a_024: {x: -0.56, y: -4.58, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-024 (rack_a2_0, level 3)', rack: rack_a2_0, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_a_025: {x: 2.27, y: -4.58, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-025 (rack_a2_0, level 4)', rack: rack_a2_0, level: 4,
+    side: 1, aisle: 2.0}
+  shelf_box_a_026: {x: -0.56, y: -3.6, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-026 (rack_a2_0, level 1)', rack: rack_a2_0, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_a_027: {x: 2.27, y: -3.6, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-027 (rack_a2_0, level 4)', rack: rack_a2_0, level: 4,
+    side: 1, aisle: 2.0}
+  shelf_box_a_028: {x: 2.27, y: -3.6, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-028 (rack_a2_0, level 5)', rack: rack_a2_0, level: 5,
+    side: 1, aisle: 2.0}
+  shelf_box_a_029: {x: -0.56, y: -2.65, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-029 (rack_a2_0, level 3)', rack: rack_a2_0, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_a_030: {x: 2.27, y: -2.65, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-030 (rack_a2_0, level 4)', rack: rack_a2_0, level: 4,
+    side: 1, aisle: 2.0}
+  shelf_box_a_031: {x: -0.66, y: 0.36, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box A-031 (rack_a2_1, level 1)', rack: rack_a2_1, level: 1,
+    side: -1, aisle: 6.05}
+  shelf_box_a_032: {x: -0.66, y: 0.36, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box A-032 (rack_a2_1, level 2)', rack: rack_a2_1, level: 2,
+    side: -1, aisle: 6.05}
+  shelf_box_a_033: {x: -0.66, y: 0.36, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box A-033 (rack_a2_1, level 3)', rack: rack_a2_1, level: 3,
+    side: -1, aisle: 6.05}
+  shelf_box_a_034: {x: 2.27, y: 0.36, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-034 (rack_a2_1, level 4)', rack: rack_a2_1, level: 4,
+    side: 1, aisle: 2.0}
+  shelf_box_a_035: {x: -0.66, y: 1.31, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box A-035 (rack_a2_1, level 3)', rack: rack_a2_1, level: 3,
+    side: -1, aisle: 4.7}
+  shelf_box_a_036: {x: -0.66, y: 1.31, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box A-036 (rack_a2_1, level 4)', rack: rack_a2_1, level: 4,
+    side: -1, aisle: 4.7}
+  shelf_box_a_037: {x: -0.66, y: 2.28, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box A-037 (rack_a2_1, level 2)', rack: rack_a2_1, level: 2,
+    side: -1, aisle: 4.7}
+  shelf_box_a_038: {x: -0.66, y: 2.28, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box A-038 (rack_a2_1, level 3)', rack: rack_a2_1, level: 3,
+    side: -1, aisle: 4.7}
+  shelf_box_a_039: {x: 2.27, y: 3.25, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-039 (rack_a2_1, level 1)', rack: rack_a2_1, level: 1,
+    side: 1, aisle: 2.0}
+  shelf_box_a_040: {x: 2.27, y: 3.25, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-040 (rack_a2_1, level 3)', rack: rack_a2_1, level: 3,
+    side: 1, aisle: 2.0}
+  shelf_box_a_041: {x: 2.27, y: 3.25, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-041 (rack_a2_1, level 4)', rack: rack_a2_1, level: 4,
+    side: 1, aisle: 2.0}
+  shelf_box_a_042: {x: 2.27, y: 4.22, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-042 (rack_a2_1, level 2)', rack: rack_a2_1, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_a_043: {x: 2.27, y: 5.2, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-043 (rack_a2_1, level 2)', rack: rack_a2_1, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_a_048: {x: 5.07, y: -8.44, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-048 (rack_a3_0, level 2)', rack: rack_a3_0, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_a_049: {x: 5.07, y: -8.44, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-049 (rack_a3_0, level 3)', rack: rack_a3_0, level: 3,
+    side: 1, aisle: 2.0}
+  shelf_box_a_050: {x: 2.24, y: -8.44, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-050 (rack_a3_0, level 4)', rack: rack_a3_0, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_a_051: {x: 2.24, y: -7.49, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-051 (rack_a3_0, level 1)', rack: rack_a3_0, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_a_052: {x: 5.07, y: -6.52, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-052 (rack_a3_0, level 2)', rack: rack_a3_0, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_a_053: {x: 5.07, y: -6.52, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-053 (rack_a3_0, level 5)', rack: rack_a3_0, level: 5,
+    side: 1, aisle: 2.0}
+  shelf_box_a_054: {x: 2.24, y: -5.55, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-054 (rack_a3_0, level 2)', rack: rack_a3_0, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_a_055: {x: 5.07, y: -5.55, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-055 (rack_a3_0, level 4)', rack: rack_a3_0, level: 4,
+    side: 1, aisle: 2.0}
+  shelf_box_a_056: {x: 2.24, y: -5.55, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-056 (rack_a3_0, level 5)', rack: rack_a3_0, level: 5,
+    side: -1, aisle: 2.0}
+  shelf_box_a_057: {x: 2.24, y: -4.58, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-057 (rack_a3_0, level 1)', rack: rack_a3_0, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_a_058: {x: 5.07, y: -4.58, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-058 (rack_a3_0, level 1)', rack: rack_a3_0, level: 1,
+    side: 1, aisle: 2.0}
+  shelf_box_a_059: {x: 2.24, y: -4.58, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-059 (rack_a3_0, level 3)', rack: rack_a3_0, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_a_060: {x: 2.24, y: -3.6, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-060 (rack_a3_0, level 2)', rack: rack_a3_0, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_a_061: {x: 2.24, y: -3.6, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-061 (rack_a3_0, level 4)', rack: rack_a3_0, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_a_062: {x: 2.24, y: -3.6, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-062 (rack_a3_0, level 5)', rack: rack_a3_0, level: 5,
+    side: -1, aisle: 2.0}
+  shelf_box_a_063: {x: 5.07, y: -2.65, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-063 (rack_a3_0, level 1)', rack: rack_a3_0, level: 1,
+    side: 1, aisle: 2.0}
+  shelf_box_a_064: {x: 2.24, y: 0.36, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-064 (rack_a3_1, level 1)', rack: rack_a3_1, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_a_065: {x: 5.07, y: 0.36, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-065 (rack_a3_1, level 1)', rack: rack_a3_1, level: 1,
+    side: 1, aisle: 2.0}
+  shelf_box_a_066: {x: 2.24, y: 0.36, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-066 (rack_a3_1, level 2)', rack: rack_a3_1, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_a_067: {x: 2.24, y: 0.36, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-067 (rack_a3_1, level 4)', rack: rack_a3_1, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_a_068: {x: 5.07, y: 1.31, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-068 (rack_a3_1, level 2)', rack: rack_a3_1, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_a_069: {x: 5.07, y: 2.28, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-069 (rack_a3_1, level 1)', rack: rack_a3_1, level: 1,
+    side: 1, aisle: 2.0}
+  shelf_box_a_070: {x: 2.24, y: 2.28, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-070 (rack_a3_1, level 4)', rack: rack_a3_1, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_a_071: {x: 2.24, y: 3.25, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-071 (rack_a3_1, level 1)', rack: rack_a3_1, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_a_072: {x: 5.07, y: 3.25, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-072 (rack_a3_1, level 4)', rack: rack_a3_1, level: 4,
+    side: 1, aisle: 2.0}
+  shelf_box_a_073: {x: 5.07, y: 3.25, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-073 (rack_a3_1, level 5)', rack: rack_a3_1, level: 5,
+    side: 1, aisle: 2.0}
+  shelf_box_a_074: {x: 2.24, y: 4.22, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-074 (rack_a3_1, level 4)', rack: rack_a3_1, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_a_075: {x: 5.07, y: 5.2, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-075 (rack_a3_1, level 1)', rack: rack_a3_1, level: 1,
+    side: 1, aisle: 2.0}
+  shelf_box_a_076: {x: 5.07, y: 5.2, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-076 (rack_a3_1, level 2)', rack: rack_a3_1, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_a_077: {x: 5.07, y: 5.2, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-077 (rack_a3_1, level 3)', rack: rack_a3_1, level: 3,
+    side: 1, aisle: 2.0}
+  shelf_box_a_078: {x: 2.24, y: 5.2, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-078 (rack_a3_1, level 5)', rack: rack_a3_1, level: 5,
+    side: -1, aisle: 2.0}
+  shelf_box_a_079: {x: 5.07, y: 6.15, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-079 (rack_a3_1, level 2)', rack: rack_a3_1, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_a_080: {x: 5.07, y: 6.15, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-080 (rack_a3_1, level 3)', rack: rack_a3_1, level: 3,
+    side: 1, aisle: 2.0}
+  shelf_box_a_081: {x: 7.87, y: -8.44, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-081 (rack_a4_0, level 4)', rack: rack_a4_0, level: 4,
+    side: 1, aisle: 2.0}
+  shelf_box_a_082: {x: 5.04, y: -7.49, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-082 (rack_a4_0, level 5)', rack: rack_a4_0, level: 5,
+    side: -1, aisle: 2.0}
+  shelf_box_a_083: {x: 7.87, y: -7.49, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-083 (rack_a4_0, level 5)', rack: rack_a4_0, level: 5,
+    side: 1, aisle: 2.0}
+  shelf_box_a_084: {x: 7.87, y: -6.52, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-084 (rack_a4_0, level 4)', rack: rack_a4_0, level: 4,
+    side: 1, aisle: 2.0}
+  shelf_box_a_085: {x: 7.87, y: -6.52, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-085 (rack_a4_0, level 5)', rack: rack_a4_0, level: 5,
+    side: 1, aisle: 2.0}
+  shelf_box_a_086: {x: 5.04, y: -5.55, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-086 (rack_a4_0, level 5)', rack: rack_a4_0, level: 5,
+    side: -1, aisle: 2.0}
+  shelf_box_a_087: {x: 7.87, y: -3.6, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-087 (rack_a4_0, level 2)', rack: rack_a4_0, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_a_088: {x: 7.87, y: -2.65, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-088 (rack_a4_0, level 5)', rack: rack_a4_0, level: 5,
+    side: 1, aisle: 2.0}
+  shelf_box_a_089: {x: 7.87, y: 0.36, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-089 (rack_a4_1, level 2)', rack: rack_a4_1, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_a_090: {x: 5.04, y: 0.36, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-090 (rack_a4_1, level 3)', rack: rack_a4_1, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_a_091: {x: 7.87, y: 0.36, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-091 (rack_a4_1, level 3)', rack: rack_a4_1, level: 3,
+    side: 1, aisle: 2.0}
+  shelf_box_a_092: {x: 7.87, y: 0.36, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-092 (rack_a4_1, level 4)', rack: rack_a4_1, level: 4,
+    side: 1, aisle: 2.0}
+  shelf_box_a_093: {x: 7.87, y: 1.31, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-093 (rack_a4_1, level 1)', rack: rack_a4_1, level: 1,
+    side: 1, aisle: 2.0}
+  shelf_box_a_094: {x: 5.04, y: 1.31, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-094 (rack_a4_1, level 3)', rack: rack_a4_1, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_a_095: {x: 7.87, y: 1.31, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-095 (rack_a4_1, level 4)', rack: rack_a4_1, level: 4,
+    side: 1, aisle: 2.0}
+  shelf_box_a_096: {x: 7.87, y: 2.28, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-096 (rack_a4_1, level 2)', rack: rack_a4_1, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_a_097: {x: 5.04, y: 2.28, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-097 (rack_a4_1, level 4)', rack: rack_a4_1, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_a_098: {x: 7.87, y: 3.25, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-098 (rack_a4_1, level 1)', rack: rack_a4_1, level: 1,
+    side: 1, aisle: 2.0}
+  shelf_box_a_099: {x: 5.04, y: 3.25, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-099 (rack_a4_1, level 3)', rack: rack_a4_1, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_a_100: {x: 5.04, y: 4.22, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-100 (rack_a4_1, level 1)', rack: rack_a4_1, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_a_101: {x: 5.04, y: 4.22, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-101 (rack_a4_1, level 3)', rack: rack_a4_1, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_a_102: {x: 5.04, y: 5.2, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-102 (rack_a4_1, level 1)', rack: rack_a4_1, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_a_103: {x: 7.87, y: 5.2, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-103 (rack_a4_1, level 4)', rack: rack_a4_1, level: 4,
+    side: 1, aisle: 2.0}
+  shelf_box_a_104: {x: 7.87, y: 5.2, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-104 (rack_a4_1, level 5)', rack: rack_a4_1, level: 5,
+    side: 1, aisle: 2.0}
+  shelf_box_a_105: {x: 7.87, y: 6.15, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-105 (rack_a4_1, level 1)', rack: rack_a4_1, level: 1,
+    side: 1, aisle: 2.0}
+  shelf_box_a_106: {x: 5.04, y: 6.15, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-106 (rack_a4_1, level 2)', rack: rack_a4_1, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_a_107: {x: 5.04, y: 6.15, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-107 (rack_a4_1, level 3)', rack: rack_a4_1, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_a_108: {x: 7.87, y: 6.15, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-108 (rack_a4_1, level 3)', rack: rack_a4_1, level: 3,
+    side: 1, aisle: 2.0}
+  shelf_box_a_109: {x: 5.04, y: 6.15, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-109 (rack_a4_1, level 5)', rack: rack_a4_1, level: 5,
+    side: -1, aisle: 2.0}
+  shelf_box_a_110: {x: 7.87, y: 6.15, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-110 (rack_a4_1, level 5)', rack: rack_a4_1, level: 5,
+    side: 1, aisle: 2.0}
+  shelf_box_a_111: {x: 7.84, y: -8.44, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-111 (rack_a5_0, level 2)', rack: rack_a5_0, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_a_113: {x: 7.84, y: -6.52, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-113 (rack_a5_0, level 2)', rack: rack_a5_0, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_a_114: {x: 7.84, y: -6.52, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-114 (rack_a5_0, level 3)', rack: rack_a5_0, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_a_115: {x: 7.84, y: -5.55, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-115 (rack_a5_0, level 1)', rack: rack_a5_0, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_a_116: {x: 10.77, y: -5.55, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box A-116 (rack_a5_0, level 5)', rack: rack_a5_0, level: 5,
+    side: 1, aisle: 3.2}
+  shelf_box_a_117: {x: 10.77, y: -4.58, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box A-117 (rack_a5_0, level 1)', rack: rack_a5_0, level: 1,
+    side: 1, aisle: 3.2}
+  shelf_box_a_118: {x: 7.84, y: -4.58, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-118 (rack_a5_0, level 4)', rack: rack_a5_0, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_a_119: {x: 7.84, y: -3.6, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-119 (rack_a5_0, level 2)', rack: rack_a5_0, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_a_120: {x: 10.77, y: -3.6, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box A-120 (rack_a5_0, level 3)', rack: rack_a5_0, level: 3,
+    side: 1, aisle: 3.2}
+  shelf_box_a_121: {x: 7.84, y: -3.6, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-121 (rack_a5_0, level 4)', rack: rack_a5_0, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_a_122: {x: 10.77, y: -3.6, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box A-122 (rack_a5_0, level 4)', rack: rack_a5_0, level: 4,
+    side: 1, aisle: 3.2}
+  shelf_box_a_123: {x: 10.77, y: -2.65, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box A-123 (rack_a5_0, level 1)', rack: rack_a5_0, level: 1,
+    side: 1, aisle: 3.2}
+  shelf_box_a_124: {x: 10.77, y: -2.65, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box A-124 (rack_a5_0, level 3)', rack: rack_a5_0, level: 3,
+    side: 1, aisle: 3.2}
+  shelf_box_a_125: {x: 7.84, y: -2.65, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-125 (rack_a5_0, level 4)', rack: rack_a5_0, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_a_126: {x: 7.84, y: -2.65, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-126 (rack_a5_0, level 5)', rack: rack_a5_0, level: 5,
+    side: -1, aisle: 2.0}
+  shelf_box_a_127: {x: 7.84, y: 0.36, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-127 (rack_a5_1, level 1)', rack: rack_a5_1, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_a_128: {x: 7.84, y: 0.36, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-128 (rack_a5_1, level 2)', rack: rack_a5_1, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_a_129: {x: 10.77, y: 0.36, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box A-129 (rack_a5_1, level 3)', rack: rack_a5_1, level: 3,
+    side: 1, aisle: 3.2}
+  shelf_box_a_130: {x: 7.84, y: 2.28, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-130 (rack_a5_1, level 1)', rack: rack_a5_1, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_a_131: {x: 7.84, y: 2.28, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-131 (rack_a5_1, level 4)', rack: rack_a5_1, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_a_132: {x: 10.77, y: 2.28, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box A-132 (rack_a5_1, level 5)', rack: rack_a5_1, level: 5,
+    side: 1, aisle: 6.05}
+  shelf_box_a_133: {x: 7.84, y: 3.25, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-133 (rack_a5_1, level 2)', rack: rack_a5_1, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_a_134: {x: 10.77, y: 3.25, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box A-134 (rack_a5_1, level 2)', rack: rack_a5_1, level: 2,
+    side: 1, aisle: 3.8}
+  shelf_box_a_135: {x: 10.77, y: 3.25, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box A-135 (rack_a5_1, level 3)', rack: rack_a5_1, level: 3,
+    side: 1, aisle: 3.8}
+  shelf_box_a_136: {x: 10.77, y: 3.25, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box A-136 (rack_a5_1, level 4)', rack: rack_a5_1, level: 4,
+    side: 1, aisle: 3.8}
+  shelf_box_a_137: {x: 7.84, y: 3.25, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-137 (rack_a5_1, level 5)', rack: rack_a5_1, level: 5,
+    side: -1, aisle: 2.0}
+  shelf_box_a_138: {x: 7.84, y: 4.22, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-138 (rack_a5_1, level 1)', rack: rack_a5_1, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_a_139: {x: 7.84, y: 4.22, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-139 (rack_a5_1, level 2)', rack: rack_a5_1, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_a_140: {x: 7.84, y: 4.22, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-140 (rack_a5_1, level 5)', rack: rack_a5_1, level: 5,
+    side: -1, aisle: 2.0}
+  shelf_box_a_141: {x: 10.77, y: 4.22, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box A-141 (rack_a5_1, level 5)', rack: rack_a5_1, level: 5,
+    side: 1, aisle: 3.8}
+  shelf_box_a_142: {x: 7.84, y: 5.2, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-142 (rack_a5_1, level 2)', rack: rack_a5_1, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_a_143: {x: 10.77, y: 6.15, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box A-143 (rack_a5_1, level 2)', rack: rack_a5_1, level: 2,
+    side: 1, aisle: 3.8}
+  shelf_box_a_144: {x: 10.77, y: 6.15, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box A-144 (rack_a5_1, level 3)', rack: rack_a5_1, level: 3,
+    side: 1, aisle: 3.8}
+  shelf_box_a_145: {x: 7.84, y: 6.15, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-145 (rack_a5_1, level 4)', rack: rack_a5_1, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_a_146: {x: 7.84, y: 6.15, yaw: 3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box A-146 (rack_a5_1, level 5)', rack: rack_a5_1, level: 5,
+    side: -1, aisle: 2.0}
+  shelf_box_b_001: {x: 25.56, y: -0.43, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-001 (rack_b1_0, level 1)', rack: rack_b1_0, level: 1,
+    side: 1, aisle: 2.0}
+  shelf_box_b_002: {x: 25.56, y: -3.36, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.1, description: 'in front of box B-002 (rack_b1_0, level
+      2)', rack: rack_b1_0, level: 2, side: -1, aisle: 6.05}
+  shelf_box_b_003: {x: 25.56, y: -0.43, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-003 (rack_b1_0, level 5)', rack: rack_b1_0, level: 5,
+    side: 1, aisle: 2.0}
+  shelf_box_b_004: {x: 23.65, y: -0.43, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-004 (rack_b1_0, level 1)', rack: rack_b1_0, level: 1,
+    side: 1, aisle: 2.0}
+  shelf_box_b_005: {x: 23.65, y: -3.36, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.1, description: 'in front of box B-005 (rack_b1_0, level
+      3)', rack: rack_b1_0, level: 3, side: -1, aisle: 6.05}
+  shelf_box_b_006: {x: 23.65, y: -3.36, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.1, description: 'in front of box B-006 (rack_b1_0, level
+      5)', rack: rack_b1_0, level: 5, side: -1, aisle: 6.05}
+  shelf_box_b_008: {x: 21.71, y: -0.33, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box B-008 (rack_b1_0, level 1)', rack: rack_b1_0, level: 1,
+    side: 1, aisle: 6.05}
+  shelf_box_b_009: {x: 21.71, y: -3.06, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 0.8, description: 'in front of box B-009 (rack_b1_0, level
+      3)', rack: rack_b1_0, level: 3, side: -1, aisle: 6.05}
+  shelf_box_b_010: {x: 21.71, y: -0.33, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box B-010 (rack_b1_0, level 3)', rack: rack_b1_0, level: 3,
+    side: 1, aisle: 6.05}
+  shelf_box_b_011: {x: 21.71, y: -3.06, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 0.8, description: 'in front of box B-011 (rack_b1_0, level
+      4)', rack: rack_b1_0, level: 4, side: -1, aisle: 6.05}
+  shelf_box_b_012: {x: 21.71, y: -3.06, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 0.8, description: 'in front of box B-012 (rack_b1_0, level
+      5)', rack: rack_b1_0, level: 5, side: -1, aisle: 6.05}
+  shelf_box_b_013: {x: 20.76, y: -3.36, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.1, description: 'in front of box B-013 (rack_b1_0, level
+      2)', rack: rack_b1_0, level: 2, side: -1, aisle: 6.05}
+  shelf_box_b_014: {x: 20.76, y: -3.36, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.1, description: 'in front of box B-014 (rack_b1_0, level
+      3)', rack: rack_b1_0, level: 3, side: -1, aisle: 6.05}
+  shelf_box_b_015: {x: 28.56, y: -0.36, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 0.9, description: 'in front of box B-015 (rack_b2_0, level
+      2)', rack: rack_b2_0, level: 2, side: -1, aisle: 1.8}
+  shelf_box_b_016: {x: 28.56, y: -0.36, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 0.9, description: 'in front of box B-016 (rack_b2_0, level
+      3)', rack: rack_b2_0, level: 3, side: -1, aisle: 1.8}
+  shelf_box_b_017: {x: 28.56, y: -0.36, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 0.9, description: 'in front of box B-017 (rack_b2_0, level
+      4)', rack: rack_b2_0, level: 4, side: -1, aisle: 1.8}
+  shelf_box_b_018: {x: 27.6, y: 2.37, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-018 (rack_b2_0, level 1)', rack: rack_b2_0, level: 1,
+    side: 1, aisle: 2.0}
+  shelf_box_b_019: {x: 27.6, y: 2.37, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-019 (rack_b2_0, level 3)', rack: rack_b2_0, level: 3,
+    side: 1, aisle: 2.0}
+  shelf_box_b_020: {x: 27.6, y: 2.37, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-020 (rack_b2_0, level 5)', rack: rack_b2_0, level: 5,
+    side: 1, aisle: 2.0}
+  shelf_box_b_021: {x: 26.63, y: 2.37, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-021 (rack_b2_0, level 1)', rack: rack_b2_0, level: 1,
+    side: 1, aisle: 2.0}
+  shelf_box_b_022: {x: 26.63, y: -0.36, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 0.9, description: 'in front of box B-022 (rack_b2_0, level
+      4)', rack: rack_b2_0, level: 4, side: -1, aisle: 1.8}
+  shelf_box_b_023: {x: 26.63, y: -0.36, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 0.9, description: 'in front of box B-023 (rack_b2_0, level
+      5)', rack: rack_b2_0, level: 5, side: -1, aisle: 1.8}
+  shelf_box_b_024: {x: 26.63, y: 2.37, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-024 (rack_b2_0, level 5)', rack: rack_b2_0, level: 5,
+    side: 1, aisle: 2.0}
+  shelf_box_b_025: {x: 25.66, y: 2.37, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-025 (rack_b2_0, level 3)', rack: rack_b2_0, level: 3,
+    side: 1, aisle: 2.0}
+  shelf_box_b_026: {x: 25.66, y: -0.46, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box B-026 (rack_b2_0, level
+      4)', rack: rack_b2_0, level: 4, side: -1, aisle: 2.0}
+  shelf_box_b_027: {x: 25.66, y: -0.46, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box B-027 (rack_b2_0, level
+      5)', rack: rack_b2_0, level: 5, side: -1, aisle: 2.0}
+  shelf_box_b_028: {x: 24.69, y: 2.37, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-028 (rack_b2_0, level 2)', rack: rack_b2_0, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_b_029: {x: 24.69, y: -0.46, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box B-029 (rack_b2_0, level
+      3)', rack: rack_b2_0, level: 3, side: -1, aisle: 2.0}
+  shelf_box_b_030: {x: 24.69, y: 2.37, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-030 (rack_b2_0, level 3)', rack: rack_b2_0, level: 3,
+    side: 1, aisle: 2.0}
+  shelf_box_b_031: {x: 24.69, y: -0.46, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box B-031 (rack_b2_0, level
+      5)', rack: rack_b2_0, level: 5, side: -1, aisle: 2.0}
+  shelf_box_b_032: {x: 24.69, y: 2.37, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-032 (rack_b2_0, level 5)', rack: rack_b2_0, level: 5,
+    side: 1, aisle: 2.0}
+  shelf_box_b_033: {x: 23.72, y: -0.46, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box B-033 (rack_b2_0, level
+      4)', rack: rack_b2_0, level: 4, side: -1, aisle: 2.0}
+  shelf_box_b_034: {x: 22.77, y: -0.46, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box B-034 (rack_b2_0, level
+      3)', rack: rack_b2_0, level: 3, side: -1, aisle: 2.0}
+  shelf_box_b_035: {x: 22.77, y: -0.46, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box B-035 (rack_b2_0, level
+      5)', rack: rack_b2_0, level: 5, side: -1, aisle: 2.0}
+  shelf_box_b_036: {x: 19.76, y: 2.37, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-036 (rack_b2_1, level 2)', rack: rack_b2_1, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_b_037: {x: 19.76, y: -0.56, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.1, description: 'in front of box B-037 (rack_b2_1, level
+      4)', rack: rack_b2_1, level: 4, side: -1, aisle: 6.05}
+  shelf_box_b_038: {x: 19.76, y: 2.37, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-038 (rack_b2_1, level 5)', rack: rack_b2_1, level: 5,
+    side: 1, aisle: 2.0}
+  shelf_box_b_039: {x: 18.81, y: -0.56, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.1, description: 'in front of box B-039 (rack_b2_1, level
+      1)', rack: rack_b2_1, level: 1, side: -1, aisle: 4.7}
+  shelf_box_b_040: {x: 16.86, y: 2.37, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-040 (rack_b2_1, level 1)', rack: rack_b2_1, level: 1,
+    side: 1, aisle: 2.0}
+  shelf_box_b_041: {x: 16.86, y: -0.56, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.1, description: 'in front of box B-041 (rack_b2_1, level
+      3)', rack: rack_b2_1, level: 3, side: -1, aisle: 6.05}
+  shelf_box_b_042: {x: 15.89, y: -0.56, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.1, description: 'in front of box B-042 (rack_b2_1, level
+      5)', rack: rack_b2_1, level: 5, side: -1, aisle: 6.05}
+  shelf_box_b_047: {x: 13.97, y: 2.37, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-047 (rack_b2_1, level 2)', rack: rack_b2_1, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_b_049: {x: 13.97, y: 2.37, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-049 (rack_b2_1, level 4)', rack: rack_b2_1, level: 4,
+    side: 1, aisle: 2.0}
+  shelf_box_b_050: {x: 28.56, y: 5.17, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-050 (rack_b3_0, level 2)', rack: rack_b3_0, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_b_051: {x: 28.56, y: 2.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-051 (rack_b3_0, level 3)', rack: rack_b3_0, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_b_052: {x: 26.63, y: 5.17, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-052 (rack_b3_0, level 1)', rack: rack_b3_0, level: 1,
+    side: 1, aisle: 2.0}
+  shelf_box_b_053: {x: 26.63, y: 2.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-053 (rack_b3_0, level 2)', rack: rack_b3_0, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_b_054: {x: 26.63, y: 5.17, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-054 (rack_b3_0, level 3)', rack: rack_b3_0, level: 3,
+    side: 1, aisle: 2.0}
+  shelf_box_b_055: {x: 26.63, y: 2.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-055 (rack_b3_0, level 4)', rack: rack_b3_0, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_b_056: {x: 26.63, y: 2.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-056 (rack_b3_0, level 5)', rack: rack_b3_0, level: 5,
+    side: -1, aisle: 2.0}
+  shelf_box_b_057: {x: 25.66, y: 2.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-057 (rack_b3_0, level 2)', rack: rack_b3_0, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_b_058: {x: 24.69, y: 2.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-058 (rack_b3_0, level 2)', rack: rack_b3_0, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_b_059: {x: 24.69, y: 2.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-059 (rack_b3_0, level 5)', rack: rack_b3_0, level: 5,
+    side: -1, aisle: 2.0}
+  shelf_box_b_060: {x: 24.69, y: 5.17, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-060 (rack_b3_0, level 5)', rack: rack_b3_0, level: 5,
+    side: 1, aisle: 2.0}
+  shelf_box_b_061: {x: 23.72, y: 2.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-061 (rack_b3_0, level 2)', rack: rack_b3_0, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_b_062: {x: 23.72, y: 5.17, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-062 (rack_b3_0, level 2)', rack: rack_b3_0, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_b_063: {x: 23.72, y: 2.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-063 (rack_b3_0, level 3)', rack: rack_b3_0, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_b_064: {x: 23.72, y: 2.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-064 (rack_b3_0, level 4)', rack: rack_b3_0, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_b_065: {x: 22.77, y: 2.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-065 (rack_b3_0, level 3)', rack: rack_b3_0, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_b_066: {x: 22.77, y: 5.17, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-066 (rack_b3_0, level 3)', rack: rack_b3_0, level: 3,
+    side: 1, aisle: 2.0}
+  shelf_box_b_067: {x: 22.77, y: 2.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-067 (rack_b3_0, level 4)', rack: rack_b3_0, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_b_068: {x: 19.76, y: 5.17, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-068 (rack_b3_1, level 1)', rack: rack_b3_1, level: 1,
+    side: 1, aisle: 2.0}
+  shelf_box_b_069: {x: 19.76, y: 5.17, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-069 (rack_b3_1, level 2)', rack: rack_b3_1, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_b_070: {x: 19.76, y: 2.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-070 (rack_b3_1, level 4)', rack: rack_b3_1, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_b_071: {x: 18.81, y: 2.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-071 (rack_b3_1, level 2)', rack: rack_b3_1, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_b_072: {x: 18.8, y: 5.17, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-072 (rack_b3_1, level 2)', rack: rack_b3_1, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_b_073: {x: 18.81, y: 2.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-073 (rack_b3_1, level 4)', rack: rack_b3_1, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_b_074: {x: 18.81, y: 2.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-074 (rack_b3_1, level 5)', rack: rack_b3_1, level: 5,
+    side: -1, aisle: 2.0}
+  shelf_box_b_075: {x: 17.83, y: 2.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-075 (rack_b3_1, level 1)', rack: rack_b3_1, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_b_076: {x: 16.86, y: 2.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-076 (rack_b3_1, level 4)', rack: rack_b3_1, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_b_077: {x: 16.86, y: 2.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-077 (rack_b3_1, level 5)', rack: rack_b3_1, level: 5,
+    side: -1, aisle: 2.0}
+  shelf_box_b_078: {x: 15.89, y: 5.17, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-078 (rack_b3_1, level 2)', rack: rack_b3_1, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_b_079: {x: 14.92, y: 2.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-079 (rack_b3_1, level 1)', rack: rack_b3_1, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_b_080: {x: 14.92, y: 5.17, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-080 (rack_b3_1, level 2)', rack: rack_b3_1, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_b_081: {x: 14.92, y: 2.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-081 (rack_b3_1, level 5)', rack: rack_b3_1, level: 5,
+    side: -1, aisle: 2.0}
+  shelf_box_b_082: {x: 13.97, y: 5.17, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-082 (rack_b3_1, level 1)', rack: rack_b3_1, level: 1,
+    side: 1, aisle: 2.0}
+  shelf_box_b_083: {x: 13.97, y: 2.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-083 (rack_b3_1, level 2)', rack: rack_b3_1, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_b_084: {x: 13.97, y: 5.17, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-084 (rack_b3_1, level 2)', rack: rack_b3_1, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_b_085: {x: 13.97, y: 2.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-085 (rack_b3_1, level 5)', rack: rack_b3_1, level: 5,
+    side: -1, aisle: 2.0}
+  shelf_box_b_086: {x: 13.97, y: 5.17, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-086 (rack_b3_1, level 5)', rack: rack_b3_1, level: 5,
+    side: 1, aisle: 2.0}
+  shelf_box_b_087: {x: 27.61, y: 5.14, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-087 (rack_b4_0, level 3)', rack: rack_b4_0, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_b_088: {x: 27.61, y: 5.14, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-088 (rack_b4_0, level 5)', rack: rack_b4_0, level: 5,
+    side: -1, aisle: 2.0}
+  shelf_box_b_089: {x: 26.63, y: 5.14, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-089 (rack_b4_0, level 1)', rack: rack_b4_0, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_b_090: {x: 26.63, y: 5.14, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-090 (rack_b4_0, level 5)', rack: rack_b4_0, level: 5,
+    side: -1, aisle: 2.0}
+  shelf_box_b_091: {x: 24.69, y: 7.97, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-091 (rack_b4_0, level 3)', rack: rack_b4_0, level: 3,
+    side: 1, aisle: 2.0}
+  shelf_box_b_092: {x: 23.72, y: 5.14, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-092 (rack_b4_0, level 1)', rack: rack_b4_0, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_b_093: {x: 23.72, y: 7.97, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-093 (rack_b4_0, level 1)', rack: rack_b4_0, level: 1,
+    side: 1, aisle: 2.0}
+  shelf_box_b_094: {x: 23.72, y: 7.97, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-094 (rack_b4_0, level 5)', rack: rack_b4_0, level: 5,
+    side: 1, aisle: 2.0}
+  shelf_box_b_095: {x: 22.77, y: 5.14, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-095 (rack_b4_0, level 1)', rack: rack_b4_0, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_b_096: {x: 22.77, y: 7.97, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-096 (rack_b4_0, level 1)', rack: rack_b4_0, level: 1,
+    side: 1, aisle: 2.0}
+  shelf_box_b_097: {x: 19.76, y: 7.97, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-097 (rack_b4_1, level 2)', rack: rack_b4_1, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_b_098: {x: 19.76, y: 5.14, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-098 (rack_b4_1, level 3)', rack: rack_b4_1, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_b_099: {x: 19.76, y: 5.14, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-099 (rack_b4_1, level 4)', rack: rack_b4_1, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_b_100: {x: 19.76, y: 5.14, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-100 (rack_b4_1, level 5)', rack: rack_b4_1, level: 5,
+    side: -1, aisle: 2.0}
+  shelf_box_b_101: {x: 19.76, y: 7.97, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-101 (rack_b4_1, level 5)', rack: rack_b4_1, level: 5,
+    side: 1, aisle: 2.0}
+  shelf_box_b_102: {x: 18.8, y: 7.97, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-102 (rack_b4_1, level 1)', rack: rack_b4_1, level: 1,
+    side: 1, aisle: 2.0}
+  shelf_box_b_103: {x: 17.83, y: 7.97, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-103 (rack_b4_1, level 3)', rack: rack_b4_1, level: 3,
+    side: 1, aisle: 2.0}
+  shelf_box_b_104: {x: 17.83, y: 5.14, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-104 (rack_b4_1, level 4)', rack: rack_b4_1, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_b_105: {x: 17.83, y: 7.97, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-105 (rack_b4_1, level 4)', rack: rack_b4_1, level: 4,
+    side: 1, aisle: 2.0}
+  shelf_box_b_106: {x: 16.86, y: 5.14, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-106 (rack_b4_1, level 4)', rack: rack_b4_1, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_b_107: {x: 15.89, y: 5.14, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-107 (rack_b4_1, level 2)', rack: rack_b4_1, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_b_108: {x: 15.89, y: 7.97, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-108 (rack_b4_1, level 2)', rack: rack_b4_1, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_b_109: {x: 15.89, y: 7.97, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-109 (rack_b4_1, level 3)', rack: rack_b4_1, level: 3,
+    side: 1, aisle: 2.0}
+  shelf_box_b_110: {x: 15.89, y: 5.14, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-110 (rack_b4_1, level 4)', rack: rack_b4_1, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_b_111: {x: 15.89, y: 7.97, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-111 (rack_b4_1, level 4)', rack: rack_b4_1, level: 4,
+    side: 1, aisle: 2.0}
+  shelf_box_b_112: {x: 14.92, y: 7.97, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-112 (rack_b4_1, level 2)', rack: rack_b4_1, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_b_113: {x: 14.92, y: 5.14, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-113 (rack_b4_1, level 3)', rack: rack_b4_1, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_b_114: {x: 13.97, y: 5.14, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-114 (rack_b4_1, level 1)', rack: rack_b4_1, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_b_115: {x: 13.97, y: 7.97, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-115 (rack_b4_1, level 2)', rack: rack_b4_1, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_b_116: {x: 13.97, y: 5.14, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-116 (rack_b4_1, level 3)', rack: rack_b4_1, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_b_117: {x: 13.97, y: 7.97, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-117 (rack_b4_1, level 3)', rack: rack_b4_1, level: 3,
+    side: 1, aisle: 2.0}
+  shelf_box_b_118: {x: 13.97, y: 7.97, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-118 (rack_b4_1, level 4)', rack: rack_b4_1, level: 4,
+    side: 1, aisle: 2.0}
+  shelf_box_b_119: {x: 28.56, y: 7.94, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-119 (rack_b5_0, level 2)', rack: rack_b5_0, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_b_120: {x: 28.56, y: 7.94, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-120 (rack_b5_0, level 3)', rack: rack_b5_0, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_b_122: {x: 27.6, y: 10.87, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box B-122 (rack_b5_0, level 4)', rack: rack_b5_0, level: 4,
+    side: 1, aisle: 6.05}
+  shelf_box_b_123: {x: 26.63, y: 7.94, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-123 (rack_b5_0, level 3)', rack: rack_b5_0, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_b_124: {x: 26.63, y: 7.94, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-124 (rack_b5_0, level 4)', rack: rack_b5_0, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_b_125: {x: 25.66, y: 10.87, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box B-125 (rack_b5_0, level 2)', rack: rack_b5_0, level: 2,
+    side: 1, aisle: 3.2}
+  shelf_box_b_126: {x: 25.66, y: 10.87, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box B-126 (rack_b5_0, level 4)', rack: rack_b5_0, level: 4,
+    side: 1, aisle: 3.2}
+  shelf_box_b_127: {x: 25.66, y: 7.94, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-127 (rack_b5_0, level 5)', rack: rack_b5_0, level: 5,
+    side: -1, aisle: 2.0}
+  shelf_box_b_128: {x: 24.69, y: 7.94, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-128 (rack_b5_0, level 1)', rack: rack_b5_0, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_b_129: {x: 24.69, y: 7.94, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-129 (rack_b5_0, level 3)', rack: rack_b5_0, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_b_130: {x: 23.72, y: 7.94, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-130 (rack_b5_0, level 1)', rack: rack_b5_0, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_b_131: {x: 23.72, y: 7.94, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-131 (rack_b5_0, level 2)', rack: rack_b5_0, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_b_132: {x: 23.72, y: 10.87, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box B-132 (rack_b5_0, level 2)', rack: rack_b5_0, level: 2,
+    side: 1, aisle: 3.2}
+  shelf_box_b_133: {x: 23.72, y: 7.94, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-133 (rack_b5_0, level 3)', rack: rack_b5_0, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_b_134: {x: 23.72, y: 10.87, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box B-134 (rack_b5_0, level 3)', rack: rack_b5_0, level: 3,
+    side: 1, aisle: 3.2}
+  shelf_box_b_135: {x: 22.77, y: 7.94, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-135 (rack_b5_0, level 2)', rack: rack_b5_0, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_b_136: {x: 22.77, y: 10.87, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box B-136 (rack_b5_0, level 2)', rack: rack_b5_0, level: 2,
+    side: 1, aisle: 3.2}
+  shelf_box_b_137: {x: 18.8, y: 10.87, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box B-137 (rack_b5_1, level 1)', rack: rack_b5_1, level: 1,
+    side: 1, aisle: 3.8}
+  shelf_box_b_138: {x: 18.8, y: 10.87, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box B-138 (rack_b5_1, level 5)', rack: rack_b5_1, level: 5,
+    side: 1, aisle: 3.8}
+  shelf_box_b_139: {x: 17.83, y: 7.94, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-139 (rack_b5_1, level 1)', rack: rack_b5_1, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_b_140: {x: 17.83, y: 10.87, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box B-140 (rack_b5_1, level 1)', rack: rack_b5_1, level: 1,
+    side: 1, aisle: 6.05}
+  shelf_box_b_141: {x: 17.83, y: 7.94, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-141 (rack_b5_1, level 4)', rack: rack_b5_1, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_b_142: {x: 17.83, y: 10.87, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box B-142 (rack_b5_1, level 4)', rack: rack_b5_1, level: 4,
+    side: 1, aisle: 6.05}
+  shelf_box_b_143: {x: 16.86, y: 7.94, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-143 (rack_b5_1, level 3)', rack: rack_b5_1, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_b_144: {x: 15.89, y: 7.94, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-144 (rack_b5_1, level 2)', rack: rack_b5_1, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_b_145: {x: 14.92, y: 10.87, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box B-145 (rack_b5_1, level 1)', rack: rack_b5_1, level: 1,
+    side: 1, aisle: 6.05}
+  shelf_box_b_146: {x: 14.92, y: 7.94, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-146 (rack_b5_1, level 2)', rack: rack_b5_1, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_b_147: {x: 14.92, y: 7.94, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-147 (rack_b5_1, level 3)', rack: rack_b5_1, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_b_148: {x: 14.92, y: 10.87, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box B-148 (rack_b5_1, level 3)', rack: rack_b5_1, level: 3,
+    side: 1, aisle: 6.05}
+  shelf_box_b_149: {x: 13.97, y: 7.94, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box B-149 (rack_b5_1, level 1)', rack: rack_b5_1, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_b_150: {x: 13.97, y: 10.87, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box B-150 (rack_b5_1, level 5)', rack: rack_b5_1, level: 5,
+    side: 1, aisle: 3.8}
+  shelf_box_c_001: {x: 23.48, y: 25.65, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box C-001 (rack_c1_0, level 2)', rack: rack_c1_0, level: 2,
+    side: -1, aisle: 6.05}
+  shelf_box_c_002: {x: 23.48, y: 25.65, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box C-002 (rack_c1_0, level 3)', rack: rack_c1_0, level: 3,
+    side: -1, aisle: 6.05}
+  shelf_box_c_003: {x: 23.48, y: 25.65, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box C-003 (rack_c1_0, level 4)', rack: rack_c1_0, level: 4,
+    side: -1, aisle: 6.05}
+  shelf_box_c_004: {x: 23.48, y: 24.71, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box C-004 (rack_c1_0, level 1)', rack: rack_c1_0, level: 1,
+    side: -1, aisle: 6.05}
+  shelf_box_c_005: {x: 23.48, y: 24.71, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box C-005 (rack_c1_0, level 2)', rack: rack_c1_0, level: 2,
+    side: -1, aisle: 6.05}
+  shelf_box_c_006: {x: 23.48, y: 24.71, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box C-006 (rack_c1_0, level 4)', rack: rack_c1_0, level: 4,
+    side: -1, aisle: 6.05}
+  shelf_box_c_007: {x: 23.48, y: 23.74, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box C-007 (rack_c1_0, level 2)', rack: rack_c1_0, level: 2,
+    side: -1, aisle: 6.05}
+  shelf_box_c_008: {x: 20.55, y: 22.77, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-008 (rack_c1_0, level
+      1)', rack: rack_c1_0, level: 1, side: 1, aisle: 2.0}
+  shelf_box_c_009: {x: 20.55, y: 22.77, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-009 (rack_c1_0, level
+      4)', rack: rack_c1_0, level: 4, side: 1, aisle: 2.0}
+  shelf_box_c_010: {x: 20.45, y: 20.86, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.1, description: 'in front of box C-010 (rack_c1_0, level
+      2)', rack: rack_c1_0, level: 2, side: 1, aisle: 6.05}
+  shelf_box_c_011: {x: 20.48, y: 28.65, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 0.9,
+    description: 'in front of box C-011 (rack_c2_0, level 4)', rack: rack_c2_0, level: 4,
+    side: -1, aisle: 1.8}
+  shelf_box_c_012: {x: 20.48, y: 27.7, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 0.9,
+    description: 'in front of box C-012 (rack_c2_0, level 2)', rack: rack_c2_0, level: 2,
+    side: -1, aisle: 1.8}
+  shelf_box_c_013: {x: 20.48, y: 27.7, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 0.9,
+    description: 'in front of box C-013 (rack_c2_0, level 3)', rack: rack_c2_0, level: 3,
+    side: -1, aisle: 1.8}
+  shelf_box_c_014: {x: 20.48, y: 27.7, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 0.9,
+    description: 'in front of box C-014 (rack_c2_0, level 4)', rack: rack_c2_0, level: 4,
+    side: -1, aisle: 1.8}
+  shelf_box_c_015: {x: 20.48, y: 26.73, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 0.9,
+    description: 'in front of box C-015 (rack_c2_0, level 2)', rack: rack_c2_0, level: 2,
+    side: -1, aisle: 1.8}
+  shelf_box_c_016: {x: 20.48, y: 26.73, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 0.9,
+    description: 'in front of box C-016 (rack_c2_0, level 3)', rack: rack_c2_0, level: 3,
+    side: -1, aisle: 1.8}
+  shelf_box_c_017: {x: 17.75, y: 25.75, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-017 (rack_c2_0, level
+      2)', rack: rack_c2_0, level: 2, side: 1, aisle: 2.0}
+  shelf_box_c_018: {x: 17.75, y: 25.75, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-018 (rack_c2_0, level
+      4)', rack: rack_c2_0, level: 4, side: 1, aisle: 2.0}
+  shelf_box_c_019: {x: 17.75, y: 24.78, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-019 (rack_c2_0, level
+      4)', rack: rack_c2_0, level: 4, side: 1, aisle: 2.0}
+  shelf_box_c_020: {x: 17.75, y: 23.81, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-020 (rack_c2_0, level
+      1)', rack: rack_c2_0, level: 1, side: 1, aisle: 2.0}
+  shelf_box_c_021: {x: 17.75, y: 23.81, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-021 (rack_c2_0, level
+      2)', rack: rack_c2_0, level: 2, side: 1, aisle: 2.0}
+  shelf_box_c_022: {x: 17.75, y: 23.81, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-022 (rack_c2_0, level
+      4)', rack: rack_c2_0, level: 4, side: 1, aisle: 2.0}
+  shelf_box_c_023: {x: 17.75, y: 22.86, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-023 (rack_c2_0, level
+      1)', rack: rack_c2_0, level: 1, side: 1, aisle: 2.0}
+  shelf_box_c_024: {x: 17.75, y: 22.86, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-024 (rack_c2_0, level
+      2)', rack: rack_c2_0, level: 2, side: 1, aisle: 2.0}
+  shelf_box_c_025: {x: 20.68, y: 18.9, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box C-025 (rack_c2_1, level 4)', rack: rack_c2_1, level: 4,
+    side: -1, aisle: 4.75}
+  shelf_box_c_026: {x: 20.68, y: 17.93, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box C-026 (rack_c2_1, level 2)', rack: rack_c2_1, level: 2,
+    side: -1, aisle: 4.75}
+  shelf_box_c_027: {x: 20.68, y: 17.93, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box C-027 (rack_c2_1, level 3)', rack: rack_c2_1, level: 3,
+    side: -1, aisle: 4.75}
+  shelf_box_c_028: {x: 17.75, y: 16.95, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-028 (rack_c2_1, level
+      1)', rack: rack_c2_1, level: 1, side: 1, aisle: 2.0}
+  shelf_box_c_029: {x: 17.75, y: 15.98, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-029 (rack_c2_1, level
+      1)', rack: rack_c2_1, level: 1, side: 1, aisle: 2.0}
+  shelf_box_c_030: {x: 17.75, y: 15.98, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-030 (rack_c2_1, level
+      2)', rack: rack_c2_1, level: 2, side: 1, aisle: 2.0}
+  shelf_box_c_031: {x: 17.75, y: 15.01, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-031 (rack_c2_1, level
+      1)', rack: rack_c2_1, level: 1, side: 1, aisle: 2.0}
+  shelf_box_c_032: {x: 17.75, y: 15.01, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-032 (rack_c2_1, level
+      4)', rack: rack_c2_1, level: 4, side: 1, aisle: 2.0}
+  shelf_box_c_033: {x: 17.75, y: 14.06, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-033 (rack_c2_1, level
+      1)', rack: rack_c2_1, level: 1, side: 1, aisle: 2.0}
+  shelf_box_c_034: {x: 17.75, y: 14.06, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-034 (rack_c2_1, level
+      3)', rack: rack_c2_1, level: 3, side: 1, aisle: 2.0}
+  shelf_box_c_035: {x: 17.75, y: 14.06, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-035 (rack_c2_1, level
+      4)', rack: rack_c2_1, level: 4, side: 1, aisle: 2.0}
+  shelf_box_c_036: {x: 17.78, y: 28.65, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-036 (rack_c3_0, level 2)', rack: rack_c3_0, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_c_037: {x: 17.78, y: 28.65, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-037 (rack_c3_0, level 4)', rack: rack_c3_0, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_c_038: {x: 17.78, y: 26.73, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-038 (rack_c3_0, level 1)', rack: rack_c3_0, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_c_039: {x: 17.78, y: 26.73, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-039 (rack_c3_0, level 2)', rack: rack_c3_0, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_c_040: {x: 17.78, y: 26.73, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-040 (rack_c3_0, level 3)', rack: rack_c3_0, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_c_041: {x: 14.95, y: 25.75, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-041 (rack_c3_0, level
+      1)', rack: rack_c3_0, level: 1, side: 1, aisle: 2.0}
+  shelf_box_c_042: {x: 14.95, y: 25.75, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-042 (rack_c3_0, level
+      4)', rack: rack_c3_0, level: 4, side: 1, aisle: 2.0}
+  shelf_box_c_043: {x: 14.95, y: 24.78, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-043 (rack_c3_0, level
+      3)', rack: rack_c3_0, level: 3, side: 1, aisle: 2.0}
+  shelf_box_c_044: {x: 14.95, y: 22.86, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-044 (rack_c3_0, level
+      2)', rack: rack_c3_0, level: 2, side: 1, aisle: 2.0}
+  shelf_box_c_045: {x: 14.95, y: 22.86, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-045 (rack_c3_0, level
+      3)', rack: rack_c3_0, level: 3, side: 1, aisle: 2.0}
+  shelf_box_c_046: {x: 17.78, y: 19.85, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-046 (rack_c3_1, level 1)', rack: rack_c3_1, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_c_047: {x: 17.78, y: 19.85, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-047 (rack_c3_1, level 4)', rack: rack_c3_1, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_c_048: {x: 17.78, y: 18.9, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-048 (rack_c3_1, level 2)', rack: rack_c3_1, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_c_049: {x: 17.78, y: 18.9, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-049 (rack_c3_1, level 3)', rack: rack_c3_1, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_c_050: {x: 17.78, y: 18.9, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-050 (rack_c3_1, level 4)', rack: rack_c3_1, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_c_051: {x: 17.78, y: 17.93, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-051 (rack_c3_1, level 2)', rack: rack_c3_1, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_c_052: {x: 17.78, y: 17.93, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-052 (rack_c3_1, level 3)', rack: rack_c3_1, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_c_053: {x: 17.78, y: 17.93, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-053 (rack_c3_1, level 4)', rack: rack_c3_1, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_c_054: {x: 14.95, y: 16.95, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-054 (rack_c3_1, level
+      3)', rack: rack_c3_1, level: 3, side: 1, aisle: 2.0}
+  shelf_box_c_055: {x: 14.95, y: 16.95, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-055 (rack_c3_1, level
+      4)', rack: rack_c3_1, level: 4, side: 1, aisle: 2.0}
+  shelf_box_c_056: {x: 14.95, y: 15.01, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-056 (rack_c3_1, level
+      2)', rack: rack_c3_1, level: 2, side: 1, aisle: 2.0}
+  shelf_box_c_057: {x: 14.95, y: 14.06, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-057 (rack_c3_1, level
+      3)', rack: rack_c3_1, level: 3, side: 1, aisle: 2.0}
+  shelf_box_c_058: {x: 14.98, y: 28.65, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-058 (rack_c4_0, level 1)', rack: rack_c4_0, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_c_059: {x: 14.98, y: 28.65, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-059 (rack_c4_0, level 2)', rack: rack_c4_0, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_c_060: {x: 14.98, y: 28.65, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-060 (rack_c4_0, level 4)', rack: rack_c4_0, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_c_061: {x: 14.98, y: 26.73, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-061 (rack_c4_0, level 2)', rack: rack_c4_0, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_c_062: {x: 14.98, y: 26.73, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-062 (rack_c4_0, level 3)', rack: rack_c4_0, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_c_063: {x: 12.15, y: 25.75, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-063 (rack_c4_0, level
+      2)', rack: rack_c4_0, level: 2, side: 1, aisle: 2.0}
+  shelf_box_c_064: {x: 12.15, y: 24.78, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-064 (rack_c4_0, level
+      1)', rack: rack_c4_0, level: 1, side: 1, aisle: 2.0}
+  shelf_box_c_065: {x: 12.15, y: 24.78, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-065 (rack_c4_0, level
+      3)', rack: rack_c4_0, level: 3, side: 1, aisle: 2.0}
+  shelf_box_c_066: {x: 12.15, y: 23.81, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-066 (rack_c4_0, level
+      1)', rack: rack_c4_0, level: 1, side: 1, aisle: 2.0}
+  shelf_box_c_067: {x: 12.15, y: 23.81, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-067 (rack_c4_0, level
+      2)', rack: rack_c4_0, level: 2, side: 1, aisle: 2.0}
+  shelf_box_c_068: {x: 12.15, y: 23.81, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-068 (rack_c4_0, level
+      3)', rack: rack_c4_0, level: 3, side: 1, aisle: 2.0}
+  shelf_box_c_069: {x: 12.15, y: 22.86, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-069 (rack_c4_0, level
+      3)', rack: rack_c4_0, level: 3, side: 1, aisle: 2.0}
+  shelf_box_c_070: {x: 12.15, y: 22.86, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-070 (rack_c4_0, level
+      4)', rack: rack_c4_0, level: 4, side: 1, aisle: 2.0}
+  shelf_box_c_071: {x: 14.98, y: 19.85, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-071 (rack_c4_1, level 2)', rack: rack_c4_1, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_c_072: {x: 14.98, y: 19.85, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-072 (rack_c4_1, level 4)', rack: rack_c4_1, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_c_073: {x: 14.98, y: 18.9, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-073 (rack_c4_1, level 2)', rack: rack_c4_1, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_c_074: {x: 14.98, y: 18.9, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-074 (rack_c4_1, level 4)', rack: rack_c4_1, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_c_075: {x: 14.98, y: 17.93, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-075 (rack_c4_1, level 1)', rack: rack_c4_1, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_c_076: {x: 14.98, y: 17.93, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-076 (rack_c4_1, level 2)', rack: rack_c4_1, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_c_077: {x: 14.98, y: 17.93, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-077 (rack_c4_1, level 3)', rack: rack_c4_1, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_c_078: {x: 12.15, y: 15.98, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-078 (rack_c4_1, level
+      3)', rack: rack_c4_1, level: 3, side: 1, aisle: 2.0}
+  shelf_box_c_079: {x: 12.15, y: 15.98, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-079 (rack_c4_1, level
+      4)', rack: rack_c4_1, level: 4, side: 1, aisle: 2.0}
+  shelf_box_c_080: {x: 12.15, y: 15.01, yaw: -3.14, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box C-080 (rack_c4_1, level
+      4)', rack: rack_c4_1, level: 4, side: 1, aisle: 2.0}
+  shelf_box_c_081: {x: 12.18, y: 28.65, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-081 (rack_c5_0, level 1)', rack: rack_c5_0, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_c_082: {x: 12.18, y: 26.73, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-082 (rack_c5_0, level 2)', rack: rack_c5_0, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_c_083: {x: 9.25, y: 25.75, yaw: -3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box C-083 (rack_c5_0, level 1)', rack: rack_c5_0, level: 1,
+    side: 1, aisle: 6.05}
+  shelf_box_c_084: {x: 9.25, y: 25.75, yaw: -3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box C-084 (rack_c5_0, level 2)', rack: rack_c5_0, level: 2,
+    side: 1, aisle: 6.05}
+  shelf_box_c_085: {x: 9.25, y: 25.75, yaw: -3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box C-085 (rack_c5_0, level 3)', rack: rack_c5_0, level: 3,
+    side: 1, aisle: 6.05}
+  shelf_box_c_086: {x: 9.25, y: 25.75, yaw: -3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box C-086 (rack_c5_0, level 4)', rack: rack_c5_0, level: 4,
+    side: 1, aisle: 6.05}
+  shelf_box_c_087: {x: 9.25, y: 24.78, yaw: -3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box C-087 (rack_c5_0, level 2)', rack: rack_c5_0, level: 2,
+    side: 1, aisle: 6.05}
+  shelf_box_c_088: {x: 9.25, y: 24.78, yaw: -3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box C-088 (rack_c5_0, level 3)', rack: rack_c5_0, level: 3,
+    side: 1, aisle: 6.05}
+  shelf_box_c_089: {x: 9.25, y: 24.78, yaw: -3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box C-089 (rack_c5_0, level 4)', rack: rack_c5_0, level: 4,
+    side: 1, aisle: 6.05}
+  shelf_box_c_090: {x: 9.25, y: 23.81, yaw: -3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box C-090 (rack_c5_0, level 4)', rack: rack_c5_0, level: 4,
+    side: 1, aisle: 6.05}
+  shelf_box_c_091: {x: 9.25, y: 22.86, yaw: -3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box C-091 (rack_c5_0, level 2)', rack: rack_c5_0, level: 2,
+    side: 1, aisle: 6.05}
+  shelf_box_c_092: {x: 9.25, y: 22.86, yaw: -3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box C-092 (rack_c5_0, level 4)', rack: rack_c5_0, level: 4,
+    side: 1, aisle: 6.05}
+  shelf_box_c_093: {x: 12.18, y: 19.85, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-093 (rack_c5_1, level 2)', rack: rack_c5_1, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_c_094: {x: 12.18, y: 19.85, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-094 (rack_c5_1, level 3)', rack: rack_c5_1, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_c_095: {x: 12.18, y: 18.9, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-095 (rack_c5_1, level 1)', rack: rack_c5_1, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_c_096: {x: 12.18, y: 18.9, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-096 (rack_c5_1, level 2)', rack: rack_c5_1, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_c_097: {x: 12.18, y: 18.9, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-097 (rack_c5_1, level 3)', rack: rack_c5_1, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_c_098: {x: 12.18, y: 18.9, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-098 (rack_c5_1, level 4)', rack: rack_c5_1, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_c_099: {x: 12.18, y: 17.93, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-099 (rack_c5_1, level 2)', rack: rack_c5_1, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_c_100: {x: 12.18, y: 17.93, yaw: 0.0, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box C-100 (rack_c5_1, level 4)', rack: rack_c5_1, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_c_101: {x: 9.25, y: 16.95, yaw: -3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box C-101 (rack_c5_1, level 3)', rack: rack_c5_1, level: 3,
+    side: 1, aisle: 3.8}
+  shelf_box_c_102: {x: 9.25, y: 15.98, yaw: -3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box C-102 (rack_c5_1, level 3)', rack: rack_c5_1, level: 3,
+    side: 1, aisle: 3.8}
+  shelf_box_c_103: {x: 9.25, y: 15.01, yaw: -3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box C-103 (rack_c5_1, level 4)', rack: rack_c5_1, level: 4,
+    side: 1, aisle: 6.05}
+  shelf_box_c_104: {x: 9.25, y: 14.06, yaw: -3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box C-104 (rack_c5_1, level 2)', rack: rack_c5_1, level: 2,
+    side: 1, aisle: 3.8}
+  shelf_box_c_105: {x: 9.25, y: 14.06, yaw: -3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box C-105 (rack_c5_1, level 3)', rack: rack_c5_1, level: 3,
+    side: 1, aisle: 3.8}
+  shelf_box_c_106: {x: 9.25, y: 14.06, yaw: -3.14, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box C-106 (rack_c5_1, level 4)', rack: rack_c5_1, level: 4,
+    side: 1, aisle: 3.8}
+  shelf_box_d_001: {x: -5.54, y: 23.57, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box D-001 (rack_d1_0, level 2)', rack: rack_d1_0, level: 2,
+    side: -1, aisle: 6.05}
+  shelf_box_d_002: {x: -4.59, y: 20.64, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box D-002 (rack_d1_0, level
+      1)', rack: rack_d1_0, level: 1, side: 1, aisle: 2.0}
+  shelf_box_d_003: {x: -4.59, y: 20.64, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box D-003 (rack_d1_0, level
+      2)', rack: rack_d1_0, level: 2, side: 1, aisle: 2.0}
+  shelf_box_d_004: {x: -4.59, y: 20.64, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box D-004 (rack_d1_0, level
+      3)', rack: rack_d1_0, level: 3, side: 1, aisle: 2.0}
+  shelf_box_d_005: {x: -3.62, y: 20.64, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box D-005 (rack_d1_0, level
+      2)', rack: rack_d1_0, level: 2, side: 1, aisle: 2.0}
+  shelf_box_d_006: {x: -2.66, y: 23.57, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box D-006 (rack_d1_0, level 2)', rack: rack_d1_0, level: 2,
+    side: -1, aisle: 6.05}
+  shelf_box_d_007: {x: -2.66, y: 23.57, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box D-007 (rack_d1_0, level 3)', rack: rack_d1_0, level: 3,
+    side: -1, aisle: 6.05}
+  shelf_box_d_008: {x: -1.69, y: 23.57, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box D-008 (rack_d1_0, level 1)', rack: rack_d1_0, level: 1,
+    side: -1, aisle: 2.7}
+  shelf_box_d_009: {x: -0.74, y: 23.57, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box D-009 (rack_d1_0, level 3)', rack: rack_d1_0, level: 3,
+    side: -1, aisle: 2.7}
+  shelf_box_d_010: {x: -0.74, y: 23.57, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box D-010 (rack_d1_0, level 4)', rack: rack_d1_0, level: 4,
+    side: -1, aisle: 2.7}
+  shelf_box_d_011: {x: -8.54, y: 20.57, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 0.9,
+    description: 'in front of box D-011 (rack_d2_0, level 2)', rack: rack_d2_0, level: 2,
+    side: -1, aisle: 1.8}
+  shelf_box_d_012: {x: -8.54, y: 17.84, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box D-012 (rack_d2_0, level
+      2)', rack: rack_d2_0, level: 2, side: 1, aisle: 2.0}
+  shelf_box_d_013: {x: -8.54, y: 17.84, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box D-013 (rack_d2_0, level
+      4)', rack: rack_d2_0, level: 4, side: 1, aisle: 2.0}
+  shelf_box_d_014: {x: -7.58, y: 17.84, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box D-014 (rack_d2_0, level
+      2)', rack: rack_d2_0, level: 2, side: 1, aisle: 2.0}
+  shelf_box_d_015: {x: -7.58, y: 20.57, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 0.9,
+    description: 'in front of box D-015 (rack_d2_0, level 3)', rack: rack_d2_0, level: 3,
+    side: -1, aisle: 1.8}
+  shelf_box_d_016: {x: -7.58, y: 17.84, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box D-016 (rack_d2_0, level
+      4)', rack: rack_d2_0, level: 4, side: 1, aisle: 2.0}
+  shelf_box_d_017: {x: -6.61, y: 17.84, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box D-017 (rack_d2_0, level
+      1)', rack: rack_d2_0, level: 1, side: 1, aisle: 2.0}
+  shelf_box_d_018: {x: -5.64, y: 20.67, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-018 (rack_d2_0, level 1)', rack: rack_d2_0, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_d_019: {x: -5.64, y: 17.84, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box D-019 (rack_d2_0, level
+      3)', rack: rack_d2_0, level: 3, side: 1, aisle: 2.0}
+  shelf_box_d_020: {x: -4.67, y: 17.84, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box D-020 (rack_d2_0, level
+      1)', rack: rack_d2_0, level: 1, side: 1, aisle: 2.0}
+  shelf_box_d_021: {x: -4.67, y: 17.84, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box D-021 (rack_d2_0, level
+      2)', rack: rack_d2_0, level: 2, side: 1, aisle: 2.0}
+  shelf_box_d_022: {x: -4.67, y: 20.67, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-022 (rack_d2_0, level 3)', rack: rack_d2_0, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_d_023: {x: -4.67, y: 17.84, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box D-023 (rack_d2_0, level
+      3)', rack: rack_d2_0, level: 3, side: 1, aisle: 2.0}
+  shelf_box_d_024: {x: -4.67, y: 20.67, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-024 (rack_d2_0, level 4)', rack: rack_d2_0, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_d_025: {x: -3.7, y: 20.67, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-025 (rack_d2_0, level 2)', rack: rack_d2_0, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_d_026: {x: -3.7, y: 17.84, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-026 (rack_d2_0, level 3)', rack: rack_d2_0, level: 3,
+    side: 1, aisle: 2.0}
+  shelf_box_d_027: {x: -2.74, y: 20.67, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-027 (rack_d2_0, level 1)', rack: rack_d2_0, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_d_028: {x: -2.74, y: 17.84, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box D-028 (rack_d2_0, level
+      2)', rack: rack_d2_0, level: 2, side: 1, aisle: 2.0}
+  shelf_box_d_029: {x: -2.74, y: 17.84, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box D-029 (rack_d2_0, level
+      3)', rack: rack_d2_0, level: 3, side: 1, aisle: 2.0}
+  shelf_box_d_030: {x: -2.74, y: 20.67, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-030 (rack_d2_0, level 4)', rack: rack_d2_0, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_d_031: {x: 0.26, y: 17.84, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-031 (rack_d2_1, level 3)', rack: rack_d2_1, level: 3,
+    side: 1, aisle: 2.0}
+  shelf_box_d_032: {x: 1.22, y: 17.84, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-032 (rack_d2_1, level 4)', rack: rack_d2_1, level: 4,
+    side: 1, aisle: 2.0}
+  shelf_box_d_033: {x: 2.19, y: 17.84, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-033 (rack_d2_1, level 1)', rack: rack_d2_1, level: 1,
+    side: 1, aisle: 2.0}
+  shelf_box_d_034: {x: 2.19, y: 20.77, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box D-034 (rack_d2_1, level 3)', rack: rack_d2_1, level: 3,
+    side: -1, aisle: 6.05}
+  shelf_box_d_035: {x: 2.19, y: 17.84, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-035 (rack_d2_1, level 3)', rack: rack_d2_1, level: 3,
+    side: 1, aisle: 2.0}
+  shelf_box_d_036: {x: 3.16, y: 20.77, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box D-036 (rack_d2_1, level 1)', rack: rack_d2_1, level: 1,
+    side: -1, aisle: 6.05}
+  shelf_box_d_037: {x: 3.16, y: 17.84, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-037 (rack_d2_1, level 1)', rack: rack_d2_1, level: 1,
+    side: 1, aisle: 2.0}
+  shelf_box_d_038: {x: 3.16, y: 20.77, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box D-038 (rack_d2_1, level 2)', rack: rack_d2_1, level: 2,
+    side: -1, aisle: 6.05}
+  shelf_box_d_039: {x: 3.16, y: 20.77, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box D-039 (rack_d2_1, level 4)', rack: rack_d2_1, level: 4,
+    side: -1, aisle: 6.05}
+  shelf_box_d_040: {x: 3.16, y: 17.84, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-040 (rack_d2_1, level 4)', rack: rack_d2_1, level: 4,
+    side: 1, aisle: 2.0}
+  shelf_box_d_041: {x: 5.1, y: 20.77, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box D-041 (rack_d2_1, level 3)', rack: rack_d2_1, level: 3,
+    side: -1, aisle: 6.05}
+  shelf_box_d_042: {x: 5.1, y: 20.77, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box D-042 (rack_d2_1, level 4)', rack: rack_d2_1, level: 4,
+    side: -1, aisle: 6.05}
+  shelf_box_d_043: {x: 6.06, y: 20.77, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box D-043 (rack_d2_1, level 2)', rack: rack_d2_1, level: 2,
+    side: -1, aisle: 6.05}
+  shelf_box_d_044: {x: 6.06, y: 17.84, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-044 (rack_d2_1, level 3)', rack: rack_d2_1, level: 3,
+    side: 1, aisle: 2.0}
+  shelf_box_d_045: {x: 6.06, y: 17.84, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-045 (rack_d2_1, level 4)', rack: rack_d2_1, level: 4,
+    side: 1, aisle: 2.0}
+  shelf_box_d_046: {x: -8.54, y: 15.04, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box D-046 (rack_d3_0, level
+      2)', rack: rack_d3_0, level: 2, side: 1, aisle: 2.0}
+  shelf_box_d_047: {x: -8.54, y: 17.87, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-047 (rack_d3_0, level 4)', rack: rack_d3_0, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_d_048: {x: -7.58, y: 17.87, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-048 (rack_d3_0, level 4)', rack: rack_d3_0, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_d_049: {x: -5.64, y: 17.87, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-049 (rack_d3_0, level 1)', rack: rack_d3_0, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_d_050: {x: -5.64, y: 17.87, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-050 (rack_d3_0, level 4)', rack: rack_d3_0, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_d_051: {x: -4.67, y: 17.87, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-051 (rack_d3_0, level 1)', rack: rack_d3_0, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_d_052: {x: -3.7, y: 17.87, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-052 (rack_d3_0, level 1)', rack: rack_d3_0, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_d_053: {x: -3.7, y: 15.04, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-053 (rack_d3_0, level 4)', rack: rack_d3_0, level: 4,
+    side: 1, aisle: 2.0}
+  shelf_box_d_054: {x: 1.22, y: 15.04, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-054 (rack_d3_1, level 2)', rack: rack_d3_1, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_d_055: {x: 1.22, y: 17.87, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-055 (rack_d3_1, level 3)', rack: rack_d3_1, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_d_056: {x: 2.19, y: 17.87, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-056 (rack_d3_1, level 2)', rack: rack_d3_1, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_d_057: {x: 2.19, y: 17.87, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-057 (rack_d3_1, level 3)', rack: rack_d3_1, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_d_058: {x: 2.19, y: 15.04, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-058 (rack_d3_1, level 3)', rack: rack_d3_1, level: 3,
+    side: 1, aisle: 2.0}
+  shelf_box_d_059: {x: 2.19, y: 15.04, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-059 (rack_d3_1, level 4)', rack: rack_d3_1, level: 4,
+    side: 1, aisle: 2.0}
+  shelf_box_d_060: {x: 3.16, y: 15.04, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-060 (rack_d3_1, level 1)', rack: rack_d3_1, level: 1,
+    side: 1, aisle: 2.0}
+  shelf_box_d_061: {x: 3.16, y: 15.04, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-061 (rack_d3_1, level 2)', rack: rack_d3_1, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_d_062: {x: 4.13, y: 17.87, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-062 (rack_d3_1, level 1)', rack: rack_d3_1, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_d_063: {x: 4.13, y: 17.87, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-063 (rack_d3_1, level 3)', rack: rack_d3_1, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_d_064: {x: 4.13, y: 17.87, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-064 (rack_d3_1, level 4)', rack: rack_d3_1, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_d_065: {x: 5.1, y: 17.87, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-065 (rack_d3_1, level 4)', rack: rack_d3_1, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_d_066: {x: 6.06, y: 17.87, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-066 (rack_d3_1, level 3)', rack: rack_d3_1, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_d_067: {x: -8.54, y: 12.24, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box D-067 (rack_d4_0, level
+      3)', rack: rack_d4_0, level: 3, side: 1, aisle: 2.0}
+  shelf_box_d_068: {x: -8.54, y: 12.24, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box D-068 (rack_d4_0, level
+      4)', rack: rack_d4_0, level: 4, side: 1, aisle: 2.0}
+  shelf_box_d_069: {x: -7.58, y: 12.24, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box D-069 (rack_d4_0, level
+      2)', rack: rack_d4_0, level: 2, side: 1, aisle: 2.0}
+  shelf_box_d_070: {x: -6.61, y: 12.24, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box D-070 (rack_d4_0, level
+      1)', rack: rack_d4_0, level: 1, side: 1, aisle: 2.0}
+  shelf_box_d_071: {x: -6.61, y: 15.07, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-071 (rack_d4_0, level 3)', rack: rack_d4_0, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_d_072: {x: -6.61, y: 12.24, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box D-072 (rack_d4_0, level
+      3)', rack: rack_d4_0, level: 3, side: 1, aisle: 2.0}
+  shelf_box_d_073: {x: -5.64, y: 15.07, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-073 (rack_d4_0, level 1)', rack: rack_d4_0, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_d_074: {x: -5.64, y: 12.24, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box D-074 (rack_d4_0, level
+      1)', rack: rack_d4_0, level: 1, side: 1, aisle: 2.0}
+  shelf_box_d_075: {x: -5.64, y: 12.24, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box D-075 (rack_d4_0, level
+      2)', rack: rack_d4_0, level: 2, side: 1, aisle: 2.0}
+  shelf_box_d_076: {x: -5.64, y: 15.07, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-076 (rack_d4_0, level 3)', rack: rack_d4_0, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_d_077: {x: -4.67, y: 15.07, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-077 (rack_d4_0, level 1)', rack: rack_d4_0, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_d_078: {x: -4.67, y: 15.07, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-078 (rack_d4_0, level 2)', rack: rack_d4_0, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_d_079: {x: -4.67, y: 15.07, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-079 (rack_d4_0, level 4)', rack: rack_d4_0, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_d_080: {x: -3.7, y: 12.24, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-080 (rack_d4_0, level 2)', rack: rack_d4_0, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_d_081: {x: -3.7, y: 15.07, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-081 (rack_d4_0, level 3)', rack: rack_d4_0, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_d_082: {x: -2.74, y: 15.07, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-082 (rack_d4_0, level 2)', rack: rack_d4_0, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_d_083: {x: -2.74, y: 15.07, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-083 (rack_d4_0, level 3)', rack: rack_d4_0, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_d_084: {x: -2.74, y: 12.24, yaw: -1.57, kind: shelf, clearance: 0.75,
+    distance_to_target: 1.0, description: 'in front of box D-084 (rack_d4_0, level
+      4)', rack: rack_d4_0, level: 4, side: 1, aisle: 2.0}
+  shelf_box_d_085: {x: 0.26, y: 12.24, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-085 (rack_d4_1, level 2)', rack: rack_d4_1, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_d_086: {x: 0.26, y: 12.24, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-086 (rack_d4_1, level 4)', rack: rack_d4_1, level: 4,
+    side: 1, aisle: 2.0}
+  shelf_box_d_087: {x: 1.22, y: 15.07, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-087 (rack_d4_1, level 1)', rack: rack_d4_1, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_d_088: {x: 1.22, y: 12.24, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-088 (rack_d4_1, level 1)', rack: rack_d4_1, level: 1,
+    side: 1, aisle: 2.0}
+  shelf_box_d_089: {x: 1.22, y: 15.07, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-089 (rack_d4_1, level 2)', rack: rack_d4_1, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_d_090: {x: 1.22, y: 12.24, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-090 (rack_d4_1, level 2)', rack: rack_d4_1, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_d_091: {x: 1.22, y: 15.07, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-091 (rack_d4_1, level 3)', rack: rack_d4_1, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_d_092: {x: 2.19, y: 15.07, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-092 (rack_d4_1, level 1)', rack: rack_d4_1, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_d_093: {x: 2.19, y: 12.24, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-093 (rack_d4_1, level 3)', rack: rack_d4_1, level: 3,
+    side: 1, aisle: 2.0}
+  shelf_box_d_094: {x: 3.16, y: 15.07, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-094 (rack_d4_1, level 3)', rack: rack_d4_1, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_d_095: {x: 4.13, y: 15.07, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-095 (rack_d4_1, level 1)', rack: rack_d4_1, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_d_096: {x: 4.13, y: 12.24, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-096 (rack_d4_1, level 1)', rack: rack_d4_1, level: 1,
+    side: 1, aisle: 2.0}
+  shelf_box_d_097: {x: 4.13, y: 12.24, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-097 (rack_d4_1, level 2)', rack: rack_d4_1, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_d_098: {x: 5.1, y: 15.07, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-098 (rack_d4_1, level 2)', rack: rack_d4_1, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_d_099: {x: 5.1, y: 12.24, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-099 (rack_d4_1, level 2)', rack: rack_d4_1, level: 2,
+    side: 1, aisle: 2.0}
+  shelf_box_d_100: {x: 6.06, y: 12.24, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-100 (rack_d4_1, level 1)', rack: rack_d4_1, level: 1,
+    side: 1, aisle: 2.0}
+  shelf_box_d_102: {x: -8.54, y: 12.27, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-102 (rack_d5_0, level 3)', rack: rack_d5_0, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_d_103: {x: -7.58, y: 9.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box D-103 (rack_d5_0, level 1)', rack: rack_d5_0, level: 1,
+    side: 1, aisle: 6.05}
+  shelf_box_d_104: {x: -7.58, y: 9.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box D-104 (rack_d5_0, level 4)', rack: rack_d5_0, level: 4,
+    side: 1, aisle: 6.05}
+  shelf_box_d_105: {x: -5.64, y: 9.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box D-105 (rack_d5_0, level 2)', rack: rack_d5_0, level: 2,
+    side: 1, aisle: 3.2}
+  shelf_box_d_106: {x: -5.64, y: 12.27, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-106 (rack_d5_0, level 4)', rack: rack_d5_0, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_d_107: {x: -4.67, y: 12.27, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-107 (rack_d5_0, level 1)', rack: rack_d5_0, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_d_108: {x: -2.74, y: 9.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box D-108 (rack_d5_0, level 3)', rack: rack_d5_0, level: 3,
+    side: 1, aisle: 3.2}
+  shelf_box_d_109: {x: -2.74, y: 12.27, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-109 (rack_d5_0, level 4)', rack: rack_d5_0, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_d_110: {x: -2.74, y: 9.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box D-110 (rack_d5_0, level 4)', rack: rack_d5_0, level: 4,
+    side: 1, aisle: 3.2}
+  shelf_box_d_111: {x: 0.26, y: 12.27, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-111 (rack_d5_1, level 1)', rack: rack_d5_1, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_d_112: {x: 0.26, y: 9.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box D-112 (rack_d5_1, level 2)', rack: rack_d5_1, level: 2,
+    side: 1, aisle: 3.2}
+  shelf_box_d_113: {x: 1.22, y: 12.27, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-113 (rack_d5_1, level 1)', rack: rack_d5_1, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_d_114: {x: 1.22, y: 9.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box D-114 (rack_d5_1, level 2)', rack: rack_d5_1, level: 2,
+    side: 1, aisle: 3.8}
+  shelf_box_d_115: {x: 1.22, y: 12.27, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-115 (rack_d5_1, level 3)', rack: rack_d5_1, level: 3,
+    side: -1, aisle: 2.0}
+  shelf_box_d_116: {x: 2.19, y: 12.27, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-116 (rack_d5_1, level 1)', rack: rack_d5_1, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_d_117: {x: 2.19, y: 9.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box D-117 (rack_d5_1, level 2)', rack: rack_d5_1, level: 2,
+    side: 1, aisle: 6.05}
+  shelf_box_d_118: {x: 2.19, y: 9.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box D-118 (rack_d5_1, level 3)', rack: rack_d5_1, level: 3,
+    side: 1, aisle: 6.05}
+  shelf_box_d_119: {x: 2.19, y: 12.27, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-119 (rack_d5_1, level 4)', rack: rack_d5_1, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_d_120: {x: 3.16, y: 12.27, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-120 (rack_d5_1, level 2)', rack: rack_d5_1, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_d_121: {x: 3.16, y: 9.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box D-121 (rack_d5_1, level 2)', rack: rack_d5_1, level: 2,
+    side: 1, aisle: 3.8}
+  shelf_box_d_122: {x: 3.16, y: 12.27, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-122 (rack_d5_1, level 4)', rack: rack_d5_1, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_d_123: {x: 4.13, y: 12.27, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-123 (rack_d5_1, level 4)', rack: rack_d5_1, level: 4,
+    side: -1, aisle: 2.0}
+  shelf_box_d_124: {x: 5.1, y: 12.27, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-124 (rack_d5_1, level 1)', rack: rack_d5_1, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_d_125: {x: 5.1, y: 9.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box D-125 (rack_d5_1, level 1)', rack: rack_d5_1, level: 1,
+    side: 1, aisle: 6.05}
+  shelf_box_d_126: {x: 5.1, y: 12.27, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-126 (rack_d5_1, level 2)', rack: rack_d5_1, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_d_127: {x: 5.1, y: 9.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box D-127 (rack_d5_1, level 4)', rack: rack_d5_1, level: 4,
+    side: 1, aisle: 6.05}
+  shelf_box_d_128: {x: 6.06, y: 12.27, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-128 (rack_d5_1, level 1)', rack: rack_d5_1, level: 1,
+    side: -1, aisle: 2.0}
+  shelf_box_d_129: {x: 6.06, y: 9.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box D-129 (rack_d5_1, level 1)', rack: rack_d5_1, level: 1,
+    side: 1, aisle: 3.8}
+  shelf_box_d_130: {x: 6.06, y: 12.27, yaw: 1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.0,
+    description: 'in front of box D-130 (rack_d5_1, level 2)', rack: rack_d5_1, level: 2,
+    side: -1, aisle: 2.0}
+  shelf_box_d_131: {x: 6.06, y: 9.34, yaw: -1.57, kind: shelf, clearance: 0.75, distance_to_target: 1.1,
+    description: 'in front of box D-131 (rack_d5_1, level 2)', rack: rack_d5_1, level: 2,
+    side: 1, aisle: 3.8}
   truck: {x: 0.16, y: 26.4, yaw: 1.95, kind: dock, clearance: 0.95, distance_to_target: 0.29,
     description: delivery truck}
   zone_a: {x: -0.49, y: 0.05, yaw: 0.01, kind: zone, clearance: 0.95, distance_to_target: 0.45,

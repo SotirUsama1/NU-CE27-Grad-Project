@@ -123,6 +123,12 @@
         <friction>0.6</friction>
         <lip_stiffness>5000</lip_stiffness>
         <lip_damping>50</lip_damping>
+        <!-- attach mode (src/vacuum_gripper.cpp) holds a box rigidly once 2 cups are within 2 cm of its face,
+             as the cup physics above let boxes held by their side slip off and missed boxes a few mm away.
+             No colon followed by a space in comments here, the description is read as YAML -->
+        <attach>true</attach>
+        <attach_distance>0.02</attach_distance>
+        <attach_min_cups>2</attach_min_cups>
       </plugin>
     </gazebo>
   </xacro:macro>
