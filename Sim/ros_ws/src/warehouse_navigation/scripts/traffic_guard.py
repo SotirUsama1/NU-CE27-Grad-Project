@@ -8,7 +8,7 @@ touch at all.
 How: every 0.1 s this node compares this robot's outline with the outline of every other robot (both from their
 own costmap footprints, so a Jackal carrying a box behind it counts with the box) and decides:
   STOP   another robot is closer than STOP_DIST on the side this robot is driving to (or on any side while it
-         turns on the spot: the arm sweeps round), or closer than SIDE_DIST on any side while it drives (no
+         turns on the spot, closer than TURN_MARGIN to the circle its outline sweeps), or closer than SIDE_DIST on any side while it drives (no
          squeezing past): stop. For a robot that stands still this is narrower: in front means in the strip this
          robot drives through (its width plus CORRIDOR_MARGIN on each side), and beside means SIDE_DIST_PARKED.
          A parked robot does not move into this one and Nav2 sees its whole outline, so passing it at the
@@ -56,6 +56,8 @@ from other_robots import OtherRobot, express_in, place, pose_2d
 STOP_DIST = 0.5        # m between outlines: closer than this on the driving side, stop
 SIDE_DIST = 0.35       # m between outlines: closer than this on any side while driving, stop
 SIDE_DIST_PARKED = 0.2 # m: the same, for a robot that stands still
+TURN_MARGIN = 0.15     # m: turning on the spot, another robot this close to the circle my corners sweep, stop
+                       # (STOP_DIST all round kept two Huskies 1.25 m apart at a rack from turning at all)
 CORRIDOR_MARGIN = 0.1  # m beside this robot's outline: the strip in front of it that counts as "on my way"
 YIELD_DIST = 1.5       # m between outlines: a higher-priority robot coming closer than this, wait
 AWAY_AFTER_S = 3.0     # s a higher-priority robot must be stopped by this one before this one gets out of its way
@@ -250,8 +252,10 @@ class TrafficGuard(Node):
                 way_gap = gap                                    # it moves: the whole side I drive to counts
             turning = abs(vx) <= 0.02 and abs(wz) > 0.05
             side_limit = SIDE_DIST if moving else SIDE_DIST_PARKED
-            if driving and (way_gap < STOP_DIST or (turning and gap < STOP_DIST)):
-                state, reason = 'STOP', f'{name} {min(gap, way_gap):.2f} m away on my way'
+            swept = float(np.linalg.norm(theirs, axis=1).min()) - float(np.linalg.norm(mine, axis=1).max())
+            if driving and (way_gap < STOP_DIST or (turning and swept < TURN_MARGIN)):
+                state, reason = 'STOP', (f'{name} {swept:.2f} m from where my corners swing' if turning else
+                                         f'{name} {min(gap, way_gap):.2f} m away on my way')
             elif gap < side_limit and driving and (abs(vx) > 0.02 or abs(wz) > 0.05):
                 state, reason = 'STOP', f'{name} {gap:.2f} m away beside me'
             # YIELD to a higher-priority robot coming closer

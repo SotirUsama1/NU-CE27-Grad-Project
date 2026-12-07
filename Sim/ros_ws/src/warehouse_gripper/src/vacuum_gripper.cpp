@@ -287,6 +287,7 @@ private:
     const auto n = pad_pose.Rot().RotateVector(ignition::math::Vector3d::UnitZ);
     if (!valve_) {
       if (held_) {
+        held_->SetCollideMode("all");     // a box again: it stands on what is under it
         held_->SetLinearVel(ignition::math::Vector3d::Zero);
         held_->SetAngularVel(ignition::math::Vector3d::Zero);
         held_.reset();
@@ -295,6 +296,10 @@ private:
       auto link = AttachSearch(pad_pose, n);
       if (link) {
         link->SetEnabled(true);           // a box Gazebo has put to sleep
+        // While held it touches nothing: it is put back on the plate after every step anyway, and its contacts
+        // (with the cups, or the robot where the carried box comes close) pushed the arm and so the whole robot,
+        // which turned and slid it while it stood or drove (husky2 0.2 rad in 8 cm, 2 m in one turn).
+        link->SetCollideMode("none");
         // the box's model pose in the pad frame, kept from now on
         held_offset_ = link->GetModel()->WorldPose() - pad_pose;
         held_ = link;

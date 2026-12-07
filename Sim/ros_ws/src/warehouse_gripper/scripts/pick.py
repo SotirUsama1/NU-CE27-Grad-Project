@@ -38,8 +38,10 @@ and "time": where the time went (real seconds in all, deciding, asking Gazebo; s
 arm motion).
 """
 import argparse
+import copy
 import json
 import math
+import os
 import subprocess
 import sys
 import time
@@ -109,13 +111,25 @@ SHELF_MAX_DEPTH = 0.5   # m, front to back (the 0.78 m deep 8 kg boxes are not e
 # offline: UR10e 0.35-0.55, UR5e 0.25-0.45, UR3e 0.30-0.50), so there is aisle left to drive forward (aisles are
 # 2 m wide; Nav2 stops a Husky about 0.2 m before the boxes across it)
 SHELF_GAP = {'ur10e': 0.34, 'ur5e': 0.30, 'ur3e': 0.40}
-SHELF_GAP_TOL = 0.03
+PLACE_GAP = {'ur10e': 0.44, 'ur5e': 0.30, 'ur3e': 0.40}   # m, the same for putting a box onto a shelf: the long
+                        # UR10e reached no spot straight behind it from 0.34 (its picks always were 0.3 m to the side)
+GAP_TOL = {'husky': 0.03, 'jackal': 0.05}   # m: the Jackal stops a few cm past where it is told
 SHELF_YAW_TOL = 0.05    # rad: the robot turns to face straight out of the rack first (it pulls along its heading)
 TURN_ROOM = {'husky': 1.2, 'jackal': 0.85}   # m from the rack face to the robot's centre to turn there (about
                         # the middle of the 2.5 m aisles of the easy boxes; a Husky's corners sweep 0.61 m, and
                         # its centre drifts up to 0.4 m in a 90 degree turn on the spot)
+CREEP_V = {'husky': 0.02, 'jackal': 0.06}   # m/s, least, driving straight at a rack (creep): the Jackal stuck at 0.03
 ROTATE_W = {'husky': (0.4, 0.8), 'jackal': (0.8, 1.5)}   # rad/s, least and most, turning on the spot (rotate):
                         # slower, the wheels only drag (the Jackal with its arm turned 0.04 rad in 20 s at 0.4)
+PUSH_OUT = 0.04         # m: putting a box onto a shelf, it is held this far out of the rack before the robot
+                        # backs up and pushes it in
+SIDE_REACH = 0.40       # m: and it goes onto a free spot at most this far along the rack from straight behind
+SHELF_SIDE_MAX = 0.25   # m: a shelf box further to the side of the robot is refused (once, gripped 0.45 m to the
+                        # side, a Husky was thrown 0.7 m sideways into the next robot while pulling the box out)
+SHELF_SIDE_FIX = 0.15   # m: a shelf box further to the side than this, the robot first moves along the rack
+PULL_DRIFT = 0.10       # m: a straight drive at the rack that drifts this far sideways stops (something pushes)
+PLACE_PROUD = 0.01      # m: with its front this far out of the rack face (flush, the UR10e's large plate, turned a
+                        # degree, reached into the rack plane)
 SIDE_SWING_S = 5.0      # s at least for a swing with a box held by its face (in 1.5 s husky2's box peeled off)
 FRONT_PAN = 0.0         # rad: the folded arm points forward, over the robot (folded and turned backwards, as for
                         # a floor pick, the UR10e reaches 0.21 m behind the robot: into the rack, it pushed a box in)
@@ -337,6 +351,7 @@ class Arm:
         self.node.create_subscription(Odometry, 'ground_truth/odom', lambda m: self.state.__setitem__('odom', m), 5)
         urdf = self.description()
         self.kin = Kinematics(urdf)
+        self.urdf = urdf
         self.robot_name = ET.fromstring(urdf).get('name', '')       # husky or jackal
 
     def description(self):
@@ -475,11 +490,11 @@ class Arm:
                 x, y, yaw = self.where()
                 out = step(x, y, yaw)
                 if out is None:
-                    self.moves.append(what)
+                    self.moves.append(f'{what} (at {x:.2f} {y:.2f} {yaw:.2f})')
                     return
                 left, v, w = out
                 if self.now() > end:
-                    self.moves.append(f'{what}: {left:.3f} left')
+                    self.moves.append(f'{what}: {left:.3f} left (at {x:.2f} {y:.2f} {yaw:.2f})')
                     raise RuntimeError(f'{what} did not get there in {sim_s:.0f} s ({left:.3f} left; blocked?)')
                 t = Twist()
                 t.linear.x, t.angular.z = float(v), float(w)
@@ -488,6 +503,9 @@ class Arm:
             for _ in range(5):
                 self.cmd.publish(Twist())
                 rclpy.spin_once(self.node, timeout_sec=0.02)
+            # parked until the next move: left unbraked, a standing robot slides (a Husky 0.35 m towards the rack
+            # while the arm was planned, then pushed its box in); parked, drive commands still move it
+            self.brake(True, park=True)
             self.spin(0.5)                    # settle
 
     def creep(self, distance, speed=0.08):
@@ -496,14 +514,28 @@ class Arm:
         close and the arm is marked in the costmap), so the caller checks the room against the rack instead."""
         x0, y0, yaw0 = self.where()
         sign = 1.0 if distance >= 0 else -1.0
+        least = CREEP_V.get(self.robot_name, 0.02)
 
         def step(x, y, yaw):
             left = abs(distance) - ((x - x0) * math.cos(yaw0) + (y - y0) * math.sin(yaw0)) * sign
             if left < 0.005:
                 return None
             turn = math.atan2(math.sin(yaw0 - yaw), math.cos(yaw0 - yaw))
-            return left, sign * min(speed, max(0.02, 0.8 * left)), 1.5 * turn
+            side = -(x - x0) * math.sin(yaw0) + (y - y0) * math.cos(yaw0)
+            if abs(side) > PULL_DRIFT:
+                raise RuntimeError(f'drive {distance:+.2f} m pushed {side:+.2f} m sideways: stopped')
+            return left, sign * min(speed, max(least, 0.8 * left)), 1.5 * turn
         self._run(f'drive {distance:+.2f} m', step, abs(distance) / 0.02 + 10)
+
+    def turn_to(self, yaw):
+        """turn on the spot to face `yaw` (rad, in the world), measured on the simulator's pose"""
+        here = self.where()[2]
+        self.rotate(math.atan2(math.sin(yaw - here), math.cos(yaw - here)))
+
+    def yaw_off(self, yaw):
+        """how far the robot is turned from `yaw` (rad, world; + = it should turn left)"""
+        here = self.where()[2]
+        return math.atan2(math.sin(yaw - here), math.cos(yaw - here))
 
     def rotate(self, angle):
         """Turn on the spot by `angle` rad (+ = left) to within 0.02 rad (see creep). Not slower than ROTATE_W's
@@ -605,8 +637,11 @@ def solutions(kin, target, ref):
     for seed_pan in np.linspace(-math.pi, math.pi, 12, endpoint=False):
         for seed in ([-1.2, 1.5, -1.9, -1.57, 0.0], [-1.8, 2.2, -2.0, -1.57, 0.0], [-0.9, 1.0, -1.6, -1.57, 0.0]):
             q = kin.ik(target, [seed_pan] + seed)
-            if q is not None and not any(np.abs(q - o).max() < 0.05 for o in out):
-                out.append(wrapped(kin, q, ref))
+            if q is None:
+                continue
+            q = wrapped(kin, q, ref)        # (compared after wrapping: before, one pose came back many times)
+            if not any(np.abs(q - o).max() < 0.05 for o in out):
+                out.append(q)
     return sorted(out, key=lambda q: np.abs(q - ref).sum())
 
 
@@ -857,16 +892,19 @@ class Shelf:
     """The rack shelf a box stands on, seen from the robot (base_link): the rack face (a point on it and its
     outward normal n, towards the aisle), the shelf top and the underside of the board above."""
 
-    def __init__(self, task):
+    def __init__(self, task, where=None):
+        """the shelf the box stands on, or `where` (as Racks.shelf_of gives it: placing a box onto a shelf)"""
         try:
             from warehouse_nav.racks import Racks, from_rack
         except ImportError:
             # warehouse_navigation's rack model; not a package dependency (navigation already needs this package)
             raise NotReachable('no rack model (warehouse_navigation not installed)')
         self.task = task
-        w = task.world_base @ task.frame
         racks = Racks()
-        self.where = where = racks.shelf_of(w[0, 3], w[1, 3], w[2, 3] - task.height / 2)
+        if where is None:
+            w = task.world_base @ task.frame
+            where = racks.shelf_of(w[0, 3], w[1, 3], w[2, 3] - task.height / 2)
+        self.where = where
         if where is None:
             raise NotReachable(f'{task.box} is not standing on a rack shelf')
         self.racks_rack = racks.racks[where['rack']]
@@ -901,6 +939,11 @@ class Shelf:
         """how far the box is to the robot's left along the rack face (m; negative: to its right)"""
         side = np.cross([0, 0, 1.0], self.n)
         return float(np.dot(self.task.frame[:2, 3], side[:2]))
+
+    def out_yaw(self):
+        """the world yaw of facing straight out of the rack (along its outward normal)"""
+        r = self.racks_rack
+        return r['yaw'] + (0.0 if self.where['side'] > 0 else math.pi)
 
     def yaw_error(self):
         """how far the robot is turned from facing straight out of the rack (rad, + = it should turn left)"""
@@ -1071,20 +1114,52 @@ def pick_shelf(arm, task, args, result, trace):
         if out_now < turn_at:                                     # out to where it can turn without touching
             arm.creep(turn_at - out_now)
             refresh()
-    # No move along the rack: the arm reaches a box up to about 0.3 m to the side, and turning 90 degrees there
-    # and back (the robot's centre drifts up to 0.4 m per turn) once took a robot almost 1 m along, to the
-    # rack's end, where it got stuck. A box the arm cannot reach from here is refused (NOT_REACHABLE).
+    # No move along the rack: the arm reaches a box about 0.3 m to either side. Moving sideways means turning
+    # 90 degrees and back, and a robot turning on the spot does not stay in place (its wheels skid; once a Husky
+    # moved 0.57 m towards the rack in one turn and pushed a box 0.45 m deep into it). A box the arm cannot
+    # reach from here is refused (NOT_REACHABLE: drive to its shelf_ place again).
     result['side_error_on_arrival_m'] = round(shelf.side_error(), 3)
-    if abs(shelf.yaw_error()) > SHELF_YAW_TOL / 2:
+    if abs(arm.yaw_off(shelf.out_yaw())) > SHELF_YAW_TOL / 2:
         room_to_turn()
-        arm.rotate(shelf.yaw_error())
+        arm.turn_to(shelf.out_yaw())
         refresh()
-    move = SHELF_GAP[kin.arm_type()] - shelf.gap()
-    if abs(move) > SHELF_GAP_TOL:
+    # Nav2 often stops 0.3-0.45 m short of a shelf_ place (it counts as close enough). Then move along the
+    # rack: out to where the robot can turn, turn along the aisle, drive the error, turn back to face out.
+    # Turning drifts the robot (see above): a 90 degree turn moved a Jackal ~0.22 m backwards (along its heading
+    # before the turn), which undid the drive along the rack. So measure the first turn's backward shift and
+    # drive that much further (the turn back shifts it back along the rack about as much); then measure again
+    # and repeat. The side limit below still holds.
+    for _ in range(2):
+        e = shelf.side_error()
+        if abs(e) <= SHELF_SIDE_FIX:
+            break
+        room_to_turn()
+        x0, y0, _ = arm.where()
+        out = shelf.out_yaw()
+        sign = 1.0 if e > 0 else -1.0
+        arm.turn_to(out + sign * math.pi / 2)                 # facing along the rack, towards the box
+        refresh()
+        x1, y1, _ = arm.where()
+        shift = -((x1 - x0) * math.cos(out) + (y1 - y0) * math.sin(out))     # backwards from facing out
+        shift = min(max(shift, 0.0), 0.4)
+        try:
+            arm.creep(sign * shelf.side_error() + shift, speed=0.15)
+        except RuntimeError as err:                           # blocked (another robot): measure where it got to
+            result['line_up_note'] = str(err)
+        refresh()
+        arm.turn_to(shelf.out_yaw())
+        refresh()
+    for _ in range(3):                                            # (the Jackal stopped 11 cm off once)
+        move = SHELF_GAP[kin.arm_type()] - shelf.gap()
+        if abs(move) <= GAP_TOL.get(task.robot_name, 0.03):
+            break
         arm.creep(move)                                           # negative: backwards, towards the rack
         refresh()
     result['gap_to_rack_m'] = round(shelf.gap(), 3)
     result['side_error_m'] = round(shelf.side_error(), 3)
+    if abs(shelf.side_error()) > SHELF_SIDE_MAX:
+        raise NotReachable(f'{task.box} is {shelf.side_error():+.2f} m to the side of the robot (at most '
+                           f'{SHELF_SIDE_MAX} m): drive to its shelf_ place again')
     wake(task.box)
     task.read_box()
     best = planning(plan_shelf_grip, kin, task, shelf)
@@ -1102,8 +1177,10 @@ def pick_shelf(arm, task, args, result, trace):
     target, way_there, way_in, lift = best
 
     arm.brake(True)
+    note(arm, task, trace, 'planned', args.trace)
     arm.move([[way_there[0][0]] + TUCK])                                          # folded, turn to the box
     arm.move(way_there)                                                           # in front of the box
+    note(arm, task, trace, 'in front', args.trace)
     arm.move(way_in, min_step=towards(way_in))                                    # plate onto its face
     note(arm, task, trace, 'on face', args.trace)
     wake(task.box)                  # a resting box falls asleep again within seconds, and asleep it cannot be gripped
@@ -1126,6 +1203,24 @@ def pick_shelf(arm, task, args, result, trace):
         arm.spin(0.4)
         q_in = step[-1]
         result['crept_in_m'] = round((k + 1) * CREEP[0], 3)
+    if arm.state.get('vacuum', 0.0) < HOLD_KPA:
+        # still no seal: the box is further in than planned (it was pushed). In by the measured distance from
+        # the cup faces to the box's face, if it is not far.
+        task.read_box()
+        here = kin.tool(np.array(q_in))
+        g = np.linalg.inv(here) @ task.frame
+        short = g[2, 3] - (np.abs(g[2, :3]) @ (np.array(task.size) / 2)) - PLATE
+        result['plate_short_m'] = round(float(short), 3)
+        if 0.0 < short < 0.15:
+            deeper = here.copy()
+            deeper[:3, 3] += here[:3, 2] * (short + 0.008)
+            step = straight(kin, q_in, here, deeper, max(1, int(short / 0.02)))
+            if step is not None:
+                wake(task.box)
+                arm.move(step, min_step=LAST_STEPS)
+                arm.spin(VACUUM_S)
+                q_in = step[-1]
+                result['crept_in_m'] = round(result.get('crept_in_m', 0.0) + short + 0.008, 3)
     if q_in is not way_in[-1]:                    # lift from where the plate is now
         here = kin.tool(np.array(q_in))
         up = here.copy()
@@ -1164,6 +1259,8 @@ def pick_shelf(arm, task, args, result, trace):
             result['pull_note'] = str(e)
         refresh()
     arm.brake(True)
+    arm.spin(0.5)
+    refresh()                       # the robot's pose now it stands (read while it still rolled, the box looked 3 cm off)
     note(arm, task, trace, 'pulled out', args.trace)
     q = arm.joints()
     out = box_out()
@@ -1171,7 +1268,7 @@ def pick_shelf(arm, task, args, result, trace):
     if out < 0.01:
         raise RuntimeError(f'could not pull the box out of the rack (the robot stopped with it {-out:.2f} m '
                            f'still in; it is still held)')
-    if not task.on_plate(q):
+    if not (arm.holding() or task.on_plate(q)):   # as in place(): held if the vacuum or the box's pose says so
         result['status'] = 'DROPPED'
         result['error'] = f'the box came off the plate while pulling it out ({task.plate_offset})'
         return
@@ -1194,9 +1291,11 @@ def pick_shelf(arm, task, args, result, trace):
     sweep = max(math.hypot(x, y) for x, y in corners)          # what the robot sweeps turning on the spot
     task.relocate()
     shelf.update()
-    back = shelf.out(np.zeros(3)) - max(TURN_ROOM.get(task.robot_name, 1.0), sweep + 0.05)
+    # to where it can turn: back towards the rack, or forward when a box hanging behind sweeps far (at most
+    # 0.8 m forward: the easy boxes' aisles are 2.5 m or wider)
+    back = shelf.out(np.zeros(3)) - max(TURN_ROOM.get(task.robot_name, 1.0), sweep + 0.15)
     arm.clear_costmaps()
-    if back > 0.03:
+    if back > 0.03 or -0.8 <= back < -0.03:
         arm.brake(False)
         try:
             arm.creep(-back, speed=0.1)
@@ -1211,7 +1310,7 @@ def pick_shelf(arm, task, args, result, trace):
     if shelf.out(np.zeros(3)) >= sweep + 0.15:          # room to turn, its centre drifting a little
         arm.brake(False)
         try:
-            arm.rotate(shelf.yaw_error() + math.pi / 2)
+            arm.turn_to(shelf.out_yaw() + math.pi / 2)
             result['turned_along_aisle'] = True
         except RuntimeError as e:
             result['turn_note'] = str(e)
@@ -1296,6 +1395,299 @@ def place_side(arm, task, args, result, trace, q_now):
         except RuntimeError as e:
             result['moved_away_m'] = 0.0
             result['move_away_note'] = str(e)
+
+
+# ---------------------------------------------------------------- putting a box onto a shelf
+def shelf_behind(task, level):
+    """(rack, where) for the shelf at `level` of the rack straight behind the robot (`where` as Racks.shelf_of,
+    at the robot's position along the rack), or NotReachable"""
+    try:
+        from warehouse_nav.racks import Racks, from_rack, to_rack
+    except ImportError:
+        raise NotReachable('no rack model (warehouse_navigation not installed)')
+    racks = Racks()
+    wb = task.world_base
+    name = None
+    best = None                                           # the nearest rack face the robot stands in front of
+    for n, r in racks.racks.items():                      # (from its position: it may stand a little turned)
+        xl, yl = to_rack(r, wb[0, 3], wb[1, 3])
+        d = abs(xl) - r['depth'] / 2 - task.hx            # its rear end to the face, if it faced out
+        if abs(yl) <= r['length'] / 2 and -0.05 <= d <= 1.6 and (best is None or d < best[0]):
+            best = (d, n)
+    name = best[1] if best else None
+    if name is None:
+        raise NotReachable('no rack behind the robot (drive to a shelf_ place first: rear to the rack)')
+    r = racks.racks[name]
+    if level > len(r['shelf_tops']):
+        raise NotReachable(f'{name} has no level {level}')
+    xl, yl = to_rack(r, wb[0, 3], wb[1, 3])
+    side = 1 if xl >= 0 else -1
+    px, py = from_rack(r, side * (r['depth'] / 2 - 0.2), yl)
+    where = racks.shelf_of(px, py, r['shelf_tops'][level - 1])
+    if where is None:
+        raise NotReachable(f'the robot is not in front of {name} (beyond its end?)')
+    return r, where
+
+
+def shelf_boxes(task, rack, where):
+    """(lo, hi) along the rack (its frame's y) of every box standing on this shelf, this side, near the robot,
+    now: the boxes that stood there at the start (maps/semantic.json), where Gazebo says they are now"""
+    from warehouse_nav.racks import to_rack
+    try:
+        from ament_index_python.packages import get_package_share_directory
+        path = os.path.join(get_package_share_directory('warehouse_navigation'), 'maps', 'semantic.json')
+    except Exception:   # noqa: BLE001
+        raise NotReachable('no warehouse_navigation maps/semantic.json (which boxes are on the shelves)')
+    import yaml
+    db = yaml.safe_load(open(path))
+    wb = task.world_base
+    _, y_robot = to_rack(rack, wb[0, 3], wb[1, 3])
+    u = np.array([-math.sin(rack['yaw']), math.cos(rack['yaw']), 0.0])        # the rack's y axis in the world
+    out = []
+    for name, e in db.items():
+        if e.get('model_type') != 'labeled_box' or name == task.box:
+            continue
+        p = e['position']
+        xl, yl = to_rack(rack, p['x'], p['y'])
+        if abs(xl) > rack['depth'] / 2 or xl * where['side'] < 0 or abs(yl - y_robot) > 1.5:
+            continue
+        b = gz_pose(name)                                                      # where it is now
+        size = [e['physical_dimensions'][k] for k in ('width_x', 'length_y', 'height_z')]
+        xl, yl = to_rack(rack, b[0, 3], b[1, 3])
+        if abs(xl) > rack['depth'] / 2 or xl * where['side'] < 0 \
+                or abs(b[2, 3] - size[2] / 2 - where['shelf_top']) > 0.05:
+            continue                                                           # not on this shelf any more
+        half = extent(b, size, u)
+        out.append((yl - half, yl + half))
+    return out
+
+
+def placed_box(task, shelf, s):
+    """(box pose, tool pose, depth, width), base_link, for the held box standing upright on the shelf, SHELF_LIFT
+    above it, the face it is held by PLACE_PROUD in front of the rack face (the plate outside), s m along the rack from
+    straight behind the robot"""
+    a = task.grip_T[:3, 2]                          # the box's up axis, in the tool frame
+    ax, ay = a[0] / math.hypot(a[0], a[1]), a[1] / math.hypot(a[0], a[1])
+    up, n = np.array([0.0, 0.0, 1.0]), shelf.n
+    t = np.cross(up, n)
+    tool = np.eye(4)
+    tool[:3, :3] = np.column_stack([ax * up - ay * t, ay * up + ax * t, -n])   # its z into the rack, box upright
+    box = np.eye(4)
+    box[:3, :3] = tool[:3, :3] @ task.grip_T[:3, :3]
+    depth, width = 2 * extent(box, task.size, n), 2 * extent(box, task.size, t)
+    c = shelf.face + n * (PLACE_PROUD - depth / 2) + t * (np.dot(-shelf.face, t) + s)
+    c[2] = shelf.top + SHELF_LIFT + task.height / 2
+    box[:3, 3] = c
+    tool[:3, 3] = c - tool[:3, :3] @ task.grip_T[:3, 3]
+    return box, tool, depth, width
+
+
+def plan_shelf_place(kin, task, shelf_now, shelf_end, q_now, offsets, free, why):
+    """(s, q, way there, down, off, fold) to put the held box onto the shelf, or None (`why` counts the reasons).
+    The arm holds still at q while the robot backs up by the difference between shelf_now (where it stands: the
+    box at q in front of the rack) and shelf_end (where it ends: the box at q on the shelf); everything after
+    that is checked there."""
+    def no(reason):
+        why[reason] = why.get(reason, 0) + 1
+
+    def before(qq):    # the robot where it stands: box and arm in front of the rack, box clear of the robot
+        return (task.held_box_clear(qq) and shelf_now.clear(qq, body=False)
+                and all(shelf_now.out(p) > 0.01 for p in task.held_box_points(qq)))
+    for s in offsets:
+        _, tool, _, width = placed_box(task, shelf_end, s)
+        if not free(tool, s, width):
+            no('spot taken or across a post')
+            continue
+        # (arm pose with the box in front of its spot, way there from the carry pose): straight there, or from
+        # 15-35 cm above it straight down
+        def tries(tool=tool):
+            """(final q, way there): from the carry pose (or 10 / 20 cm straight above it) by one joint move to a
+            pose before the spot (the spot itself, 10 cm out from the rack, 10 cm out and up, 15 / 25 cm above),
+            then straight to the spot. A single joint move from the carry pose dipped the box into the robot or
+            clipped the rack's front."""
+            here = kin.tool(q_now)
+            starts = [([], q_now)]
+            for rise in (0.10, 0.20):
+                top = here.copy()
+                top[2, 3] += rise
+                way_up = straight(kin, q_now, here, top, 4)
+                if way_up is not None and all(task.held_box_clear(x) for x in way_up):
+                    starts.append(([list(x) for x in way_up], np.array(way_up[-1])))
+            for out_, up_ in ((0.0, 0.0), (0.10, 0.0), (0.10, 0.10), (0.0, 0.15), (0.0, 0.25)):
+                pre = tool.copy()
+                pre[:3, 3] += shelf_now.n * out_
+                pre[2, 3] += up_
+                sols = solutions(kin, pre, q_now)
+                for prefix, q0 in starts:
+                    for qp in sorted(sols, key=lambda q: np.abs(q - q0).sum())[:4]:
+                        if out_ or up_:
+                            seg = straight(kin, qp, pre, tool, 6)
+                            if seg is None:
+                                continue
+                            yield np.array(seg[-1]), prefix + [list(qp)] + [list(x) for x in seg], (q0, qp, seg)
+                        else:
+                            yield qp, prefix + [list(qp)], (q0, qp, [])
+        for q, way, (q0, qp, seg) in tries():
+            if not before(q):
+                no('before the push: ' + ('box against the robot or the arm' if not task.held_box_clear(q) else
+                                          'arm too close to the rack' if not shelf_now.clear(q, body=False) else
+                                          'box not out of the rack'))
+                continue
+            if not shelf_end.clear(q, margin=-0.005):
+                no('arm in the rack after the push')
+                continue
+            if not (task.path_clear(q0, qp, before) and all(before(np.array(x)) for x in seg)):
+                no('no clear way from the carry pose')
+                continue
+            low = kin.tool(q)
+            low[2, 3] -= SHELF_LIFT - 0.005                    # its bottom 5 mm above the board
+            down = straight(kin, q, kin.tool(q), low, 2)
+            if down is None:
+                no('cannot lower it')
+                continue
+            off = low.copy()
+            off[:3, 3] += shelf_end.n * 0.10                   # the plate back off the box face
+            way_off = straight(kin, down[-1], low, off, 4)
+            if way_off is None or not all(shelf_end.clear(qq, margin=-0.005) for qq in way_off):
+                no('cannot back the plate off')
+                continue
+            q_off = np.array(way_off[-1])
+            start = np.array([q_off[0]] + TUCK)
+            fold = None
+            for via in ([], [np.concatenate([q_off[:3], start[3:]])], [np.concatenate([start[:3], q_off[3:]])]):
+                points = [q_off] + via + [start]
+                if all(task.path_clear(a, b, lambda qq: shelf_end.clear(qq, body=False))
+                       for a, b in zip(points, points[1:])):
+                    fold = [list(p) for p in points[1:]]
+                    break
+            if fold is None or not all(shelf_end.clear(np.array([pan] + TUCK), body=False)
+                                       for pan in np.linspace(q_off[0], FRONT_PAN, 15)):
+                no('cannot fold the arm clear of the rack')
+                continue
+            return s, q, way, down, way_off, fold
+    return None
+
+
+def place_on_shelf(arm, task, args, result, trace, q_now):
+    """put the held box (taken from a shelf, held by its face) onto the shelf behind the robot: face the rack,
+    hold the box in front of a free spot at shelf height, back up to push it in, lower it, let go, fold"""
+    kin = arm.kin
+    task.grip_from(kin.tool(q_now))
+    if abs(task.grip_T[2, 2]) > 0.2:
+        raise NotReachable('the box is not held by a side face: only a box taken from a shelf goes onto one')
+    level = SHELF_LEVELS[kin.arm_type()][0]
+    rack, where = shelf_behind(task, level)
+    shelf = Shelf(task, where)
+    result['shelf'] = {'rack': where['rack'], 'level': level}
+    if shelf.ceiling is not None and shelf.ceiling - shelf.top < task.height + SHELF_LIFT + 0.03:
+        raise NotReachable(f'{task.box} is too tall for level {level} of {where["rack"]}')
+    result['moves'] = arm.moves
+
+    def refresh():
+        task.relocate()
+        shelf.update()
+    corners = task.carry_behind_footprint(q_now) if task.outside_outline(q_now) else task.footprint()
+    sweep = max(math.hypot(x, y) for x, y in corners)
+    turn_at = max(TURN_ROOM.get(task.robot_name, 1.0), sweep + 0.10)
+
+    def room_to_turn():
+        out_now = shelf.out(np.zeros(3))
+        if out_now < turn_at:
+            arm.creep(turn_at - out_now)
+            refresh()
+    arm.brake(False)
+    if abs(arm.yaw_off(shelf.out_yaw())) > SHELF_YAW_TOL / 2:
+        room_to_turn()
+        arm.turn_to(shelf.out_yaw())
+        refresh()
+    # the free spots within the arm's reach, nearest straight behind the robot first (no move along the rack,
+    # see pick_shelf): between two posts, beside the boxes on the shelf
+    from warehouse_nav.racks import to_rack
+    boxes = shelf_boxes(task, rack, where)
+    posts = rack['posts_y']
+    m = rack['post_size'] / 2 + 0.01
+    depth = placed_box(task, shelf, 0.0)[2]
+    # stand out by the box's depth + PUSH_OUT (and clear of a box carried behind), then plan as from PLACE_GAP
+    gap = PLACE_GAP[kin.arm_type()]
+    behind = max(0.0, -min(x for x, _ in corners) - task.hx)
+    stand = max(gap + depth + PUSH_OUT, behind + 0.05)
+    for _ in range(3):
+        if abs(stand - shelf.gap()) <= 0.01:
+            break
+        arm.creep(stand - shelf.gap())
+        refresh()
+    push = shelf.gap() - gap
+    shelf_end = copy.copy(shelf)
+    shelf_end.face = shelf.face + np.array([push, 0.0, 0.0])    # the rack once the robot has backed up by push
+    def free(tool, s, width):
+        """the box at s fits between two posts and next to the boxes on the shelf"""
+        c = task.world_base @ np.append(shelf.face + shelf.n * 0.1 + np.cross([0, 0, 1.0], shelf.n)
+                                        * (np.dot(-shelf.face, np.cross([0, 0, 1.0], shelf.n)) + s), 1)
+        yl = to_rack(rack, c[0], c[1])[1]
+        lo, hi = yl - width / 2, yl + width / 2
+        if not any(a + m <= lo and hi <= b - m for a, b in zip(posts, posts[1:])):
+            return False
+        return all(hi + 0.03 <= b0 or lo - 0.03 >= b1 for b0, b1 in boxes)
+    # every 5 cm, and the spots that fit it exactly: centred between two posts, or right beside a box (a 0.85 m
+    # box has 3 cm to spare in a bay; a 5 cm grid alone missed it)
+    width = placed_box(task, shelf, 0.0)[3]
+    y0 = to_rack(rack, task.world_base[0, 3], task.world_base[1, 3])[1]
+    exact = [(a + b) / 2 for a, b in zip(posts, posts[1:])]
+    exact += [y for b0, b1 in boxes for y in (b0 - 0.035 - width / 2, b1 + 0.035 + width / 2)]
+    exact += [y for a, b in zip(posts, posts[1:]) for y in (a + m + width / 2 + 0.005, b - m - width / 2 - 0.005)]
+    offsets = sorted([float(s) for s in np.arange(-SIDE_REACH, SIDE_REACH + 1e-6, 0.05)]
+                     + [where['side'] * (y - y0) for y in exact if abs(y - y0) <= SIDE_REACH], key=abs)
+    why = {}
+    if os.environ.get('PICK_DUMP'):     # for studying the planning without the simulator
+        import pickle
+        keep = ('world_base', 'frame', 'size', 'mass', 'grip_T', 'grip', 'robot_name', 'hx', 'hy', 'floor', 'lidar',
+                'body_top', 'height', 'long_side', 'short_side', 'top', 'box')
+        pickle.dump({'urdf': arm.urdf, 'task': {k: getattr(task, k) for k in keep if hasattr(task, k)},
+                     'where': where, 'rack': rack, 'q_now': np.array(q_now), 'push': push, 'offsets': offsets,
+                     'boxes': boxes}, open(os.environ['PICK_DUMP'], 'wb'))
+    best = planning(plan_shelf_place, kin, task, shelf, shelf_end, np.array(q_now), offsets, free, why)
+    if best is None:
+        result['why_not'] = why
+        raise NotReachable(f'no free spot on level {level} of {where["rack"]} the arm reaches from here '
+                           f'({len(boxes)} boxes on that shelf nearby; try another shelf_ place)')
+    s, q, way, down, way_off, fold = best
+    result['along_rack_m'] = round(float(s), 2)
+    arm.brake(True)
+    arm.move(way, min_step=max(1.5, SIDE_SWING_S / len(way)))                   # in front of its spot
+    note(arm, task, trace, 'in front of the shelf', args.trace)
+    arm.brake(False)
+    arm.creep(-push, speed=0.05)                                                  # back up: push it in
+    arm.brake(True)
+    refresh()
+    note(arm, task, trace, 'pushed in', args.trace)
+    arm.move(down, min_step=LAST_STEPS)
+    arm.vacuum(False)
+    arm.spin(RELEASE_S)
+    arm.move(way_off, min_step=LINE_STEP)                                         # plate off the box face
+    arm.move(fold)
+    arm.move([[FRONT_PAN] + TUCK])                                                # folded, forward
+    arm.footprint(task.footprint())
+    b = gz_pose(task.box)
+    tilt = math.degrees(math.acos(min(1.0, abs(b[2, 2]))))
+    from warehouse_nav.racks import Racks
+    on = Racks().shelf_of(b[0, 3], b[1, 3], b[2, 3] - task.height / 2)
+    result['box_on_shelf'] = bool(on is not None and on['rack'] == where['rack'] and on['level'] == level
+                                  and tilt < 5)
+    result['box_at'] = [round(b[0, 3], 3), round(b[1, 3], 3), round(b[2, 3], 3)]
+    # out to the middle of the aisle, arm to its travel pose, face along the aisle (as after a shelf pick)
+    arm.brake(False)
+    try:
+        room_to_turn()
+        arm.brake(True)
+        arm.move([[TRAVEL[0]] + TUCK, TRAVEL])
+        arm.brake(False)
+        arm.turn_to(shelf.out_yaw() + math.pi / 2)
+        result['turned_along_aisle'] = True
+    except RuntimeError as e:
+        result['leave_note'] = str(e)
+    arm.brake(True)
+    arm.clear_costmaps()
+    result['status'] = 'PLACED' if result['box_on_shelf'] else 'PLACED_BADLY'
 
 
 def pick(arm, task, args, result, trace):
@@ -1408,6 +1800,10 @@ def place(arm, task, args, result, trace):
         raise RuntimeError('the box is not on the gripper (vacuum %s kPa, its top not at the cup faces: %s)'
                            % (arm.state.get('vacuum', 'no message'), task.plate_offset))
     q_now = np.array(arm.joints())
+    if args.onto_shelf:
+        if not task.side_grip(q_now):
+            raise NotReachable('the box is not held by a side face: only a box taken from a shelf goes onto one')
+        return place_on_shelf(arm, task, args, result, trace, q_now)
     if task.side_grip(q_now):              # held by its front face (taken from a shelf)
         return place_side(arm, task, args, result, trace, q_now)
     best = planning(plan_place, kin, task, q_now)
@@ -1494,6 +1890,8 @@ def main():
     ap.add_argument('box', help='Gazebo model name of the box, e.g. box_A_001')
     ap.add_argument('--robot', default='husky1')
     ap.add_argument('--place', action='store_true', help='put the carried box down on the floor behind the robot')
+    ap.add_argument('--onto-shelf', action='store_true',
+                    help='with --place: onto the shelf behind the robot (a box taken from a shelf; stand at a shelf_ place)')
     ap.add_argument('--test', action='store_true', help='only lift it, hold it and put it back')
     ap.add_argument('--lift', type=float, default=0.15, help='how high to lift it off its place, m')
     ap.add_argument('--hold', type=float, default=3.0, help='with --test, seconds to hold it up')
@@ -1505,7 +1903,7 @@ def main():
     arm = Arm(args.robot)
     arm.spin(0.0)                     # until the simulation clock is known
     sim0 = arm.now()
-    result = {'robot': args.robot, 'box': args.box, 'action': 'place' if args.place else 'pick'}
+    result = {'robot': args.robot, 'box': args.box, 'action': ('place_on_shelf' if args.onto_shelf else 'place') if args.place else 'pick'}
     trace = []
     try:
         task = Task(arm, args.box)
