@@ -105,3 +105,9 @@ def test_prompt_size(name):
     _, _, msgs = _messages(name)
     total = sum(estimate_tokens(m['content']) for m in msgs)
     assert total < 4500, total     # real S4 prompt: 3,446 tokens (Gemini, 2026-11-30)
+
+
+def test_racks_are_not_listed_as_places():
+    sc, fleet, msgs = _messages('S2')
+    places = msgs[1]['content'].split('## Places')[1].split('## Items')[0]
+    assert 'rack_' not in places and 'jackal_drop_1' in places and 'packing_station_1' in places

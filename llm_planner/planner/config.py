@@ -128,6 +128,8 @@ def check_plan(plan: MissionPlan, fleet: FleetConfig, items: dict[str, dict] | N
       - payload; tall (8 kg) boxes only by a robot that can lift them, and only from the floor
       - one box at a time; place / carry only a box the robot holds; a step does not pick and place
       - a robot with max_carry_trip_m (jackal1, 8 m) drives at most that far per step while holding a box
+      - in a sequential plan, a robot does not drive to a place where another robot still stands
+        (two robots on one pose collide: Gazebo test 2026-11-30, jackal1 into husky1 at receiving_dock)
     Not checked here yet (added with the replanner, step 7): the resume rule.
     """
     items = fleet.items if items is None else items
@@ -195,6 +197,11 @@ def check_plan(plan: MissionPlan, fleet: FleetConfig, items: dict[str, dict] | N
             if held and spec.max_carry_trip_m is not None and d is not None and d > spec.max_carry_trip_m:
                 errors.append(f'{where}: drives {d:.1f} m from {here} to {target} holding {held}; '
                               f'{s.robot} may carry a box at most {spec.max_carry_trip_m:g} m per trip')
+            if s.mode == 'sequential' and target is not None:
+                blocking = [r for r, at in robot_at.items() if r != s.robot and at == target]
+                if blocking:
+                    errors.append(f'{where}: drives to {target} while {", ".join(blocking)} still stands there; '
+                                  f'move {blocking[0]} away first')
             robot_at[s.robot] = target
         elif 'carry' in skills and holding.get(s.robot) != s.item:
             errors.append(f'{where}: carries {s.item} but holds {holding.get(s.robot) or "nothing"}')

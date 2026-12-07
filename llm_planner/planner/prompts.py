@@ -206,8 +206,9 @@ class Snapshot(BaseModel):
 # Chat history = the whole chat of the CURRENT mission (team decision): the Task Manager starts a new,
 # empty chat for each new mission (step 3). The cap only protects the token budget if a mission runs very long.
 MAX_CHAT_LINES = 50
-PLACE_KINDS = ('station', 'dock', 'drop', 'zone', 'rack', 'home')
-# Left out of the prompt: the 519 shelf_box_ places and the 575 box places (each item line already says where to pick it from)
+PLACE_KINDS = ('station', 'dock', 'drop', 'zone', 'home')
+# Left out of the prompt: the 36 rack places (first real runs, 2026-12-07: the LLM picked at rack_a1_0
+# instead of the box's shelf_box_ place, 2 of 3 times), the 519 shelf_box_ places and the 575 box places (each item line already says where to pick it from)
 # and the team's generic 'home' (we list one home per robot instead).
 
 

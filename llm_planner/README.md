@@ -43,8 +43,9 @@ is an error. `devvv` (f0819a8) has the 5 places the planner needs (packing stati
 `extra_places.json` is empty. If a name is ever in both files, the loader checks both agree (0.1 m).
 
 - Every box has a place with its own name: item `box_c_012` is picked at place `box_c_012`.
-- The prompt lists stations, docks, zones, the 36 racks and the robots' homes (47 lines). The 575 box
-  places are left out, because each item line says where to pick it.
+- The prompt lists stations, docks, drop places, zones and the robots' homes (about 13 lines). Racks,
+  shelf_box_ places and box places are left out: each item line names its exact pick place and gives
+  distances. (The 36 racks were dropped after the LLM picked at `rack_a1_0` instead of `shelf_box_a_004`.)
 
 ## Fleet (devvv 51a60f4: three robots with UR arms and suction grippers)
 
@@ -65,7 +66,8 @@ Speeds (about 0.5 m/s average, max 0.8 m/s) and footprints measured in Gazebo on
 Besides names and skills, the plan is replayed step by step (where each robot is, which box it holds):
 a pick happens at the box's current place (`shelf_box_...`, `box_...`, or where it was put down); only
 easy shelf boxes of the robot's level; payload; tall boxes; one box at a time; place/carry only a held
-box; no pick and place in one step; jackal1 at most 8 m per trip while holding a box.
+box; no pick and place in one step; jackal1 at most 8 m per trip while holding a box; in a sequential plan, no
+robot drives to a place where another robot still stands (they would collide).
 
 ## Scenarios (rebuilt from real boxes)
 
@@ -122,7 +124,7 @@ CoMuRoS prompt section it comes from, or `[ours]`.
 ## Still open
 
 - Heartbeat: every 1 s, OFFLINE after 3 s, both in SIM time (measured 2026-11-30: sim gaps 1.000 s, wall gaps 3.3 s at RTF 0.3). The dispatcher must also detect a frozen simulation (/clock stops).
-- Chat history = whole current mission; all 36 racks listed (team decision, 2026-11-21). Revisit only if free-tier limits are too tight.
+- Chat history = whole current mission (team decision, 2026-11-21). Racks no longer listed (2026-12-07).
 - A box put down on the floor (handoff): which place does the second robot drive to? The planner uses the
   place where it was put down; the navigation side must confirm a robot can pick a box there (asked 2026-12-07).
 

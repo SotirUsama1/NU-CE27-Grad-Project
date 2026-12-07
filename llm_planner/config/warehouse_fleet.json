@@ -45,7 +45,7 @@
     "No robot may pick a box heavier than its payload. Tall 8 kg boxes can only be lifted by husky1, and only from the floor.",
     "jackal1 can drive at most 8 m in one trip while holding a box.",
     "A robot holds at most one box at a time.",
-    "Use only place names from the Places list and item names from the Items list. Do not invent new ones.",
+    "Use only place names from the Places list or the pick places given in the Items list, and item names from the Items list. Do not invent new ones.",
     "A robot that is offline cannot be given tasks."
   ],
   "task_replanning_rules": [],
