@@ -197,6 +197,13 @@ def test_jackal_carry_limit_and_handoff_order():
         st['id'] = i
     errors = check_plan(MissionPlan(**early), fleet, items=sc.items, states=sc.states(fleet))
     assert any('but the box is at shelf_box_a_009' in e for e in errors), errors
+    # Groq's first S2 plan (2026-12-07): no "jackal1 moves away" step before husky1 comes
+    stay = copy.deepcopy(ref)
+    stay['steps'] = [st for st in stay['steps'] if st['id'] != 3]
+    for i, st in enumerate(stay['steps'], 1):
+        st['id'] = i
+    errors = check_plan(MissionPlan(**stay), fleet, items=sc.items, states=sc.states(fleet))
+    assert any('while jackal1 still stands there' in e for e in errors), errors
 
 
 def test_score_catches_wrong_order():
