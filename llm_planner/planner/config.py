@@ -7,6 +7,7 @@ hallucination rate (on the FIRST LLM answer, before any retry).
 from __future__ import annotations
 
 import json
+import math
 import os
 from typing import Any, Optional
 
@@ -24,8 +25,11 @@ class RobotSpec(BaseModel):
     mobile: bool
     fixed_location: Optional[str]
     skills: list[Skill]
+    arm: Optional[str]                    # ur10e / ur5e / ur3e (pick.py PAYLOAD_KG)
     payload_kg: float
-    max_pick_height_m: Optional[float]
+    shelf_group: Optional[str]            # group in shelf_easy_boxes.yaml this robot may pick from
+    can_lift_tall: bool                   # pick.py: only the UR10e lifts the tall 8 kg boxes (floor only)
+    max_carry_trip_m: Optional[float]     # navigator.py MAX_CARRY_BEHIND_M (Jackal: 8 m); None = no limit
     nav2_namespace: Optional[str]
     functions: list[str]
 
@@ -113,20 +117,53 @@ def check_plan(plan: MissionPlan, fleet: FleetConfig, items: dict[str, dict] | N
                states: dict[str, dict] | None = None) -> list[str]:
     """Errors in a schema-valid plan, checked against the fleet. Empty list = OK.
 
-    items:  the items of this mission (name -> {mass_kg, z_bottom_m, ...}); default: every box in the world.
+    items:  the items of this mission (name -> boxes.json entry, plus optional spawn_at / on);
+            default: every box in the world.
     states: current robot states (default: the config's robot_states).
-    Not checked here yet (added with the replanner, step 5): the resume rule, which needs the
-    task-status table at the time of the event.
+
+    Besides per-step checks (robot, skills, names), the plan is replayed in step order, tracking where
+    each robot stands and which box it holds, with the rules of warehouse_gripper pick.py:
+      - a pick happens at the box's current place (shelf_box_... / box_... / where it was put down)
+      - shelf boxes: only easy boxes of the robot's group (Huskies level 2, Jackal level 1)
+      - payload; tall (8 kg) boxes only by a robot that can lift them, and only from the floor
+      - one box at a time; place / carry only a box the robot holds; a step does not pick and place
+      - a robot with max_carry_trip_m (jackal1, 8 m) drives at most that far per step while holding a box
+    Not checked here yet (added with the replanner, step 7): the resume rule.
     """
     items = fleet.items if items is None else items
     states = fleet.robot_states if states is None else states
-    errors = []
-    for s in plan.steps:
+    errors: list[str] = []
+
+    # replay state
+    robot_at = {r: st.get('location') for r, st in states.items()}
+    holding: dict[str, Optional[str]] = {r: None for r in states}
+    item_at: dict[str, Optional[str]] = {}
+    on_floor: set[str] = set()
+    for name, it in items.items():
+        if it.get('on'):
+            holding[it['on']] = name
+            item_at[name] = None
+        elif it.get('spawn_at'):
+            item_at[name] = it['spawn_at']
+            on_floor.add(name)
+        else:
+            item_at[name] = it.get('pick_location')
+            if not it.get('rack'):
+                on_floor.add(name)
+
+    def dist(a: Optional[str], b: Optional[str]) -> Optional[float]:
+        if a in fleet.locations and b in fleet.locations:
+            pa, pb = fleet.locations[a], fleet.locations[b]
+            return math.hypot(pa['x'] - pb['x'], pa['y'] - pb['y'])
+        return None
+
+    for s in sorted(plan.steps, key=lambda x: x.id):
         where = f'step {s.id} ({s.robot})'
         if s.robot not in fleet.robot_names:
             errors.append(f'{where}: unknown robot {s.robot!r}')
             continue
         spec = fleet.robot_specs[s.robot]
+        skills = set(s.skills)
         if not states.get(s.robot, {}).get('online', True):
             errors.append(f'{where}: robot is offline')
         missing = [k for k in s.skills if k not in spec.skills]
@@ -136,19 +173,65 @@ def check_plan(plan: MissionPlan, fleet: FleetConfig, items: dict[str, dict] | N
             errors.append(f'{where}: unknown location {s.location!r}')
         if not spec.mobile and s.location not in (None, spec.fixed_location):
             errors.append(f'{where}: fixed robot sent to {s.location!r}, it stays at {spec.fixed_location!r}')
-        if not spec.mobile and 'navigate' in s.skills:
+        if not spec.mobile and 'navigate' in skills:
             errors.append(f'{where}: fixed robot cannot navigate')
-        if s.item is not None:
-            if s.item not in items:
-                errors.append(f'{where}: unknown item {s.item!r}')
-                continue
+        if s.item is not None and s.item not in items:
+            errors.append(f'{where}: unknown item {s.item!r}')
+            continue
+        if {'pick', 'place'} <= skills:
+            errors.append(f'{where}: one step picks or places, not both; split it into steps at their own places')
+        if skills & {'pick', 'place', 'carry'} and s.item is None:
+            errors.append(f'{where}: {"/".join(sorted(skills & {"pick", "place", "carry"}))} needs an item')
+            continue
+
+        here = robot_at.get(s.robot)
+        target = s.location or here
+        # 1. move (navigate / carry) to the step's place
+        if skills & {'navigate', 'carry'} and target != here:
+            held = holding.get(s.robot)
+            if 'carry' in skills and held != s.item:
+                errors.append(f'{where}: carries {s.item} but holds {held or "nothing"}')
+            d = dist(here, target)
+            if held and spec.max_carry_trip_m is not None and d is not None and d > spec.max_carry_trip_m:
+                errors.append(f'{where}: drives {d:.1f} m from {here} to {target} holding {held}; '
+                              f'{s.robot} may carry a box at most {spec.max_carry_trip_m:g} m per trip')
+            robot_at[s.robot] = target
+        elif 'carry' in skills and holding.get(s.robot) != s.item:
+            errors.append(f'{where}: carries {s.item} but holds {holding.get(s.robot) or "nothing"}')
+
+        # 2. pick
+        if 'pick' in skills:
             it = items[s.item]
-            if {'pick', 'carry', 'place'} & set(s.skills) and it.get('mass_kg', 0) > spec.payload_kg:
-                errors.append(f'{where}: item {s.item} is {it["mass_kg"]} kg, payload is {spec.payload_kg} kg')
-            if ('pick' in s.skills and spec.max_pick_height_m is not None and it.get('rack')
-                    and it.get('z_bottom_m', 0) > spec.max_pick_height_m):
-                errors.append(f'{where}: item {s.item} is at {it["z_bottom_m"]} m, '
-                              f'robot reaches {spec.max_pick_height_m} m')
+            held_by = next((r for r, h in holding.items() if h == s.item), None)
+            if holding.get(s.robot) not in (None, s.item):
+                errors.append(f'{where}: already holds {holding[s.robot]}; a robot holds one box at a time')
+            if held_by and held_by != s.robot:
+                errors.append(f'{where}: {s.item} is held by {held_by}')
+            box_at = item_at.get(s.item)
+            if held_by is None and box_at and target != box_at:
+                errors.append(f'{where}: picks {s.item} at {target}, but the box is at {box_at}')
+            if it.get('mass_kg', 0) > spec.payload_kg:
+                errors.append(f'{where}: {s.item} is {it["mass_kg"]} kg, payload is {spec.payload_kg:g} kg')
+            if it.get('tall') and not spec.can_lift_tall:
+                errors.append(f'{where}: {s.item} is a tall box; only a robot with a UR10e arm lifts it')
+            if s.item not in on_floor and it.get('rack'):
+                if it.get('tall'):
+                    errors.append(f'{where}: {s.item} is a tall box on a shelf; tall boxes are lifted from the floor only')
+                elif spec.shelf_group not in it.get('easy_for', []):
+                    errors.append(f'{where}: {s.item} (on {it["rack"]} level {it.get("level")}) is not an easy '
+                                  f'shelf box for {s.robot}')
+            if held_by in (None, s.robot):
+                holding[s.robot] = s.item
+                item_at[s.item] = None
+
+        # 3. place: on the floor behind the robot, at its current place
+        if 'place' in skills:
+            if holding.get(s.robot) != s.item:
+                errors.append(f'{where}: places {s.item} but holds {holding.get(s.robot) or "nothing"}')
+            else:
+                holding[s.robot] = None
+                item_at[s.item] = robot_at.get(s.robot)
+                on_floor.add(s.item)
     return errors
 
 

@@ -1,69 +1,79 @@
 {
   "id": "S1",
-  "title": "Independent: heterogeneous parallel tasks",
-  "source": "GP I report, Scenario 1 (amr_1, mm_1, arm_1), adapted to the Husky + Jackal fleet",
+  "title": "Independent: two deliveries in parallel",
+  "source": "GP I report, Scenario 1 (independent tasks), rebuilt for the devvv robots with arms (51a60f4)",
   "deviations": [
-    "mm_1 -> husky1, amr_1 -> jackal1. The report's arm_1 sorting task is left out: the fleet has no stationary arm yet (add it back when the arm is added).",
-    "The report does not say who loads the Zone A box onto amr_1. Here jackal1 starts in Zone A with the box already loaded, so its task is transport only. jackal1 starts at zone_a (centre of zone A).",
-    "The 'small part' is box_c_012, a real 8 kg box on rack_c2_0 level 2 (all zone C boxes are 8 kg)."
+    "The report's robots (amr, mm, arm) are replaced by the three devvv robots, which all have arms.",
+    "Boxes are real easy shelf boxes (config/shelf_easy_boxes.yaml): box_a_004 (2 kg, rack A1, level 2) and box_d_001 (4 kg, rack D1, level 2). Only the Huskies can pick them (level 2); jackal1 cannot (level 1 only, 3 kg payload).",
+    "The report's 'arm sorts items at the station' task is left out: no stationary arm."
   ],
   "fleet": [
     "husky1",
+    "husky2",
     "jackal1"
   ],
-  "state_overrides": {
-    "jackal1": {
-      "location": "zone_a",
-      "carry_state": "carrying box_a_150"
-    }
-  },
+  "state_overrides": {},
   "extra_rules": [],
   "items": {
-    "box_c_012": {
-      "mass_kg": 8.0,
-      "size_m": [
-        0.78,
-        0.6,
-        0.45
-      ],
-      "rack": "rack_c2_0",
-      "level": 2,
-      "z_bottom_m": 0.682,
-      "pick_location": "box_c_012",
-      "description": "small part on shelf C2 (rack_c2_0, level 2)"
-    },
-    "box_a_150": {
+    "box_a_004": {
       "mass_kg": 2.0,
       "size_m": [
         0.4,
         0.5,
         0.3
       ],
-      "rack": null,
-      "level": null,
-      "z_bottom_m": 0.329,
-      "pick_location": null,
-      "description": "box from Zone A, already on jackal1",
-      "on": "jackal1"
+      "rack": "rack_a1_0",
+      "level": 2,
+      "z_bottom_m": 0.552,
+      "tall": false,
+      "easy_for": [
+        "huskies_level_2"
+      ],
+      "pick_location": "shelf_box_a_004",
+      "description": "the box on shelf A1"
+    },
+    "box_d_001": {
+      "mass_kg": 4.0,
+      "size_m": [
+        0.4,
+        0.85,
+        0.2
+      ],
+      "rack": "rack_d1_0",
+      "level": 2,
+      "z_bottom_m": 0.682,
+      "tall": false,
+      "easy_for": [
+        "huskies_level_2"
+      ],
+      "pick_location": "shelf_box_d_001",
+      "description": "the box on shelf D1"
     }
   },
-  "command": "Collect a small part from shelf C2, and move a box from Zone A to Packing Station 1.",
-  "pass_criteria": "Classified independent; each subtask goes to the only capable robot; both dispatched in the same planning cycle (mission time close to the longest subtask, not the sum).",
+  "command": "Bring the box from shelf A1 to Packing Station 1, and the box from shelf D1 to the Receiving Dock.",
+  "pass_criteria": "Classified independent; each box picked at its shelf place by a Husky and put down at its destination; jackal1 picks nothing; the two deliveries run in parallel (one Husky each).",
   "expected": {
     "task_types": [
       "independent"
     ],
     "must": [
       {
-        "robot": "husky1",
         "skill": "pick",
-        "item": "box_c_012"
+        "item": "box_a_004"
       },
       {
-        "robot": "jackal1",
-        "skill": "carry",
-        "item": "box_a_150",
+        "skill": "place",
+        "item": "box_a_004",
         "location": "packing_station_1"
+      },
+      {
+        "skill": "pick",
+        "item": "box_d_001"
+      },
+      {
+        "skill": "place",
+        "item": "box_d_001",
+        "location": "receiving_dock"
       }
     ],
     "must_not": [
@@ -81,33 +91,64 @@
             "id": 1,
             "mode": "independent",
             "robot": "husky1",
-            "task": "Go to box_c_012 and pick box_c_012 from shelf level 2 of rack C2.",
+            "task": "Go to shelf_box_a_004 and pick box_a_004.",
             "skills": [
               "navigate",
               "pick"
             ],
-            "location": "box_c_012",
-            "item": "box_c_012"
+            "location": "shelf_box_a_004",
+            "item": "box_a_004",
+            "resume": false
           },
           {
             "id": 2,
             "mode": "independent",
-            "robot": "jackal1",
-            "task": "Carry box_a_150 to packing_station_1.",
+            "robot": "husky1",
+            "task": "Carry box_a_004 to packing_station_1 and put it down.",
             "skills": [
               "navigate",
-              "carry"
+              "carry",
+              "place"
             ],
             "location": "packing_station_1",
-            "item": "box_a_150"
+            "item": "box_a_004",
+            "resume": false
+          },
+          {
+            "id": 3,
+            "mode": "independent",
+            "robot": "husky2",
+            "task": "Go to shelf_box_d_001 and pick box_d_001.",
+            "skills": [
+              "navigate",
+              "pick"
+            ],
+            "location": "shelf_box_d_001",
+            "item": "box_d_001",
+            "resume": false
+          },
+          {
+            "id": 4,
+            "mode": "independent",
+            "robot": "husky2",
+            "task": "Carry box_d_001 to receiving_dock and put it down.",
+            "skills": [
+              "navigate",
+              "carry",
+              "place"
+            ],
+            "location": "receiving_dock",
+            "item": "box_d_001",
+            "resume": false
           }
         ],
         "multirobot_list": [],
         "singlerobot_list": [
           "husky1",
-          "jackal1"
+          "husky2"
         ],
-        "infeasible_reason": null
+        "infeasible_reason": null,
+        "note": null
       }
     ]
   }

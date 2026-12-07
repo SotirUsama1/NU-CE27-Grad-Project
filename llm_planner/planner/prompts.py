@@ -41,20 +41,32 @@ PLANNING_RULES = [
     # [C1, C7]
     "Use task_type \"independent\" whenever the work can be done in parallel by different robots. Use "
     "\"sequential\" ONLY if the user asks for an order or if a step really depends on another step being "
-    "finished first (for example, a robot cannot carry an item before it has been loaded). Sequential "
+    "finished first (for example, a robot cannot pick a box before another robot has put it down). Sequential "
     "plans are slower, so prefer independent when possible.",
     # [ours] (no mixed)
     "If a mission has a dependent chain and also unrelated work, put all of it in one sequential plan.",
     # [C1]
     "Each step of a sequential plan must make all preconditions of the next steps true. Do not skip steps "
-    "a robot needs: a robot must be at a place before it acts there, and two robots must be at the same "
-    "place for a handoff. Take care of feasibility and safety when choosing the order.",
+    "a robot needs: a robot must be at a place before it acts there. Take care of feasibility and safety "
+    "when choosing the order.",
     # [ours] (one robot per step, needed by the dispatcher)
     "Each step is for exactly one robot. In an independent plan, a robot may have several steps; they run "
     "in order for that robot, and different robots run in parallel.",
     # [C2]
-    "Never break a robot's morphology: payload, arm reach, size, and whether it can move or pick at all. "
+    "Never break a robot's morphology: payload, which shelf level its arm reaches, carry distance, size. "
     "Use only the skills listed for each robot.",
+    # [ours] (first real runs, 2026-12-01: the first answer gave a pick the robot cannot do, 3 of 3 times)
+    "Before you give a robot a pick step, check it against the Items list and the robot's morphology: the "
+    "box's mass against the payload, whether it is an easy shelf box for that robot's shelf level, whether "
+    "it is a tall box, and (for jackal1) whether the trip with the box is at most 8 m.",
+    # [ours] (one place per step, needed by the dispatcher)
+    "Each step happens at ONE place, given in \"location\". A pick step is at the box's pick place "
+    "(\"pick it at place ...\" in the Items list). To move a box elsewhere, use a separate step at the "
+    "destination (skills navigate, carry, and place if it is put down there). Never pick and place in one step.",
+    # [ours] (place = floor, warehouse_gripper pick.py)
+    "Robots cannot hand a box directly to each other. For a handoff: robot A puts the box down at a place "
+    "(that place becomes the box's pick place), robot A then moves away (for example to its home), and "
+    "only then robot B goes to that place and picks the box. This is a sequential plan.",
     # [C6]
     "If a task is beyond a robot's payload, reach or other limits, give it to another robot that can do it "
     "and say so in \"note\". If no robot can do it, answer task_type \"infeasible\" and state clearly in "
@@ -113,7 +125,7 @@ Rules for the JSON:
 - Step ids are 1, 2, 3... in order. In a sequential plan this is the execution order.
 - Every step's "mode" equals the task_type ("independent" or "sequential").
 - "multirobot_list" lists exactly the robots of a sequential plan; "singlerobot_list" exactly the robots of an independent plan; the other list is [].
-- "skills" lists every skill the step needs: moving to a place needs "navigate", taking an item needs "pick", putting it down or onto a robot needs "place", moving while holding or loaded with an item needs "carry".
+- "skills" lists every skill the step needs: moving to a place needs "navigate", taking a box needs "pick", putting it down on the floor needs "place", moving while holding a box needs "carry".
 - "infeasible" and "no_action": "steps" is [], both lists are [], and for "infeasible" give "infeasible_reason".
 - "infeasible_reason" is null for every other task_type. Use "note" for short remarks (e.g. why a task was reassigned)."""
 
@@ -194,8 +206,8 @@ class Snapshot(BaseModel):
 # Chat history = the whole chat of the CURRENT mission (team decision): the Task Manager starts a new,
 # empty chat for each new mission (step 3). The cap only protects the token budget if a mission runs very long.
 MAX_CHAT_LINES = 50
-PLACE_KINDS = ('station', 'dock', 'zone', 'rack', 'home')
-# Left out of the prompt: the 575 box approach places (each item line already says where to pick it from)
+PLACE_KINDS = ('station', 'dock', 'drop', 'zone', 'rack', 'home')
+# Left out of the prompt: the 519 shelf_box_ places and the 575 box places (each item line already says where to pick it from)
 # and the team's generic 'home' (we list one home per robot instead).
 
 
@@ -218,21 +230,52 @@ def describe_places(fleet: FleetConfig) -> str:
     return '\n'.join(lines)
 
 
-def describe_items(items: dict[str, dict]) -> str:
+DISTANCE_KINDS = ('station', 'dock', 'drop', 'home', 'zone')   # places listed with distances per item
+
+
+def describe_items(items: dict[str, dict], places: dict[str, dict] | None = None,
+                   robots: list[str] | None = None) -> str:
+    """One line per mission box: mass, size, where it is, where to pick it, and the straight-line
+    distance from there to the stations, docks, drop places, homes and zone centres (so the LLM can
+    check jackal1's 8 m carry limit)."""
     if not items:
         return '(none)'
     lines = []
     for name, it in items.items():
-        where = []
-        if it.get('rack'):
-            where.append(f"on {it['rack']} level {it['level']}, bottom at {it['z_bottom_m']} m, "
-                         f"pick it at place {it['pick_location']}")
+        size = 'x'.join(f'{v:g}' for v in it.get('size_m', [])) or '?'
+        facts = [f"{it['mass_kg']:g} kg", f'{size} m']
+        if it.get('tall'):
+            facts.append('TALL box')
+        pick_at = None
         if it.get('on'):
-            where.append(f"loaded on {it['on']}")
-        if it.get('spawn_at'):
-            where.append(f"at {it['spawn_at']}")
+            facts.append(f"held by {it['on']}")
+        elif it.get('spawn_at'):
+            pick_at = it['spawn_at']
+            facts.append(f"on the floor at {pick_at}, pick it at place {pick_at}")
+        elif it.get('rack'):
+            groups = it.get('easy_for') or []
+            easy = ('easy shelf box for ' + ' and '.join(
+                {'huskies_level_2': 'the Huskies', 'jackal_level_1': 'jackal1'}.get(g, g) for g in groups)
+                    if groups else 'not an easy shelf box')
+            pick_at = it['pick_location']
+            facts.append(f"on shelf {it['rack']} level {it['level']} ({easy}), pick it at place {pick_at}")
+        else:
+            pick_at = it.get('pick_location')
+            facts.append(f"on the floor, pick it at place {pick_at}")
         desc = f" - {it['description']}" if it.get('description') else ''
-        lines.append(f"- {name}: {it['mass_kg']} kg, {'; '.join(where) or 'location unknown'}{desc}")
+        line = f"- {name}: {', '.join(facts)}{desc}"
+        if places and pick_at in places:
+            p0 = places[pick_at]
+            dists = []
+            for pname, p in places.items():
+                if p.get('kind') not in DISTANCE_KINDS or pname == 'home':
+                    continue
+                if p.get('kind') == 'home' and robots is not None and pname[len('home_'):] not in robots:
+                    continue
+                d = ((p['x'] - p0['x']) ** 2 + (p['y'] - p0['y']) ** 2) ** 0.5
+                dists.append((d, pname))
+            line += '\n    distance from its pick place: ' + ', '.join(f'{n} {d:.1f} m' for d, n in sorted(dists))
+        lines.append(line)
     return '\n'.join(lines)
 
 
@@ -256,7 +299,7 @@ def build_dynamic_prompt(fleet: FleetConfig, snap: Snapshot) -> str:
     parts = [
         f'Current time: {snap.time}',
         '## Places\n' + describe_places(fleet),
-        '## Items\n' + describe_items(snap.items),
+        '## Items\n' + describe_items(snap.items, fleet.locations, fleet.robot_names),
         '## Robot states\n' + describe_states(snap.robot_states),
         '## CURRENT TASK TABLE\n' + describe_task_table(snap.task_table),
         '## Events since the last plan\n' + ('\n'.join(f'- {e}' for e in snap.events) or '(none)'),

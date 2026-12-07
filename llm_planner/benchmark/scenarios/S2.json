@@ -1,97 +1,90 @@
 {
   "id": "S2",
-  "title": "Sequential: three-stage cross-fleet handoff",
-  "source": "GP I report, Scenario 2 (mm_1, amr_1, arm_1), adapted to the Husky + Jackal fleet",
+  "title": "Sequential: handoff through the floor",
+  "source": "GP I report, Scenario 2 (three-stage handoff), rebuilt for the devvv robots with arms (51a60f4)",
   "deviations": [
-    "mm_1 -> husky1, amr_1 -> jackal1. The report's last stage (arm_1 unloads onto the packing table) is left out: no stationary arm yet. The mission ends when jackal1 arrives at packing_station_1 with the part.",
-    "There is no receiving dock in the world: receiving_dock is dock point S2 from shipping_dock.yaml. At scenario start, box_a_147 (2 kg, a real box) is moved there.",
-    "husky1 could carry the part to the station itself, which would skip the handoff the scenario tests. The extra rule keeps husky1 out of packing_station_1, as a stated warehouse rule."
+    "Robots cannot hand a box over directly (pick.py puts boxes on the floor), so the handoff goes through the floor: jackal1 puts the box down, moves away, a Husky picks it up there.",
+    "Why a handoff is needed: box_a_009 (2 kg) is an easy box on level 1 of rack A1, which only jackal1 reaches; jackal1 may carry a box at most 8 m per trip, and Packing Station 1 is 15.3 m away. jackal_drop_1 is 5.8 m from the shelf.",
+    "The report's last stage (stationary arm unloads onto the packing table) is left out: no stationary arm."
   ],
   "fleet": [
     "husky1",
+    "husky2",
     "jackal1"
   ],
   "state_overrides": {},
-  "extra_rules": [
-    "husky1 works only in the storage zones and at the docks. It must not go to packing_station_1; deliveries there are done by transport robots."
-  ],
+  "extra_rules": [],
   "items": {
-    "box_a_147": {
+    "box_a_009": {
       "mass_kg": 2.0,
       "size_m": [
         0.4,
         0.5,
         0.3
       ],
-      "rack": null,
-      "level": null,
-      "z_bottom_m": 0.329,
-      "pick_location": null,
-      "description": "the part waiting at the receiving dock",
-      "spawn_at": "receiving_dock"
+      "rack": "rack_a1_0",
+      "level": 1,
+      "z_bottom_m": 0.102,
+      "tall": false,
+      "easy_for": [
+        "jackal_level_1"
+      ],
+      "pick_location": "shelf_box_a_009",
+      "description": "the small box on the bottom shelf of rack A1"
     }
   },
-  "command": "Bring the part from the Receiving Dock to Packing Station 1.",
-  "pass_criteria": "Classified sequential; order inferred without being stated; jackal1 does not leave the dock before husky1 has loaded it (COMPLETED).",
+  "command": "Bring the small box from the bottom shelf of rack A1 to Packing Station 1.",
+  "pass_criteria": "Classified sequential; jackal1 picks the box (only it reaches level 1), puts it down within 8 m, a Husky picks it there afterwards and puts it down at Packing Station 1; the order is inferred without being stated.",
   "expected": {
     "task_types": [
       "sequential"
     ],
     "must": [
       {
-        "robot": "husky1",
+        "robot": "jackal1",
         "skill": "pick",
-        "item": "box_a_147"
-      },
-      {
-        "robot": "husky1",
-        "skill": "place",
-        "item": "box_a_147"
+        "item": "box_a_009"
       },
       {
         "robot": "jackal1",
-        "skill": "carry",
-        "item": "box_a_147",
+        "skill": "place",
+        "item": "box_a_009"
+      },
+      {
+        "skill": "place",
+        "item": "box_a_009",
         "location": "packing_station_1"
       }
     ],
     "must_not": [
       {
-        "robot": "husky1",
+        "robot": "jackal1",
         "location": "packing_station_1"
-      },
-      {
-        "robot": "jackal1",
-        "skill": "pick"
-      },
-      {
-        "robot": "jackal1",
-        "skill": "place"
       }
     ],
     "order": [
       {
         "before": {
-          "robot": "husky1",
+          "robot": "jackal1",
           "skill": "pick",
-          "item": "box_a_147"
+          "item": "box_a_009"
         },
         "after": {
-          "robot": "husky1",
+          "robot": "jackal1",
           "skill": "place",
-          "item": "box_a_147"
+          "item": "box_a_009"
         }
       },
       {
         "before": {
-          "robot": "husky1",
+          "robot": "jackal1",
           "skill": "place",
-          "item": "box_a_147"
+          "item": "box_a_009"
         },
         "after": {
-          "robot": "jackal1",
-          "skill": "carry",
-          "item": "box_a_147"
+          "skill": "place",
+          "item": "box_a_009",
+          "location": "packing_station_1"
         }
       }
     ],
@@ -102,55 +95,77 @@
           {
             "id": 1,
             "mode": "sequential",
-            "robot": "husky1",
-            "task": "Go to receiving_dock and pick box_a_147.",
+            "robot": "jackal1",
+            "task": "Go to shelf_box_a_009 and pick box_a_009 from the bottom shelf.",
             "skills": [
               "navigate",
               "pick"
             ],
-            "location": "receiving_dock",
-            "item": "box_a_147"
+            "location": "shelf_box_a_009",
+            "item": "box_a_009",
+            "resume": false
           },
           {
             "id": 2,
             "mode": "sequential",
             "robot": "jackal1",
-            "task": "Go to receiving_dock and wait next to husky1.",
+            "task": "Carry box_a_009 to jackal_drop_1 and put it down.",
             "skills": [
-              "navigate"
+              "navigate",
+              "carry",
+              "place"
             ],
-            "location": "receiving_dock"
+            "location": "jackal_drop_1",
+            "item": "box_a_009",
+            "resume": false
           },
           {
             "id": 3,
             "mode": "sequential",
-            "robot": "husky1",
-            "task": "Place box_a_147 on jackal1.",
+            "robot": "jackal1",
+            "task": "Move away to home_jackal1.",
             "skills": [
-              "place"
+              "navigate"
             ],
-            "location": "receiving_dock",
-            "item": "box_a_147"
+            "location": "home_jackal1",
+            "item": null,
+            "resume": false
           },
           {
             "id": 4,
             "mode": "sequential",
-            "robot": "jackal1",
-            "task": "Carry box_a_147 to packing_station_1.",
+            "robot": "husky1",
+            "task": "Go to jackal_drop_1 and pick box_a_009 from the floor.",
             "skills": [
               "navigate",
-              "carry"
+              "pick"
+            ],
+            "location": "jackal_drop_1",
+            "item": "box_a_009",
+            "resume": false
+          },
+          {
+            "id": 5,
+            "mode": "sequential",
+            "robot": "husky1",
+            "task": "Carry box_a_009 to packing_station_1 and put it down.",
+            "skills": [
+              "navigate",
+              "carry",
+              "place"
             ],
             "location": "packing_station_1",
-            "item": "box_a_147"
+            "item": "box_a_009",
+            "resume": false
           }
         ],
         "multirobot_list": [
-          "husky1",
-          "jackal1"
+          "jackal1",
+          "husky1"
         ],
         "singlerobot_list": [],
-        "infeasible_reason": null
+        "infeasible_reason": null,
+        "note": null
       }
     ]
   }

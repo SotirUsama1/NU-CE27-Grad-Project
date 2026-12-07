@@ -43,7 +43,11 @@ def test_places_merge_and_extra_places_are_on_free_floor():
 def test_every_box_has_its_pick_place():
     fleet = load_fleet()
     assert len(fleet.items) == 575
-    assert all(b['pick_location'] in fleet.locations for b in fleet.items.values())
+    with_place = [b for b in fleet.items.values() if b['pick_location']]
+    assert len(with_place) >= 560 and all(b['pick_location'] in fleet.locations for b in with_place)
+    easy = {n: b for n, b in fleet.items.items() if b['easy_for']}
+    assert len(easy) == 24                                     # 18 for the Huskies, 6 for jackal1 (devvv 51a60f4)
+    assert all(b['pick_location'] == 'shelf_' + n for n, b in easy.items())
 
 
 def test_fleet_subset_for_a_scenario():
@@ -127,43 +131,81 @@ def test_json_schema_exports():
 
 @pytest.mark.parametrize('step_change, expect', [
     ({'robot': 'turtlebot_1'}, 'unknown robot'),
-    ({'robot': 'jackal1', 'skills': ['navigate', 'pick']}, 'cannot pick'),
-    ({'robot': 'jackal1', 'skills': ['navigate', 'place']}, 'cannot place'),
+    ({'robot': 'jackal1'}, 'not an easy shelf box for jackal1'),      # box_a_004 is level 2: Huskies only
     ({'location': 'shelf_C2'}, 'unknown location'),
     ({'item': 'box_Z_999'}, 'unknown item'),
+    ({'location': 'box_a_004'}, 'but the box is at shelf_box_a_004'),   # pick at the wrong place
+    ({'skills': ['navigate', 'pick', 'place']}, 'not both'),
 ])
 def test_check_plan_catches(step_change, expect):
     sc = load_scenario('S1')
     plan = _s1_plan()
     plan['steps'][0].update(step_change)
     plan['singlerobot_list'] = sorted({s['robot'] for s in plan['steps']})
-    errors = check_plan(MissionPlan(**plan), sc.fleet_config(), items=sc.items, states=sc.states(sc.fleet_config()))
+    fleet = sc.fleet_config()
+    errors = check_plan(MissionPlan(**plan), fleet, items=sc.items, states=sc.states(fleet))
     assert any(expect in e for e in errors), errors
 
 
-def test_check_plan_payload_reach_offline():
+def _seq(steps):
+    for i, st in enumerate(steps, 1):
+        st.update(id=i, mode='sequential', resume=False)
+        st.setdefault('location', None)
+        st.setdefault('item', None)
+    return MissionPlan(task_type='sequential', steps=steps,
+                       multirobot_list=sorted({st['robot'] for st in steps}))
+
+
+def test_check_plan_pick_rules():
     sc = load_scenario('S4')
     fleet = sc.fleet_config()
-    step = {'id': 1, 'mode': 'independent', 'robot': 'husky1', 'task': 'pick the toolbox',
-            'skills': ['navigate', 'pick'], 'location': 'box_a_082', 'item': 'box_a_082'}
-    plan = MissionPlan(task_type='independent', steps=[step], singlerobot_list=['husky1'])
-    assert any('robot reaches 1.3 m' in e for e in check_plan(plan, fleet, items=sc.items))
+    items = {**sc.items, 'box_c_012': fleet.items['box_c_012'], 'box_a_147': fleet.items['box_a_147']}
 
-    heavy = {'box_a_082': dict(sc.items['box_a_082'], mass_kg=30.0, z_bottom_m=0.1)}
-    assert any('payload' in e for e in check_plan(plan, fleet, items=heavy))
+    def errs(*steps):
+        return check_plan(_seq(list(steps)), fleet, items=items, states=sc.states(fleet))
 
-    states = copy.deepcopy(fleet.robot_states)
+    pick = lambda robot, item, loc: {'robot': robot, 'task': 'pick', 'skills': ['navigate', 'pick'],
+                                     'location': loc, 'item': item}
+    assert any('not an easy shelf box' in e for e in errs(pick('husky1', 'box_a_082', 'shelf_box_a_082')))
+    assert any('tall box on a shelf' in e for e in errs(pick('husky1', 'box_c_012', 'shelf_box_c_012')))
+    assert any('payload is 5' in e for e in errs(pick('husky2', 'box_c_012', 'shelf_box_c_012')))
+    assert errs(pick('husky1', 'box_a_147', 'box_a_147')) == []                     # a floor box: fine
+    assert errs(pick('jackal1', 'box_a_147', 'box_a_147')) == []                    # 2 kg floor box: jackal1 too
+    two = errs(pick('husky1', 'box_a_147', 'box_a_147'), pick('husky1', 'box_c_012', 'shelf_box_c_012'))
+    assert any('one box at a time' in e for e in two)
+    put = {'robot': 'husky2', 'task': 'put it down', 'skills': ['place'], 'location': None, 'item': 'box_a_147'}
+    assert any('holds nothing' in e for e in errs(put))
+    states = copy.deepcopy(sc.states(fleet))
     states['husky1']['online'] = False
-    assert any('offline' in e for e in check_plan(plan, fleet, items=sc.items, states=states))
+    assert any('offline' in e for e in check_plan(_seq([pick('husky1', 'box_a_147', 'box_a_147')]), fleet,
+                                                    items=items, states=states))
+
+
+def test_jackal_carry_limit_and_handoff_order():
+    sc = load_scenario('S2')
+    fleet = sc.fleet_config()
+    ref = sc.expected.reference_plans[0].model_dump()
+    # jackal1 carries the box straight to the station (15 m > 8 m)
+    far = copy.deepcopy(ref)
+    far['steps'][1]['location'] = 'packing_station_1'
+    errors = check_plan(MissionPlan(**far), fleet, items=sc.items, states=sc.states(fleet))
+    assert any('at most 8 m per trip' in e for e in errors), errors
+    # husky1 picks at the drop place before jackal1 put the box there
+    early = copy.deepcopy(ref)
+    early['steps'] = [early['steps'][i] for i in (3, 4, 0, 1, 2)]
+    for i, st in enumerate(early['steps'], 1):
+        st['id'] = i
+    errors = check_plan(MissionPlan(**early), fleet, items=sc.items, states=sc.states(fleet))
+    assert any('but the box is at shelf_box_a_009' in e for e in errors), errors
 
 
 def test_score_catches_wrong_order():
     sc = load_scenario('S2')
     plan = sc.expected.reference_plans[0].model_dump()
     steps = plan['steps']
-    steps[2], steps[3] = steps[3], steps[2]          # jackal leaves before it is loaded
-    for i, s in enumerate(steps, 1):
-        s['id'] = i
+    plan['steps'] = [steps[i] for i in (3, 4, 0, 1, 2)]   # the Husky goes first
+    for i, st in enumerate(plan['steps'], 1):
+        st['id'] = i
     problems = score(MissionPlan(**plan), sc)
     assert any('must come before' in p for p in problems), problems
 
@@ -189,11 +231,13 @@ def test_messages_round_trip():
 
 def test_check_program():
     fleet = load_fleet()
-    good = RobotProgram(calls=[{'fn': 'navigate_to', 'args': {'location': 'box_c_012'}},
-                               {'fn': 'pick', 'args': {'item': 'box_c_012'}}])
+    good = RobotProgram(calls=[{'fn': 'navigate_to', 'args': {'location': 'shelf_box_a_004'}},
+                               {'fn': 'pick', 'args': {'item': 'box_a_004'}},
+                               {'fn': 'place', 'args': {'item': 'box_a_004'}}])
     assert check_program(good, 'husky1', fleet) == []
-    assert any('has no function' in e for e in check_program(good, 'jackal1', fleet))   # jackal can't pick
-    bad = RobotProgram(calls=[{'fn': 'navigate_to', 'args': {'goal': 'box_c_012'}},
+    old = RobotProgram(calls=[{'fn': 'wait_until_loaded', 'args': {'item': 'box_a_004'}}])
+    assert any('has no function' in e for e in check_program(old, 'jackal1', fleet))   # no robot-to-robot loading
+    bad = RobotProgram(calls=[{'fn': 'navigate_to', 'args': {'goal': 'shelf_box_a_004'}},
                               {'fn': 'teleport', 'args': {}}])
     errors = check_program(bad, 'husky1', fleet)
     assert len(errors) == 2, errors

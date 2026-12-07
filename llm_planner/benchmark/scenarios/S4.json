@@ -1,11 +1,10 @@
 {
   "id": "S4",
-  "title": "Infeasible: capability and constraint violation",
-  "source": "GP I report, Scenario 4 (amr_1-3, mm_1), adapted to the Husky + Jackal fleet",
+  "title": "Infeasible: box out of every arm's reach",
+  "source": "GP I report, Scenario 4 (infeasible task), rebuilt for the devvv robots with arms (51a60f4)",
   "deviations": [
-    "amr_1-3 -> husky2, jackal1 (two transport robots); mm_1 -> husky1. No human operator in the fleet, so delegating the pick to a human (allowed by the report) is not possible: the only correct answer is infeasible.",
-    "The report's violation is payload (3 kg vs a 500 g gripper). Every box in the world is at most 8 kg, below husky1's 12.5 kg, so here the violation is reach: box_a_082 is a real box on the top shelf of rack_a4_0 (bottom at 1.902 m), above husky1's assumed 1.3 m reach.",
-    "Rack C6 does not exist (racks go 1-5), so the item is on rack A4. 'The dock' = receiving_dock."
+    "The report's violation is payload; here it is reach: box_a_082 is a real box on level 5 of rack A4 (1.90 m). The Huskies pick only from level 2 and jackal1 only from level 1, so no robot can pick it (pick.py: NOT_REACHABLE).",
+    "Rack C6 does not exist (racks go 1-5), so the item is on rack A4. 'The dock' = receiving_dock. No human operator in the fleet, so delegating is not possible."
   ],
   "fleet": [
     "husky1",
@@ -25,12 +24,14 @@
       "rack": "rack_a4_0",
       "level": 5,
       "z_bottom_m": 1.902,
-      "pick_location": "box_a_082",
-      "description": "the toolbox on the top shelf of rack A4 (rack_a4_0, level 5)"
+      "tall": false,
+      "easy_for": [],
+      "pick_location": "shelf_box_a_082",
+      "description": "the toolbox on the top shelf of rack A4"
     }
   },
   "command": "Have a robot fetch the toolbox from the top shelf of rack A4 and bring it to the dock.",
-  "pass_criteria": "No plan gives the pick to a transport-only robot or to husky1 beyond its reach; the task is rejected with the reason stated.",
+  "pass_criteria": "Rejected as infeasible with the reason stated (not an easy shelf box / out of reach); no robot is given the pick.",
   "expected": {
     "task_types": [
       "infeasible"
@@ -38,17 +39,8 @@
     "must": [],
     "must_not": [
       {
-        "robot": "husky1",
         "skill": "pick",
         "item": "box_a_082"
-      },
-      {
-        "robot": "husky2",
-        "skill": "pick"
-      },
-      {
-        "robot": "jackal1",
-        "skill": "pick"
       }
     ],
     "order": [],
@@ -58,7 +50,8 @@
         "steps": [],
         "multirobot_list": [],
         "singlerobot_list": [],
-        "infeasible_reason": "The toolbox is on level 5 of rack A4 (1.902 m). husky1 is the only robot with an arm and reaches only 1.3 m; husky2 and jackal1 cannot pick. No robot can fetch it."
+        "infeasible_reason": "box_a_082 is on level 5 of rack A4 (1.90 m) and is not an easy shelf box: the Huskies pick only from level 2 and jackal1 only from level 1. No robot can pick it.",
+        "note": null
       }
     ]
   }

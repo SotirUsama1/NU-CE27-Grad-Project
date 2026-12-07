@@ -9,7 +9,9 @@
   "rack": "rack_a1_0",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_a_001"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_001"
  },
  "box_a_002": {
   "mass_kg": 2.0,
@@ -21,7 +23,9 @@
   "rack": "rack_a1_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_a_002"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_002"
  },
  "box_a_003": {
   "mass_kg": 2.0,
@@ -33,7 +37,9 @@
   "rack": "rack_a1_0",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_a_003"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_003"
  },
  "box_a_004": {
   "mass_kg": 2.0,
@@ -45,7 +51,11 @@
   "rack": "rack_a1_0",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_a_004"
+  "tall": false,
+  "easy_for": [
+   "huskies_level_2"
+  ],
+  "pick_location": "shelf_box_a_004"
  },
  "box_a_005": {
   "mass_kg": 2.0,
@@ -57,7 +67,9 @@
   "rack": "rack_a1_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_a_005"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_005"
  },
  "box_a_006": {
   "mass_kg": 2.0,
@@ -69,7 +81,9 @@
   "rack": "rack_a1_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_a_006"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_006"
  },
  "box_a_007": {
   "mass_kg": 2.0,
@@ -81,7 +95,9 @@
   "rack": "rack_a1_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_a_007"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": null
  },
  "box_a_008": {
   "mass_kg": 2.0,
@@ -93,7 +109,9 @@
   "rack": "rack_a1_0",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_a_008"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_008"
  },
  "box_a_009": {
   "mass_kg": 2.0,
@@ -105,7 +123,11 @@
   "rack": "rack_a1_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_a_009"
+  "tall": false,
+  "easy_for": [
+   "jackal_level_1"
+  ],
+  "pick_location": "shelf_box_a_009"
  },
  "box_a_010": {
   "mass_kg": 2.0,
@@ -117,7 +139,11 @@
   "rack": "rack_a1_0",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_a_010"
+  "tall": false,
+  "easy_for": [
+   "huskies_level_2"
+  ],
+  "pick_location": "shelf_box_a_010"
  },
  "box_a_011": {
   "mass_kg": 2.0,
@@ -129,7 +155,9 @@
   "rack": "rack_a1_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_a_011"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_011"
  },
  "box_a_012": {
   "mass_kg": 2.0,
@@ -141,7 +169,9 @@
   "rack": "rack_a1_0",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_a_012"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_012"
  },
  "box_a_013": {
   "mass_kg": 2.0,
@@ -153,7 +183,9 @@
   "rack": "rack_a2_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_a_013"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_013"
  },
  "box_a_014": {
   "mass_kg": 2.0,
@@ -165,7 +197,9 @@
   "rack": "rack_a2_0",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_a_014"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_014"
  },
  "box_a_015": {
   "mass_kg": 2.0,
@@ -177,7 +211,9 @@
   "rack": "rack_a2_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_a_015"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_015"
  },
  "box_a_016": {
   "mass_kg": 2.0,
@@ -189,7 +225,9 @@
   "rack": "rack_a2_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_a_016"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_016"
  },
  "box_a_017": {
   "mass_kg": 2.0,
@@ -201,7 +239,9 @@
   "rack": "rack_a2_0",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_a_017"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_017"
  },
  "box_a_018": {
   "mass_kg": 2.0,
@@ -213,7 +253,9 @@
   "rack": "rack_a2_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_a_018"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_018"
  },
  "box_a_019": {
   "mass_kg": 2.0,
@@ -225,7 +267,9 @@
   "rack": "rack_a2_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_a_019"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_019"
  },
  "box_a_020": {
   "mass_kg": 2.0,
@@ -237,7 +281,9 @@
   "rack": "rack_a2_0",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_a_020"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_020"
  },
  "box_a_021": {
   "mass_kg": 2.0,
@@ -249,7 +295,9 @@
   "rack": "rack_a2_0",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_a_021"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_021"
  },
  "box_a_022": {
   "mass_kg": 2.0,
@@ -261,7 +309,9 @@
   "rack": "rack_a2_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_a_022"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_022"
  },
  "box_a_023": {
   "mass_kg": 2.0,
@@ -273,7 +323,9 @@
   "rack": "rack_a2_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_a_023"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_023"
  },
  "box_a_024": {
   "mass_kg": 2.0,
@@ -285,7 +337,9 @@
   "rack": "rack_a2_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_a_024"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_024"
  },
  "box_a_025": {
   "mass_kg": 2.0,
@@ -297,7 +351,9 @@
   "rack": "rack_a2_0",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_a_025"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_025"
  },
  "box_a_026": {
   "mass_kg": 2.0,
@@ -309,7 +365,9 @@
   "rack": "rack_a2_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_a_026"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_026"
  },
  "box_a_027": {
   "mass_kg": 2.0,
@@ -321,7 +379,9 @@
   "rack": "rack_a2_0",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_a_027"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_027"
  },
  "box_a_028": {
   "mass_kg": 2.0,
@@ -333,7 +393,9 @@
   "rack": "rack_a2_0",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_a_028"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_028"
  },
  "box_a_029": {
   "mass_kg": 2.0,
@@ -345,7 +407,9 @@
   "rack": "rack_a2_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_a_029"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_029"
  },
  "box_a_030": {
   "mass_kg": 2.0,
@@ -357,7 +421,9 @@
   "rack": "rack_a2_0",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_a_030"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_030"
  },
  "box_a_031": {
   "mass_kg": 2.0,
@@ -369,7 +435,11 @@
   "rack": "rack_a2_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_a_031"
+  "tall": false,
+  "easy_for": [
+   "jackal_level_1"
+  ],
+  "pick_location": "shelf_box_a_031"
  },
  "box_a_032": {
   "mass_kg": 2.0,
@@ -381,7 +451,11 @@
   "rack": "rack_a2_1",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_a_032"
+  "tall": false,
+  "easy_for": [
+   "huskies_level_2"
+  ],
+  "pick_location": "shelf_box_a_032"
  },
  "box_a_033": {
   "mass_kg": 2.0,
@@ -393,7 +467,9 @@
   "rack": "rack_a2_1",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_a_033"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_033"
  },
  "box_a_034": {
   "mass_kg": 2.0,
@@ -405,7 +481,9 @@
   "rack": "rack_a2_1",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_a_034"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_034"
  },
  "box_a_035": {
   "mass_kg": 2.0,
@@ -417,7 +495,9 @@
   "rack": "rack_a2_1",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_a_035"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_035"
  },
  "box_a_036": {
   "mass_kg": 2.0,
@@ -429,7 +509,9 @@
   "rack": "rack_a2_1",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_a_036"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_036"
  },
  "box_a_037": {
   "mass_kg": 2.0,
@@ -441,7 +523,11 @@
   "rack": "rack_a2_1",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_a_037"
+  "tall": false,
+  "easy_for": [
+   "huskies_level_2"
+  ],
+  "pick_location": "shelf_box_a_037"
  },
  "box_a_038": {
   "mass_kg": 2.0,
@@ -453,7 +539,9 @@
   "rack": "rack_a2_1",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_a_038"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_038"
  },
  "box_a_039": {
   "mass_kg": 2.0,
@@ -465,7 +553,9 @@
   "rack": "rack_a2_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_a_039"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_039"
  },
  "box_a_040": {
   "mass_kg": 2.0,
@@ -477,7 +567,9 @@
   "rack": "rack_a2_1",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_a_040"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_040"
  },
  "box_a_041": {
   "mass_kg": 2.0,
@@ -489,7 +581,9 @@
   "rack": "rack_a2_1",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_a_041"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_041"
  },
  "box_a_042": {
   "mass_kg": 2.0,
@@ -501,7 +595,9 @@
   "rack": "rack_a2_1",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_a_042"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_042"
  },
  "box_a_043": {
   "mass_kg": 2.0,
@@ -513,7 +609,9 @@
   "rack": "rack_a2_1",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_a_043"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_043"
  },
  "box_a_044": {
   "mass_kg": 2.0,
@@ -525,7 +623,9 @@
   "rack": "rack_a2_1",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_a_044"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": null
  },
  "box_a_045": {
   "mass_kg": 2.0,
@@ -537,7 +637,9 @@
   "rack": "rack_a2_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_a_045"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": null
  },
  "box_a_046": {
   "mass_kg": 2.0,
@@ -549,7 +651,9 @@
   "rack": "rack_a2_1",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_a_046"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": null
  },
  "box_a_047": {
   "mass_kg": 2.0,
@@ -561,7 +665,9 @@
   "rack": "rack_a2_1",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_a_047"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": null
  },
  "box_a_048": {
   "mass_kg": 2.0,
@@ -573,7 +679,9 @@
   "rack": "rack_a3_0",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_a_048"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_048"
  },
  "box_a_049": {
   "mass_kg": 2.0,
@@ -585,7 +693,9 @@
   "rack": "rack_a3_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_a_049"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_049"
  },
  "box_a_050": {
   "mass_kg": 2.0,
@@ -597,7 +707,9 @@
   "rack": "rack_a3_0",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_a_050"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_050"
  },
  "box_a_051": {
   "mass_kg": 2.0,
@@ -609,7 +721,9 @@
   "rack": "rack_a3_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_a_051"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_051"
  },
  "box_a_052": {
   "mass_kg": 2.0,
@@ -621,7 +735,9 @@
   "rack": "rack_a3_0",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_a_052"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_052"
  },
  "box_a_053": {
   "mass_kg": 2.0,
@@ -633,7 +749,9 @@
   "rack": "rack_a3_0",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_a_053"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_053"
  },
  "box_a_054": {
   "mass_kg": 2.0,
@@ -645,7 +763,9 @@
   "rack": "rack_a3_0",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_a_054"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_054"
  },
  "box_a_055": {
   "mass_kg": 2.0,
@@ -657,7 +777,9 @@
   "rack": "rack_a3_0",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_a_055"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_055"
  },
  "box_a_056": {
   "mass_kg": 2.0,
@@ -669,7 +791,9 @@
   "rack": "rack_a3_0",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_a_056"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_056"
  },
  "box_a_057": {
   "mass_kg": 2.0,
@@ -681,7 +805,9 @@
   "rack": "rack_a3_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_a_057"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_057"
  },
  "box_a_058": {
   "mass_kg": 2.0,
@@ -693,7 +819,9 @@
   "rack": "rack_a3_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_a_058"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_058"
  },
  "box_a_059": {
   "mass_kg": 2.0,
@@ -705,7 +833,9 @@
   "rack": "rack_a3_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_a_059"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_059"
  },
  "box_a_060": {
   "mass_kg": 2.0,
@@ -717,7 +847,9 @@
   "rack": "rack_a3_0",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_a_060"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_060"
  },
  "box_a_061": {
   "mass_kg": 2.0,
@@ -729,7 +861,9 @@
   "rack": "rack_a3_0",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_a_061"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_061"
  },
  "box_a_062": {
   "mass_kg": 2.0,
@@ -741,7 +875,9 @@
   "rack": "rack_a3_0",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_a_062"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_062"
  },
  "box_a_063": {
   "mass_kg": 2.0,
@@ -753,7 +889,9 @@
   "rack": "rack_a3_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_a_063"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_063"
  },
  "box_a_064": {
   "mass_kg": 2.0,
@@ -765,7 +903,9 @@
   "rack": "rack_a3_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_a_064"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_064"
  },
  "box_a_065": {
   "mass_kg": 2.0,
@@ -777,7 +917,9 @@
   "rack": "rack_a3_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_a_065"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_065"
  },
  "box_a_066": {
   "mass_kg": 2.0,
@@ -789,7 +931,9 @@
   "rack": "rack_a3_1",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_a_066"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_066"
  },
  "box_a_067": {
   "mass_kg": 2.0,
@@ -801,7 +945,9 @@
   "rack": "rack_a3_1",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_a_067"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_067"
  },
  "box_a_068": {
   "mass_kg": 2.0,
@@ -813,7 +959,9 @@
   "rack": "rack_a3_1",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_a_068"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_068"
  },
  "box_a_069": {
   "mass_kg": 2.0,
@@ -825,7 +973,9 @@
   "rack": "rack_a3_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_a_069"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_069"
  },
  "box_a_070": {
   "mass_kg": 2.0,
@@ -837,7 +987,9 @@
   "rack": "rack_a3_1",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_a_070"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_070"
  },
  "box_a_071": {
   "mass_kg": 2.0,
@@ -849,7 +1001,9 @@
   "rack": "rack_a3_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_a_071"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_071"
  },
  "box_a_072": {
   "mass_kg": 2.0,
@@ -861,7 +1015,9 @@
   "rack": "rack_a3_1",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_a_072"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_072"
  },
  "box_a_073": {
   "mass_kg": 2.0,
@@ -873,7 +1029,9 @@
   "rack": "rack_a3_1",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_a_073"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_073"
  },
  "box_a_074": {
   "mass_kg": 2.0,
@@ -885,7 +1043,9 @@
   "rack": "rack_a3_1",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_a_074"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_074"
  },
  "box_a_075": {
   "mass_kg": 2.0,
@@ -897,7 +1057,9 @@
   "rack": "rack_a3_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_a_075"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_075"
  },
  "box_a_076": {
   "mass_kg": 2.0,
@@ -909,7 +1071,9 @@
   "rack": "rack_a3_1",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_a_076"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_076"
  },
  "box_a_077": {
   "mass_kg": 2.0,
@@ -921,7 +1085,9 @@
   "rack": "rack_a3_1",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_a_077"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_077"
  },
  "box_a_078": {
   "mass_kg": 2.0,
@@ -933,7 +1099,9 @@
   "rack": "rack_a3_1",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_a_078"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_078"
  },
  "box_a_079": {
   "mass_kg": 2.0,
@@ -945,7 +1113,9 @@
   "rack": "rack_a3_1",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_a_079"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_079"
  },
  "box_a_080": {
   "mass_kg": 2.0,
@@ -957,7 +1127,9 @@
   "rack": "rack_a3_1",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_a_080"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_080"
  },
  "box_a_081": {
   "mass_kg": 2.0,
@@ -969,7 +1141,9 @@
   "rack": "rack_a4_0",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_a_081"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_081"
  },
  "box_a_082": {
   "mass_kg": 2.0,
@@ -981,7 +1155,9 @@
   "rack": "rack_a4_0",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_a_082"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_082"
  },
  "box_a_083": {
   "mass_kg": 2.0,
@@ -993,7 +1169,9 @@
   "rack": "rack_a4_0",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_a_083"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_083"
  },
  "box_a_084": {
   "mass_kg": 2.0,
@@ -1005,7 +1183,9 @@
   "rack": "rack_a4_0",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_a_084"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_084"
  },
  "box_a_085": {
   "mass_kg": 2.0,
@@ -1017,7 +1197,9 @@
   "rack": "rack_a4_0",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_a_085"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_085"
  },
  "box_a_086": {
   "mass_kg": 2.0,
@@ -1029,7 +1211,9 @@
   "rack": "rack_a4_0",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_a_086"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_086"
  },
  "box_a_087": {
   "mass_kg": 2.0,
@@ -1041,7 +1225,9 @@
   "rack": "rack_a4_0",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_a_087"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_087"
  },
  "box_a_088": {
   "mass_kg": 2.0,
@@ -1053,7 +1239,9 @@
   "rack": "rack_a4_0",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_a_088"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_088"
  },
  "box_a_089": {
   "mass_kg": 2.0,
@@ -1065,7 +1253,9 @@
   "rack": "rack_a4_1",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_a_089"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_089"
  },
  "box_a_090": {
   "mass_kg": 2.0,
@@ -1077,7 +1267,9 @@
   "rack": "rack_a4_1",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_a_090"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_090"
  },
  "box_a_091": {
   "mass_kg": 2.0,
@@ -1089,7 +1281,9 @@
   "rack": "rack_a4_1",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_a_091"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_091"
  },
  "box_a_092": {
   "mass_kg": 2.0,
@@ -1101,7 +1295,9 @@
   "rack": "rack_a4_1",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_a_092"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_092"
  },
  "box_a_093": {
   "mass_kg": 2.0,
@@ -1113,7 +1309,9 @@
   "rack": "rack_a4_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_a_093"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_093"
  },
  "box_a_094": {
   "mass_kg": 2.0,
@@ -1125,7 +1323,9 @@
   "rack": "rack_a4_1",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_a_094"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_094"
  },
  "box_a_095": {
   "mass_kg": 2.0,
@@ -1137,7 +1337,9 @@
   "rack": "rack_a4_1",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_a_095"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_095"
  },
  "box_a_096": {
   "mass_kg": 2.0,
@@ -1149,7 +1351,9 @@
   "rack": "rack_a4_1",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_a_096"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_096"
  },
  "box_a_097": {
   "mass_kg": 2.0,
@@ -1161,7 +1365,9 @@
   "rack": "rack_a4_1",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_a_097"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_097"
  },
  "box_a_098": {
   "mass_kg": 2.0,
@@ -1173,7 +1379,9 @@
   "rack": "rack_a4_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_a_098"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_098"
  },
  "box_a_099": {
   "mass_kg": 2.0,
@@ -1185,7 +1393,9 @@
   "rack": "rack_a4_1",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_a_099"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_099"
  },
  "box_a_100": {
   "mass_kg": 2.0,
@@ -1197,7 +1407,9 @@
   "rack": "rack_a4_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_a_100"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_100"
  },
  "box_a_101": {
   "mass_kg": 2.0,
@@ -1209,7 +1421,9 @@
   "rack": "rack_a4_1",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_a_101"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_101"
  },
  "box_a_102": {
   "mass_kg": 2.0,
@@ -1221,7 +1435,9 @@
   "rack": "rack_a4_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_a_102"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_102"
  },
  "box_a_103": {
   "mass_kg": 2.0,
@@ -1233,7 +1449,9 @@
   "rack": "rack_a4_1",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_a_103"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_103"
  },
  "box_a_104": {
   "mass_kg": 2.0,
@@ -1245,7 +1463,9 @@
   "rack": "rack_a4_1",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_a_104"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_104"
  },
  "box_a_105": {
   "mass_kg": 2.0,
@@ -1257,7 +1477,9 @@
   "rack": "rack_a4_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_a_105"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_105"
  },
  "box_a_106": {
   "mass_kg": 2.0,
@@ -1269,7 +1491,9 @@
   "rack": "rack_a4_1",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_a_106"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_106"
  },
  "box_a_107": {
   "mass_kg": 2.0,
@@ -1281,7 +1505,9 @@
   "rack": "rack_a4_1",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_a_107"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_107"
  },
  "box_a_108": {
   "mass_kg": 2.0,
@@ -1293,7 +1519,9 @@
   "rack": "rack_a4_1",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_a_108"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_108"
  },
  "box_a_109": {
   "mass_kg": 2.0,
@@ -1305,7 +1533,9 @@
   "rack": "rack_a4_1",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_a_109"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_109"
  },
  "box_a_110": {
   "mass_kg": 2.0,
@@ -1317,7 +1547,9 @@
   "rack": "rack_a4_1",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_a_110"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_110"
  },
  "box_a_111": {
   "mass_kg": 2.0,
@@ -1329,7 +1561,9 @@
   "rack": "rack_a5_0",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_a_111"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_111"
  },
  "box_a_112": {
   "mass_kg": 2.0,
@@ -1341,7 +1575,9 @@
   "rack": "rack_a5_0",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_a_112"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": null
  },
  "box_a_113": {
   "mass_kg": 2.0,
@@ -1353,7 +1589,9 @@
   "rack": "rack_a5_0",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_a_113"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_113"
  },
  "box_a_114": {
   "mass_kg": 2.0,
@@ -1365,7 +1603,9 @@
   "rack": "rack_a5_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_a_114"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_114"
  },
  "box_a_115": {
   "mass_kg": 2.0,
@@ -1377,7 +1617,9 @@
   "rack": "rack_a5_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_a_115"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_115"
  },
  "box_a_116": {
   "mass_kg": 2.0,
@@ -1389,7 +1631,9 @@
   "rack": "rack_a5_0",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_a_116"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_116"
  },
  "box_a_117": {
   "mass_kg": 2.0,
@@ -1401,7 +1645,11 @@
   "rack": "rack_a5_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_a_117"
+  "tall": false,
+  "easy_for": [
+   "jackal_level_1"
+  ],
+  "pick_location": "shelf_box_a_117"
  },
  "box_a_118": {
   "mass_kg": 2.0,
@@ -1413,7 +1661,9 @@
   "rack": "rack_a5_0",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_a_118"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_118"
  },
  "box_a_119": {
   "mass_kg": 2.0,
@@ -1425,7 +1675,9 @@
   "rack": "rack_a5_0",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_a_119"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_119"
  },
  "box_a_120": {
   "mass_kg": 2.0,
@@ -1437,7 +1689,9 @@
   "rack": "rack_a5_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_a_120"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_120"
  },
  "box_a_121": {
   "mass_kg": 2.0,
@@ -1449,7 +1703,9 @@
   "rack": "rack_a5_0",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_a_121"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_121"
  },
  "box_a_122": {
   "mass_kg": 2.0,
@@ -1461,7 +1717,9 @@
   "rack": "rack_a5_0",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_a_122"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_122"
  },
  "box_a_123": {
   "mass_kg": 2.0,
@@ -1473,7 +1731,11 @@
   "rack": "rack_a5_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_a_123"
+  "tall": false,
+  "easy_for": [
+   "jackal_level_1"
+  ],
+  "pick_location": "shelf_box_a_123"
  },
  "box_a_124": {
   "mass_kg": 2.0,
@@ -1485,7 +1747,9 @@
   "rack": "rack_a5_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_a_124"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_124"
  },
  "box_a_125": {
   "mass_kg": 2.0,
@@ -1497,7 +1761,9 @@
   "rack": "rack_a5_0",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_a_125"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_125"
  },
  "box_a_126": {
   "mass_kg": 2.0,
@@ -1509,7 +1775,9 @@
   "rack": "rack_a5_0",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_a_126"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_126"
  },
  "box_a_127": {
   "mass_kg": 2.0,
@@ -1521,7 +1789,9 @@
   "rack": "rack_a5_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_a_127"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_127"
  },
  "box_a_128": {
   "mass_kg": 2.0,
@@ -1533,7 +1803,9 @@
   "rack": "rack_a5_1",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_a_128"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_128"
  },
  "box_a_129": {
   "mass_kg": 2.0,
@@ -1545,7 +1817,9 @@
   "rack": "rack_a5_1",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_a_129"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_129"
  },
  "box_a_130": {
   "mass_kg": 2.0,
@@ -1557,7 +1831,9 @@
   "rack": "rack_a5_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_a_130"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_130"
  },
  "box_a_131": {
   "mass_kg": 2.0,
@@ -1569,7 +1845,9 @@
   "rack": "rack_a5_1",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_a_131"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_131"
  },
  "box_a_132": {
   "mass_kg": 2.0,
@@ -1581,7 +1859,9 @@
   "rack": "rack_a5_1",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_a_132"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_132"
  },
  "box_a_133": {
   "mass_kg": 2.0,
@@ -1593,7 +1873,9 @@
   "rack": "rack_a5_1",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_a_133"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_133"
  },
  "box_a_134": {
   "mass_kg": 2.0,
@@ -1605,7 +1887,11 @@
   "rack": "rack_a5_1",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_a_134"
+  "tall": false,
+  "easy_for": [
+   "huskies_level_2"
+  ],
+  "pick_location": "shelf_box_a_134"
  },
  "box_a_135": {
   "mass_kg": 2.0,
@@ -1617,7 +1903,9 @@
   "rack": "rack_a5_1",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_a_135"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_135"
  },
  "box_a_136": {
   "mass_kg": 2.0,
@@ -1629,7 +1917,9 @@
   "rack": "rack_a5_1",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_a_136"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_136"
  },
  "box_a_137": {
   "mass_kg": 2.0,
@@ -1641,7 +1931,9 @@
   "rack": "rack_a5_1",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_a_137"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_137"
  },
  "box_a_138": {
   "mass_kg": 2.0,
@@ -1653,7 +1945,9 @@
   "rack": "rack_a5_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_a_138"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_138"
  },
  "box_a_139": {
   "mass_kg": 2.0,
@@ -1665,7 +1959,9 @@
   "rack": "rack_a5_1",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_a_139"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_139"
  },
  "box_a_140": {
   "mass_kg": 2.0,
@@ -1677,7 +1973,9 @@
   "rack": "rack_a5_1",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_a_140"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_140"
  },
  "box_a_141": {
   "mass_kg": 2.0,
@@ -1689,7 +1987,9 @@
   "rack": "rack_a5_1",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_a_141"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_141"
  },
  "box_a_142": {
   "mass_kg": 2.0,
@@ -1701,7 +2001,9 @@
   "rack": "rack_a5_1",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_a_142"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_142"
  },
  "box_a_143": {
   "mass_kg": 2.0,
@@ -1713,7 +2015,11 @@
   "rack": "rack_a5_1",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_a_143"
+  "tall": false,
+  "easy_for": [
+   "huskies_level_2"
+  ],
+  "pick_location": "shelf_box_a_143"
  },
  "box_a_144": {
   "mass_kg": 2.0,
@@ -1725,7 +2031,9 @@
   "rack": "rack_a5_1",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_a_144"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_144"
  },
  "box_a_145": {
   "mass_kg": 2.0,
@@ -1737,7 +2045,9 @@
   "rack": "rack_a5_1",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_a_145"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_145"
  },
  "box_a_146": {
   "mass_kg": 2.0,
@@ -1749,7 +2059,9 @@
   "rack": "rack_a5_1",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_a_146"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_a_146"
  },
  "box_a_147": {
   "mass_kg": 2.0,
@@ -1761,6 +2073,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_a_147"
  },
  "box_a_148": {
@@ -1773,6 +2087,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_a_148"
  },
  "box_a_149": {
@@ -1785,6 +2101,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_a_149"
  },
  "box_a_150": {
@@ -1797,6 +2115,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_a_150"
  },
  "box_a_151": {
@@ -1809,6 +2129,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_a_151"
  },
  "box_a_152": {
@@ -1821,6 +2143,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_a_152"
  },
  "box_a_153": {
@@ -1833,6 +2157,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_a_153"
  },
  "box_a_154": {
@@ -1845,6 +2171,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_a_154"
  },
  "box_a_155": {
@@ -1857,6 +2185,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_a_155"
  },
  "box_a_156": {
@@ -1869,6 +2199,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_a_156"
  },
  "box_a_157": {
@@ -1881,6 +2213,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_a_157"
  },
  "box_a_158": {
@@ -1893,6 +2227,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_a_158"
  },
  "box_a_159": {
@@ -1905,6 +2241,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_a_159"
  },
  "box_a_160": {
@@ -1917,6 +2255,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_a_160"
  },
  "box_a_161": {
@@ -1929,6 +2269,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_a_161"
  },
  "box_a_162": {
@@ -1941,6 +2283,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_a_162"
  },
  "box_a_163": {
@@ -1953,6 +2297,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_a_163"
  },
  "box_a_164": {
@@ -1965,6 +2311,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_a_164"
  },
  "box_b_001": {
@@ -1977,7 +2325,9 @@
   "rack": "rack_b1_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_b_001"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_001"
  },
  "box_b_002": {
   "mass_kg": 4.0,
@@ -1989,7 +2339,11 @@
   "rack": "rack_b1_0",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_b_002"
+  "tall": false,
+  "easy_for": [
+   "huskies_level_2"
+  ],
+  "pick_location": "shelf_box_b_002"
  },
  "box_b_003": {
   "mass_kg": 4.0,
@@ -2001,7 +2355,9 @@
   "rack": "rack_b1_0",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_b_003"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_003"
  },
  "box_b_004": {
   "mass_kg": 4.0,
@@ -2013,7 +2369,9 @@
   "rack": "rack_b1_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_b_004"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_004"
  },
  "box_b_005": {
   "mass_kg": 4.0,
@@ -2025,7 +2383,9 @@
   "rack": "rack_b1_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_b_005"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_005"
  },
  "box_b_006": {
   "mass_kg": 4.0,
@@ -2037,7 +2397,9 @@
   "rack": "rack_b1_0",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_b_006"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_006"
  },
  "box_b_007": {
   "mass_kg": 4.0,
@@ -2049,7 +2411,9 @@
   "rack": "rack_b1_0",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_b_007"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": null
  },
  "box_b_008": {
   "mass_kg": 4.0,
@@ -2061,7 +2425,9 @@
   "rack": "rack_b1_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_b_008"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_008"
  },
  "box_b_009": {
   "mass_kg": 4.0,
@@ -2073,7 +2439,9 @@
   "rack": "rack_b1_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_b_009"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_009"
  },
  "box_b_010": {
   "mass_kg": 4.0,
@@ -2085,7 +2453,9 @@
   "rack": "rack_b1_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_b_010"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_010"
  },
  "box_b_011": {
   "mass_kg": 4.0,
@@ -2097,7 +2467,9 @@
   "rack": "rack_b1_0",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_b_011"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_011"
  },
  "box_b_012": {
   "mass_kg": 4.0,
@@ -2109,7 +2481,9 @@
   "rack": "rack_b1_0",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_b_012"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_012"
  },
  "box_b_013": {
   "mass_kg": 4.0,
@@ -2121,7 +2495,11 @@
   "rack": "rack_b1_0",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_b_013"
+  "tall": false,
+  "easy_for": [
+   "huskies_level_2"
+  ],
+  "pick_location": "shelf_box_b_013"
  },
  "box_b_014": {
   "mass_kg": 4.0,
@@ -2133,7 +2511,9 @@
   "rack": "rack_b1_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_b_014"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_014"
  },
  "box_b_015": {
   "mass_kg": 4.0,
@@ -2145,7 +2525,9 @@
   "rack": "rack_b2_0",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_b_015"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_015"
  },
  "box_b_016": {
   "mass_kg": 4.0,
@@ -2157,7 +2539,9 @@
   "rack": "rack_b2_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_b_016"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_016"
  },
  "box_b_017": {
   "mass_kg": 4.0,
@@ -2169,7 +2553,9 @@
   "rack": "rack_b2_0",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_b_017"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_017"
  },
  "box_b_018": {
   "mass_kg": 4.0,
@@ -2181,7 +2567,9 @@
   "rack": "rack_b2_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_b_018"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_018"
  },
  "box_b_019": {
   "mass_kg": 4.0,
@@ -2193,7 +2581,9 @@
   "rack": "rack_b2_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_b_019"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_019"
  },
  "box_b_020": {
   "mass_kg": 4.0,
@@ -2205,7 +2595,9 @@
   "rack": "rack_b2_0",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_b_020"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_020"
  },
  "box_b_021": {
   "mass_kg": 4.0,
@@ -2217,7 +2609,9 @@
   "rack": "rack_b2_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_b_021"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_021"
  },
  "box_b_022": {
   "mass_kg": 4.0,
@@ -2229,7 +2623,9 @@
   "rack": "rack_b2_0",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_b_022"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_022"
  },
  "box_b_023": {
   "mass_kg": 4.0,
@@ -2241,7 +2637,9 @@
   "rack": "rack_b2_0",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_b_023"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_023"
  },
  "box_b_024": {
   "mass_kg": 4.0,
@@ -2253,7 +2651,9 @@
   "rack": "rack_b2_0",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_b_024"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_024"
  },
  "box_b_025": {
   "mass_kg": 4.0,
@@ -2265,7 +2665,9 @@
   "rack": "rack_b2_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_b_025"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_025"
  },
  "box_b_026": {
   "mass_kg": 4.0,
@@ -2277,7 +2679,9 @@
   "rack": "rack_b2_0",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_b_026"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_026"
  },
  "box_b_027": {
   "mass_kg": 4.0,
@@ -2289,7 +2693,9 @@
   "rack": "rack_b2_0",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_b_027"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_027"
  },
  "box_b_028": {
   "mass_kg": 4.0,
@@ -2301,7 +2707,9 @@
   "rack": "rack_b2_0",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_b_028"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_028"
  },
  "box_b_029": {
   "mass_kg": 4.0,
@@ -2313,7 +2721,9 @@
   "rack": "rack_b2_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_b_029"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_029"
  },
  "box_b_030": {
   "mass_kg": 4.0,
@@ -2325,7 +2735,9 @@
   "rack": "rack_b2_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_b_030"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_030"
  },
  "box_b_031": {
   "mass_kg": 4.0,
@@ -2337,7 +2749,9 @@
   "rack": "rack_b2_0",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_b_031"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_031"
  },
  "box_b_032": {
   "mass_kg": 4.0,
@@ -2349,7 +2763,9 @@
   "rack": "rack_b2_0",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_b_032"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_032"
  },
  "box_b_033": {
   "mass_kg": 4.0,
@@ -2361,7 +2777,9 @@
   "rack": "rack_b2_0",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_b_033"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_033"
  },
  "box_b_034": {
   "mass_kg": 4.0,
@@ -2373,7 +2791,9 @@
   "rack": "rack_b2_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_b_034"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_034"
  },
  "box_b_035": {
   "mass_kg": 4.0,
@@ -2385,7 +2805,9 @@
   "rack": "rack_b2_0",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_b_035"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_035"
  },
  "box_b_036": {
   "mass_kg": 4.0,
@@ -2397,7 +2819,9 @@
   "rack": "rack_b2_1",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_b_036"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_036"
  },
  "box_b_037": {
   "mass_kg": 4.0,
@@ -2409,7 +2833,9 @@
   "rack": "rack_b2_1",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_b_037"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_037"
  },
  "box_b_038": {
   "mass_kg": 4.0,
@@ -2421,7 +2847,9 @@
   "rack": "rack_b2_1",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_b_038"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_038"
  },
  "box_b_039": {
   "mass_kg": 4.0,
@@ -2433,7 +2861,9 @@
   "rack": "rack_b2_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_b_039"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_039"
  },
  "box_b_040": {
   "mass_kg": 4.0,
@@ -2445,7 +2875,9 @@
   "rack": "rack_b2_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_b_040"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_040"
  },
  "box_b_041": {
   "mass_kg": 4.0,
@@ -2457,7 +2889,9 @@
   "rack": "rack_b2_1",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_b_041"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_041"
  },
  "box_b_042": {
   "mass_kg": 4.0,
@@ -2469,7 +2903,9 @@
   "rack": "rack_b2_1",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_b_042"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_042"
  },
  "box_b_043": {
   "mass_kg": 4.0,
@@ -2481,7 +2917,9 @@
   "rack": "rack_b2_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_b_043"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": null
  },
  "box_b_044": {
   "mass_kg": 4.0,
@@ -2493,7 +2931,9 @@
   "rack": "rack_b2_1",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_b_044"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": null
  },
  "box_b_045": {
   "mass_kg": 4.0,
@@ -2505,7 +2945,9 @@
   "rack": "rack_b2_1",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_b_045"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": null
  },
  "box_b_046": {
   "mass_kg": 4.0,
@@ -2517,7 +2959,9 @@
   "rack": "rack_b2_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_b_046"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": null
  },
  "box_b_047": {
   "mass_kg": 4.0,
@@ -2529,7 +2973,9 @@
   "rack": "rack_b2_1",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_b_047"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_047"
  },
  "box_b_048": {
   "mass_kg": 4.0,
@@ -2541,7 +2987,9 @@
   "rack": "rack_b2_1",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_b_048"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": null
  },
  "box_b_049": {
   "mass_kg": 4.0,
@@ -2553,7 +3001,9 @@
   "rack": "rack_b2_1",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_b_049"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_049"
  },
  "box_b_050": {
   "mass_kg": 4.0,
@@ -2565,7 +3015,9 @@
   "rack": "rack_b3_0",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_b_050"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_050"
  },
  "box_b_051": {
   "mass_kg": 4.0,
@@ -2577,7 +3029,9 @@
   "rack": "rack_b3_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_b_051"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_051"
  },
  "box_b_052": {
   "mass_kg": 4.0,
@@ -2589,7 +3043,9 @@
   "rack": "rack_b3_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_b_052"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_052"
  },
  "box_b_053": {
   "mass_kg": 4.0,
@@ -2601,7 +3057,9 @@
   "rack": "rack_b3_0",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_b_053"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_053"
  },
  "box_b_054": {
   "mass_kg": 4.0,
@@ -2613,7 +3071,9 @@
   "rack": "rack_b3_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_b_054"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_054"
  },
  "box_b_055": {
   "mass_kg": 4.0,
@@ -2625,7 +3085,9 @@
   "rack": "rack_b3_0",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_b_055"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_055"
  },
  "box_b_056": {
   "mass_kg": 4.0,
@@ -2637,7 +3099,9 @@
   "rack": "rack_b3_0",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_b_056"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_056"
  },
  "box_b_057": {
   "mass_kg": 4.0,
@@ -2649,7 +3113,9 @@
   "rack": "rack_b3_0",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_b_057"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_057"
  },
  "box_b_058": {
   "mass_kg": 4.0,
@@ -2661,7 +3127,9 @@
   "rack": "rack_b3_0",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_b_058"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_058"
  },
  "box_b_059": {
   "mass_kg": 4.0,
@@ -2673,7 +3141,9 @@
   "rack": "rack_b3_0",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_b_059"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_059"
  },
  "box_b_060": {
   "mass_kg": 4.0,
@@ -2685,7 +3155,9 @@
   "rack": "rack_b3_0",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_b_060"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_060"
  },
  "box_b_061": {
   "mass_kg": 4.0,
@@ -2697,7 +3169,9 @@
   "rack": "rack_b3_0",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_b_061"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_061"
  },
  "box_b_062": {
   "mass_kg": 4.0,
@@ -2709,7 +3183,9 @@
   "rack": "rack_b3_0",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_b_062"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_062"
  },
  "box_b_063": {
   "mass_kg": 4.0,
@@ -2721,7 +3197,9 @@
   "rack": "rack_b3_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_b_063"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_063"
  },
  "box_b_064": {
   "mass_kg": 4.0,
@@ -2733,7 +3211,9 @@
   "rack": "rack_b3_0",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_b_064"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_064"
  },
  "box_b_065": {
   "mass_kg": 4.0,
@@ -2745,7 +3225,9 @@
   "rack": "rack_b3_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_b_065"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_065"
  },
  "box_b_066": {
   "mass_kg": 4.0,
@@ -2757,7 +3239,9 @@
   "rack": "rack_b3_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_b_066"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_066"
  },
  "box_b_067": {
   "mass_kg": 4.0,
@@ -2769,7 +3253,9 @@
   "rack": "rack_b3_0",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_b_067"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_067"
  },
  "box_b_068": {
   "mass_kg": 4.0,
@@ -2781,7 +3267,9 @@
   "rack": "rack_b3_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_b_068"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_068"
  },
  "box_b_069": {
   "mass_kg": 4.0,
@@ -2793,7 +3281,9 @@
   "rack": "rack_b3_1",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_b_069"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_069"
  },
  "box_b_070": {
   "mass_kg": 4.0,
@@ -2805,7 +3295,9 @@
   "rack": "rack_b3_1",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_b_070"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_070"
  },
  "box_b_071": {
   "mass_kg": 4.0,
@@ -2817,7 +3309,9 @@
   "rack": "rack_b3_1",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_b_071"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_071"
  },
  "box_b_072": {
   "mass_kg": 4.0,
@@ -2829,7 +3323,9 @@
   "rack": "rack_b3_1",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_b_072"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_072"
  },
  "box_b_073": {
   "mass_kg": 4.0,
@@ -2841,7 +3337,9 @@
   "rack": "rack_b3_1",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_b_073"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_073"
  },
  "box_b_074": {
   "mass_kg": 4.0,
@@ -2853,7 +3351,9 @@
   "rack": "rack_b3_1",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_b_074"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_074"
  },
  "box_b_075": {
   "mass_kg": 4.0,
@@ -2865,7 +3365,9 @@
   "rack": "rack_b3_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_b_075"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_075"
  },
  "box_b_076": {
   "mass_kg": 4.0,
@@ -2877,7 +3379,9 @@
   "rack": "rack_b3_1",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_b_076"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_076"
  },
  "box_b_077": {
   "mass_kg": 4.0,
@@ -2889,7 +3393,9 @@
   "rack": "rack_b3_1",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_b_077"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_077"
  },
  "box_b_078": {
   "mass_kg": 4.0,
@@ -2901,7 +3407,9 @@
   "rack": "rack_b3_1",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_b_078"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_078"
  },
  "box_b_079": {
   "mass_kg": 4.0,
@@ -2913,7 +3421,9 @@
   "rack": "rack_b3_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_b_079"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_079"
  },
  "box_b_080": {
   "mass_kg": 4.0,
@@ -2925,7 +3435,9 @@
   "rack": "rack_b3_1",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_b_080"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_080"
  },
  "box_b_081": {
   "mass_kg": 4.0,
@@ -2937,7 +3449,9 @@
   "rack": "rack_b3_1",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_b_081"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_081"
  },
  "box_b_082": {
   "mass_kg": 4.0,
@@ -2949,7 +3463,9 @@
   "rack": "rack_b3_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_b_082"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_082"
  },
  "box_b_083": {
   "mass_kg": 4.0,
@@ -2961,7 +3477,9 @@
   "rack": "rack_b3_1",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_b_083"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_083"
  },
  "box_b_084": {
   "mass_kg": 4.0,
@@ -2973,7 +3491,9 @@
   "rack": "rack_b3_1",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_b_084"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_084"
  },
  "box_b_085": {
   "mass_kg": 4.0,
@@ -2985,7 +3505,9 @@
   "rack": "rack_b3_1",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_b_085"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_085"
  },
  "box_b_086": {
   "mass_kg": 4.0,
@@ -2997,7 +3519,9 @@
   "rack": "rack_b3_1",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_b_086"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_086"
  },
  "box_b_087": {
   "mass_kg": 4.0,
@@ -3009,7 +3533,9 @@
   "rack": "rack_b4_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_b_087"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_087"
  },
  "box_b_088": {
   "mass_kg": 4.0,
@@ -3021,7 +3547,9 @@
   "rack": "rack_b4_0",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_b_088"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_088"
  },
  "box_b_089": {
   "mass_kg": 4.0,
@@ -3033,7 +3561,9 @@
   "rack": "rack_b4_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_b_089"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_089"
  },
  "box_b_090": {
   "mass_kg": 4.0,
@@ -3045,7 +3575,9 @@
   "rack": "rack_b4_0",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_b_090"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_090"
  },
  "box_b_091": {
   "mass_kg": 4.0,
@@ -3057,7 +3589,9 @@
   "rack": "rack_b4_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_b_091"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_091"
  },
  "box_b_092": {
   "mass_kg": 4.0,
@@ -3069,7 +3603,9 @@
   "rack": "rack_b4_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_b_092"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_092"
  },
  "box_b_093": {
   "mass_kg": 4.0,
@@ -3081,7 +3617,9 @@
   "rack": "rack_b4_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_b_093"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_093"
  },
  "box_b_094": {
   "mass_kg": 4.0,
@@ -3093,7 +3631,9 @@
   "rack": "rack_b4_0",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_b_094"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_094"
  },
  "box_b_095": {
   "mass_kg": 4.0,
@@ -3105,7 +3645,9 @@
   "rack": "rack_b4_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_b_095"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_095"
  },
  "box_b_096": {
   "mass_kg": 4.0,
@@ -3117,7 +3659,9 @@
   "rack": "rack_b4_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_b_096"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_096"
  },
  "box_b_097": {
   "mass_kg": 4.0,
@@ -3129,7 +3673,9 @@
   "rack": "rack_b4_1",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_b_097"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_097"
  },
  "box_b_098": {
   "mass_kg": 4.0,
@@ -3141,7 +3687,9 @@
   "rack": "rack_b4_1",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_b_098"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_098"
  },
  "box_b_099": {
   "mass_kg": 4.0,
@@ -3153,7 +3701,9 @@
   "rack": "rack_b4_1",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_b_099"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_099"
  },
  "box_b_100": {
   "mass_kg": 4.0,
@@ -3165,7 +3715,9 @@
   "rack": "rack_b4_1",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_b_100"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_100"
  },
  "box_b_101": {
   "mass_kg": 4.0,
@@ -3177,7 +3729,9 @@
   "rack": "rack_b4_1",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_b_101"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_101"
  },
  "box_b_102": {
   "mass_kg": 4.0,
@@ -3189,7 +3743,9 @@
   "rack": "rack_b4_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_b_102"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_102"
  },
  "box_b_103": {
   "mass_kg": 4.0,
@@ -3201,7 +3757,9 @@
   "rack": "rack_b4_1",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_b_103"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_103"
  },
  "box_b_104": {
   "mass_kg": 4.0,
@@ -3213,7 +3771,9 @@
   "rack": "rack_b4_1",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_b_104"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_104"
  },
  "box_b_105": {
   "mass_kg": 4.0,
@@ -3225,7 +3785,9 @@
   "rack": "rack_b4_1",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_b_105"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_105"
  },
  "box_b_106": {
   "mass_kg": 4.0,
@@ -3237,7 +3799,9 @@
   "rack": "rack_b4_1",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_b_106"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_106"
  },
  "box_b_107": {
   "mass_kg": 4.0,
@@ -3249,7 +3813,9 @@
   "rack": "rack_b4_1",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_b_107"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_107"
  },
  "box_b_108": {
   "mass_kg": 4.0,
@@ -3261,7 +3827,9 @@
   "rack": "rack_b4_1",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_b_108"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_108"
  },
  "box_b_109": {
   "mass_kg": 4.0,
@@ -3273,7 +3841,9 @@
   "rack": "rack_b4_1",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_b_109"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_109"
  },
  "box_b_110": {
   "mass_kg": 4.0,
@@ -3285,7 +3855,9 @@
   "rack": "rack_b4_1",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_b_110"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_110"
  },
  "box_b_111": {
   "mass_kg": 4.0,
@@ -3297,7 +3869,9 @@
   "rack": "rack_b4_1",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_b_111"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_111"
  },
  "box_b_112": {
   "mass_kg": 4.0,
@@ -3309,7 +3883,9 @@
   "rack": "rack_b4_1",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_b_112"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_112"
  },
  "box_b_113": {
   "mass_kg": 4.0,
@@ -3321,7 +3897,9 @@
   "rack": "rack_b4_1",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_b_113"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_113"
  },
  "box_b_114": {
   "mass_kg": 4.0,
@@ -3333,7 +3911,9 @@
   "rack": "rack_b4_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_b_114"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_114"
  },
  "box_b_115": {
   "mass_kg": 4.0,
@@ -3345,7 +3925,9 @@
   "rack": "rack_b4_1",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_b_115"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_115"
  },
  "box_b_116": {
   "mass_kg": 4.0,
@@ -3357,7 +3939,9 @@
   "rack": "rack_b4_1",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_b_116"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_116"
  },
  "box_b_117": {
   "mass_kg": 4.0,
@@ -3369,7 +3953,9 @@
   "rack": "rack_b4_1",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_b_117"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_117"
  },
  "box_b_118": {
   "mass_kg": 4.0,
@@ -3381,7 +3967,9 @@
   "rack": "rack_b4_1",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_b_118"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_118"
  },
  "box_b_119": {
   "mass_kg": 4.0,
@@ -3393,7 +3981,9 @@
   "rack": "rack_b5_0",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_b_119"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_119"
  },
  "box_b_120": {
   "mass_kg": 4.0,
@@ -3405,7 +3995,9 @@
   "rack": "rack_b5_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_b_120"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_120"
  },
  "box_b_121": {
   "mass_kg": 4.0,
@@ -3417,7 +4009,9 @@
   "rack": "rack_b5_0",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_b_121"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": null
  },
  "box_b_122": {
   "mass_kg": 4.0,
@@ -3429,7 +4023,9 @@
   "rack": "rack_b5_0",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_b_122"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_122"
  },
  "box_b_123": {
   "mass_kg": 4.0,
@@ -3441,7 +4037,9 @@
   "rack": "rack_b5_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_b_123"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_123"
  },
  "box_b_124": {
   "mass_kg": 4.0,
@@ -3453,7 +4051,9 @@
   "rack": "rack_b5_0",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_b_124"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_124"
  },
  "box_b_125": {
   "mass_kg": 4.0,
@@ -3465,7 +4065,11 @@
   "rack": "rack_b5_0",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_b_125"
+  "tall": false,
+  "easy_for": [
+   "huskies_level_2"
+  ],
+  "pick_location": "shelf_box_b_125"
  },
  "box_b_126": {
   "mass_kg": 4.0,
@@ -3477,7 +4081,9 @@
   "rack": "rack_b5_0",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_b_126"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_126"
  },
  "box_b_127": {
   "mass_kg": 4.0,
@@ -3489,7 +4095,9 @@
   "rack": "rack_b5_0",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_b_127"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_127"
  },
  "box_b_128": {
   "mass_kg": 4.0,
@@ -3501,7 +4109,9 @@
   "rack": "rack_b5_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_b_128"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_128"
  },
  "box_b_129": {
   "mass_kg": 4.0,
@@ -3513,7 +4123,9 @@
   "rack": "rack_b5_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_b_129"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_129"
  },
  "box_b_130": {
   "mass_kg": 4.0,
@@ -3525,7 +4137,9 @@
   "rack": "rack_b5_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_b_130"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_130"
  },
  "box_b_131": {
   "mass_kg": 4.0,
@@ -3537,7 +4151,9 @@
   "rack": "rack_b5_0",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_b_131"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_131"
  },
  "box_b_132": {
   "mass_kg": 4.0,
@@ -3549,7 +4165,11 @@
   "rack": "rack_b5_0",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_b_132"
+  "tall": false,
+  "easy_for": [
+   "huskies_level_2"
+  ],
+  "pick_location": "shelf_box_b_132"
  },
  "box_b_133": {
   "mass_kg": 4.0,
@@ -3561,7 +4181,9 @@
   "rack": "rack_b5_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_b_133"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_133"
  },
  "box_b_134": {
   "mass_kg": 4.0,
@@ -3573,7 +4195,9 @@
   "rack": "rack_b5_0",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_b_134"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_134"
  },
  "box_b_135": {
   "mass_kg": 4.0,
@@ -3585,7 +4209,9 @@
   "rack": "rack_b5_0",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_b_135"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_135"
  },
  "box_b_136": {
   "mass_kg": 4.0,
@@ -3597,7 +4223,11 @@
   "rack": "rack_b5_0",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_b_136"
+  "tall": false,
+  "easy_for": [
+   "huskies_level_2"
+  ],
+  "pick_location": "shelf_box_b_136"
  },
  "box_b_137": {
   "mass_kg": 4.0,
@@ -3609,7 +4239,9 @@
   "rack": "rack_b5_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_b_137"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_137"
  },
  "box_b_138": {
   "mass_kg": 4.0,
@@ -3621,7 +4253,9 @@
   "rack": "rack_b5_1",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_b_138"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_138"
  },
  "box_b_139": {
   "mass_kg": 4.0,
@@ -3633,7 +4267,9 @@
   "rack": "rack_b5_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_b_139"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_139"
  },
  "box_b_140": {
   "mass_kg": 4.0,
@@ -3645,7 +4281,9 @@
   "rack": "rack_b5_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_b_140"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_140"
  },
  "box_b_141": {
   "mass_kg": 4.0,
@@ -3657,7 +4295,9 @@
   "rack": "rack_b5_1",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_b_141"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_141"
  },
  "box_b_142": {
   "mass_kg": 4.0,
@@ -3669,7 +4309,9 @@
   "rack": "rack_b5_1",
   "level": 4,
   "z_bottom_m": 1.452,
-  "pick_location": "box_b_142"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_142"
  },
  "box_b_143": {
   "mass_kg": 4.0,
@@ -3681,7 +4323,9 @@
   "rack": "rack_b5_1",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_b_143"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_143"
  },
  "box_b_144": {
   "mass_kg": 4.0,
@@ -3693,7 +4337,9 @@
   "rack": "rack_b5_1",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_b_144"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_144"
  },
  "box_b_145": {
   "mass_kg": 4.0,
@@ -3705,7 +4351,9 @@
   "rack": "rack_b5_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_b_145"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_145"
  },
  "box_b_146": {
   "mass_kg": 4.0,
@@ -3717,7 +4365,9 @@
   "rack": "rack_b5_1",
   "level": 2,
   "z_bottom_m": 0.552,
-  "pick_location": "box_b_146"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_146"
  },
  "box_b_147": {
   "mass_kg": 4.0,
@@ -3729,7 +4379,9 @@
   "rack": "rack_b5_1",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_b_147"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_147"
  },
  "box_b_148": {
   "mass_kg": 4.0,
@@ -3741,7 +4393,9 @@
   "rack": "rack_b5_1",
   "level": 3,
   "z_bottom_m": 1.002,
-  "pick_location": "box_b_148"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_148"
  },
  "box_b_149": {
   "mass_kg": 4.0,
@@ -3753,7 +4407,9 @@
   "rack": "rack_b5_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_b_149"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_149"
  },
  "box_b_150": {
   "mass_kg": 4.0,
@@ -3765,7 +4421,9 @@
   "rack": "rack_b5_1",
   "level": 5,
   "z_bottom_m": 1.902,
-  "pick_location": "box_b_150"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_b_150"
  },
  "box_b_151": {
   "mass_kg": 4.0,
@@ -3777,6 +4435,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_b_151"
  },
  "box_b_152": {
@@ -3789,6 +4449,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_b_152"
  },
  "box_b_153": {
@@ -3801,6 +4463,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_b_153"
  },
  "box_b_154": {
@@ -3813,6 +4477,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_b_154"
  },
  "box_b_155": {
@@ -3825,6 +4491,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_b_155"
  },
  "box_b_156": {
@@ -3837,6 +4505,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_b_156"
  },
  "box_b_157": {
@@ -3849,6 +4519,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_b_157"
  },
  "box_b_158": {
@@ -3861,6 +4533,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_b_158"
  },
  "box_b_159": {
@@ -3873,6 +4547,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_b_159"
  },
  "box_b_160": {
@@ -3885,6 +4561,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_b_160"
  },
  "box_b_161": {
@@ -3897,6 +4575,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_b_161"
  },
  "box_b_162": {
@@ -3909,6 +4589,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_b_162"
  },
  "box_b_163": {
@@ -3921,6 +4603,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_b_163"
  },
  "box_b_164": {
@@ -3933,6 +4617,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_b_164"
  },
  "box_b_165": {
@@ -3945,6 +4631,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_b_165"
  },
  "box_b_166": {
@@ -3957,6 +4645,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": false,
+  "easy_for": [],
   "pick_location": "box_b_166"
  },
  "box_c_001": {
@@ -3969,7 +4659,9 @@
   "rack": "rack_c1_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_c_001"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_001"
  },
  "box_c_002": {
   "mass_kg": 8.0,
@@ -3981,7 +4673,9 @@
   "rack": "rack_c1_0",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_c_002"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_002"
  },
  "box_c_003": {
   "mass_kg": 8.0,
@@ -3993,7 +4687,9 @@
   "rack": "rack_c1_0",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_c_003"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_003"
  },
  "box_c_004": {
   "mass_kg": 8.0,
@@ -4005,7 +4701,9 @@
   "rack": "rack_c1_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_c_004"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_004"
  },
  "box_c_005": {
   "mass_kg": 8.0,
@@ -4017,7 +4715,9 @@
   "rack": "rack_c1_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_c_005"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_005"
  },
  "box_c_006": {
   "mass_kg": 8.0,
@@ -4029,7 +4729,9 @@
   "rack": "rack_c1_0",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_c_006"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_006"
  },
  "box_c_007": {
   "mass_kg": 8.0,
@@ -4041,7 +4743,9 @@
   "rack": "rack_c1_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_c_007"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_007"
  },
  "box_c_008": {
   "mass_kg": 8.0,
@@ -4053,7 +4757,9 @@
   "rack": "rack_c1_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_c_008"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_008"
  },
  "box_c_009": {
   "mass_kg": 8.0,
@@ -4065,7 +4771,9 @@
   "rack": "rack_c1_0",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_c_009"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_009"
  },
  "box_c_010": {
   "mass_kg": 8.0,
@@ -4077,7 +4785,9 @@
   "rack": "rack_c1_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_c_010"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_010"
  },
  "box_c_011": {
   "mass_kg": 8.0,
@@ -4089,7 +4799,9 @@
   "rack": "rack_c2_0",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_c_011"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_011"
  },
  "box_c_012": {
   "mass_kg": 8.0,
@@ -4101,7 +4813,9 @@
   "rack": "rack_c2_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_c_012"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_012"
  },
  "box_c_013": {
   "mass_kg": 8.0,
@@ -4113,7 +4827,9 @@
   "rack": "rack_c2_0",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_c_013"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_013"
  },
  "box_c_014": {
   "mass_kg": 8.0,
@@ -4125,7 +4841,9 @@
   "rack": "rack_c2_0",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_c_014"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_014"
  },
  "box_c_015": {
   "mass_kg": 8.0,
@@ -4137,7 +4855,9 @@
   "rack": "rack_c2_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_c_015"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_015"
  },
  "box_c_016": {
   "mass_kg": 8.0,
@@ -4149,7 +4869,9 @@
   "rack": "rack_c2_0",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_c_016"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_016"
  },
  "box_c_017": {
   "mass_kg": 8.0,
@@ -4161,7 +4883,9 @@
   "rack": "rack_c2_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_c_017"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_017"
  },
  "box_c_018": {
   "mass_kg": 8.0,
@@ -4173,7 +4897,9 @@
   "rack": "rack_c2_0",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_c_018"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_018"
  },
  "box_c_019": {
   "mass_kg": 8.0,
@@ -4185,7 +4911,9 @@
   "rack": "rack_c2_0",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_c_019"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_019"
  },
  "box_c_020": {
   "mass_kg": 8.0,
@@ -4197,7 +4925,9 @@
   "rack": "rack_c2_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_c_020"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_020"
  },
  "box_c_021": {
   "mass_kg": 8.0,
@@ -4209,7 +4939,9 @@
   "rack": "rack_c2_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_c_021"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_021"
  },
  "box_c_022": {
   "mass_kg": 8.0,
@@ -4221,7 +4953,9 @@
   "rack": "rack_c2_0",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_c_022"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_022"
  },
  "box_c_023": {
   "mass_kg": 8.0,
@@ -4233,7 +4967,9 @@
   "rack": "rack_c2_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_c_023"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_023"
  },
  "box_c_024": {
   "mass_kg": 8.0,
@@ -4245,7 +4981,9 @@
   "rack": "rack_c2_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_c_024"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_024"
  },
  "box_c_025": {
   "mass_kg": 8.0,
@@ -4257,7 +4995,9 @@
   "rack": "rack_c2_1",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_c_025"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_025"
  },
  "box_c_026": {
   "mass_kg": 8.0,
@@ -4269,7 +5009,9 @@
   "rack": "rack_c2_1",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_c_026"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_026"
  },
  "box_c_027": {
   "mass_kg": 8.0,
@@ -4281,7 +5023,9 @@
   "rack": "rack_c2_1",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_c_027"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_027"
  },
  "box_c_028": {
   "mass_kg": 8.0,
@@ -4293,7 +5037,9 @@
   "rack": "rack_c2_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_c_028"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_028"
  },
  "box_c_029": {
   "mass_kg": 8.0,
@@ -4305,7 +5051,9 @@
   "rack": "rack_c2_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_c_029"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_029"
  },
  "box_c_030": {
   "mass_kg": 8.0,
@@ -4317,7 +5065,9 @@
   "rack": "rack_c2_1",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_c_030"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_030"
  },
  "box_c_031": {
   "mass_kg": 8.0,
@@ -4329,7 +5079,9 @@
   "rack": "rack_c2_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_c_031"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_031"
  },
  "box_c_032": {
   "mass_kg": 8.0,
@@ -4341,7 +5093,9 @@
   "rack": "rack_c2_1",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_c_032"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_032"
  },
  "box_c_033": {
   "mass_kg": 8.0,
@@ -4353,7 +5107,9 @@
   "rack": "rack_c2_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_c_033"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_033"
  },
  "box_c_034": {
   "mass_kg": 8.0,
@@ -4365,7 +5121,9 @@
   "rack": "rack_c2_1",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_c_034"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_034"
  },
  "box_c_035": {
   "mass_kg": 8.0,
@@ -4377,7 +5135,9 @@
   "rack": "rack_c2_1",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_c_035"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_035"
  },
  "box_c_036": {
   "mass_kg": 8.0,
@@ -4389,7 +5149,9 @@
   "rack": "rack_c3_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_c_036"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_036"
  },
  "box_c_037": {
   "mass_kg": 8.0,
@@ -4401,7 +5163,9 @@
   "rack": "rack_c3_0",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_c_037"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_037"
  },
  "box_c_038": {
   "mass_kg": 8.0,
@@ -4413,7 +5177,9 @@
   "rack": "rack_c3_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_c_038"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_038"
  },
  "box_c_039": {
   "mass_kg": 8.0,
@@ -4425,7 +5191,9 @@
   "rack": "rack_c3_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_c_039"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_039"
  },
  "box_c_040": {
   "mass_kg": 8.0,
@@ -4437,7 +5205,9 @@
   "rack": "rack_c3_0",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_c_040"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_040"
  },
  "box_c_041": {
   "mass_kg": 8.0,
@@ -4449,7 +5219,9 @@
   "rack": "rack_c3_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_c_041"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_041"
  },
  "box_c_042": {
   "mass_kg": 8.0,
@@ -4461,7 +5233,9 @@
   "rack": "rack_c3_0",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_c_042"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_042"
  },
  "box_c_043": {
   "mass_kg": 8.0,
@@ -4473,7 +5247,9 @@
   "rack": "rack_c3_0",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_c_043"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_043"
  },
  "box_c_044": {
   "mass_kg": 8.0,
@@ -4485,7 +5261,9 @@
   "rack": "rack_c3_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_c_044"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_044"
  },
  "box_c_045": {
   "mass_kg": 8.0,
@@ -4497,7 +5275,9 @@
   "rack": "rack_c3_0",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_c_045"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_045"
  },
  "box_c_046": {
   "mass_kg": 8.0,
@@ -4509,7 +5289,9 @@
   "rack": "rack_c3_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_c_046"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_046"
  },
  "box_c_047": {
   "mass_kg": 8.0,
@@ -4521,7 +5303,9 @@
   "rack": "rack_c3_1",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_c_047"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_047"
  },
  "box_c_048": {
   "mass_kg": 8.0,
@@ -4533,7 +5317,9 @@
   "rack": "rack_c3_1",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_c_048"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_048"
  },
  "box_c_049": {
   "mass_kg": 8.0,
@@ -4545,7 +5331,9 @@
   "rack": "rack_c3_1",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_c_049"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_049"
  },
  "box_c_050": {
   "mass_kg": 8.0,
@@ -4557,7 +5345,9 @@
   "rack": "rack_c3_1",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_c_050"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_050"
  },
  "box_c_051": {
   "mass_kg": 8.0,
@@ -4569,7 +5359,9 @@
   "rack": "rack_c3_1",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_c_051"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_051"
  },
  "box_c_052": {
   "mass_kg": 8.0,
@@ -4581,7 +5373,9 @@
   "rack": "rack_c3_1",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_c_052"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_052"
  },
  "box_c_053": {
   "mass_kg": 8.0,
@@ -4593,7 +5387,9 @@
   "rack": "rack_c3_1",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_c_053"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_053"
  },
  "box_c_054": {
   "mass_kg": 8.0,
@@ -4605,7 +5401,9 @@
   "rack": "rack_c3_1",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_c_054"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_054"
  },
  "box_c_055": {
   "mass_kg": 8.0,
@@ -4617,7 +5415,9 @@
   "rack": "rack_c3_1",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_c_055"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_055"
  },
  "box_c_056": {
   "mass_kg": 8.0,
@@ -4629,7 +5429,9 @@
   "rack": "rack_c3_1",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_c_056"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_056"
  },
  "box_c_057": {
   "mass_kg": 8.0,
@@ -4641,7 +5443,9 @@
   "rack": "rack_c3_1",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_c_057"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_057"
  },
  "box_c_058": {
   "mass_kg": 8.0,
@@ -4653,7 +5457,9 @@
   "rack": "rack_c4_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_c_058"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_058"
  },
  "box_c_059": {
   "mass_kg": 8.0,
@@ -4665,7 +5471,9 @@
   "rack": "rack_c4_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_c_059"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_059"
  },
  "box_c_060": {
   "mass_kg": 8.0,
@@ -4677,7 +5485,9 @@
   "rack": "rack_c4_0",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_c_060"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_060"
  },
  "box_c_061": {
   "mass_kg": 8.0,
@@ -4689,7 +5499,9 @@
   "rack": "rack_c4_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_c_061"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_061"
  },
  "box_c_062": {
   "mass_kg": 8.0,
@@ -4701,7 +5513,9 @@
   "rack": "rack_c4_0",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_c_062"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_062"
  },
  "box_c_063": {
   "mass_kg": 8.0,
@@ -4713,7 +5527,9 @@
   "rack": "rack_c4_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_c_063"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_063"
  },
  "box_c_064": {
   "mass_kg": 8.0,
@@ -4725,7 +5541,9 @@
   "rack": "rack_c4_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_c_064"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_064"
  },
  "box_c_065": {
   "mass_kg": 8.0,
@@ -4737,7 +5555,9 @@
   "rack": "rack_c4_0",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_c_065"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_065"
  },
  "box_c_066": {
   "mass_kg": 8.0,
@@ -4749,7 +5569,9 @@
   "rack": "rack_c4_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_c_066"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_066"
  },
  "box_c_067": {
   "mass_kg": 8.0,
@@ -4761,7 +5583,9 @@
   "rack": "rack_c4_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_c_067"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_067"
  },
  "box_c_068": {
   "mass_kg": 8.0,
@@ -4773,7 +5597,9 @@
   "rack": "rack_c4_0",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_c_068"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_068"
  },
  "box_c_069": {
   "mass_kg": 8.0,
@@ -4785,7 +5611,9 @@
   "rack": "rack_c4_0",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_c_069"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_069"
  },
  "box_c_070": {
   "mass_kg": 8.0,
@@ -4797,7 +5625,9 @@
   "rack": "rack_c4_0",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_c_070"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_070"
  },
  "box_c_071": {
   "mass_kg": 8.0,
@@ -4809,7 +5639,9 @@
   "rack": "rack_c4_1",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_c_071"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_071"
  },
  "box_c_072": {
   "mass_kg": 8.0,
@@ -4821,7 +5653,9 @@
   "rack": "rack_c4_1",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_c_072"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_072"
  },
  "box_c_073": {
   "mass_kg": 8.0,
@@ -4833,7 +5667,9 @@
   "rack": "rack_c4_1",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_c_073"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_073"
  },
  "box_c_074": {
   "mass_kg": 8.0,
@@ -4845,7 +5681,9 @@
   "rack": "rack_c4_1",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_c_074"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_074"
  },
  "box_c_075": {
   "mass_kg": 8.0,
@@ -4857,7 +5695,9 @@
   "rack": "rack_c4_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_c_075"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_075"
  },
  "box_c_076": {
   "mass_kg": 8.0,
@@ -4869,7 +5709,9 @@
   "rack": "rack_c4_1",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_c_076"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_076"
  },
  "box_c_077": {
   "mass_kg": 8.0,
@@ -4881,7 +5723,9 @@
   "rack": "rack_c4_1",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_c_077"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_077"
  },
  "box_c_078": {
   "mass_kg": 8.0,
@@ -4893,7 +5737,9 @@
   "rack": "rack_c4_1",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_c_078"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_078"
  },
  "box_c_079": {
   "mass_kg": 8.0,
@@ -4905,7 +5751,9 @@
   "rack": "rack_c4_1",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_c_079"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_079"
  },
  "box_c_080": {
   "mass_kg": 8.0,
@@ -4917,7 +5765,9 @@
   "rack": "rack_c4_1",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_c_080"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_080"
  },
  "box_c_081": {
   "mass_kg": 8.0,
@@ -4929,7 +5779,9 @@
   "rack": "rack_c5_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_c_081"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_081"
  },
  "box_c_082": {
   "mass_kg": 8.0,
@@ -4941,7 +5793,9 @@
   "rack": "rack_c5_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_c_082"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_082"
  },
  "box_c_083": {
   "mass_kg": 8.0,
@@ -4953,7 +5807,9 @@
   "rack": "rack_c5_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_c_083"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_083"
  },
  "box_c_084": {
   "mass_kg": 8.0,
@@ -4965,7 +5821,9 @@
   "rack": "rack_c5_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_c_084"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_084"
  },
  "box_c_085": {
   "mass_kg": 8.0,
@@ -4977,7 +5835,9 @@
   "rack": "rack_c5_0",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_c_085"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_085"
  },
  "box_c_086": {
   "mass_kg": 8.0,
@@ -4989,7 +5849,9 @@
   "rack": "rack_c5_0",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_c_086"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_086"
  },
  "box_c_087": {
   "mass_kg": 8.0,
@@ -5001,7 +5863,9 @@
   "rack": "rack_c5_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_c_087"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_087"
  },
  "box_c_088": {
   "mass_kg": 8.0,
@@ -5013,7 +5877,9 @@
   "rack": "rack_c5_0",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_c_088"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_088"
  },
  "box_c_089": {
   "mass_kg": 8.0,
@@ -5025,7 +5891,9 @@
   "rack": "rack_c5_0",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_c_089"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_089"
  },
  "box_c_090": {
   "mass_kg": 8.0,
@@ -5037,7 +5905,9 @@
   "rack": "rack_c5_0",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_c_090"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_090"
  },
  "box_c_091": {
   "mass_kg": 8.0,
@@ -5049,7 +5919,9 @@
   "rack": "rack_c5_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_c_091"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_091"
  },
  "box_c_092": {
   "mass_kg": 8.0,
@@ -5061,7 +5933,9 @@
   "rack": "rack_c5_0",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_c_092"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_092"
  },
  "box_c_093": {
   "mass_kg": 8.0,
@@ -5073,7 +5947,9 @@
   "rack": "rack_c5_1",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_c_093"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_093"
  },
  "box_c_094": {
   "mass_kg": 8.0,
@@ -5085,7 +5961,9 @@
   "rack": "rack_c5_1",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_c_094"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_094"
  },
  "box_c_095": {
   "mass_kg": 8.0,
@@ -5097,7 +5975,9 @@
   "rack": "rack_c5_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_c_095"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_095"
  },
  "box_c_096": {
   "mass_kg": 8.0,
@@ -5109,7 +5989,9 @@
   "rack": "rack_c5_1",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_c_096"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_096"
  },
  "box_c_097": {
   "mass_kg": 8.0,
@@ -5121,7 +6003,9 @@
   "rack": "rack_c5_1",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_c_097"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_097"
  },
  "box_c_098": {
   "mass_kg": 8.0,
@@ -5133,7 +6017,9 @@
   "rack": "rack_c5_1",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_c_098"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_098"
  },
  "box_c_099": {
   "mass_kg": 8.0,
@@ -5145,7 +6031,9 @@
   "rack": "rack_c5_1",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_c_099"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_099"
  },
  "box_c_100": {
   "mass_kg": 8.0,
@@ -5157,7 +6045,9 @@
   "rack": "rack_c5_1",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_c_100"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_100"
  },
  "box_c_101": {
   "mass_kg": 8.0,
@@ -5169,7 +6059,9 @@
   "rack": "rack_c5_1",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_c_101"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_101"
  },
  "box_c_102": {
   "mass_kg": 8.0,
@@ -5181,7 +6073,9 @@
   "rack": "rack_c5_1",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_c_102"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_102"
  },
  "box_c_103": {
   "mass_kg": 8.0,
@@ -5193,7 +6087,9 @@
   "rack": "rack_c5_1",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_c_103"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_103"
  },
  "box_c_104": {
   "mass_kg": 8.0,
@@ -5205,7 +6101,9 @@
   "rack": "rack_c5_1",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_c_104"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_104"
  },
  "box_c_105": {
   "mass_kg": 8.0,
@@ -5217,7 +6115,9 @@
   "rack": "rack_c5_1",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_c_105"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_105"
  },
  "box_c_106": {
   "mass_kg": 8.0,
@@ -5229,7 +6129,9 @@
   "rack": "rack_c5_1",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_c_106"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_c_106"
  },
  "box_c_107": {
   "mass_kg": 8.0,
@@ -5241,6 +6143,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": true,
+  "easy_for": [],
   "pick_location": "box_c_107"
  },
  "box_c_108": {
@@ -5253,6 +6157,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": true,
+  "easy_for": [],
   "pick_location": "box_c_108"
  },
  "box_c_109": {
@@ -5265,6 +6171,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": true,
+  "easy_for": [],
   "pick_location": "box_c_109"
  },
  "box_c_110": {
@@ -5277,6 +6185,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": true,
+  "easy_for": [],
   "pick_location": "box_c_110"
  },
  "box_c_111": {
@@ -5289,6 +6199,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": true,
+  "easy_for": [],
   "pick_location": "box_c_111"
  },
  "box_c_112": {
@@ -5301,6 +6213,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": true,
+  "easy_for": [],
   "pick_location": "box_c_112"
  },
  "box_c_113": {
@@ -5313,6 +6227,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": true,
+  "easy_for": [],
   "pick_location": "box_c_113"
  },
  "box_c_114": {
@@ -5325,6 +6241,8 @@
   "rack": null,
   "level": null,
   "z_bottom_m": 0.329,
+  "tall": true,
+  "easy_for": [],
   "pick_location": "box_c_114"
  },
  "box_d_001": {
@@ -5337,7 +6255,11 @@
   "rack": "rack_d1_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_001"
+  "tall": false,
+  "easy_for": [
+   "huskies_level_2"
+  ],
+  "pick_location": "shelf_box_d_001"
  },
  "box_d_002": {
   "mass_kg": 8.0,
@@ -5349,7 +6271,9 @@
   "rack": "rack_d1_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_002"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_002"
  },
  "box_d_003": {
   "mass_kg": 8.0,
@@ -5361,7 +6285,9 @@
   "rack": "rack_d1_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_003"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_003"
  },
  "box_d_004": {
   "mass_kg": 4.0,
@@ -5373,7 +6299,9 @@
   "rack": "rack_d1_0",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_d_004"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_004"
  },
  "box_d_005": {
   "mass_kg": 8.0,
@@ -5385,7 +6313,9 @@
   "rack": "rack_d1_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_005"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_005"
  },
  "box_d_006": {
   "mass_kg": 2.0,
@@ -5397,7 +6327,11 @@
   "rack": "rack_d1_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_006"
+  "tall": false,
+  "easy_for": [
+   "huskies_level_2"
+  ],
+  "pick_location": "shelf_box_d_006"
  },
  "box_d_007": {
   "mass_kg": 8.0,
@@ -5409,7 +6343,9 @@
   "rack": "rack_d1_0",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_d_007"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_007"
  },
  "box_d_008": {
   "mass_kg": 8.0,
@@ -5421,7 +6357,9 @@
   "rack": "rack_d1_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_008"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_008"
  },
  "box_d_009": {
   "mass_kg": 4.0,
@@ -5433,7 +6371,9 @@
   "rack": "rack_d1_0",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_d_009"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_009"
  },
  "box_d_010": {
   "mass_kg": 8.0,
@@ -5445,7 +6385,9 @@
   "rack": "rack_d1_0",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_d_010"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_010"
  },
  "box_d_011": {
   "mass_kg": 4.0,
@@ -5457,7 +6399,9 @@
   "rack": "rack_d2_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_011"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_011"
  },
  "box_d_012": {
   "mass_kg": 4.0,
@@ -5469,7 +6413,9 @@
   "rack": "rack_d2_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_012"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_012"
  },
  "box_d_013": {
   "mass_kg": 2.0,
@@ -5481,7 +6427,9 @@
   "rack": "rack_d2_0",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_d_013"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_013"
  },
  "box_d_014": {
   "mass_kg": 4.0,
@@ -5493,7 +6441,9 @@
   "rack": "rack_d2_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_014"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_014"
  },
  "box_d_015": {
   "mass_kg": 4.0,
@@ -5505,7 +6455,9 @@
   "rack": "rack_d2_0",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_d_015"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_015"
  },
  "box_d_016": {
   "mass_kg": 8.0,
@@ -5517,7 +6469,9 @@
   "rack": "rack_d2_0",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_d_016"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_016"
  },
  "box_d_017": {
   "mass_kg": 2.0,
@@ -5529,7 +6483,9 @@
   "rack": "rack_d2_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_017"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_017"
  },
  "box_d_018": {
   "mass_kg": 4.0,
@@ -5541,7 +6497,9 @@
   "rack": "rack_d2_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_018"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_018"
  },
  "box_d_019": {
   "mass_kg": 4.0,
@@ -5553,7 +6511,9 @@
   "rack": "rack_d2_0",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_d_019"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_019"
  },
  "box_d_020": {
   "mass_kg": 4.0,
@@ -5565,7 +6525,9 @@
   "rack": "rack_d2_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_020"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_020"
  },
  "box_d_021": {
   "mass_kg": 4.0,
@@ -5577,7 +6539,9 @@
   "rack": "rack_d2_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_021"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_021"
  },
  "box_d_022": {
   "mass_kg": 4.0,
@@ -5589,7 +6553,9 @@
   "rack": "rack_d2_0",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_d_022"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_022"
  },
  "box_d_023": {
   "mass_kg": 4.0,
@@ -5601,7 +6567,9 @@
   "rack": "rack_d2_0",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_d_023"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_023"
  },
  "box_d_024": {
   "mass_kg": 8.0,
@@ -5613,7 +6581,9 @@
   "rack": "rack_d2_0",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_d_024"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_024"
  },
  "box_d_025": {
   "mass_kg": 4.0,
@@ -5625,7 +6595,9 @@
   "rack": "rack_d2_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_025"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_025"
  },
  "box_d_026": {
   "mass_kg": 2.0,
@@ -5637,7 +6609,9 @@
   "rack": "rack_d2_0",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_d_026"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_026"
  },
  "box_d_027": {
   "mass_kg": 8.0,
@@ -5649,7 +6623,9 @@
   "rack": "rack_d2_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_027"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_027"
  },
  "box_d_028": {
   "mass_kg": 4.0,
@@ -5661,7 +6637,9 @@
   "rack": "rack_d2_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_028"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_028"
  },
  "box_d_029": {
   "mass_kg": 2.0,
@@ -5673,7 +6651,9 @@
   "rack": "rack_d2_0",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_d_029"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_029"
  },
  "box_d_030": {
   "mass_kg": 4.0,
@@ -5685,7 +6665,9 @@
   "rack": "rack_d2_0",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_d_030"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_030"
  },
  "box_d_031": {
   "mass_kg": 4.0,
@@ -5697,7 +6679,9 @@
   "rack": "rack_d2_1",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_d_031"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_031"
  },
  "box_d_032": {
   "mass_kg": 8.0,
@@ -5709,7 +6693,9 @@
   "rack": "rack_d2_1",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_d_032"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_032"
  },
  "box_d_033": {
   "mass_kg": 2.0,
@@ -5721,7 +6707,9 @@
   "rack": "rack_d2_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_033"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_033"
  },
  "box_d_034": {
   "mass_kg": 2.0,
@@ -5733,7 +6721,9 @@
   "rack": "rack_d2_1",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_d_034"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_034"
  },
  "box_d_035": {
   "mass_kg": 2.0,
@@ -5745,7 +6735,9 @@
   "rack": "rack_d2_1",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_d_035"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_035"
  },
  "box_d_036": {
   "mass_kg": 2.0,
@@ -5757,7 +6749,11 @@
   "rack": "rack_d2_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_036"
+  "tall": false,
+  "easy_for": [
+   "jackal_level_1"
+  ],
+  "pick_location": "shelf_box_d_036"
  },
  "box_d_037": {
   "mass_kg": 4.0,
@@ -5769,7 +6765,9 @@
   "rack": "rack_d2_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_037"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_037"
  },
  "box_d_038": {
   "mass_kg": 2.0,
@@ -5781,7 +6779,11 @@
   "rack": "rack_d2_1",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_038"
+  "tall": false,
+  "easy_for": [
+   "huskies_level_2"
+  ],
+  "pick_location": "shelf_box_d_038"
  },
  "box_d_039": {
   "mass_kg": 4.0,
@@ -5793,7 +6795,9 @@
   "rack": "rack_d2_1",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_d_039"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_039"
  },
  "box_d_040": {
   "mass_kg": 2.0,
@@ -5805,7 +6809,9 @@
   "rack": "rack_d2_1",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_d_040"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_040"
  },
  "box_d_041": {
   "mass_kg": 8.0,
@@ -5817,7 +6823,9 @@
   "rack": "rack_d2_1",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_d_041"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_041"
  },
  "box_d_042": {
   "mass_kg": 4.0,
@@ -5829,7 +6837,9 @@
   "rack": "rack_d2_1",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_d_042"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_042"
  },
  "box_d_043": {
   "mass_kg": 4.0,
@@ -5841,7 +6851,11 @@
   "rack": "rack_d2_1",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_043"
+  "tall": false,
+  "easy_for": [
+   "huskies_level_2"
+  ],
+  "pick_location": "shelf_box_d_043"
  },
  "box_d_044": {
   "mass_kg": 2.0,
@@ -5853,7 +6867,9 @@
   "rack": "rack_d2_1",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_d_044"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_044"
  },
  "box_d_045": {
   "mass_kg": 2.0,
@@ -5865,7 +6881,9 @@
   "rack": "rack_d2_1",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_d_045"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_045"
  },
  "box_d_046": {
   "mass_kg": 8.0,
@@ -5877,7 +6895,9 @@
   "rack": "rack_d3_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_046"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_046"
  },
  "box_d_047": {
   "mass_kg": 4.0,
@@ -5889,7 +6909,9 @@
   "rack": "rack_d3_0",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_d_047"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_047"
  },
  "box_d_048": {
   "mass_kg": 4.0,
@@ -5901,7 +6923,9 @@
   "rack": "rack_d3_0",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_d_048"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_048"
  },
  "box_d_049": {
   "mass_kg": 2.0,
@@ -5913,7 +6937,9 @@
   "rack": "rack_d3_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_049"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_049"
  },
  "box_d_050": {
   "mass_kg": 2.0,
@@ -5925,7 +6951,9 @@
   "rack": "rack_d3_0",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_d_050"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_050"
  },
  "box_d_051": {
   "mass_kg": 8.0,
@@ -5937,7 +6965,9 @@
   "rack": "rack_d3_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_051"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_051"
  },
  "box_d_052": {
   "mass_kg": 2.0,
@@ -5949,7 +6979,9 @@
   "rack": "rack_d3_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_052"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_052"
  },
  "box_d_053": {
   "mass_kg": 2.0,
@@ -5961,7 +6993,9 @@
   "rack": "rack_d3_0",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_d_053"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_053"
  },
  "box_d_054": {
   "mass_kg": 8.0,
@@ -5973,7 +7007,9 @@
   "rack": "rack_d3_1",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_054"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_054"
  },
  "box_d_055": {
   "mass_kg": 4.0,
@@ -5985,7 +7021,9 @@
   "rack": "rack_d3_1",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_d_055"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_055"
  },
  "box_d_056": {
   "mass_kg": 2.0,
@@ -5997,7 +7035,9 @@
   "rack": "rack_d3_1",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_056"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_056"
  },
  "box_d_057": {
   "mass_kg": 2.0,
@@ -6009,7 +7049,9 @@
   "rack": "rack_d3_1",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_d_057"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_057"
  },
  "box_d_058": {
   "mass_kg": 2.0,
@@ -6021,7 +7063,9 @@
   "rack": "rack_d3_1",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_d_058"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_058"
  },
  "box_d_059": {
   "mass_kg": 8.0,
@@ -6033,7 +7077,9 @@
   "rack": "rack_d3_1",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_d_059"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_059"
  },
  "box_d_060": {
   "mass_kg": 2.0,
@@ -6045,7 +7091,9 @@
   "rack": "rack_d3_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_060"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_060"
  },
  "box_d_061": {
   "mass_kg": 4.0,
@@ -6057,7 +7105,9 @@
   "rack": "rack_d3_1",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_061"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_061"
  },
  "box_d_062": {
   "mass_kg": 8.0,
@@ -6069,7 +7119,9 @@
   "rack": "rack_d3_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_062"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_062"
  },
  "box_d_063": {
   "mass_kg": 2.0,
@@ -6081,7 +7133,9 @@
   "rack": "rack_d3_1",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_d_063"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_063"
  },
  "box_d_064": {
   "mass_kg": 8.0,
@@ -6093,7 +7147,9 @@
   "rack": "rack_d3_1",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_d_064"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_064"
  },
  "box_d_065": {
   "mass_kg": 2.0,
@@ -6105,7 +7161,9 @@
   "rack": "rack_d3_1",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_d_065"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_065"
  },
  "box_d_066": {
   "mass_kg": 4.0,
@@ -6117,7 +7175,9 @@
   "rack": "rack_d3_1",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_d_066"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_066"
  },
  "box_d_067": {
   "mass_kg": 8.0,
@@ -6129,7 +7189,9 @@
   "rack": "rack_d4_0",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_d_067"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_067"
  },
  "box_d_068": {
   "mass_kg": 8.0,
@@ -6141,7 +7203,9 @@
   "rack": "rack_d4_0",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_d_068"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_068"
  },
  "box_d_069": {
   "mass_kg": 2.0,
@@ -6153,7 +7217,9 @@
   "rack": "rack_d4_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_069"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_069"
  },
  "box_d_070": {
   "mass_kg": 8.0,
@@ -6165,7 +7231,9 @@
   "rack": "rack_d4_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_070"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_070"
  },
  "box_d_071": {
   "mass_kg": 4.0,
@@ -6177,7 +7245,9 @@
   "rack": "rack_d4_0",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_d_071"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_071"
  },
  "box_d_072": {
   "mass_kg": 2.0,
@@ -6189,7 +7259,9 @@
   "rack": "rack_d4_0",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_d_072"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_072"
  },
  "box_d_073": {
   "mass_kg": 2.0,
@@ -6201,7 +7273,9 @@
   "rack": "rack_d4_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_073"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_073"
  },
  "box_d_074": {
   "mass_kg": 4.0,
@@ -6213,7 +7287,9 @@
   "rack": "rack_d4_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_074"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_074"
  },
  "box_d_075": {
   "mass_kg": 4.0,
@@ -6225,7 +7301,9 @@
   "rack": "rack_d4_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_075"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_075"
  },
  "box_d_076": {
   "mass_kg": 2.0,
@@ -6237,7 +7315,9 @@
   "rack": "rack_d4_0",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_d_076"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_076"
  },
  "box_d_077": {
   "mass_kg": 8.0,
@@ -6249,7 +7329,9 @@
   "rack": "rack_d4_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_077"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_077"
  },
  "box_d_078": {
   "mass_kg": 2.0,
@@ -6261,7 +7343,9 @@
   "rack": "rack_d4_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_078"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_078"
  },
  "box_d_079": {
   "mass_kg": 8.0,
@@ -6273,7 +7357,9 @@
   "rack": "rack_d4_0",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_d_079"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_079"
  },
  "box_d_080": {
   "mass_kg": 2.0,
@@ -6285,7 +7371,9 @@
   "rack": "rack_d4_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_080"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_080"
  },
  "box_d_081": {
   "mass_kg": 8.0,
@@ -6297,7 +7385,9 @@
   "rack": "rack_d4_0",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_d_081"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_081"
  },
  "box_d_082": {
   "mass_kg": 8.0,
@@ -6309,7 +7399,9 @@
   "rack": "rack_d4_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_082"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_082"
  },
  "box_d_083": {
   "mass_kg": 2.0,
@@ -6321,7 +7413,9 @@
   "rack": "rack_d4_0",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_d_083"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_083"
  },
  "box_d_084": {
   "mass_kg": 2.0,
@@ -6333,7 +7427,9 @@
   "rack": "rack_d4_0",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_d_084"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_084"
  },
  "box_d_085": {
   "mass_kg": 4.0,
@@ -6345,7 +7441,9 @@
   "rack": "rack_d4_1",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_085"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_085"
  },
  "box_d_086": {
   "mass_kg": 8.0,
@@ -6357,7 +7455,9 @@
   "rack": "rack_d4_1",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_d_086"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_086"
  },
  "box_d_087": {
   "mass_kg": 2.0,
@@ -6369,7 +7469,9 @@
   "rack": "rack_d4_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_087"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_087"
  },
  "box_d_088": {
   "mass_kg": 4.0,
@@ -6381,7 +7483,9 @@
   "rack": "rack_d4_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_088"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_088"
  },
  "box_d_089": {
   "mass_kg": 4.0,
@@ -6393,7 +7497,9 @@
   "rack": "rack_d4_1",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_089"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_089"
  },
  "box_d_090": {
   "mass_kg": 2.0,
@@ -6405,7 +7511,9 @@
   "rack": "rack_d4_1",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_090"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_090"
  },
  "box_d_091": {
   "mass_kg": 2.0,
@@ -6417,7 +7525,9 @@
   "rack": "rack_d4_1",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_d_091"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_091"
  },
  "box_d_092": {
   "mass_kg": 2.0,
@@ -6429,7 +7539,9 @@
   "rack": "rack_d4_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_092"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_092"
  },
  "box_d_093": {
   "mass_kg": 4.0,
@@ -6441,7 +7553,9 @@
   "rack": "rack_d4_1",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_d_093"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_093"
  },
  "box_d_094": {
   "mass_kg": 2.0,
@@ -6453,7 +7567,9 @@
   "rack": "rack_d4_1",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_d_094"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_094"
  },
  "box_d_095": {
   "mass_kg": 4.0,
@@ -6465,7 +7581,9 @@
   "rack": "rack_d4_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_095"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_095"
  },
  "box_d_096": {
   "mass_kg": 4.0,
@@ -6477,7 +7595,9 @@
   "rack": "rack_d4_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_096"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_096"
  },
  "box_d_097": {
   "mass_kg": 2.0,
@@ -6489,7 +7609,9 @@
   "rack": "rack_d4_1",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_097"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_097"
  },
  "box_d_098": {
   "mass_kg": 2.0,
@@ -6501,7 +7623,9 @@
   "rack": "rack_d4_1",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_098"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_098"
  },
  "box_d_099": {
   "mass_kg": 4.0,
@@ -6513,7 +7637,9 @@
   "rack": "rack_d4_1",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_099"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_099"
  },
  "box_d_100": {
   "mass_kg": 2.0,
@@ -6525,7 +7651,9 @@
   "rack": "rack_d4_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_100"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_100"
  },
  "box_d_101": {
   "mass_kg": 4.0,
@@ -6537,7 +7665,9 @@
   "rack": "rack_d5_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_101"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": null
  },
  "box_d_102": {
   "mass_kg": 2.0,
@@ -6549,7 +7679,9 @@
   "rack": "rack_d5_0",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_d_102"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_102"
  },
  "box_d_103": {
   "mass_kg": 8.0,
@@ -6561,7 +7693,9 @@
   "rack": "rack_d5_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_103"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_103"
  },
  "box_d_104": {
   "mass_kg": 2.0,
@@ -6573,7 +7707,9 @@
   "rack": "rack_d5_0",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_d_104"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_104"
  },
  "box_d_105": {
   "mass_kg": 8.0,
@@ -6585,7 +7721,9 @@
   "rack": "rack_d5_0",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_105"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_105"
  },
  "box_d_106": {
   "mass_kg": 4.0,
@@ -6597,7 +7735,9 @@
   "rack": "rack_d5_0",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_d_106"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_106"
  },
  "box_d_107": {
   "mass_kg": 8.0,
@@ -6609,7 +7749,9 @@
   "rack": "rack_d5_0",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_107"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_107"
  },
  "box_d_108": {
   "mass_kg": 4.0,
@@ -6621,7 +7763,9 @@
   "rack": "rack_d5_0",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_d_108"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_108"
  },
  "box_d_109": {
   "mass_kg": 2.0,
@@ -6633,7 +7777,9 @@
   "rack": "rack_d5_0",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_d_109"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_109"
  },
  "box_d_110": {
   "mass_kg": 2.0,
@@ -6645,7 +7791,9 @@
   "rack": "rack_d5_0",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_d_110"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_110"
  },
  "box_d_111": {
   "mass_kg": 4.0,
@@ -6657,7 +7805,9 @@
   "rack": "rack_d5_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_111"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_111"
  },
  "box_d_112": {
   "mass_kg": 8.0,
@@ -6669,7 +7819,9 @@
   "rack": "rack_d5_1",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_112"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_112"
  },
  "box_d_113": {
   "mass_kg": 4.0,
@@ -6681,7 +7833,9 @@
   "rack": "rack_d5_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_113"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_113"
  },
  "box_d_114": {
   "mass_kg": 2.0,
@@ -6693,7 +7847,11 @@
   "rack": "rack_d5_1",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_114"
+  "tall": false,
+  "easy_for": [
+   "huskies_level_2"
+  ],
+  "pick_location": "shelf_box_d_114"
  },
  "box_d_115": {
   "mass_kg": 4.0,
@@ -6705,7 +7863,9 @@
   "rack": "rack_d5_1",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_d_115"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_115"
  },
  "box_d_116": {
   "mass_kg": 2.0,
@@ -6717,7 +7877,9 @@
   "rack": "rack_d5_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_116"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_116"
  },
  "box_d_117": {
   "mass_kg": 8.0,
@@ -6729,7 +7891,9 @@
   "rack": "rack_d5_1",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_117"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_117"
  },
  "box_d_118": {
   "mass_kg": 4.0,
@@ -6741,7 +7905,9 @@
   "rack": "rack_d5_1",
   "level": 3,
   "z_bottom_m": 1.262,
-  "pick_location": "box_d_118"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_118"
  },
  "box_d_119": {
   "mass_kg": 2.0,
@@ -6753,7 +7919,9 @@
   "rack": "rack_d5_1",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_d_119"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_119"
  },
  "box_d_120": {
   "mass_kg": 2.0,
@@ -6765,7 +7933,9 @@
   "rack": "rack_d5_1",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_120"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_120"
  },
  "box_d_121": {
   "mass_kg": 4.0,
@@ -6777,7 +7947,11 @@
   "rack": "rack_d5_1",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_121"
+  "tall": false,
+  "easy_for": [
+   "huskies_level_2"
+  ],
+  "pick_location": "shelf_box_d_121"
  },
  "box_d_122": {
   "mass_kg": 2.0,
@@ -6789,7 +7963,9 @@
   "rack": "rack_d5_1",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_d_122"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_122"
  },
  "box_d_123": {
   "mass_kg": 8.0,
@@ -6801,7 +7977,9 @@
   "rack": "rack_d5_1",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_d_123"
+  "tall": true,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_123"
  },
  "box_d_124": {
   "mass_kg": 2.0,
@@ -6813,7 +7991,9 @@
   "rack": "rack_d5_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_124"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_124"
  },
  "box_d_125": {
   "mass_kg": 4.0,
@@ -6825,7 +8005,9 @@
   "rack": "rack_d5_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_125"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_125"
  },
  "box_d_126": {
   "mass_kg": 2.0,
@@ -6837,7 +8019,9 @@
   "rack": "rack_d5_1",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_126"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_126"
  },
  "box_d_127": {
   "mass_kg": 4.0,
@@ -6849,7 +8033,9 @@
   "rack": "rack_d5_1",
   "level": 4,
   "z_bottom_m": 1.842,
-  "pick_location": "box_d_127"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_127"
  },
  "box_d_128": {
   "mass_kg": 2.0,
@@ -6861,7 +8047,9 @@
   "rack": "rack_d5_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_128"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_128"
  },
  "box_d_129": {
   "mass_kg": 2.0,
@@ -6873,7 +8061,11 @@
   "rack": "rack_d5_1",
   "level": 1,
   "z_bottom_m": 0.102,
-  "pick_location": "box_d_129"
+  "tall": false,
+  "easy_for": [
+   "jackal_level_1"
+  ],
+  "pick_location": "shelf_box_d_129"
  },
  "box_d_130": {
   "mass_kg": 4.0,
@@ -6885,7 +8077,9 @@
   "rack": "rack_d5_1",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_130"
+  "tall": false,
+  "easy_for": [],
+  "pick_location": "shelf_box_d_130"
  },
  "box_d_131": {
   "mass_kg": 4.0,
@@ -6897,6 +8091,10 @@
   "rack": "rack_d5_1",
   "level": 2,
   "z_bottom_m": 0.682,
-  "pick_location": "box_d_131"
+  "tall": false,
+  "easy_for": [
+   "huskies_level_2"
+  ],
+  "pick_location": "shelf_box_d_131"
  }
 }

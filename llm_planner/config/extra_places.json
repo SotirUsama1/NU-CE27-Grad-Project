@@ -1,12 +1,4 @@
 {
-  "_about": "Places the planner needs that are not in Sim/ros_ws/src/warehouse_navigation/config/waypoints.yaml yet. Same format. TODO: add them to waypoints.yaml (generate_waypoints.py) so go_to.py knows them too, then delete them here.",
-  "places": {
-    "packing_station_1": {"x": 9.0, "y": 10.5, "yaw": 0.0, "kind": "station",
-                          "description": "packing station 1 (no model in the world; open floor, Husky drove there 2026-11-21)"},
-    "receiving_dock":    {"x": -3.74, "y": 24.355, "yaw": 1.5708, "kind": "dock",
-                          "description": "receiving dock (= shipping dock staging point S2; Husky drove there 2026-11-21)"},
-    "home_husky1":  {"x": -1.5, "y": 2.0, "yaw": 0.0, "kind": "home", "description": "husky1 spawn pose (launch default)"},
-    "home_husky2":  {"x": -1.5, "y": 4.0, "yaw": 0.0, "kind": "home", "description": "husky2 spawn pose (test convention)"},
-    "home_jackal1": {"x": -5.5, "y": 4.0, "yaw": 0.0, "kind": "home", "description": "jackal1 spawn pose (used in all tests)"}
-  }
+  "_about": "Places the planner needs that are not in waypoints.yaml. Empty since devvv f0819a8 added packing_station_1, receiving_dock and the robot homes there. Same format if ever needed again.",
+  "places": {}
 }
