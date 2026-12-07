@@ -39,25 +39,41 @@ python3 tools/build_boxes.py         # (from the repo root) only if the world ch
 
 The planner uses the team's `Sim/ros_ws/src/warehouse_navigation/config/waypoints.yaml` (618 places,
 the same list `go_to.py` drives to) plus the 5 places in `config/extra_places.json`. A name in both files
-is an error. The team added the 5 places to `waypoints.yaml` (commit 8347770, not pushed yet). Until it is on `devvv`,
-the planner takes them from `extra_places.json`; once it is, the loader uses `waypoints.yaml` and only
-checks that both agree (same pose within 0.1 m).
+is an error. `devvv` (f0819a8) has the 5 places the planner needs (packing station, receiving dock, robot homes), so
+`extra_places.json` is empty. If a name is ever in both files, the loader checks both agree (0.1 m).
 
 - Every box has a place with its own name: item `box_c_012` is picked at place `box_c_012`.
 - The prompt lists stations, docks, zones, the 36 racks and the robots' homes (47 lines). The 575 box
   places are left out, because each item line says where to pick it.
 
-## Fleet (measured in Gazebo on 2026-11-21, sim time, robots without arms)
+## Fleet (devvv 51a60f4: three robots with UR arms and suction grippers)
 
-| Robot (= ROS namespace) | Skills | Payload | Footprint | Home (spawn) |
-|---|---|---|---|---|
-| husky1 + UR10e arm (picking simulated, reach rule 1.3 m) | navigate, pick, place, carry | 12.5 kg | 1.00 × 0.69 m | (−1.5, 2.0) |
-| husky2 | navigate, carry | 75 kg | 1.00 × 0.69 m | (−1.5, 4.0) |
-| jackal1 | navigate, carry | 20 kg | 0.52 × 0.44 m | (−5.5, 4.0) |
+| Robot (= ROS namespace) | Arm, payload | Shelf picks (easy boxes only) | Carry |
+|---|---|---|---|
+| husky1 | UR10e, 10 kg; the only one that lifts tall 8 kg boxes (floor only) | level 2, up to 4 kg | above itself, any distance |
+| husky2 | UR5e, 5 kg | level 2, up to 4 kg | above itself, any distance |
+| jackal1 | UR3e, 3 kg | level 1, 2 kg | behind itself, at most 8 m per trip |
 
-Speeds: max 0.8 m/s (MPPI), about 0.5 m/s average on long trips; the collision monitor slows robots to
-0.5 m/s within 25 cm of an obstacle. All rack aisles are 1.97 m wide. No battery in the simulation.
-The `sort` skill and `sort_items` function stay for a stationary arm that may be added later.
+Rules come from `warehouse_gripper/scripts/pick.py` (PAYLOAD_KG, SHELF_LEVELS, TALL_BOX) and
+`warehouse_nav/navigator.py` (MAX_CARRY_BEHIND_M). `place` puts the box on the floor behind the robot,
+so a handoff goes through the floor: robot A puts it down, moves away, robot B picks it there.
+Easy shelf boxes: `config/shelf_easy_boxes.yaml` (18 for the Huskies, 6 for jackal1).
+Speeds (about 0.5 m/s average, max 0.8 m/s) and footprints measured in Gazebo on 2026-11-21.
+
+## What the checker replays (`check_plan`)
+
+Besides names and skills, the plan is replayed step by step (where each robot is, which box it holds):
+a pick happens at the box's current place (`shelf_box_...`, `box_...`, or where it was put down); only
+easy shelf boxes of the robot's level; payload; tall boxes; one box at a time; place/carry only a held
+box; no pick and place in one step; jackal1 at most 8 m per trip while holding a box.
+
+## Scenarios (rebuilt from real boxes)
+
+| | Command | Correct answer |
+|---|---|---|
+| S1 | box from shelf A1 → Packing Station 1, box from shelf D1 → Receiving Dock | independent: husky1 and husky2, one box each |
+| S2 | small box from the bottom shelf of rack A1 → Packing Station 1 | sequential handoff: jackal1 picks (level 1), puts it down at a drop place within 8 m, moves away; a Husky picks it there and delivers it (15.3 m) |
+| S4 | toolbox from the top shelf of rack A4 → the dock | infeasible: level 5 is not reachable by any arm |
 
 ## The plan JSON
 
@@ -79,7 +95,7 @@ The `sort` skill and `sort_items` function stay for a stationary arm that may be
 
 ## The prompt (step 2)
 
-Two messages per call, about 2,700 tokens in total for S1/S2/S4:
+Two messages per call, about 4,000 tokens in total for S1/S2/S4 (item lines include distances):
 
 | Part | Role | Contents | Changes when |
 |---|---|---|---|
@@ -107,8 +123,8 @@ CoMuRoS prompt section it comes from, or `[ours]`.
 
 - Heartbeat: every 1 s, OFFLINE after 3 s, both in SIM time (measured 2026-11-30: sim gaps 1.000 s, wall gaps 3.3 s at RTF 0.3). The dispatcher must also detect a frozen simulation (/clock stops).
 - Chat history = whole current mission; all 36 racks listed (team decision, 2026-11-21). Revisit only if free-tier limits are too tight.
-- Arms: added later by the team. Until then husky1 assumes a UR10e (12.5 kg), husky2 and jackal1 have none. Picking has no gripper, so it is simulated.
-- The 1.3 m pick-height rule for husky1 is agreed, not measured.
+- A box put down on the floor (handoff): which place does the second robot drive to? The planner uses the
+  place where it was put down; the navigation side must confirm a robot can pick a box there (asked 2026-12-07).
 
 ## Step 3: run the Task Manager on your computer
 

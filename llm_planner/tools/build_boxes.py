@@ -4,8 +4,10 @@
 Sources:
   Sim/worlds/Our_Structured_Warehouse/Our_Structured_Warehouse.world      boxes and racks
   Sim/ros_ws/src/warehouse_navigation/config/waypoints.yaml               the team's named places
+  Sim/ros_ws/src/warehouse_navigation/config/shelf_easy_boxes.yaml        shelf boxes the arms can pick
 Names follow waypoints.yaml (lower case): world box "box_A_001" -> item "box_a_001", and its
-pick place is the place with the same name (the approach pose go_to.py drives to).
+pick place is where a robot drives before pick.py: shelf_box_a_001 for a box on a rack shelf (the
+pose in front of it), box_a_001 for a box on the floor.
 
 Also checks llm_planner/config/extra_places.json against the Nav2 planning map.
 
@@ -31,6 +33,7 @@ import generate_map as gm  # noqa: E402  (same world parsing that built the Nav2
 
 # Shelf heights of the rack models (bottom of each level, m). 5-level racks in zones A, B; 4-level in C, D.
 LEVELS = {5: [0.102, 0.552, 1.002, 1.452, 1.902], 4: [0.102, 0.682, 1.262, 1.842]}
+TALL_BOX_M = 0.35     # pick.py TALL_BOX: boxes at least this tall (the 8 kg ones) only the UR10e lifts
 MIN_CLEARANCE = 0.6   # m, for the extra places; Husky half-width is 0.345 m
 
 
@@ -44,6 +47,11 @@ def clearance_fn():
 
 def main():
     places = yaml.safe_load(open(os.path.join(NAV, 'config', 'waypoints.yaml')))['places']
+    easy = yaml.safe_load(open(os.path.join(NAV, 'config', 'shelf_easy_boxes.yaml')))
+    easy_for: dict[str, list[str]] = {}
+    for group, entries in easy.items():          # huskies_level_2, jackal_level_1
+        for e in entries:
+            easy_for.setdefault(e['box'].lower(), []).append(group)
     models = gm.read_world(WORLD)
 
     racks = {}
@@ -74,14 +82,21 @@ def main():
         if home:
             heights = LEVELS[racks[home]['levels']]
             level = min(range(len(heights)), key=lambda i: abs(heights[i] - bottom)) + 1
+        shelf_place = 'shelf_' + name
+        if home:
+            pick_place = shelf_place if shelf_place in places else None
+        else:
+            pick_place = name if name in places else None
         boxes[name] = {'mass_kg': mass, 'size_m': size, 'rack': home, 'level': level,
-                       'z_bottom_m': round(bottom, 3),
-                       'pick_location': name if name in places else None}
+                       'z_bottom_m': round(bottom, 3), 'tall': size[2] >= TALL_BOX_M,
+                       'easy_for': easy_for.get(name, []),
+                       'pick_location': pick_place}
 
     json.dump(boxes, open(os.path.join(CONFIG, 'boxes.json'), 'w'), indent=1)
     on_racks = sum(1 for b in boxes.values() if b['rack'])
     no_place = [n for n, b in boxes.items() if not b['pick_location']]
-    print(f'{len(boxes)} boxes ({on_racks} on racks); without a named place: {len(no_place)}')
+    print(f'{len(boxes)} boxes ({on_racks} on racks); without a pick place: {len(no_place)}; '
+          f'easy shelf boxes: {sum(1 for b in boxes.values() if b["easy_for"])}')
 
     clearance = clearance_fn()
     extra = json.load(open(os.path.join(CONFIG, 'extra_places.json')))

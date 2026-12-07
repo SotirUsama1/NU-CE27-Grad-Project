@@ -1,19 +1,19 @@
 {
-  "_about": "Fleet config for the LLM planner (branch devvv). The first six keys use the CoMuRoS config format (github.com/CoMuRoS/CoMuRoS, chatty/config/*.json); robot_specs, functions and the *_file keys are ours. Robot names = ROS namespaces (husky1 -> /husky1/navigate_to_pose). Speeds and sizes measured in Gazebo on 2026-11-21 (sim time, robots without arms). Adding a robot = adding one entry to every robot_* block (scenario 7).",
+  "_about": "Fleet config for the LLM planner (branch devvv 51a60f4: three robots with UR arms and suction grippers, warehouse_gripper pick.py). The first six keys use the CoMuRoS config format (github.com/CoMuRoS/CoMuRoS, chatty/config/*.json); robot_specs, functions and the *_file keys are ours. Robot names = ROS namespaces. Speeds and sizes measured in Gazebo 2026-11-21; arm limits from pick.py (PAYLOAD_KG, SHELF_LEVELS, TALL_BOX) and navigator.py (MAX_CARRY_BEHIND_M).",
   "robot_names": [
     "husky1",
     "husky2",
     "jackal1"
   ],
   "robot_capabilities": {
-    "husky1": "Mobile manipulator: Clearpath Husky with a UR10e arm. Can navigate the warehouse, pick items from rack shelves, docks or other robots, carry them and place them on other robots or the floor. The only robot that can pick or place items.",
-    "husky2": "Heavy transport robot: Clearpath Husky with a flat top plate, no arm. Can navigate and carry items that a robot with an arm loads onto it. Cannot pick or place items itself.",
-    "jackal1": "Light transport robot: Clearpath Jackal, no arm. Can navigate and carry items that a robot with an arm loads onto it. Cannot pick or place items itself. Smallest robot."
+    "husky1": "Mobile manipulator: Clearpath Husky with a UR10e arm and a suction gripper. Picks boxes from the floor and easy boxes from shelf level 2, carries the box above itself (any distance), and puts it down on the floor behind itself. The only robot that can lift the tall 8 kg boxes (from the floor only).",
+    "husky2": "Mobile manipulator: Clearpath Husky with a UR5e arm and a suction gripper. Picks boxes from the floor and easy boxes from shelf level 2, carries the box above itself (any distance), and puts it down on the floor behind itself.",
+    "jackal1": "Small mobile manipulator: Clearpath Jackal with a UR3e arm and a suction gripper. Picks light boxes from the floor and easy boxes from shelf level 1 (the bottom shelf), carries the box hanging behind itself for short trips only (at most 8 m per trip), and puts it down on the floor behind itself."
   },
   "robot_morphology": {
-    "husky1": "Payload: 12.5 kg (UR10e arm limit), Speed: about 0.5 m/s average on long trips (max 0.8 m/s; slows to 0.5 m/s when within 25 cm of an obstacle), Size: 1.00 x 0.69 m footprint, fits all rack aisles (1.97 m wide), Arm reach: shelf levels with item bottom at most 1.3 m (levels 1-3 in every zone), Mobility: skid-steer wheels",
-    "husky2": "Payload: 75 kg, Speed: about 0.5 m/s average on long trips (max 0.8 m/s; slows to 0.5 m/s when within 25 cm of an obstacle), Size: 1.00 x 0.69 m footprint, fits all rack aisles (1.97 m wide), Mobility: skid-steer wheels",
-    "jackal1": "Payload: 20 kg, Speed: about 0.5 m/s average on long trips (max 0.8 m/s; slows to 0.5 m/s when within 25 cm of an obstacle), Size: 0.52 x 0.44 m footprint, fits all rack aisles, Mobility: skid-steer wheels"
+    "husky1": "Payload: 10 kg (UR10e), Shelf picks: easy boxes on level 2 only, up to 4 kg, Speed: about 0.5 m/s average on long trips (max 0.8 m/s), Size: 1.00 x 0.69 m footprint, Carry distance: unlimited, Mobility: skid-steer wheels",
+    "husky2": "Payload: 5 kg (UR5e), Shelf picks: easy boxes on level 2 only, up to 4 kg, Speed: about 0.5 m/s average on long trips (max 0.8 m/s), Size: 1.00 x 0.69 m footprint, Carry distance: unlimited, Mobility: skid-steer wheels",
+    "jackal1": "Payload: 3 kg (UR3e), Shelf picks: easy boxes on level 1 only (2 kg), Speed: about 0.5 m/s average on long trips (max 0.8 m/s), Size: 0.52 x 0.44 m footprint, Carry distance: at most 8 m per trip while holding a box, Mobility: skid-steer wheels"
   },
   "robot_states": {
     "husky1": {
@@ -27,21 +27,24 @@
       "location": "home_husky2",
       "mobility_state": "idle",
       "carry_state": "empty",
-      "online": true
+      "online": true,
+      "arm_state": "folded"
     },
     "jackal1": {
       "location": "home_jackal1",
       "mobility_state": "idle",
       "carry_state": "empty",
-      "online": true
+      "online": true,
+      "arm_state": "folded"
     }
   },
   "task_specific_rules": [
-    "Only robots with the pick and place skills can pick or place items. Transport robots (skills navigate and carry only) can only carry items that a robot with the place skill loads onto them.",
-    "To hand an item from one robot to another, both must be at the same place; the robot with the place skill moves the item.",
-    "A delivery is complete when the robot carrying the item arrives at the destination.",
-    "A robot can pick an item from a rack shelf only if the item bottom is within its arm reach (see Morphology). If an item is above the reach of every robot, no robot can pick it.",
-    "No robot may pick or carry an item heavier than its payload.",
+    "Every robot has an arm: it picks a box at the box's pick place (for a shelf box the shelf_box_ place in front of it, for a box on the floor the place where it lies), carries it, and puts it down on the floor behind itself at its current place.",
+    "Robots cannot hand a box directly to another robot. For a handoff, the first robot puts the box down at a place, moves away from that place, and then the second robot picks the box at that same place.",
+    "From rack shelves, robots pick only easy boxes (marked in the Items list): the Huskies from level 2 (up to 4 kg), jackal1 from level 1 (2 kg). Any other shelf box cannot be picked by any robot.",
+    "No robot may pick a box heavier than its payload. Tall 8 kg boxes can only be lifted by husky1, and only from the floor.",
+    "jackal1 can drive at most 8 m in one trip while holding a box.",
+    "A robot holds at most one box at a time.",
     "Use only place names from the Places list and item names from the Items list. Do not invent new ones.",
     "A robot that is offline cannot be given tasks."
   ],
@@ -57,52 +60,64 @@
         "place",
         "carry"
       ],
-      "payload_kg": 12.5,
-      "max_pick_height_m": 1.3,
-      "nav2_namespace": "husky1",
       "functions": [
         "navigate_to",
         "pick",
         "place",
-        "wait_until_unloaded",
         "report"
-      ]
+      ],
+      "arm": "ur10e",
+      "payload_kg": 10.0,
+      "shelf_group": "huskies_level_2",
+      "can_lift_tall": true,
+      "max_carry_trip_m": null,
+      "nav2_namespace": "husky1"
     },
     "husky2": {
-      "type": "transport",
+      "type": "mobile_manipulator",
       "mobile": true,
       "fixed_location": null,
       "skills": [
         "navigate",
+        "pick",
+        "place",
         "carry"
       ],
-      "payload_kg": 75.0,
-      "max_pick_height_m": null,
-      "nav2_namespace": "husky2",
       "functions": [
         "navigate_to",
-        "wait_until_loaded",
-        "wait_until_unloaded",
+        "pick",
+        "place",
         "report"
-      ]
+      ],
+      "arm": "ur5e",
+      "payload_kg": 5.0,
+      "shelf_group": "huskies_level_2",
+      "can_lift_tall": false,
+      "max_carry_trip_m": null,
+      "nav2_namespace": "husky2"
     },
     "jackal1": {
-      "type": "transport",
+      "type": "mobile_manipulator",
       "mobile": true,
       "fixed_location": null,
       "skills": [
         "navigate",
+        "pick",
+        "place",
         "carry"
       ],
-      "payload_kg": 20.0,
-      "max_pick_height_m": null,
-      "nav2_namespace": "jackal1",
       "functions": [
         "navigate_to",
-        "wait_until_loaded",
-        "wait_until_unloaded",
+        "pick",
+        "place",
         "report"
-      ]
+      ],
+      "arm": "ur3e",
+      "payload_kg": 3.0,
+      "shelf_group": "jackal_level_1",
+      "can_lift_tall": false,
+      "max_carry_trip_m": 8.0,
+      "nav2_namespace": "jackal1"
     }
   },
   "functions": {
@@ -110,36 +125,23 @@
       "args": {
         "location": "location"
       },
-      "doc": "Drive to a named place (go_to.py / Nav2 NavigateToPose). Returns when the goal SUCCEEDS or fails."
+      "doc": "Drive to a named place (go_to.py / Nav2). Returns when the goal SUCCEEDS or fails. jackal1 holding a box: at most 8 m per trip."
     },
     "pick": {
       "args": {
         "item": "item"
       },
-      "doc": "Pick the item from a shelf, table or robot at the current location (simulated: the item is attached to this robot)."
+      "doc": "Pick the box at the current place with the suction gripper (pick.py <box> --robot <robot>): from the floor, or an easy box from the robot's shelf level."
     },
     "place": {
       "args": {
-        "item": "item",
-        "target": "target"
-      },
-      "doc": "Place a held item on a robot (by name) or on the floor ('floor') at the current location."
-    },
-    "wait_until_loaded": {
-      "args": {
         "item": "item"
       },
-      "doc": "Wait until someone places the item on this robot."
-    },
-    "wait_until_unloaded": {
-      "args": {
-        "item": "item"
-      },
-      "doc": "Wait until the item has been taken off this robot."
+      "doc": "Put the held box down on the floor behind the robot (pick.py <box> --place)."
     },
     "sort_items": {
       "args": {},
-      "doc": "Sort the items on the packing table (simulated). For the arm, when it is added."
+      "doc": "Sort the items on the packing table (simulated). For a stationary arm, if one is added."
     },
     "report": {
       "args": {

@@ -3,18 +3,18 @@
   "default_provider": "gemini",
   "temperature": 0,
   "max_tokens": 4096,
-  "timeout_s": 90,
+  "timeout_s": 30,
   "max_retries": 2,
   "max_rate_limit_waits": 4,
   "max_wait_s": 65,
   "providers": {
     "gemini": {
       "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
-      "model": "gemini-3.7-flash",
+      "model": "gemini-3.5-flash",
       "api_key_env": "GEMINI_API_KEY",
       "json_mode": true,
       "reasoning_effort": "low",
-      "_note": "Gemini 3 models always think; 'low' keeps it short. UNVERIFIED: the exact model ID - check AI Studio."
+      "_note": "Gemini 3 models always think; 'low' keeps it short. gemini-3.7-flash was overloaded (HTTP 503) on 2026-11-30/12-01; gemini-3.5-flash answered in 3.9 s."
     },
     "groq": {
       "base_url": "https://api.groq.com/openai/v1/",

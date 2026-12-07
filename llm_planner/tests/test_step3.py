@@ -92,12 +92,11 @@ def test_pydantic_error_is_shape_error():
 def test_hallucination_then_fixed():
     sc, fleet, good = _s2()
     bad = json.loads(good)
-    bad['steps'][0]['robot'] = 'jackal1'                 # jackal1 cannot pick
-    bad['multirobot_list'] = ['jackal1', 'husky1']
+    bad['steps'][0]['robot'] = 'husky1'                  # husky1 cannot reach level 1 (jackal1's easy box)
     client = FakeClient([json.dumps(bad), good])
     res = _tm(sc, fleet, client).plan(sc.command, items=sc.items, states=sc.states(fleet))
     assert res.ok and res.first_outcome == 'content_error'
-    assert 'cannot pick' in client.bodies[1]['messages'][-1]['content']
+    assert 'not an easy shelf box' in client.bodies[1]['messages'][-1]['content']
 
 
 def test_gives_up_after_two_retries(tmp_path):
