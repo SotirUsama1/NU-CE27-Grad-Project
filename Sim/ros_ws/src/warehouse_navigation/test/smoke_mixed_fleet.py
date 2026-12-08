@@ -11,6 +11,11 @@ husky1:ur10e,husky2:ur5e,jackal1:ur3e). Before any robot moves, the test require
   3. its arm has reached the travel (folded) pose.
 Then it sends one Nav2 goal to each robot at once and checks Gazebo ground truth.
 Use --url if rosbridge is exposed on a different host or port.
+
+With --checks-only it stops after the three checks, prints "PASS: fleet ready (checks only)" and sends no goal
+(the C1b acceptance runner uses this before an API mission, so the robots stay at their spawn poses):
+
+    PYTHONPATH=backend/src python3 Sim/ros_ws/src/warehouse_navigation/test/smoke_mixed_fleet.py --checks-only
 """
 
 import argparse
@@ -141,7 +146,7 @@ async def verify_arms_folded(telemetry):
     print('arms folded: ' + ', '.join(f'{robot} {error(robot):.3f} rad' for robot in GOALS))
 
 
-async def smoke_test(url):
+async def smoke_test(url, checks_only=False):
     first_heartbeat = {}
     advancing = set()
 
@@ -180,6 +185,9 @@ async def smoke_test(url):
                 await verify_arm_types(telemetry)
                 await verify_controllers(telemetry)
                 await verify_arms_folded(telemetry)
+                if checks_only:
+                    print('PASS: fleet ready (checks only)')
+                    return
 
                 starts = telemetry.positions.copy()
                 results = await asyncio.gather(*(
@@ -208,4 +216,7 @@ async def smoke_test(url):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--url', default='ws://127.0.0.1:9090')
-    asyncio.run(smoke_test(parser.parse_args().url))
+    parser.add_argument('--checks-only', action='store_true',
+                        help='verify arms, controllers and fold, then exit without sending any goal')
+    args = parser.parse_args()
+    asyncio.run(smoke_test(args.url, checks_only=args.checks_only))

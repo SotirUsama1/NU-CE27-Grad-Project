@@ -10,6 +10,11 @@
 #
 # The image is pinned: sotirusama/gzclassic:devvv has no rosbridge_server, so the fleet runs in
 # cyberscape/ros-humble:bridge. Set FLEET_IMAGE_ALLOW_OTHER=1 to run a different build of that tag anyway.
+#
+# Without a terminal on stdin (agents, CI) the container gets -i instead of -it. Set FLEET_CIDFILE=<path> to have
+# docker write the container ID there when it creates the container, so a caller owns it even if startup fails.
+# Set ROS_DOMAIN_ID=<n> to run the fleet's ROS 2 graph on its own DDS domain (with --net=host the default domain
+# is shared with every ROS 2 system on the LAN). Unset, the container keeps the default domain.
 set -euo pipefail
 
 IMAGE="cyberscape/ros-humble:bridge"
@@ -32,7 +37,9 @@ if command -v xhost &> /dev/null; then
     xhost +local:docker > /dev/null || true
 fi
 
-exec docker run -it --rm \
+tty_flags=(-i)
+[ -t 0 ] && tty_flags=(-it)
+exec docker run "${tty_flags[@]}" ${FLEET_CIDFILE:+--cidfile "$FLEET_CIDFILE"} --rm \
     --name cyberscape-fleet \
     --net=host \
     --gpus all \
@@ -41,6 +48,7 @@ exec docker run -it --rm \
     --env="NVIDIA_DRIVER_CAPABILITIES=all" \
     --env="HOST_UID=$(id -u)" \
     --env="HOST_GID=$(id -g)" \
+    ${ROS_DOMAIN_ID:+--env="ROS_DOMAIN_ID=$ROS_DOMAIN_ID"} \
     --volume="/tmp/.X11-unix:/tmp/.X11-unix:rw" \
     --volume="${ROOT}/Sim/models:/main/models:ro" \
     --volume="${ROOT}/Sim/worlds:/main/worlds:ro" \
