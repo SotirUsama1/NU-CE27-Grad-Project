@@ -1,5 +1,7 @@
 # CyberScape phase status
 
+Phase numbers below are Track B (B2, B2.5, B3, B4). Track A (backend foundation, A1-A7) is complete; Track C is next. The current plan is in `docs/ROADMAP.md`.
+
 The Phase 2 audit and Phases 2.5, 3, and 4 are complete. The protected-file diff is empty, and `backend/regression_tests/test_stress_failures.py` is byte-identical to the starting version. Verification used mock Nav2 and kept the existing operational PostgreSQL database separate.
 
 The final Pyright check reported zero errors for backend source, the benchmark package, and added regression files. The full pytest gate passed 230 tests. The only skip was the ROS `action_msgs` test.
