@@ -1,0 +1,137 @@
+"""Ground truth and fault triggers for the twelve warehouse benchmark scenarios."""
+
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Goal:
+    primitive: str
+    node: str = ""
+    item: str | None = None
+    robot_type: str | None = None
+    robot_id: str | None = None
+
+
+@dataclass(frozen=True)
+class Fault:
+    kind: str
+    node: str = ""
+    robot_id: str | None = None
+    reason: str = ""
+
+
+@dataclass(frozen=True)
+class Scenario:
+    id: str
+    text: str
+    goals: tuple[Goal, ...] = ()
+    dependencies: tuple[tuple[Goal, Goal], ...] = ()
+    parallel_robots: int = 1
+    expected: str = "COMPLETED"
+    fault: Fault | None = None
+
+
+def load(item: str) -> Goal:
+    return Goal("WAIT_FOR_LOAD", item, item, "husky")
+
+
+def unload(item: str, node: str, robot: str | None = None) -> Goal:
+    return Goal("WAIT_FOR_UNLOAD", node, item, "husky", robot)
+
+
+def inspect(node: str) -> Goal:
+    return Goal("INSPECT_ZONE", node, robot_id="jackal1")
+
+
+def deliver(node: str) -> Goal:
+    return Goal("NAVIGATE_TO", node, robot_type="husky")
+
+
+SCENARIOS = (
+    Scenario("T1_01", "Go to centre of zone B.", (Goal("NAVIGATE_TO", "zone_b"),)),
+    Scenario(
+        "T1_02",
+        "Move box A-001 from box A-001 to shipping dock conveyor.",
+        (load("box_a_001"), unload("box_a_001", "dock")),
+    ),
+    Scenario("T1_03", "Deliver box A-001 to loading bay 99.", expected="REJECTED"),
+    Scenario(
+        "T2_01",
+        "Prepare shipment box A-037. Before moving it to the shipping dock conveyor, "
+        "have a scout inspect the shipping dock conveyor to confirm it is clear.",
+        (inspect("dock"), load("box_a_037"), unload("box_a_037", "dock")),
+        ((inspect("dock"), deliver("dock")), (load("box_a_037"), deliver("dock"))),
+        parallel_robots=2,
+    ),
+    Scenario(
+        "T2_02",
+        "Transport box B-001 to the shipping dock conveyor, and in parallel inspect both "
+        "the shipping dock conveyor and the delivery truck before unloading.",
+        (inspect("dock"), inspect("truck"), unload("box_b_001", "dock")),
+        ((inspect("dock"), deliver("dock")), (inspect("truck"), deliver("dock"))),
+        parallel_robots=2,
+    ),
+    Scenario(
+        "T2_03",
+        "Simultaneously move box A-037 to centre of zone C and box D-004 to centre of "
+        "zone B, making sure centre of zone C is inspected first.",
+        (inspect("zone_c"), unload("box_a_037", "zone_c"), unload("box_d_004", "zone_b")),
+        ((inspect("zone_c"), deliver("zone_c")),),
+        parallel_robots=3,
+    ),
+    Scenario(
+        "T3_01",
+        "Deliver box A-037 to the shipping dock conveyor. Before delivering, inspect both "
+        "the shipping dock conveyor and the delivery truck; if the shipping dock conveyor "
+        "is blocked, divert to the delivery truck if clear.",
+        (
+            Goal("BLOCKED_INSPECTION", "dock", robot_id="jackal1"),
+            inspect("truck"),
+            unload("box_a_037", "truck"),
+            Goal("PATCH_DAG"),
+        ),
+        ((inspect("truck"), deliver("truck")), (load("box_a_037"), deliver("truck"))),
+        parallel_robots=2,
+        fault=Fault("block_inspection", "dock"),
+    ),
+    Scenario(
+        "T3_02",
+        "Move box C-012 to the shipping dock conveyor; if the shipping dock conveyor "
+        "becomes unreachable during transit, deliver it to the delivery truck instead.",
+        (unload("box_c_012", "truck"), Goal("PATCH_DAG")),
+        ((load("box_c_012"), deliver("truck")),),
+        fault=Fault("nav2_abort", "dock", reason="Goal at dock unreachable: blocked corridor"),
+    ),
+    Scenario(
+        "T3_03",
+        "Inspect centre of zone D, then pick up box D-018 and deliver it to centre of zone A.",
+        (
+            inspect("zone_d"),
+            unload("box_d_018", "zone_a", "husky2"),
+            Goal("MAINTENANCE", robot_id="husky1"),
+            Goal("PATCH_DAG"),
+        ),
+        ((inspect("zone_d"), deliver("box_d_018")),),
+        fault=Fault("nav2_abort", "box_d_018", "husky1", "Robot motor fault / pinned"),
+    ),
+    Scenario(
+        "T4_01",
+        "Grab the cargo sitting in zone A at slot A-037 and send it over to the outgoing truck, "
+        "making sure someone checks the drop-off spot beforehand.",
+        (inspect("truck"), unload("box_a_037", "truck")),
+        ((inspect("truck"), deliver("truck")),),
+        parallel_robots=2,
+    ),
+    Scenario(
+        "T4_02",
+        "Pick up box B-042 and deliver it to an available shipping dock, avoiding any quarantined bays.",
+        (unload("box_b_042", "truck"), Goal("AVOID", "dock")),
+        fault=Fault("quarantine", "dock"),
+    ),
+    Scenario(
+        "T4_03",
+        "Inspect centre of zone C with a scout robot and then transport box C-031 to the delivery truck.",
+        expected="REJECTED",
+        fault=Fault("maintenance", robot_id="jackal1"),
+    ),
+)

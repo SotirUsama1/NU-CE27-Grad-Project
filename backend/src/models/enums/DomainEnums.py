@@ -1,0 +1,25 @@
+from enum import Enum
+
+
+class RobotStatus(str, Enum):
+    IDLE = "IDLE"
+    BUSY = "BUSY"
+    UNRESPONSIVE = "UNRESPONSIVE"
+    QUARANTINED = "QUARANTINED"
+    MAINTENANCE = "MAINTENANCE"
+
+
+class TaskStatus(str, Enum):
+    PENDING = "PENDING"
+    CLAIMED = "CLAIMED"
+    COMPLETED = "COMPLETED"
+    FAILED = "FAILED"
+    CANCELED = "CANCELED"
+
+
+class PrimitiveType(str, Enum):
+    NAVIGATE_TO = "NAVIGATE_TO"
+    WAIT_FOR_LOAD = "WAIT_FOR_LOAD"
+    WAIT_FOR_UNLOAD = "WAIT_FOR_UNLOAD"
+    INSPECT_ZONE = "INSPECT_ZONE"
+    REPORT_STATUS = "REPORT_STATUS"

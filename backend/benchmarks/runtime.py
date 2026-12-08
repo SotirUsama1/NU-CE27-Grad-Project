@@ -1,0 +1,321 @@
+"""Run benchmark cases through the worker, queue, dispatcher, and Nav2 boundary."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import time
+from dataclasses import dataclass
+from typing import Any, cast
+
+from models import Database
+from stores.agents.graph import build_graph
+from stores.agents.interpretation import extract_json
+from stores.agents.worker import MissionWorker
+from stores.redis.RedisStore import CHANNEL_MISSION_NEW, RedisStore
+from stores.ros.RosBridgeStore import GoalStatus, NavigationResult, RosBridgeStore, build_goal_pose
+from stores.topo import TopoGraphStore
+from stores.topo.path_reservations import PathReservations
+from tasks.dispatcher import Dispatcher
+
+from .metrics import as_metrics, score
+from .scenarios import Fault, Scenario
+
+FLEET = ("husky1", "husky2", "jackal1")
+TERMINAL = {"COMPLETED", "REJECTED", "ESCALATED", "CANCELED"}
+
+
+@dataclass(frozen=True)
+class Ablation:
+    use_llm: bool
+    retries: int = 0
+    closed_loop: bool = False
+    targeted_retrieval: bool = False
+
+
+CONFIGS = {
+    "M0_RULE_BASED": Ablation(False),
+    "M1_LLM_OPEN_LOOP": Ablation(True),
+    "M2_CYBERSCAPE_FULL": Ablation(True, retries=2, closed_loop=True, targeted_retrieval=True),
+}
+
+
+class MeasuredLLM:
+    def __init__(self, llm: Any, timeout_s: float):
+        self.llm = llm
+        self.timeout_s = timeout_s
+        self.planning = True
+        self.calls = 0
+        self.tokens = 0
+        self.proposed_steps = 0
+        self.errors: list[str] = []
+
+    async def ainvoke(self, messages):
+        self.calls += 1
+        try:
+            response = await asyncio.wait_for(self.llm.ainvoke(messages), self.timeout_s)
+        except Exception as exc:
+            self.errors.append(type(exc).__name__)
+            if self.planning:
+                self.proposed_steps += 1
+            raise
+        usage = getattr(response, "usage_metadata", None) or {}
+        if not usage:
+            usage = (getattr(response, "response_metadata", None) or {}).get("token_usage") or {}
+        self.tokens += int(usage.get("total_tokens") or 0)
+        if self.planning:
+            try:
+                steps = extract_json(response.content).get("steps", [])
+                self.proposed_steps += len(steps) if isinstance(steps, list) else 1
+            except (TypeError, ValueError):
+                self.proposed_steps += 1
+        return response
+
+
+class PathSocket:
+    """Respond to rosbridge action frames without bypassing path reservation."""
+
+    def __init__(
+        self, bridge: RosBridgeStore, topo: TopoGraphStore, fault: Fault | None, excluded: set[str]
+    ):
+        self.bridge = bridge
+        self.topo = topo
+        self.fault = fault
+        self.excluded = excluded
+        self.positions: dict[str, str] = {robot: "home" for robot in FLEET}
+        self.controllers: dict[str, asyncio.Task] = {}
+        self.nodes_by_xy = {
+            (float(node["x"]), float(node["y"])): key for key, node in topo.nodes.items()
+        }
+        if fault and fault.node:
+            node = topo.node(fault.node)
+            self.nodes_by_xy[(float(node["x"]), float(node["y"]))] = fault.node
+
+    def _finish(self, goal_id, status, **values):
+        self.bridge._route(
+            {
+                "op": "action_result",
+                "id": goal_id,
+                "result": True,
+                "status": status,
+                "values": values,
+            }
+        )
+
+    def _node(self, stamped_pose: dict) -> str:
+        position = stamped_pose["pose"]["position"]
+        return self.nodes_by_xy[(position["x"], position["y"])]
+
+    async def _follow(self, goal_id: str, robot: str, node: str):
+        try:
+            await asyncio.sleep(0.035)
+            reason = navigation_fault(self.fault, robot, node)
+            if reason:
+                self._finish(goal_id, GoalStatus.STATUS_ABORTED, reason=reason)
+            else:
+                self.positions[robot] = node
+                self._finish(goal_id, GoalStatus.STATUS_SUCCEEDED)
+        finally:
+            self.controllers.pop(goal_id, None)
+
+    async def send(self, payload: str):
+        frame = json.loads(payload)
+        if frame["op"] == "cancel_action_goal":
+            task = self.controllers.pop(frame["id"], None)
+            if task is not None:
+                task.cancel()
+                self._finish(frame["id"], GoalStatus.STATUS_CANCELED)
+            return
+        if frame["op"] != "send_action_goal":
+            return
+        robot, action = frame["action"].strip("/").split("/", 1)
+        args = frame["args"]
+        if action == "compute_path_to_pose":
+            target = self._node(args["goal"])
+            try:
+                route = self.topo.shortest_path(self.positions[robot], target, self.excluded)
+            except (ValueError, KeyError):
+                self._finish(frame["id"], GoalStatus.STATUS_ABORTED, reason="No path")
+                return
+            self._finish(
+                frame["id"],
+                GoalStatus.STATUS_SUCCEEDED,
+                path={
+                    "header": {"frame_id": "map"},
+                    "poses": [
+                        build_goal_pose(self.topo.nodes[key]["x"], self.topo.nodes[key]["y"])
+                        for key in route
+                    ],
+                },
+            )
+        elif action == "follow_path":
+            target = self._node(args["path"]["poses"][-1])
+            self.controllers[frame["id"]] = asyncio.create_task(
+                self._follow(frame["id"], robot, target)
+            )
+
+    async def close(self):
+        pending = list(self.controllers.values())
+        for task in pending:
+            task.cancel()
+        await asyncio.gather(*pending, return_exceptions=True)
+
+
+def navigation_fault(fault: Fault | None, robot: str, target: str) -> str:
+    if (
+        fault
+        and fault.kind == "nav2_abort"
+        and fault.node == target
+        and (fault.robot_id is None or robot == fault.robot_id)
+    ):
+        return fault.reason
+    return ""
+
+
+class FaultDispatcher(Dispatcher):
+    def __init__(self, *args, fault: Fault | None, gazebo: bool, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fault = fault
+        self.gazebo = gazebo
+
+    async def _run_primitive(self, robot_id, task, lease, source_node, execution):
+        fault = self.fault
+        if fault and task["target_node"] == fault.node:
+            if fault.kind == "block_inspection" and task["primitive_type"] == "INSPECT_ZONE":
+                redis = self.redis.redis
+                assert redis is not None
+                await redis.set(f"sim:zone_blocked:{fault.node}", "1")
+            if self.gazebo and task["primitive_type"] == "NAVIGATE_TO":
+                reason = navigation_fault(fault, robot_id, task["target_node"])
+                if reason:
+                    return NavigationResult(
+                        f"benchmark:{task['id']}",
+                        "follow_path",
+                        GoalStatus.STATUS_ABORTED,
+                        False,
+                        {"reason": reason},
+                    )
+        return await super()._run_primitive(robot_id, task, lease, source_node, execution)
+
+
+async def _run_tasks(db, worker, dispatcher, mission_id, timeout_s) -> dict:
+    deadline = time.monotonic() + timeout_s
+    while True:
+        mission = await db.get_mission(mission_id)
+        if mission["status"] in TERMINAL:
+            return mission
+        if time.monotonic() >= deadline:
+            return {**mission, "status": "TIMED_OUT"}
+        await worker.sweep_pending_failures()
+        await dispatcher.dispatch_once()
+        await asyncio.sleep(0.02)
+
+
+async def run_case(
+    db: Database,
+    redis: RedisStore,
+    topo: TopoGraphStore,
+    scenario: Scenario,
+    config_id: str,
+    *,
+    llm: Any = None,
+    mode: str = "sim_mock",
+    rosbridge_url: str = "ws://localhost:9090",
+    llm_timeout_s: float = 30.0,
+    execution_timeout_s: float = 30.0,
+    reservations: PathReservations | None = None,
+) -> dict:
+    """Run one case in a benchmark-owned database schema with a clean fleet."""
+    config = CONFIGS[config_id]
+    if config.use_llm and llm is None:
+        raise ValueError(f"{config_id} requires an LLM")
+    pool = db.pool
+    client = redis.redis
+    assert pool is not None and client is not None
+    await pool.execute("DELETE FROM missions; DELETE FROM robots")
+    for robot_id in FLEET:
+        await db.register_robot(robot_id, "home")
+
+    fault = scenario.fault
+    excluded: set[str] = set()
+    if fault and fault.kind == "maintenance" and fault.robot_id:
+        await db.set_robot_status(fault.robot_id, "MAINTENANCE")
+    if fault and fault.kind == "quarantine":
+        excluded = {edge["key"] for edge in topo.neighbors(fault.node)}
+        await redis.set_quarantine(fault.node, sorted(excluded))
+
+    measured = MeasuredLLM(llm, llm_timeout_s) if config.use_llm else None
+    graph = build_graph(
+        db=db,
+        topo=topo,
+        llm=measured,
+        redis_client=redis,
+        enable_closed_loop_patch=config.closed_loop,
+        validator_max_retries=config.retries,
+        targeted_retrieval=config.targeted_retrieval,
+    )
+    worker = MissionWorker(db=db, topo=topo, redis_client=redis, graph=graph)
+    bridge = RosBridgeStore(url=rosbridge_url, topo_graph=topo, redis_client=redis)
+    dispatcher = FaultDispatcher(
+        db,
+        redis,
+        topo,
+        excluded_edges=excluded,
+        rosbridge_client=bridge,
+        fault=fault,
+        gazebo=(mode == "gazebo"),
+    )
+    dispatcher._path_reservations = reservations
+    try:
+        if mode == "gazebo":
+            await asyncio.wait_for(bridge.connect(), 10)
+            for robot_id in FLEET:
+                await bridge.subscribe_robot(robot_id)
+        else:
+            bridge.ws = cast(Any, PathSocket(bridge, topo, fault, excluded))
+        mission_id = (await db.create_mission(scenario.text))["id"]
+        start = time.perf_counter()
+        await worker.handle_message(
+            {"channel": CHANNEL_MISSION_NEW, "data": {"mission_id": mission_id}}
+        )
+        plan_latency = (time.perf_counter() - start) * 1000
+        if measured is not None:
+            measured.planning = False
+
+        mission = await _run_tasks(db, worker, dispatcher, mission_id, execution_timeout_s)
+        tasks = await db.list_mission_tasks(mission_id)
+        robots = await db.list_all_robots()
+        metrics = score(
+            scenario,
+            mission,
+            tasks,
+            robots,
+            calls=measured.calls if measured else 0,
+            tokens=measured.tokens if measured else 0,
+            proposed=measured.proposed_steps if measured else 0,
+            plan_latency_ms=plan_latency,
+        )
+        return {
+            "scenario": scenario.id,
+            "config": config_id,
+            "expected": scenario.expected,
+            "status": mission["status"],
+            "metrics": as_metrics(metrics),
+            "llm_errors": measured.errors if measured else [],
+        }
+    finally:
+        # Stop any remaining controller goals before releasing the bridge.
+        running = list(dispatcher._executions.values())
+        for execution in running:
+            execution.cancel_requested.set()
+        await asyncio.gather(
+            *(run.task for run in running if run.task is not None), return_exceptions=True
+        )
+        for execution in running:
+            if execution.stopped:
+                await dispatcher._release_stopped_execution(execution)
+        await bridge.disconnect()
+        if fault and fault.kind == "quarantine":
+            await redis.clear_quarantine(fault.node, sorted(excluded))
+        if fault and fault.kind == "block_inspection":
+            await client.delete(f"sim:zone_blocked:{fault.node}")

@@ -1,0 +1,228 @@
+"""Validate proposed supervisory changes against the live mission DAG."""
+
+from __future__ import annotations
+
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from stores.agents.interpretation import DAGStepSpec, NonEmptyString, PlannedMissionDAG
+from stores.agents.validator import validate_dag
+from stores.topo.TopoGraphStore import TopoGraphStore
+
+_SETTLED = {"COMPLETED", "CLAIMED"}
+_LIVE = _SETTLED | {"PENDING"}
+_STEP_FIELDS = tuple(DAGStepSpec.model_fields)
+
+
+class DAGPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    retire_robot_to_maintenance: bool = False
+    cancel_step_keys: list[NonEmptyString] = Field(default_factory=list)
+    add_steps: list[DAGStepSpec] = Field(default_factory=list)
+
+
+class SupervisoryDecision(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    decision: Literal["RETRY", "REPLAN", "PATCH_DAG", "ESCALATE"]
+    reason: NonEmptyString
+    patch: DAGPatch | None = None
+
+
+def _preserves_constraints(old: dict, new: dict) -> bool:
+    old_params = old.get("params") or {}
+    new_params = new.get("params") or {}
+    return (
+        old["required_capability"] == new["required_capability"]
+        and set(old_params.get("required_capabilities", []))
+        <= set(new_params.get("required_capabilities", []))
+        and new_params.get("min_payload_kg", 0) >= old_params.get("min_payload_kg", 0)
+        and (
+            "required_shape" not in old_params
+            or new_params.get("required_shape") == old_params["required_shape"]
+        )
+    )
+
+
+def _cargo_patch_errors(
+    removed: list[dict],
+    kept: list[dict],
+    added: list[dict],
+    contingencies: list[dict],
+    failed: dict,
+) -> list[str]:
+    errors = []
+    all_steps = {step["step_key"]: step for step in kept + added}
+    ancestors: dict[str, set[str]] = {}
+
+    def dependencies(key: str) -> set[str]:
+        if key not in ancestors:
+            direct = all_steps[key]["depends_on"]
+            ancestors[key] = set(direct).union(*(dependencies(parent) for parent in direct))
+        return ancestors[key]
+
+    for old in removed:
+        if old["primitive_type"] not in ("WAIT_FOR_LOAD", "WAIT_FOR_UNLOAD"):
+            continue
+        item = (old.get("params") or {}).get("item")
+        group = old["affinity_group"]
+        has_load = any(
+            step["primitive_type"] == "WAIT_FOR_LOAD" and step["affinity_group"] == group
+            for step in kept
+        )
+        replacements = [
+            step
+            for step in added
+            if step["primitive_type"] == old["primitive_type"]
+            and step["params"].get("item") == item
+            and _preserves_constraints(old, step)
+            and (not has_load or step["affinity_group"] == group)
+        ]
+        rule = next(
+            (
+                rule
+                for rule in contingencies
+                if old["primitive_type"] == "WAIT_FOR_UNLOAD"
+                and rule["trigger_node"] == old["target_node"] == failed["target_node"]
+            ),
+            None,
+        )
+        target = rule["fallback_node"] if rule is not None else old["target_node"]
+        replacements = [step for step in replacements if step["target_node"] == target]
+        if not replacements:
+            errors.append(
+                f"Replace cargo step {old['step_key']!r} with the same cargo, required "
+                "capabilities/specs and authorized target; keep the loaded robot's affinity."
+            )
+        elif rule and rule["requires_inspection"]:
+            for replacement in replacements:
+                if replacement["target_node"] != rule["fallback_node"]:
+                    continue
+                preceding = [all_steps[key] for key in dependencies(replacement["step_key"])]
+                deliveries = [
+                    step
+                    for step in preceding
+                    if step["primitive_type"] == "NAVIGATE_TO"
+                    and step["target_node"] == replacement["target_node"]
+                    and step["affinity_group"] == replacement["affinity_group"]
+                ]
+                if not any(
+                    all_steps[key]["primitive_type"] == "INSPECT_ZONE"
+                    and all_steps[key]["target_node"] == replacement["target_node"]
+                    for delivery in deliveries
+                    for key in dependencies(delivery["step_key"])
+                ):
+                    errors.append(
+                        f"Fallback {replacement['target_node']!r} requires inspection before delivery."
+                    )
+    return errors
+
+
+def validate_patch(
+    patch: DAGPatch,
+    mission: dict,
+    tasks: list[dict],
+    failure: dict,
+    topo: TopoGraphStore,
+    fleet: list[dict],
+    blocked: list[str],
+) -> tuple[dict[str, Any] | None, list[str]]:
+    """Check patch scope, validate the resulting DAG, and preserve in-flight cargo."""
+    by_key = {row["step_key"]: row for row in tasks}
+    failed = next((row for row in tasks if row["id"] == failure["task_id"]), None)
+    if failed is None or failed["status"] != "FAILED":
+        return None, ["The referenced failure is no longer active."]
+
+    if not patch.add_steps:
+        return None, ["PATCH_DAG must add replacement steps."]
+    cancel_keys = set(patch.cancel_step_keys)
+    if not cancel_keys <= {key for key, row in by_key.items() if row["status"] == "PENDING"}:
+        return None, ["Only existing PENDING steps may be canceled."]
+    if any(step.step_key in by_key for step in patch.add_steps):
+        return None, ["Replacement step keys must be new to this mission."]
+
+    if patch.retire_robot_to_maintenance:
+        robot_id = failure["robot_id"]
+        failed_group = failed["affinity_group"]
+        if failed_group is not None:
+            pending_in_group = {
+                row["step_key"]
+                for row in tasks
+                if row["affinity_group"] == failed_group and row["status"] == "PENDING"
+            }
+            if pending_in_group - cancel_keys or any(
+                step.affinity_group == failed_group for step in patch.add_steps
+            ):
+                return None, [
+                    "Replace all remaining work of the retired robot under a fresh group."
+                ]
+        if any(
+            row["primitive_type"] == "WAIT_FOR_LOAD"
+            and row["status"] in _SETTLED
+            and row["assigned_robot_id"] == robot_id
+            and row["affinity_group"] == failed["affinity_group"]
+            for row in tasks
+        ):
+            return None, ["A robot with cargo already loaded or loading requires human recovery."]
+        fleet = [
+            {**robot, "status": "MAINTENANCE"} if robot["id"] == robot_id else robot
+            for robot in fleet
+        ]
+
+    kept = [row for row in tasks if row["status"] in _LIVE and row["step_key"] not in cancel_keys]
+    settled = {
+        row["step_key"]: row["assigned_robot_id"] for row in kept if row["status"] in _SETTLED
+    }
+    saved = mission["plan"]
+    plan = PlannedMissionDAG.model_validate(
+        {
+            "mission_summary": saved["mission_summary"],
+            "contingency_rules": saved.get("contingency_rules", []),
+            "steps": [{field: row[field] for field in _STEP_FIELDS} for row in kept]
+            + [step.model_dump() for step in patch.add_steps],
+        }
+    )
+    reason = str((failure.get("reason"), failure.get("values"))).lower()
+    conditions = set()
+    if failed["target_node"] in blocked:
+        conditions.update(("BLOCKED", "QUARANTINED"))
+    if "blocked" in reason:
+        conditions.add("BLOCKED")
+    if any(signal in reason for signal in ("unreachable", "no path", "no valid")):
+        conditions.add("UNREACHABLE")
+    if "quarantin" in reason:
+        conditions.add("QUARANTINED")
+    blocked_targets = sorted(set(blocked) | ({failed["target_node"]} if conditions else set()))
+    grounded, errors = validate_dag(
+        plan,
+        topo,
+        fleet,
+        blocked_targets,
+        text=mission["text"],
+        settled=settled,
+        reject_blocked=True,
+    )
+    if grounded is None:
+        return None, errors
+
+    added_keys = {step.step_key for step in patch.add_steps}
+    added = [step for step in grounded["steps"] if step["step_key"] in added_keys]
+    grounded_kept = [step for step in grounded["steps"] if step["step_key"] not in added_keys]
+    removed = [failed, *(by_key[key] for key in patch.cancel_step_keys)]
+    errors = _cargo_patch_errors(
+        removed,
+        grounded_kept,
+        added,
+        [rule for rule in grounded["contingency_rules"] if rule["condition"] in conditions],
+        failed,
+    )
+    if errors:
+        return None, errors
+    return {
+        "cancel_step_keys": patch.cancel_step_keys,
+        "new_steps": added,
+        "retire_robot": patch.retire_robot_to_maintenance,
+        "expected_tasks": {row["id"]: row["status"] for row in tasks},
+    }, []

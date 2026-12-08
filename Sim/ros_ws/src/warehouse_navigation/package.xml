@@ -3,13 +3,14 @@
 <package format="3">
   <name>warehouse_navigation</name>
   <version>0.1.0</version>
-  <description>Mapping (slam_toolbox) and navigation (Nav2) for the Husky in the warehouse.</description>
+  <description>Mapping and Nav2 navigation for Huskies and Jackals in the warehouse.</description>
   <maintainer email="mohamedabubakr450@gmail.com">MohamedAbubakr22</maintainer>
   <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
   <buildtool_depend>ament_cmake_python</buildtool_depend>
 
+  <exec_depend>ament_index_python</exec_depend>
   <exec_depend>gazebo_msgs</exec_depend>
   <exec_depend>nav2_amcl</exec_depend>
   <exec_depend>nav2_behaviors</exec_depend>
@@ -26,6 +27,7 @@
   <exec_depend>nav2_mppi_controller</exec_depend>
   <exec_depend>nav2_rviz_plugins</exec_depend>
   <exec_depend>rclcpp_components</exec_depend>
+  <exec_depend>rosbridge_server</exec_depend>
   <exec_depend>python3-numpy</exec_depend>
   <exec_depend>python3-yaml</exec_depend>
   <exec_depend>rclpy</exec_depend>
@@ -33,6 +35,7 @@
   <exec_depend>slam_toolbox</exec_depend>
   <exec_depend>tf2_ros</exec_depend>
   <exec_depend>warehouse_husky</exec_depend>
+  <exec_depend>warehouse_jackal</exec_depend>
 
   <export>
     <build_type>ament_cmake</build_type>

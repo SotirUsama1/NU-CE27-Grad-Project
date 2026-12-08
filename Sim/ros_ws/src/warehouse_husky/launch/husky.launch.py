@@ -77,13 +77,15 @@ def start_gzserver(context):
                            output='screen')]
 
 
-def generate_launch_description():
+def _robot_actions(context):
     description_share = get_package_share_directory('husky_description')
     pkg_share = get_package_share_directory('warehouse_husky')
     control_config = os.path.join(pkg_share, 'config', 'control.yaml')
     twist_mux_config = os.path.join(pkg_share, 'config', 'twist_mux.yaml')
     ekf_config = os.path.join(pkg_share, 'config', 'ekf.yaml')
-    namespace = LaunchConfiguration('namespace')
+    # Controller event handlers run after the other robots' launch arguments may have changed.
+    namespace = LaunchConfiguration('namespace').perform(context)
+    arm = LaunchConfiguration('arm').perform(context)
 
     # Our own top-level xacro (urdf/husky.urdf.xacro): the upstream Husky body plus our lidar and contact sensors,
     # with every Gazebo plugin in the robot's namespace
@@ -93,7 +95,7 @@ def generate_launch_description():
         ' is_sim:=true',
         ' gazebo_controllers:=', control_config,
         ' namespace:=', namespace,
-        ' arm:=', LaunchConfiguration('arm'),
+        ' arm:=', arm,
     ]), value_type=str)
 
     # Fast DDS settings for every process started here (config/fastdds_profile.xml explains why): without
@@ -130,7 +132,8 @@ def generate_launch_description():
         namespace=namespace,
         # The Gazebo model is named after the namespace (two models cannot share a name). The plugins' namespace
         # is already in the robot description (no -robot_namespace: see urdf/husky.urdf.xacro)
-        arguments=['-entity', namespace, '-topic', 'robot_description',
+        # The full warehouse can take more than Gazebo's 30 s default on a cold start.
+        arguments=['-entity', namespace, '-topic', 'robot_description', '-timeout', '120',
                    '-x', LaunchConfiguration('x'), '-y', LaunchConfiguration('y'),
                    '-z', '0.15', '-Y', LaunchConfiguration('yaw')],
         output='screen',
@@ -145,7 +148,8 @@ def generate_launch_description():
     spawn_velocity_controller = Node(
         package='controller_manager',
         executable='spawner',
-        arguments=['husky_velocity_controller', '-c', ['/', namespace, '/controller_manager']],
+        arguments=['husky_velocity_controller', '-c', ['/', namespace, '/controller_manager'],
+                   '--param-file', control_config],
         output='screen',
     )
 
@@ -155,7 +159,7 @@ def generate_launch_description():
         executable='spawner',
         arguments=['arm_controller', '-c', ['/', namespace, '/controller_manager']],
         output='screen',
-        condition=IfCondition(PythonExpression(["'", LaunchConfiguration('arm'), "' != 'none'"])),
+        condition=IfCondition(PythonExpression(["'", arm, "' != 'none'"])),
     )
 
     # Folds the arm into its travel pose (it spawns stretched out, see urdf/ur_arm.urdf.xacro)
@@ -188,6 +192,26 @@ def generate_launch_description():
         output='screen',
     )
 
+    return [
+        fastdds_profile,
+        gz_model_path,
+        gzserver,
+        gzclient,
+        robot_state_publisher,
+        RegisterEventHandler(OnProcessExit(
+            target_action=spawn_robot,
+            on_exit=lambda event, _: [spawn_joint_state_broadcaster] if event.returncode == 0 else [],
+        )),
+        RegisterEventHandler(OnProcessExit(target_action=spawn_joint_state_broadcaster,
+                                           on_exit=[spawn_velocity_controller, spawn_arm_controller])),
+        RegisterEventHandler(OnProcessExit(target_action=spawn_arm_controller, on_exit=[fold_arm])),
+        spawn_robot,
+        twist_mux,
+        ekf,
+    ]
+
+
+def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('world_path', default_value='',
                               description='World file, relative to Sim/worlds or absolute; empty world if unset'),
@@ -204,16 +228,5 @@ def generate_launch_description():
         DeclareLaunchArgument('x', default_value='-1.5'),
         DeclareLaunchArgument('y', default_value='2.0'),
         DeclareLaunchArgument('yaw', default_value='0.0'),
-        fastdds_profile,
-        gz_model_path,
-        gzserver,
-        gzclient,
-        robot_state_publisher,
-        spawn_robot,
-        spawn_joint_state_broadcaster,
-        RegisterEventHandler(OnProcessExit(target_action=spawn_joint_state_broadcaster,
-                                           on_exit=[spawn_velocity_controller, spawn_arm_controller])),
-        RegisterEventHandler(OnProcessExit(target_action=spawn_arm_controller, on_exit=[fold_arm])),
-        twist_mux,
-        ekf,
+        OpaqueFunction(function=_robot_actions),
     ])

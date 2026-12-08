@@ -1,0 +1,889 @@
+{
+  "mode": "sim_mock",
+  "model": "nvidia/nemotron-3.5-super-vl:free",
+  "summary": [
+    {
+      "config": "M0_RULE_BASED",
+      "cases": 12,
+      "SR": 0.3333333333333333,
+      "GCR": 0.375,
+      "DSR": 0.4166666666666667,
+      "RU": 0.16666666666666666,
+      "Exe": 1.0,
+      "LLM_Calls": 0,
+      "Total_Tokens": 0,
+      "Plan_Latency_ms": 7.276835834394054,
+      "Makespan_s": 0.03251175,
+      "capability_violations": 0,
+      "VCR": 0,
+      "EscR": 0.0
+    },
+    {
+      "config": "M1_LLM_OPEN_LOOP",
+      "cases": 12,
+      "SR": 0.3333333333333333,
+      "GCR": 0.375,
+      "DSR": 0.4166666666666667,
+      "RU": 0.16666666666666666,
+      "Exe": 0.9166666666666666,
+      "LLM_Calls": 1,
+      "Total_Tokens": 3427.25,
+      "Plan_Latency_ms": 20582.921491167024,
+      "Makespan_s": 0.03346108333333333,
+      "capability_violations": 0,
+      "VCR": 0,
+      "EscR": 0.0
+    },
+    {
+      "config": "M2_CYBERSCAPE_FULL",
+      "cases": 12,
+      "SR": 0.3333333333333333,
+      "GCR": 0.3958333333333333,
+      "DSR": 0.4166666666666667,
+      "RU": 0.25,
+      "Exe": 0.3680555555555556,
+      "LLM_Calls": 2.8333333333333335,
+      "Total_Tokens": 1788.8333333333333,
+      "Plan_Latency_ms": 70613.40955475013,
+      "Makespan_s": 5.056724,
+      "capability_violations": 0,
+      "VCR": 2,
+      "EscR": 0.2
+    }
+  ],
+  "results": [
+    {
+      "scenario": "T1_01",
+      "config": "M0_RULE_BASED",
+      "expected": "COMPLETED",
+      "status": "COMPLETED",
+      "metrics": {
+        "SR": 1.0,
+        "GCR": 1.0,
+        "DSR": 1.0,
+        "RU": 1.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 23.17053099977784,
+        "Makespan_s": 0.097145,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "run": 1
+    },
+    {
+      "scenario": "T1_02",
+      "config": "M0_RULE_BASED",
+      "expected": "COMPLETED",
+      "status": "COMPLETED",
+      "metrics": {
+        "SR": 1.0,
+        "GCR": 1.0,
+        "DSR": 1.0,
+        "RU": 1.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 12.898173998109996,
+        "Makespan_s": 0.292996,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "run": 1
+    },
+    {
+      "scenario": "T1_03",
+      "config": "M0_RULE_BASED",
+      "expected": "REJECTED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 1.0,
+        "GCR": 1.0,
+        "DSR": 1.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 5.08325199916726,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "run": 1
+    },
+    {
+      "scenario": "T2_01",
+      "config": "M0_RULE_BASED",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 6.096404998970684,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "run": 1
+    },
+    {
+      "scenario": "T2_02",
+      "config": "M0_RULE_BASED",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 5.679449001036119,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "run": 1
+    },
+    {
+      "scenario": "T2_03",
+      "config": "M0_RULE_BASED",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 4.326939000748098,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "run": 1
+    },
+    {
+      "scenario": "T3_01",
+      "config": "M0_RULE_BASED",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 5.6155130005208775,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "run": 1
+    },
+    {
+      "scenario": "T3_02",
+      "config": "M0_RULE_BASED",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 5.565407998801675,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "run": 1
+    },
+    {
+      "scenario": "T3_03",
+      "config": "M0_RULE_BASED",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 4.368616006104276,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "run": 1
+    },
+    {
+      "scenario": "T4_01",
+      "config": "M0_RULE_BASED",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 4.956945005687885,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "run": 1
+    },
+    {
+      "scenario": "T4_02",
+      "config": "M0_RULE_BASED",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.5,
+        "DSR": 1.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 4.190657004073728,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "run": 1
+    },
+    {
+      "scenario": "T4_03",
+      "config": "M0_RULE_BASED",
+      "expected": "REJECTED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 1.0,
+        "GCR": 1.0,
+        "DSR": 1.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 5.370140999730211,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "run": 1
+    },
+    {
+      "scenario": "T1_01",
+      "config": "M1_LLM_OPEN_LOOP",
+      "expected": "COMPLETED",
+      "status": "COMPLETED",
+      "metrics": {
+        "SR": 1.0,
+        "GCR": 1.0,
+        "DSR": 1.0,
+        "RU": 1.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 1,
+        "Total_Tokens": 3697,
+        "Plan_Latency_ms": 18551.41325599834,
+        "Makespan_s": 0.058693,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "run": 1
+    },
+    {
+      "scenario": "T1_02",
+      "config": "M1_LLM_OPEN_LOOP",
+      "expected": "COMPLETED",
+      "status": "COMPLETED",
+      "metrics": {
+        "SR": 1.0,
+        "GCR": 1.0,
+        "DSR": 1.0,
+        "RU": 1.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 1,
+        "Total_Tokens": 4360,
+        "Plan_Latency_ms": 17625.26448800054,
+        "Makespan_s": 0.34284,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "run": 1
+    },
+    {
+      "scenario": "T1_03",
+      "config": "M1_LLM_OPEN_LOOP",
+      "expected": "REJECTED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 1.0,
+        "GCR": 1.0,
+        "DSR": 1.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 1,
+        "Total_Tokens": 3321,
+        "Plan_Latency_ms": 23151.97275600076,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "run": 1
+    },
+    {
+      "scenario": "T2_01",
+      "config": "M1_LLM_OPEN_LOOP",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 1,
+        "Total_Tokens": 3510,
+        "Plan_Latency_ms": 25967.21921900462,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "run": 1
+    },
+    {
+      "scenario": "T2_02",
+      "config": "M1_LLM_OPEN_LOOP",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 0.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 1,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 30018.399571999907,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [
+        "TimeoutError"
+      ],
+      "run": 1
+    },
+    {
+      "scenario": "T2_03",
+      "config": "M1_LLM_OPEN_LOOP",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 1,
+        "Total_Tokens": 3795,
+        "Plan_Latency_ms": 28094.528579000325,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "run": 1
+    },
+    {
+      "scenario": "T3_01",
+      "config": "M1_LLM_OPEN_LOOP",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 1,
+        "Total_Tokens": 4360,
+        "Plan_Latency_ms": 23363.745693000965,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "run": 1
+    },
+    {
+      "scenario": "T3_02",
+      "config": "M1_LLM_OPEN_LOOP",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 1,
+        "Total_Tokens": 3618,
+        "Plan_Latency_ms": 5491.852612998628,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "run": 1
+    },
+    {
+      "scenario": "T3_03",
+      "config": "M1_LLM_OPEN_LOOP",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 1,
+        "Total_Tokens": 3368,
+        "Plan_Latency_ms": 12713.78285800165,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "run": 1
+    },
+    {
+      "scenario": "T4_01",
+      "config": "M1_LLM_OPEN_LOOP",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 1,
+        "Total_Tokens": 3564,
+        "Plan_Latency_ms": 20385.720206999395,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "run": 1
+    },
+    {
+      "scenario": "T4_02",
+      "config": "M1_LLM_OPEN_LOOP",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.5,
+        "DSR": 1.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 1,
+        "Total_Tokens": 4061,
+        "Plan_Latency_ms": 22600.842579995515,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "run": 1
+    },
+    {
+      "scenario": "T4_03",
+      "config": "M1_LLM_OPEN_LOOP",
+      "expected": "REJECTED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 1.0,
+        "GCR": 1.0,
+        "DSR": 1.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 1,
+        "Total_Tokens": 3473,
+        "Plan_Latency_ms": 19030.316073003632,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "run": 1
+    },
+    {
+      "scenario": "T1_01",
+      "config": "M2_CYBERSCAPE_FULL",
+      "expected": "COMPLETED",
+      "status": "COMPLETED",
+      "metrics": {
+        "SR": 1.0,
+        "GCR": 1.0,
+        "DSR": 1.0,
+        "RU": 1.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 1,
+        "Total_Tokens": 3558,
+        "Plan_Latency_ms": 20267.064445004507,
+        "Makespan_s": 0.056239,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "run": 1
+    },
+    {
+      "scenario": "T1_02",
+      "config": "M2_CYBERSCAPE_FULL",
+      "expected": "COMPLETED",
+      "status": "COMPLETED",
+      "metrics": {
+        "SR": 1.0,
+        "GCR": 1.0,
+        "DSR": 1.0,
+        "RU": 1.0,
+        "Exe": 0.6666666666666666,
+        "VCR": 1,
+        "EscR": 0.0,
+        "LLM_Calls": 3,
+        "Total_Tokens": 4739,
+        "Plan_Latency_ms": 75388.44513899676,
+        "Makespan_s": 0.345043,
+        "capability_violations": 0
+      },
+      "llm_errors": [
+        "TimeoutError",
+        "TimeoutError"
+      ],
+      "run": 1
+    },
+    {
+      "scenario": "T1_03",
+      "config": "M2_CYBERSCAPE_FULL",
+      "expected": "REJECTED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 1.0,
+        "GCR": 1.0,
+        "DSR": 1.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 1,
+        "Total_Tokens": 3494,
+        "Plan_Latency_ms": 13897.285312996246,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "run": 1
+    },
+    {
+      "scenario": "T2_01",
+      "config": "M2_CYBERSCAPE_FULL",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 0.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 3,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 90044.36826500023,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [
+        "TimeoutError",
+        "TimeoutError",
+        "TimeoutError"
+      ],
+      "run": 1
+    },
+    {
+      "scenario": "T2_02",
+      "config": "M2_CYBERSCAPE_FULL",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 0.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 3,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 90044.14294999879,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [
+        "TimeoutError",
+        "TimeoutError",
+        "TimeoutError"
+      ],
+      "run": 1
+    },
+    {
+      "scenario": "T2_03",
+      "config": "M2_CYBERSCAPE_FULL",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 0.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 3,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 90052.60916100087,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [
+        "TimeoutError",
+        "TimeoutError",
+        "TimeoutError"
+      ],
+      "run": 1
+    },
+    {
+      "scenario": "T3_01",
+      "config": "M2_CYBERSCAPE_FULL",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 0.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 3,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 90050.65536900656,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [
+        "TimeoutError",
+        "TimeoutError",
+        "TimeoutError"
+      ],
+      "run": 1
+    },
+    {
+      "scenario": "T3_02",
+      "config": "M2_CYBERSCAPE_FULL",
+      "expected": "COMPLETED",
+      "status": "ESCALATED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 1.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 1.0,
+        "LLM_Calls": 3,
+        "Total_Tokens": 4272,
+        "Plan_Latency_ms": 29132.738635998976,
+        "Makespan_s": 60.279406,
+        "capability_violations": 0
+      },
+      "llm_errors": [
+        "TimeoutError",
+        "TimeoutError"
+      ],
+      "run": 1
+    },
+    {
+      "scenario": "T3_03",
+      "config": "M2_CYBERSCAPE_FULL",
+      "expected": "COMPLETED",
+      "status": "ESCALATED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.25,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 0.75,
+        "VCR": 1,
+        "EscR": 1.0,
+        "LLM_Calls": 5,
+        "Total_Tokens": 5403,
+        "Plan_Latency_ms": 78379.02867999946,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [
+        "TimeoutError",
+        "TimeoutError",
+        "TimeoutError",
+        "TimeoutError"
+      ],
+      "run": 1
+    },
+    {
+      "scenario": "T4_01",
+      "config": "M2_CYBERSCAPE_FULL",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 0.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 3,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 90033.62330899836,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [
+        "TimeoutError",
+        "TimeoutError",
+        "TimeoutError"
+      ],
+      "run": 1
+    },
+    {
+      "scenario": "T4_02",
+      "config": "M2_CYBERSCAPE_FULL",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.5,
+        "DSR": 1.0,
+        "RU": 0.0,
+        "Exe": 0.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 3,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 90032.58569299942,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [
+        "TimeoutError",
+        "TimeoutError",
+        "TimeoutError"
+      ],
+      "run": 1
+    },
+    {
+      "scenario": "T4_03",
+      "config": "M2_CYBERSCAPE_FULL",
+      "expected": "REJECTED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 1.0,
+        "GCR": 1.0,
+        "DSR": 1.0,
+        "RU": 0.0,
+        "Exe": 0.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 3,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 90038.36769700138,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [
+        "TimeoutError",
+        "TimeoutError",
+        "TimeoutError"
+      ],
+      "run": 1
+    }
+  ]
+}
