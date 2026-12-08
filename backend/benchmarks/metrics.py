@@ -2,7 +2,7 @@
 
 from collections import Counter
 from dataclasses import asdict, dataclass
-from statistics import mean
+from statistics import mean, pstdev
 
 from stores.agents.interpretation import TaskRequirements, normalize_location_name
 from stores.agents.validator import robot_meets_requirements
@@ -166,8 +166,27 @@ def aggregate(rows: list[dict]) -> list[dict]:
         }
         metrics["VCR"] = sum(row["metrics"]["VCR"] for row in cases)
         metrics["EscR"] = mean(row["metrics"]["EscR"] for row in feasible) if feasible else 0.0
-        table.append({"config": config, "cases": len(cases), **metrics})
+        infeasible = [row for row in cases if row["expected"] == "REJECTED"]
+        per_run = [
+            mean(row["metrics"]["SR"] for row in cases if row.get("run", 1) == run)
+            for run in sorted({row.get("run", 1) for row in cases})
+        ]
+        table.append(
+            {
+                "config": config,
+                "cases": len(cases),
+                **metrics,
+                # success on missions that should run, and correct rejection of those that should not
+                "SR_feasible": mean(row["metrics"]["SR"] for row in feasible) if feasible else 0.0,
+                "CRR": mean(row["metrics"]["SR"] for row in infeasible) if infeasible else 0.0,
+                "SR_std_runs": pstdev(per_run) if len(per_run) > 1 else 0.0,
+                "runs": len(per_run),
+            }
+        )
     return table
+
+
+SUMMARY_NAMES = ("SR_feasible", "CRR", "SR_std_runs", "runs")
 
 
 METRIC_NAMES = tuple(Metrics.__dataclass_fields__)

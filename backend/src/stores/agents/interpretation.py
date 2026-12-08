@@ -270,11 +270,23 @@ def make_interpretation_node(
                 return {
                     "dag_candidate": None,
                     "planning_error": f"Planner request failed ({type(exc).__name__}).",
+                    "planning_failure": {
+                        "stage": "llm_request",
+                        "exception": type(exc).__name__,
+                    },
                 }
             try:
-                return {"dag_candidate": extract_json(response.content), "planning_error": None}
+                return {
+                    "dag_candidate": extract_json(response.content),
+                    "planning_error": None,
+                    "planning_failure": None,
+                }
             except (TypeError, ValueError) as exc:
-                return {"dag_candidate": None, "planning_error": f"Could not read DAG JSON: {exc}"}
+                return {
+                    "dag_candidate": None,
+                    "planning_error": f"Could not read DAG JSON: {exc}",
+                    "planning_failure": {"stage": "json_parse"},
+                }
 
         return plan_dag
 

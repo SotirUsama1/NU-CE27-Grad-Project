@@ -43,6 +43,11 @@ class WorkflowState(TypedDict, total=False):
       status, node_id, goal_pose, values, reason) plus ``task_id``,
       ``mission_id`` and ``attempts``,
     * ``intent``                 - the grounded mission intent (interpretation),
+    * ``planning_failure``       - why the last planner call gave no candidate
+      (``{"stage": "llm_request", "exception": ...}`` or ``{"stage": "json_parse"}``),
+    * ``validation_history``     - one entry per validator attempt: attempt number,
+      stage (llm_request, json_parse, schema, planner_infeasible, validator,
+      accepted) and the exact errors, kept for evaluation,
     * ``tasks``                  - the persisted primitive task rows (execution),
     * ``decision`` / ``decision_reason`` - the triage outcome (supervisory),
     * ``error`` / ``status``     - failure text and a workflow summary stamp.
@@ -54,6 +59,8 @@ class WorkflowState(TypedDict, total=False):
     intent: dict[str, Any]
     dag_candidate: dict[str, Any] | None
     planning_error: str | None
+    planning_failure: dict[str, Any] | None
+    validation_history: list[dict[str, Any]]
     dag_plan: dict[str, Any]
     resuming_plan: bool
     validation_errors: list[str]

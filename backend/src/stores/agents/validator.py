@@ -329,8 +329,10 @@ def make_validator_node(
         grounded = None
         infeasible = False
         parse_error = state.get("planning_error")
+        failure = dict(state.get("planning_failure") or {})
         if parse_error:
             errors = [parse_error]
+            stage = failure.pop("stage", "llm_request")
         else:
             try:
                 plan = PlannedMissionDAG.model_validate(state.get("dag_candidate"))
@@ -339,6 +341,7 @@ def make_validator_node(
                     f"{'.'.join(map(str, error['loc'])) or 'DAG'}: {error['msg']}"
                     for error in exc.errors(include_url=False, include_input=False)
                 ]
+                stage = "schema"
             else:
                 infeasible = bool(plan.infeasible_reason or not plan.steps)
                 fleet, quarantined_nodes = (
@@ -347,8 +350,18 @@ def make_validator_node(
                 grounded, errors = validate_dag(
                     plan, topo, fleet, quarantined_nodes, text=state.get("text", "")
                 )
+                stage = (
+                    "planner_infeasible"
+                    if infeasible
+                    else "accepted" if grounded is not None else "validator"
+                )
 
-        result: dict[str, Any] = {"validation_attempts": attempts, "validation_errors": errors}
+        entry = {"attempt": attempts, "stage": stage, "errors": list(errors), **failure}
+        result: dict[str, Any] = {
+            "validation_attempts": attempts,
+            "validation_errors": errors,
+            "validation_history": [*(state.get("validation_history") or []), entry],
+        }
         if grounded is not None:
             return {
                 **result,

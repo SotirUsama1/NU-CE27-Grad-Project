@@ -20,6 +20,7 @@ from tasks.dispatcher import Dispatcher
 
 from .metrics import as_metrics, score
 from .scenarios import Fault, Scenario
+from .trace import RAW_LIMIT, build_trace
 
 FLEET = ("husky1", "husky2", "jackal1")
 TERMINAL = {"COMPLETED", "REJECTED", "ESCALATED", "CANCELED"}
@@ -49,27 +50,74 @@ class MeasuredLLM:
         self.tokens = 0
         self.proposed_steps = 0
         self.errors: list[str] = []
+        self.call_log: list[dict] = []
 
     async def ainvoke(self, messages):
         self.calls += 1
+        phase = "planning" if self.planning else "execution"
+        start = time.perf_counter()
         try:
             response = await asyncio.wait_for(self.llm.ainvoke(messages), self.timeout_s)
         except Exception as exc:
             self.errors.append(type(exc).__name__)
+            self.call_log.append(
+                {
+                    "phase": phase,
+                    "outcome": type(exc).__name__,
+                    "latency_ms": (time.perf_counter() - start) * 1000,
+                }
+            )
             if self.planning:
                 self.proposed_steps += 1
             raise
+        latency_ms = (time.perf_counter() - start) * 1000
         usage = getattr(response, "usage_metadata", None) or {}
         if not usage:
             usage = (getattr(response, "response_metadata", None) or {}).get("token_usage") or {}
-        self.tokens += int(usage.get("total_tokens") or 0)
+        tokens = {
+            "input": int(usage.get("input_tokens") or usage.get("prompt_tokens") or 0),
+            "output": int(usage.get("output_tokens") or usage.get("completion_tokens") or 0),
+            "total": int(usage.get("total_tokens") or 0),
+        }
+        self.tokens += tokens["total"]
+        raw = response.content if isinstance(response.content, str) else json.dumps(response.content)
+        try:
+            parsed = extract_json(response.content)
+        except (TypeError, ValueError):
+            parsed = None
+        self.call_log.append(
+            {
+                "phase": phase,
+                "outcome": "ok",
+                "latency_ms": latency_ms,
+                "tokens": tokens,
+                "json_ok": parsed is not None,
+                "raw": raw[:RAW_LIMIT],
+                "raw_truncated": len(raw) > RAW_LIMIT,
+            }
+        )
         if self.planning:
-            try:
-                steps = extract_json(response.content).get("steps", [])
-                self.proposed_steps += len(steps) if isinstance(steps, list) else 1
-            except (TypeError, ValueError):
-                self.proposed_steps += 1
+            steps = parsed.get("steps", []) if parsed is not None else None
+            self.proposed_steps += len(steps) if isinstance(steps, list) else 1
         return response
+
+
+def capture_states(worker: MissionWorker) -> list[dict]:
+    """Keep every final graph state the worker produces (planning and failure handling)."""
+    states: list[dict] = []
+
+    def wrap(handler):
+        async def wrapped(data):
+            result = await handler(data)
+            if result:
+                states.append(result)
+            return result
+
+        return wrapped
+
+    worker._handle_mission = wrap(worker._handle_mission)  # type: ignore[method-assign]
+    worker._handle_failure = wrap(worker._handle_failure)  # type: ignore[method-assign]
+    return states
 
 
 class PathSocket:
@@ -255,6 +303,7 @@ async def run_case(
         targeted_retrieval=config.targeted_retrieval,
     )
     worker = MissionWorker(db=db, topo=topo, redis_client=redis, graph=graph)
+    states = capture_states(worker)
     bridge = RosBridgeStore(url=rosbridge_url, topo_graph=topo, redis_client=redis)
     dispatcher = FaultDispatcher(
         db,
@@ -302,6 +351,15 @@ async def run_case(
             "status": mission["status"],
             "metrics": as_metrics(metrics),
             "llm_errors": measured.errors if measured else [],
+            "trace": build_trace(
+                expected=scenario.expected,
+                status=mission["status"],
+                success=metrics.SR == 1,
+                states=states,
+                tasks=tasks,
+                mission=mission,
+                llm_calls=measured.call_log if measured else [],
+            ),
         }
     finally:
         # Stop any remaining controller goals before releasing the bridge.

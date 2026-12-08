@@ -24,7 +24,8 @@ from stores.redis.RedisStore import RedisStore
 from stores.topo import TopoGraphStore
 from stores.topo.path_reservations import PathReservations
 
-from .metrics import METRIC_NAMES, aggregate
+from .metrics import METRIC_NAMES, SUMMARY_NAMES, aggregate
+from .trace import FAILURE_STAGES, stage_counts
 from .runtime import CONFIGS, run_case
 from .scenarios import SCENARIOS
 
@@ -96,11 +97,24 @@ def _arguments():
 def write_results(output: Path, rows: list[dict], mode: str, model: str | None) -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
     table = aggregate(rows)
+    configs = list(dict.fromkeys(row["config"] for row in rows))
+    failures = {
+        config: stage_counts([row for row in rows if row["config"] == config]) for config in configs
+    }
     output.write_text(
-        json.dumps({"mode": mode, "model": model, "summary": table, "results": rows}, indent=2)
+        json.dumps(
+            {
+                "mode": mode,
+                "model": model,
+                "summary": table,
+                "failure_stages": failures,
+                "results": rows,
+            },
+            indent=2,
+        )
         + "\n"
     )
-    columns = ["config", "cases", *METRIC_NAMES]
+    columns = ["config", "cases", *METRIC_NAMES, *SUMMARY_NAMES]
     with output.with_suffix(".csv").open("w", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=columns, lineterminator="\n")
         writer.writeheader()
@@ -120,6 +134,25 @@ def write_results(output: Path, rows: list[dict], mode: str, model: str | None) 
             )
             + " |"
             for row in table
+        ],
+        "",
+        "SR_feasible: success on missions expected to complete. CRR: correct rejection of missions "
+        "expected to be rejected. SR_std_runs: standard deviation of SR across runs.",
+        "",
+        "## Failure stages (cases per first cause)",
+        "",
+    ]
+    stages = [
+        stage
+        for stage in (*FAILURE_STAGES, "untraced")
+        if any(stage in counts for counts in failures.values())
+    ]
+    markdown += [
+        "| config | " + " | ".join(stages) + " |",
+        "| --- | " + " | ".join("---" for _ in stages) + " |",
+        *[
+            f"| {config} | " + " | ".join(str(failures[config].get(stage, 0)) for stage in stages) + " |"
+            for config in configs
         ],
         "",
     ]
