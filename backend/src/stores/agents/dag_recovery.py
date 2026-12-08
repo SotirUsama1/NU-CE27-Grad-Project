@@ -6,6 +6,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from helpers.box_catalog import LOAD, SHELF_KEYS, box_requirements, load_boxes
 from stores.agents.interpretation import DAGStepSpec, NonEmptyString, PlannedMissionDAG
 from stores.agents.validator import validate_dag
 from stores.topo.TopoGraphStore import TopoGraphStore
@@ -43,7 +44,54 @@ def _preserves_constraints(old: dict, new: dict) -> bool:
             "required_shape" not in old_params
             or new_params.get("required_shape") == old_params["required_shape"]
         )
+        and set(old_params.get("required_shelf_levels", []))
+        <= set(new_params.get("required_shelf_levels", []))
+        and all(
+            new_params.get(key, 0) >= old_params.get(key, 0)
+            for key in ("shelf_box_depth_m", "shelf_box_width_m")
+        )
     )
+
+
+def _own_constraints(old: dict, rows: list[dict]) -> dict:
+    """What a removed cargo step's replacement must keep. Planner-written constraints stay as stored. The
+    catalog-derived ones (C2b) were derived for the old step's whole group; a replacement in another group is
+    re-derived from its own box, so it must keep only what that box needs: its shelf keys, and the payload
+    unless the stored one is above every box mass of the old group (then the planner wrote it)."""
+    own = load_boxes({**old, "primitive_type": LOAD})
+    group = old.get("affinity_group")
+    if not own and group is not None:
+        # an unload whose item is not a catalog name: the box of the same group's load with the same item
+        item = (old.get("params") or {}).get("item")
+        own = [
+            box
+            for row in rows
+            if row.get("affinity_group") == group
+            and row.get("primitive_type") == LOAD
+            and (row.get("params") or {}).get("item") == item
+            for box in load_boxes(row)
+        ]
+    if not own:
+        return old
+    masses = [
+        float(entry["mass_kg"])
+        for row in rows
+        if row is old or (group is not None and row.get("affinity_group") == group)
+        for _, entry in load_boxes(row)
+    ] + [float(entry["mass_kg"]) for _, entry in own]
+    needed = box_requirements(own)
+    params = {
+        key: value for key, value in (old.get("params") or {}).items() if key not in SHELF_KEYS
+    }
+    params.update({key: needed[key] for key in SHELF_KEYS if key in needed})
+    payload = params.get("min_payload_kg")
+    if (
+        isinstance(payload, (int, float))
+        and not isinstance(payload, bool)
+        and payload <= max(masses)
+    ):
+        params["min_payload_kg"] = needed["min_payload_kg"]
+    return {**old, "params": params}
 
 
 def _cargo_patch_errors(
@@ -77,7 +125,7 @@ def _cargo_patch_errors(
             for step in added
             if step["primitive_type"] == old["primitive_type"]
             and step["params"].get("item") == item
-            and _preserves_constraints(old, step)
+            and _preserves_constraints(_own_constraints(old, removed + kept), step)
             and (not has_load or step["affinity_group"] == group)
         ]
         rule = next(

@@ -4,6 +4,7 @@ from collections import Counter
 from dataclasses import asdict, dataclass
 from statistics import mean, pstdev
 
+from helpers.box_catalog import box_requirements, group_boxes
 from stores.agents.interpretation import TaskRequirements, normalize_location_name
 from stores.agents.validator import robot_meets_requirements
 
@@ -93,6 +94,30 @@ def _utilization(tasks: list[dict], fleet: dict[str, dict], expected: int) -> fl
     return min(1.0, best / expected)
 
 
+def _task_group(row: dict) -> tuple[str, ...] | None:
+    """The cargo group of a stored task: its affinity group, its DAG step, or the rule-path chain."""
+    if row.get("affinity_group") is not None:
+        return ("group", row["affinity_group"])
+    if row.get("step_key") is not None:
+        return ("step", row["step_key"])
+    return None if row["primitive_type"] == "REPORT_STATUS" else ("chain",)
+
+
+def _eligible(row: dict, robot: dict, boxes: dict) -> bool:
+    """The stored requirements and, independently, those of the boxes the task's group loads (C2b)."""
+    capability = row.get("required_capability") or (
+        "INSPECT" if row["primitive_type"] == "INSPECT_ZONE" else None
+    )
+    stored = TaskRequirements.model_validate(row.get("params") or {})
+    loaded = boxes.get(_task_group(row))
+    return robot_meets_requirements(robot, capability, stored) and (
+        not loaded
+        or robot_meets_requirements(
+            robot, capability, TaskRequirements.model_validate(box_requirements(loaded))
+        )
+    )
+
+
 def score(
     scenario: Scenario,
     mission: dict,
@@ -109,16 +134,12 @@ def score(
     plan = mission.get("plan") or {}
     history = plan.get("supervisory_history", [])
     status = mission["status"]
+    boxes = group_boxes(tasks, _task_group)
     eligible = [
         row
         for row in tasks
         if row["assigned_robot_id"] in fleet
-        and robot_meets_requirements(
-            fleet[row["assigned_robot_id"]],
-            row.get("required_capability")
-            or ("INSPECT" if row["primitive_type"] == "INSPECT_ZONE" else None),
-            TaskRequirements.model_validate(row.get("params") or {}),
-        )
+        and _eligible(row, fleet[row["assigned_robot_id"]], boxes)
     ]
     violations = sum(bool(row["assigned_robot_id"]) for row in tasks) - len(eligible)
     gcr = (

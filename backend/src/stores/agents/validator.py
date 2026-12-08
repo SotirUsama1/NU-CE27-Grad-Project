@@ -10,6 +10,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from helpers.box_catalog import derive_requirements, describe, group_boxes
 from helpers.config import get_settings
 from stores.agents.interpretation import (
     DAGStepSpec,
@@ -115,6 +116,13 @@ def _validate_group(
             )
 
 
+def cargo_group(step: dict) -> tuple[str, str]:
+    """A DAG step's cargo group: its affinity group, else the step alone (one robot does a group)."""
+    if step.get("affinity_group") is not None:
+        return "group", step["affinity_group"]
+    return "step", step["step_key"]
+
+
 def robot_meets_requirements(
     robot: dict, required_capability: str | None, requirements: TaskRequirements
 ) -> bool:
@@ -133,12 +141,40 @@ def robot_meets_requirements(
     )
     shapes = specs.get("supported_shapes")
     return (
-        "min_payload_kg" not in requirements.model_fields_set
-        or payload_limit >= requirements.min_payload_kg
-    ) and (
-        not requirements.required_shape
-        or (isinstance(shapes, list) and requirements.required_shape in shapes)
+        (
+            "min_payload_kg" not in requirements.model_fields_set
+            or payload_limit >= requirements.min_payload_kg
+        )
+        and (
+            not requirements.required_shape
+            or (isinstance(shapes, list) and requirements.required_shape in shapes)
+        )
+        and _shelf_ok(specs, requirements)
     )
+
+
+def _number(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _shelf_ok(specs: dict, requirements: TaskRequirements) -> bool:
+    """Shelf level and shelf box size: a robot whose specs omit shelf_levels or max_shelf_box_m is not
+    constrained by that key; a present but malformed value makes it ineligible (TaskModel agrees)."""
+    asked = requirements.model_fields_set
+    if "required_shelf_levels" in asked and "shelf_levels" in specs:
+        levels = specs["shelf_levels"]
+        if not isinstance(levels, list) or not set(requirements.required_shelf_levels) <= {
+            level for level in levels if _number(level)
+        }:
+            return False
+    limits = specs.get("max_shelf_box_m")
+    for key, field in (("depth", "shelf_box_depth_m"), ("width", "shelf_box_width_m")):
+        if field not in asked or "max_shelf_box_m" not in specs:
+            continue
+        limit = limits.get(key) if isinstance(limits, dict) else None
+        if not _number(limit) or limit < getattr(requirements, field):
+            return False
+    return True
 
 
 def _validate_domain_step(
@@ -231,6 +267,10 @@ def validate_dag(
         )
         for step in plan.steps
     ]
+    # The boxes decide what a cargo group's robot must do (payload, shelf level, box depth and width).
+    derived = derive_requirements([step.model_dump() for step in steps], cargo_group)
+    steps = [DAGStepSpec.model_validate(step) for step in derived]
+    boxes = group_boxes(derived, cargo_group)
 
     blocked = set(quarantined_nodes)
     settled = settled or {}
@@ -288,9 +328,26 @@ def validate_dag(
             and not active & matches
         ):
             constraints = requirements.model_dump(exclude_unset=True)
+            loaded = boxes.get(cargo_group(step.model_dump()))
+            cause = ""
+            if loaded:
+                unmet = [
+                    key
+                    for key, value in constraints.items()
+                    if not any(
+                        robot["id"] in active
+                        and robot_meets_requirements(
+                            robot,
+                            step.required_capability,
+                            TaskRequirements.model_validate({key: value}),
+                        )
+                        for robot in fleet_state
+                    )
+                ]
+                cause = f" Box {describe(loaded)}; no active robot meets {', '.join(unmet) or 'all of them at once'}."
             errors.append(
                 f"No IDLE or BUSY robot satisfies step {step.step_key!r} with capability "
-                f"{step.required_capability!r} and constraints {constraints!r}."
+                f"{step.required_capability!r} and constraints {constraints!r}.{cause}"
             )
 
     by_key = {step.step_key: step for step in steps}

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import logging
 
+from helpers.box_catalog import derive_requirements
 from stores.agents.state import Decision, WorkflowState
 
 logger = logging.getLogger(__name__)
@@ -68,7 +69,19 @@ def plan_steps(intent: dict) -> list[dict]:
             },
         }
     )
-    return steps
+    # One robot runs the whole chain; its cargo needs what the loaded box needs, and (as the validator demands
+    # on the LLM path) a robot that carries cargo: TRANSPORT_HEAVY, when the chain loads a catalog box.
+    derived = derive_requirements(
+        steps, lambda step: None if step["primitive_type"] == "REPORT_STATUS" else "cargo"
+    )
+    if any("box" in step["params"] for step in derived):
+        derived = [
+            step
+            if step["primitive_type"] == "REPORT_STATUS"
+            else {**step, "required_capability": "TRANSPORT_HEAVY"}
+            for step in derived
+        ]
+    return derived
 
 
 def _ordered_tasks(intent: dict, start: int = 1) -> list[dict]:

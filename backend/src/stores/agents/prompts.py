@@ -25,7 +25,8 @@ Use fleet capabilities and availability. If no IDLE or BUSY robot has a required
 supply an infeasible_reason and an empty steps array. Use the robot's specs for load limits,
 arm attachments and supported shapes. Put any extra capabilities in params.required_capabilities
 (array of strings), cargo weight in params.min_payload_kg (number), and the exact shape in
-params.required_shape (string). Only use capabilities listed by the fleet. Include relevant
+params.required_shape (string). For a catalog box the system adds the box's weight, shelf
+level and size itself. Only use capabilities listed by the fleet. Include relevant
 constraints from the first step of the affinity group so every robot that can claim it can
 complete the group.
 When the user allows a choice of destinations, select an available node and avoid any

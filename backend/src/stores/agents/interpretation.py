@@ -39,6 +39,10 @@ class TaskRequirements(BaseModel):
     required_capabilities: list[ConstraintString] = Field(default_factory=list)
     min_payload_kg: float = Field(default=0, ge=0, allow_inf_nan=False)
     required_shape: ConstraintString = ""
+    # Derived from the box catalog for cargo steps (helpers/box_catalog.py); checked only when present.
+    required_shelf_levels: list[Annotated[int, Field(ge=1)]] = Field(default_factory=list)
+    shelf_box_depth_m: float = Field(default=0, ge=0, allow_inf_nan=False)
+    shelf_box_width_m: float = Field(default=0, ge=0, allow_inf_nan=False)
 
 
 class DAGStepSpec(BaseModel):

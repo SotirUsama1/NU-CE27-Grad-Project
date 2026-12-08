@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     TOPO_MAP_PATH: str = "data/topo_graph.json"
     # Real profiles of the simulated fleet (arm, payload, shelf reach); see helpers/fleet.py
     FLEET_SPECS_PATH: str = "data/fleet_specs.json"
+    # Every simulated box: mass, size, rack shelf and approach (scripts/build_box_catalog.py); see helpers/box_catalog.py
+    BOX_CATALOG_PATH: str = "data/box_catalog.json"
     HEARTBEAT_TIMEOUT_S: float = 3.0
     HEARTBEAT_QUARANTINE_S: float = 10.0
     SEGMENT_LOCK_TTL_S: float = 5.0
