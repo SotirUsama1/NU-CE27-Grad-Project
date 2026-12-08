@@ -6,7 +6,8 @@
     python3 tools/metrics.py --scenario S2           # one scenario
     python3 tools/metrics.py --csv results.csv       # also save the table for the report
 
-One row per (scenario, provider/model, prompt version). Counts come from the 'run' lines that
+One row per (scenario, provider/model, prompt version). A second table (step 5) shows missions run on
+mock robots by tools/run_mission.py: completed / interrupted, mission time and parallel work. Counts come from the 'run' lines that
 tools/plan.py writes after each run. Runs logged before step 4 (no 'run' line) are rebuilt from their
 attempts: they have no grade and their prompt version shows as 'untagged'.
 
@@ -135,6 +136,54 @@ def summarize(runs: list[dict]) -> list[dict]:
     return rows
 
 
+def load_missions(paths: list[str]) -> list[dict]:
+    out = []
+    for path in paths:
+        for line in open(path, encoding='utf-8'):
+            if line.strip():
+                rec = json.loads(line)
+                if rec.get('type') == 'mission':
+                    out.append(rec)
+    return out
+
+
+def summarize_missions(missions: list[dict]) -> list[dict]:
+    """Execution on mock robots (step 5): one row per (scenario, plan source, faults)."""
+    groups: dict[tuple, list[dict]] = OrderedDict()
+    for m in sorted(missions, key=lambda m: (m.get('scenario') or '', m.get('source', ''), json.dumps(m.get('faults') or {}))):
+        faults = ', '.join(f'{r}:{k}={v}' for r, f in (m.get('faults') or {}).items() for k, v in f.items()) or 'none'
+        groups.setdefault((m.get('scenario') or 'command', m.get('source', '?'), faults), []).append(m)
+    rows = []
+    for (scenario, source, faults), ms in groups.items():
+        done = [m for m in ms if m['status'] == 'COMPLETED']
+        times = [m['mission_time_s'] for m in done]
+        rows.append({'scenario': scenario, 'plan': source, 'faults': faults, 'runs': len(ms),
+                     'completed': f'{len(done)}/{len(ms)}',
+                     'interrupted': sum(m['status'] == 'INTERRUPTED' for m in ms),
+                     'mission_s_median': round(statistics.median(times), 1) if times else None,
+                     'parallelism_mean': round(statistics.mean(m['parallelism'] for m in done), 2) if done else None,
+                     'steps_done': f"{sum(m['completed_steps'] for m in ms)}/{sum(m['steps'] for m in ms)}"})
+    return rows
+
+
+def print_missions(rows: list[dict]) -> None:
+    if not rows:
+        return
+    head = ['scenario', 'plan', 'faults', 'runs', 'completed', 'interrupted', 'mission s (median)',
+            'parallel', 'steps done']
+    body = [[r['scenario'], r['plan'], r['faults'], str(r['runs']), r['completed'], str(r['interrupted']),
+             str(r['mission_s_median'] if r['mission_s_median'] is not None else '-'),
+             str(r['parallelism_mean'] if r['parallelism_mean'] is not None else '-'), r['steps_done']]
+            for r in rows]
+    widths = [max(len(x) for x in col) for col in zip(head, *body)]
+    line = lambda cells: '| ' + ' | '.join(c.ljust(w) for c, w in zip(cells, widths)) + ' |'
+    print('\nMissions on mock robots (sim time):')
+    print(line(head))
+    print('|' + '|'.join('-' * (w + 2) for w in widths) + '|')
+    for b in body:
+        print(line(b))
+
+
 def print_table(rows: list[dict]) -> None:
     head = ['scenario', 'model', 'prompt', 'runs', 'pass', '1st ok', 'shape', 'halluc', 'api',
             'retries', 'llm s med (max)', 'wait s', 'tokens (cached)']
@@ -170,13 +219,17 @@ def main():
     if not paths:
         sys.exit('no logs found: run tools/plan.py first')
     runs = load_runs(paths)
+    missions = load_missions(paths)
     if a.scenario:
         runs = [r for r in runs if r.get('scenario') == a.scenario]
-    if not runs:
+        missions = [m for m in missions if m.get('scenario') == a.scenario]
+    if not runs and not missions:
         sys.exit('no runs match')
     rows = summarize(runs)
-    print_table(rows)
-    if a.csv:
+    if rows:
+        print_table(rows)
+    print_missions(summarize_missions(missions))
+    if a.csv and rows:
         with open(a.csv, 'w', newline='', encoding='utf-8') as f:
             w = csv.DictWriter(f, fieldnames=[k for k in rows[0] if k != 'top_errors'] + ['top_errors'])
             w.writeheader()

@@ -7,6 +7,7 @@ Plain Python, no ROS yet. Built on branch `devvv` at 7cfedbf.
 - **Step 2:** the Task Manager prompt (static + dynamic part).
 - **Step 3:** the Task Manager: LLM client (Gemini, Groq), checks, retries, call log, `tools/plan.py`.
 - **Step 4:** metrics: prompt versions in the log, one summary line per run, `tools/metrics.py`.
+- **Step 5:** dispatcher + mock robots (no ROS): `tools/run_mission.py`.
 
 ```bash
 cd llm_planner
@@ -36,6 +37,11 @@ python3 tools/build_boxes.py         # (from the repo root) only if the world ch
 | `planner/calllog.py` | One JSON line per LLM attempt in `logs/` (step 4 computes the metrics from it). |
 | `tools/plan.py` | Ask the LLM for a plan for a scenario or a free command, and grade it. |
 | `tools/metrics.py` | Result tables from `logs/*.jsonl`, per scenario, model and prompt version (`--csv` to save). |
+| `planner/dispatcher.py` | Runs a plan: independent steps in parallel per robot, sequential steps after COMPLETED; heartbeat watchdog; stops on INTERRUPTED. |
+| `planner/mock_robot.py` | Mock robots with the real pick rules and Gazebo-fitted timing; fault hooks (offline, stuck, no path). |
+| `planner/robot_brain.py` | Plan step → `navigate_to` / `pick` / `place` calls (rule-based; LLM brain in step 6). |
+| `planner/simclock.py` | Virtual sim-time clock: missions run instantly and always give the same timeline. |
+| `tools/run_mission.py` | Plan a scenario with the LLM (or `--reference`), run it on mock robots, print the timeline. |
 
 ## Places: one list for the planner and `go_to.py`
 
@@ -205,3 +211,30 @@ python3 tools/metrics.py --scenario S2
 
 Not yet measured here (need the dispatcher and robots, steps 5-10): task completion, execution success,
 replanning correctness and latency, IoU against ground truth.
+
+## Step 5: dispatcher + mock robots (no ROS)
+
+```bash
+python3 tools/run_mission.py S2 --provider groq          # LLM plan, then mock run with a timeline
+python3 tools/run_mission.py S2 --reference              # the scenario's reference plan, no LLM call
+python3 tools/run_mission.py S2 --reference --fault jackal1:offline_at=60
+python3 tools/run_mission.py S2 --reference --fault husky1:stuck_on_step=5
+python3 tools/run_mission.py S1 --reference --fault husky2:no_path_to=receiving_dock
+python3 tools/metrics.py                                 # second table: missions
+```
+
+- **Dispatcher:** independent plan → each robot runs its own steps, robots in parallel; sequential plan →
+  step k is sent only after step k-1 reports COMPLETED. Heartbeat watchdog (1 s / 3 s, sim time) marks a
+  silent robot OFFLINE. On the first INTERRUPTED step it stops sending steps, saves the task table **as it
+  was at that moment** (the replanner's input in step 7), sends STOP to robots still working, and returns.
+- **Mock robots** use the same messages as ROS will (sent as JSON and parsed back), the rule-based robot
+  brain, the real pick rules, and timing fitted to the Gazebo handoff test of 2026-12-07:
+  drive 15 s + distance / 0.3 m/s (half speed with a box hanging behind), shelf pick 70 s, floor pick 35 s,
+  place 28 s. S2's reference plan takes 392.7 s on the mocks; the same mission in Gazebo took about 390 s.
+  Two robots cannot stand on one place (Gazebo test 2026-11-30).
+- **Faults** for the replanning scenarios: `offline_at=<s>` (5C), `stuck_on_step=<n>` (Nav2 gives up, 5B),
+  `no_path_to=<place>` (5B).
+- **Virtual clock:** missions run instantly, in exact sim seconds, with the same timeline every time.
+  `--pace 0.02` slows it to 50x real time to watch.
+- **Mission metrics** (second table of `metrics.py`): completed / interrupted, mission time (sim), parallel
+  work (robot-seconds per mission second: 1.0 = one robot at a time), steps done.
