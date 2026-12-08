@@ -51,14 +51,15 @@ is an error. `devvv` (f0819a8) has the 5 places the planner needs (packing stati
 
 | Robot (= ROS namespace) | Arm, payload | Shelf picks (easy boxes only) | Carry |
 |---|---|---|---|
-| husky1 | UR10e, 10 kg; the only one that lifts tall 8 kg boxes (floor only) | level 2, up to 4 kg | above itself, any distance |
-| husky2 | UR5e, 5 kg | level 2, up to 4 kg | above itself, any distance |
+| husky1 | UR10e, 10 kg; the only one that lifts tall 8 kg boxes (floor only) | level 2, up to 4 kg, ≤ 0.6 m wide | above itself, any distance |
+| husky2 | UR5e, 5 kg | level 2, up to 4 kg, ≤ 0.6 m wide | above itself, any distance |
 | jackal1 | UR3e, 3 kg | level 1, 2 kg | behind itself, at most 8 m per trip |
 
 Rules come from `warehouse_gripper/scripts/pick.py` (PAYLOAD_KG, SHELF_LEVELS, TALL_BOX) and
 `warehouse_nav/navigator.py` (MAX_CARRY_BEHIND_M). `place` puts the box on the floor behind the robot,
 so a handoff goes through the floor: robot A puts it down, moves away, robot B picks it there.
-Easy shelf boxes: `config/shelf_easy_boxes.yaml` (18 for the Huskies, 6 for jackal1).
+Easy shelf boxes: `config/shelf_easy_boxes.yaml` (9 for the Huskies, 6 for jackal1, since devvv c7f1f5a:
+shelf boxes over 0.6 m wide are refused).
 Speeds (about 0.5 m/s average, max 0.8 m/s) and footprints measured in Gazebo on 2026-11-21.
 
 ## What the checker replays (`check_plan`)
@@ -67,13 +68,14 @@ Besides names and skills, the plan is replayed step by step (where each robot is
 a pick happens at the box's current place (`shelf_box_...`, `box_...`, or where it was put down); only
 easy shelf boxes of the robot's level; payload; tall boxes; one box at a time; place/carry only a held
 box; no pick and place in one step; jackal1 at most 8 m per trip while holding a box; in a sequential plan, no
-robot drives to a place where another robot still stands (they would collide).
+robot drives to a place where another robot still stands (they would collide); boxes go down only at a
+drop place, station or dock (zone centres lie on 74 of 171 routes, and lidars can't see a box on the floor).
 
 ## Scenarios (rebuilt from real boxes)
 
 | | Command | Correct answer |
 |---|---|---|
-| S1 | box from shelf A1 → Packing Station 1, box from shelf D1 → Receiving Dock | independent: husky1 and husky2, one box each |
+| S1 | box from shelf A1 (`box_a_004`) → Packing Station 1, box from shelf D1 (`box_d_006`) → Receiving Dock | independent: husky1 and husky2, one box each |
 | S2 | small box from the bottom shelf of rack A1 → Packing Station 1 | sequential handoff: jackal1 picks (level 1), puts it down at a drop place within 8 m, moves away; a Husky picks it there and delivers it (15.3 m) |
 | S4 | toolbox from the top shelf of rack A4 → the dock | infeasible: level 5 is not reachable by any arm |
 
@@ -125,8 +127,14 @@ CoMuRoS prompt section it comes from, or `[ours]`.
 
 - Heartbeat: every 1 s, OFFLINE after 3 s, both in SIM time (measured 2026-11-30: sim gaps 1.000 s, wall gaps 3.3 s at RTF 0.3). The dispatcher must also detect a frozen simulation (/clock stops).
 - Chat history = whole current mission (team decision, 2026-11-21). Racks no longer listed (2026-12-07).
-- A box put down on the floor (handoff): which place does the second robot drive to? The planner uses the
-  place where it was put down; the navigation side must confirm a robot can pick a box there (asked 2026-12-07).
+- Step 9 (robot code), from the Gazebo tests on 2026-12-07/08: a pick of a shelf box drives to its
+  `shelf_box_` place; a pick of a box on the floor (after a handoff) uses `go_to.py --robot R --box B`,
+  which parks ~1.1 m (Husky) / 0.85 m (Jackal) from the box's live Gazebo pose, facing it. The plan still
+  names the place where the box was put down; the robot code uses the box's real pose. Only one robot at a
+  time works at a rack (pick.py claims /rack_busy). pick.py can also put a box back onto a shelf
+  (`--place --onto-shelf`); the planner doesn't use that yet.
+- Navigation side, open: jackal1 creeps after driving (cause not found; parking every trip would stop it),
+  and a Jackal holding a box got stuck next to a rack after a shelf pick on f9e602a.
 
 ## Step 3: run the Task Manager on your computer
 

@@ -46,7 +46,7 @@ def test_every_box_has_its_pick_place():
     with_place = [b for b in fleet.items.values() if b['pick_location']]
     assert len(with_place) >= 560 and all(b['pick_location'] in fleet.locations for b in with_place)
     easy = {n: b for n, b in fleet.items.items() if b['easy_for']}
-    assert len(easy) == 24                                     # 18 for the Huskies, 6 for jackal1 (devvv 51a60f4)
+    assert len(easy) == 15                                     # 9 for the Huskies, 6 for jackal1 (devvv 7480451)
     assert all(b['pick_location'] == 'shelf_' + n for n, b in easy.items())
 
 
@@ -204,6 +204,13 @@ def test_jackal_carry_limit_and_handoff_order():
         st['id'] = i
     errors = check_plan(MissionPlan(**stay), fleet, items=sc.items, states=sc.states(fleet))
     assert any('while jackal1 still stands there' in e for e in errors), errors
+    # drop at a zone centre (Groq did this once; Gazebo 2026-12-08: zone_a is on 74 of 171 routes)
+    zone = copy.deepcopy(ref)
+    for st in zone['steps']:
+        if st['location'] == 'jackal_drop_1':
+            st['location'] = 'zone_a'
+    errors = check_plan(MissionPlan(**zone), fleet, items=sc.items, states=sc.states(fleet))
+    assert any('boxes go down only at a drop place' in e for e in errors), errors
 
 
 def test_score_catches_wrong_order():
