@@ -195,8 +195,10 @@ class TaskManager:
 
     def plan(self, trigger: str, *, kind: Literal['command', 'event'] = 'command',
              items: dict | None = None, states: dict | None = None, task_table: list[TaskRow] | None = None,
-             events: list[str] | None = None, time_str: str | None = None) -> PlanResult:
-        """Answer one command or event. items=None -> found from the command text (find_items)."""
+             events: list[str] | None = None, time_str: str | None = None,
+             extra_check=None) -> PlanResult:
+        """Answer one command or event. items=None -> found from the command text (find_items).
+        extra_check(plan) -> list of errors, added to check_plan's (the resume rule when replanning)."""
         t_start = time.monotonic()
         now = time_str or self._now()
         items = find_items(trigger, self.fleet) if items is None else items
@@ -218,6 +220,10 @@ class TaskManager:
                 self._log(result, result.attempts[-1], trigger)
                 break
             plan, outcome, errors, extracted = check_answer(reply.text, self.fleet, items, states)
+            if outcome in ('ok', 'content_error') and extra_check is not None:
+                more = extra_check(plan)
+                if more:
+                    errors, outcome = errors + more, 'content_error'
             att = Attempt(n=n, outcome=outcome, errors=errors, raw_text=reply.text, extracted=extracted,
                           prompt_tokens=reply.prompt_tokens, completion_tokens=reply.completion_tokens,
                           cached_tokens=reply.cached_tokens, reasoning_tokens=reply.reasoning_tokens,

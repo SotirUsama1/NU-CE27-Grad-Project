@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import json
 import os
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -53,6 +53,20 @@ class Expected(BaseModel):
     reference_plans: list[MissionPlan] = Field(min_length=1, description='one or more correct answers')
 
 
+class ExpectedMission(BaseModel):
+    """What a correct run of the whole mission (with replanning, step 7) must end with."""
+    model_config = ConfigDict(extra='forbid')
+    status: Literal['COMPLETED', 'FAILED']
+    reason_contains: Optional[str] = None
+    item_at: dict[str, Optional[str]] = Field(default_factory=dict)
+    robot_place: dict[str, str] = Field(default_factory=dict)
+    replans_min: int = 0
+    replans_max: int = 0
+    resumed: list[str] = Field(default_factory=list, description='robots whose first replanned step must have resume: true')
+    no_steps_for: list[str] = Field(default_factory=list, description='robots that must get no step after the trigger')
+    events_filtered_min: int = 0
+
+
 class Scenario(BaseModel):
     model_config = ConfigDict(extra='forbid')
     id: str
@@ -66,6 +80,11 @@ class Scenario(BaseModel):
     command: str
     pass_criteria: str
     expected: Expected
+    # step 7: replanning scenarios
+    faults: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    script: list[dict[str, Any]] = Field(default_factory=list)
+    expected_mission: Optional[ExpectedMission] = None
+    reference_replans: list[MissionPlan] = Field(default_factory=list)
 
     def fleet_config(self) -> FleetConfig:
         return load_fleet(robots=self.fleet)
@@ -113,3 +132,37 @@ def snapshot_for(sc: Scenario, fleet: FleetConfig | None = None):
     fleet = fleet or sc.fleet_config()
     return Snapshot(time='08:00:00', robot_states=sc.states(fleet), items=sc.items,
                     chat=[], trigger=sc.command, trigger_kind='command')
+
+
+def score_mission(outcome, sc: Scenario) -> list[str]:
+    """Why a mission run (planner/mission.py MissionOutcome) fails the scenario's expected_mission."""
+    exp = sc.expected_mission
+    if exp is None:
+        return ['scenario has no expected_mission']
+    problems = []
+    if outcome.status != exp.status:
+        problems.append(f'mission {outcome.status} ({outcome.reason}), expected {exp.status}')
+    if exp.reason_contains and exp.reason_contains not in (outcome.reason or ''):
+        problems.append(f'reason {outcome.reason!r} does not mention {exp.reason_contains!r}')
+    for item, where in exp.item_at.items():
+        if outcome.item_at.get(item) != where:
+            problems.append(f'{item} ended at {outcome.item_at.get(item)}, expected {where}')
+    for robot, where in exp.robot_place.items():
+        if outcome.robot_place.get(robot) != where:
+            problems.append(f'{robot} ended at {outcome.robot_place.get(robot)}, expected {where}')
+    if not exp.replans_min <= outcome.replans <= exp.replans_max:
+        problems.append(f'{outcome.replans} replans, expected {exp.replans_min}-{exp.replans_max}')
+    replans = [p for p in outcome.plans[-outcome.replans:]] if outcome.replans else []
+    first_replan = next((p.plan for p in replans if p.plan is not None), None)
+    for robot in exp.resumed:
+        steps = sorted([st for st in (first_replan.steps if first_replan else []) if st.robot == robot],
+                       key=lambda st: st.id)
+        if not steps or not steps[0].resume:
+            problems.append(f'{robot} did not resume its interrupted task in the replan')
+    for robot in exp.no_steps_for:
+        if any(st.robot == robot for p in replans if p.plan for st in p.plan.steps):
+            problems.append(f'{robot} got a step after the trigger')
+    filtered = sum(1 for f in outcome.filtered if not f[2])
+    if filtered < exp.events_filtered_min:
+        problems.append(f'{filtered} events filtered out, expected at least {exp.events_filtered_min}')
+    return problems

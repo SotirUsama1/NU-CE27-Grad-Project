@@ -101,7 +101,10 @@ def load_runs(paths: list[str]) -> list[dict]:
 def summarize(runs: list[dict]) -> list[dict]:
     groups: dict[tuple, list[dict]] = OrderedDict()
     for r in sorted(runs, key=lambda r: (r.get('scenario') or 'zz', r['provider'], r['model'], r['prompt_version'])):
-        key = (r.get('scenario') or 'command', f"{r['provider']}/{r['model']}", r['prompt_version'])
+        label = r.get('scenario') or 'command'
+        if r.get('replan'):
+            label += ' replan'                    # replans are counted apart from first plans
+        key = (label, f"{r['provider']}/{r['model']}", r['prompt_version'])
         groups.setdefault(key, []).append(r)
     rows = []
     for (scenario, model, version), rs in groups.items():
@@ -150,18 +153,25 @@ def load_missions(paths: list[str]) -> list[dict]:
 def summarize_missions(missions: list[dict]) -> list[dict]:
     """Execution on mock robots (step 5): one row per (scenario, plan source, faults)."""
     groups: dict[tuple, list[dict]] = OrderedDict()
-    for m in sorted(missions, key=lambda m: (m.get('scenario') or '', m.get('source', ''), json.dumps(m.get('faults') or {}))):
+    for m in sorted(missions, key=lambda m: (m.get('scenario') or '', m.get('source') or '', json.dumps(m.get('faults') or {}))):
         faults = ', '.join(f'{r}:{k}={v}' for r, f in (m.get('faults') or {}).items() for k, v in f.items()) or 'none'
-        groups.setdefault((m.get('scenario') or 'command', m.get('source', '?'), faults), []).append(m)
+        groups.setdefault((m.get('scenario') or 'command', m.get('source') or '?', faults), []).append(m)
     rows = []
     for (scenario, source, faults), ms in groups.items():
         done = [m for m in ms if m['status'] == 'COMPLETED']
         times = [m['mission_time_s'] for m in done]
+        par = [m['parallelism'] for m in done if m.get('parallelism') is not None]
+        graded = [m for m in ms if m.get('mission_pass') is not None]
+        replan_s = [x for m in ms for x in m.get('replan_llm_s', [])]
         rows.append({'scenario': scenario, 'plan': source, 'faults': faults, 'runs': len(ms),
+                     'pass': f"{sum(m['mission_pass'] for m in graded)}/{len(graded)}" if graded else '-',
                      'completed': f'{len(done)}/{len(ms)}',
-                     'interrupted': sum(m['status'] == 'INTERRUPTED' for m in ms),
+                     'not_completed': len(ms) - len(done),
+                     'replans_mean': round(statistics.mean(m.get('replans', 0) for m in ms), 2),
+                     'replan_llm_s_median': round(statistics.median(replan_s), 2) if replan_s else None,
+                     'filtered_mean': round(statistics.mean(m.get('events_filtered_out', 0) for m in ms), 1),
                      'mission_s_median': round(statistics.median(times), 1) if times else None,
-                     'parallelism_mean': round(statistics.mean(m['parallelism'] for m in done), 2) if done else None,
+                     'parallelism_mean': round(statistics.mean(par), 2) if par else None,
                      'steps_done': f"{sum(m['completed_steps'] for m in ms)}/{sum(m['steps'] for m in ms)}"})
     return rows
 
@@ -169,15 +179,16 @@ def summarize_missions(missions: list[dict]) -> list[dict]:
 def print_missions(rows: list[dict]) -> None:
     if not rows:
         return
-    head = ['scenario', 'plan', 'faults', 'runs', 'completed', 'interrupted', 'mission s (median)',
-            'parallel', 'steps done']
-    body = [[r['scenario'], r['plan'], r['faults'], str(r['runs']), r['completed'], str(r['interrupted']),
-             str(r['mission_s_median'] if r['mission_s_median'] is not None else '-'),
-             str(r['parallelism_mean'] if r['parallelism_mean'] is not None else '-'), r['steps_done']]
-            for r in rows]
+    head = ['scenario', 'plan', 'faults', 'runs', 'pass', 'completed', 'replans', 'replan llm s',
+            'filtered', 'mission s (median)', 'parallel', 'steps done']
+    dash = lambda v: '-' if v is None else str(v)
+    body = [[r['scenario'], r['plan'], r['faults'], str(r['runs']), r['pass'], r['completed'],
+             str(r['replans_mean']), dash(r['replan_llm_s_median']), str(r['filtered_mean']),
+             dash(r['mission_s_median']), dash(r['parallelism_mean']), r['steps_done']] for r in rows]
     widths = [max(len(x) for x in col) for col in zip(head, *body)]
     line = lambda cells: '| ' + ' | '.join(c.ljust(w) for c, w in zip(cells, widths)) + ' |'
-    print('\nMissions on mock robots (sim time):')
+    print('\nMissions on mock robots (sim time; replans = cloud re-evaluations per mission, '
+          'filtered = events dropped by the code filter):')
     print(line(head))
     print('|' + '|'.join('-' * (w + 2) for w in widths) + '|')
     for b in body:

@@ -133,6 +133,7 @@ def check_plan(plan: MissionPlan, fleet: FleetConfig, items: dict[str, dict] | N
       - a robot with max_carry_trip_m (jackal1, 8 m) drives at most that far per step while holding a box
       - a box is put down only at a place of kind drop, station or dock (zone centres are on busy
         routes and lidars cannot see a box on the floor: Gazebo test 2026-12-08)
+      - no robot drives to a place where an OFFLINE robot stands (it never moves away)
       - in a sequential plan, a robot does not drive to a place where another robot still stands
         (two robots on one pose collide: Gazebo test 2026-11-30, jackal1 into husky1 at receiving_dock)
     Not checked here yet (added with the replanner, step 7): the resume rule.
@@ -202,7 +203,11 @@ def check_plan(plan: MissionPlan, fleet: FleetConfig, items: dict[str, dict] | N
             if held and spec.max_carry_trip_m is not None and d is not None and d > spec.max_carry_trip_m:
                 errors.append(f'{where}: drives {d:.1f} m from {here} to {target} holding {held}; '
                               f'{s.robot} may carry a box at most {spec.max_carry_trip_m:g} m per trip')
-            if s.mode == 'sequential' and target is not None:
+            dead = [r for r, at in robot_at.items()
+                    if r != s.robot and at == target and not states.get(r, {}).get('online', True)]
+            if dead:
+                errors.append(f'{where}: drives to {target}, where {dead[0]} stands OFFLINE; it will not move away')
+            elif s.mode == 'sequential' and target is not None:
                 blocking = [r for r, at in robot_at.items() if r != s.robot and at == target]
                 if blocking:
                     errors.append(f'{where}: drives to {target} while {", ".join(blocking)} still stands there; '
@@ -249,6 +254,37 @@ def check_plan(plan: MissionPlan, fleet: FleetConfig, items: dict[str, dict] | N
                 holding[s.robot] = None
                 item_at[s.item] = robot_at.get(s.robot)
                 on_floor.add(s.item)
+    return errors
+
+
+def check_replan(plan: MissionPlan, snapshot: list, trigger_row: Optional[int], offline: list[str],
+                 trigger_kind: str) -> list[str]:
+    """The CoMuRoS resume rule, checked on a replanned plan (step 7).
+
+    snapshot: the task table rows (step_id, robot, task, status) at the moment of the trigger.
+      - event trigger: every robot that was IN_PROGRESS (and is online, and is not the robot whose step
+        failed) must get that work back as its FIRST step, with resume: true.
+      - any trigger: resume: true only for a robot that had a task IN_PROGRESS.
+    A human command may change what a robot was doing, so the first rule is not enforced for commands.
+    COMPLETED work is not checked here: check_plan replays from the current world (a delivered box is no
+    longer at its pick place, so re-doing a completed pick fails there).
+    """
+    if plan.task_type in ('infeasible', 'no_action'):
+        return []
+    errors = []
+    in_progress = {r.robot: r for r in snapshot if r.status == 'IN_PROGRESS'}
+    steps = sorted(plan.steps, key=lambda s: s.id)
+    if trigger_kind == 'event':
+        for robot, row in in_progress.items():
+            if robot in offline or row.step_id == trigger_row:
+                continue
+            first = next((s for s in steps if s.robot == robot), None)
+            if first is None or not first.resume:
+                errors.append(f'{robot} was IN_PROGRESS on "{row.task}" when the event happened; its first step '
+                              f'must continue that task with "resume": true')
+    for s in steps:
+        if s.resume and s.robot not in in_progress:
+            errors.append(f'step {s.id} ({s.robot}): "resume": true only for a task that was IN_PROGRESS')
     return errors
 
 

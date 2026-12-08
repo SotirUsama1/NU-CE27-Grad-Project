@@ -8,6 +8,7 @@ Plain Python, no ROS yet. Built on branch `devvv` at 7cfedbf.
 - **Step 3:** the Task Manager: LLM client (Gemini, Groq), checks, retries, call log, `tools/plan.py`.
 - **Step 4:** metrics: prompt versions in the log, one summary line per run, `tools/metrics.py`.
 - **Step 5:** dispatcher + mock robots (no ROS): `tools/run_mission.py`.
+- **Step 7:** replanning loop: triggers, relevance filter, resume rule, scenarios 5A/5B/5C/6.
 
 ```bash
 cd llm_planner
@@ -41,7 +42,9 @@ python3 tools/build_boxes.py         # (from the repo root) only if the world ch
 | `planner/mock_robot.py` | Mock robots with the real pick rules and Gazebo-fitted timing; fault hooks (offline, stuck, no path). |
 | `planner/robot_brain.py` | Plan step → `navigate_to` / `pick` / `place` calls (rule-based; LLM brain in step 6). |
 | `planner/simclock.py` | Virtual sim-time clock: missions run instantly and always give the same timeline. |
-| `tools/run_mission.py` | Plan a scenario with the LLM (or `--reference`), run it on mock robots, print the timeline. |
+| `planner/mission.py` | The replanning loop: dispatch → trigger → replan (resume rule) → dispatch, until done. |
+| `planner/relevance.py` | Code filter for events before any LLM call (local recoveries and far-away events are dropped). |
+| `tools/run_mission.py` | Plan a scenario with the LLM (or `--reference`), run the whole mission on mock robots with replanning, grade it. |
 
 ## Places: one list for the planner and `go_to.py`
 
@@ -238,3 +241,37 @@ python3 tools/metrics.py                                 # second table: mission
   `--pace 0.02` slows it to 50x real time to watch.
 - **Mission metrics** (second table of `metrics.py`): completed / interrupted, mission time (sim), parallel
   work (robot-seconds per mission second: 1.0 = one robot at a time), steps done.
+
+## Step 7: replanning
+
+```bash
+python3 tools/run_mission.py S5B --provider groq --runs 3          # faults come with the scenario
+python3 tools/run_mission.py S5C --reference --provider groq       # start from the reference plan
+python3 tools/metrics.py                                            # 'replan' rows + missions table
+```
+
+The four triggers (GP I report, CoMuRoS): **INTERRUPTED** step, **relevant event**, **heartbeat timeout**
+(robot OFFLINE), **human command**. On a trigger the dispatcher stops the robots and saves the task table
+as it was (the failed step shows INTERRUPTED, steps that were running show IN_PROGRESS). The mission
+runner then asks the LLM with the current world (robot places, boxes held or put down, who is offline),
+the task table, the events and the mission chat. The answer is checked by `check_plan` (replayed from
+the current world) and `check_replan` (the CoMuRoS **resume rule**: after an event, every robot that was
+IN_PROGRESS must continue that work first, with `"resume": true`; `resume` only for such robots; not
+enforced after a human command, which may change a robot's task). The robots wait while the LLM answers
+(its time is added to the mission's sim time). `infeasible` ends the mission as FAILED with the reason;
+`no_action` continues the interrupted plan; at most 3 replans.
+
+**Relevance filter** (`planner/relevance.py`, in code, before any LLM call): local Nav2 recoveries and
+events that no remaining step's robot, place or item touches are dropped; this is what keeps the cloud
+re-evaluation count down (scenario 5A: 2 events, 0 LLM calls).
+
+| Scenario | Fault or event | Correct result |
+|---|---|---|
+| S5A | husky1 recovers locally from an obstacle; a person far away | 0 replans, both events filtered, +20 s |
+| S5B | husky1's Nav2 gives up while carrying its box | 1 replan; husky2 resumes; husky1 retries; both delivered |
+| S5C | husky2 offline at 20 s (heartbeat timeout) | 1 replan; husky1 resumes and takes over husky2's box |
+| S6 | human at 120 s: cancel the D1 delivery, husky2 home | 1 replan; box A delivered, box D stays, husky2 at home |
+| S5C2 | jackal1 offline at 60 s on S2 (only it reaches level 1) | 1 replan answering infeasible; mission FAILED with the reason |
+
+New checks from this step: a robot may not be sent to a place where an OFFLINE robot stands (it never
+moves); a robot stopped while driving ends at the nearer of its start and goal.
