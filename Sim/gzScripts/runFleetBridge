@@ -52,9 +52,13 @@ exec docker run -it --rm \
              source /opt/ros2_robots/install/setup.bash &&
              export GAZEBO_MODEL_PATH="$GAZEBO_MODEL_PATH:/main/models" &&
              export GAZEBO_RESOURCE_PATH="$GAZEBO_RESOURCE_PATH:/main/worlds" &&
-             cd /main/ros_ws &&
-             colcon build --symlink-install &&
-             chown -hR "$HOST_UID:$HOST_GID" build install log 2>/dev/null;
+             cd /main/ros_ws || exit 1
+             colcon build --symlink-install; built=$?
+             chown -hR "$HOST_UID:$HOST_GID" build install log 2>/dev/null
+             if [ "$built" -ne 0 ]; then
+                 echo "[ERROR] colcon build failed ($built): not launching an older install/." >&2
+                 exit "$built"
+             fi
              source /main/ros_ws/install/setup.bash &&
              cd /main &&
              exec ros2 launch warehouse_navigation multi_robot.launch.py "$@"' -- "$@"

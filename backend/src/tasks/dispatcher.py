@@ -79,6 +79,7 @@ class Dispatcher:
             if sweep_interval is not None
             else get_settings().DISPATCH_SWEEP_INTERVAL_S
         )
+        self.retry_cooldown_s = get_settings().DISPATCH_RETRY_COOLDOWN_S
         # Edge lock keys excluded from routing (wired to the heartbeat
         # monitor's quarantine set by the application in main.py).
         self.excluded_edges: set[str] = excluded_edges if excluded_edges is not None else set()
@@ -201,7 +202,7 @@ class Dispatcher:
 
             await self.db.unclaim_task(task_id)
             blocked.add(task_id)
-            self._deferred_until[task_id] = time.monotonic() + 1
+            self._deferred_until[task_id] = time.monotonic() + self.retry_cooldown_s
             self.stats["blocked"] += 1
             logger.info(
                 "Segment locks blocked for %s on task %s; reverted to PENDING", robot_id, task_id
@@ -433,7 +434,7 @@ class Dispatcher:
                 return
             # No controller goal was sent. Wake dispatch immediately for another
             # candidate; the short cooldown applies only to this rejected task.
-            self._deferred_until[task_id] = time.monotonic() + 1
+            self._deferred_until[task_id] = time.monotonic() + self.retry_cooldown_s
             self.stats["blocked"] += 1
             logger.info("Physical route blocked for %s on task %s", robot_id, task_id)
             try:

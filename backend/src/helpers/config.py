@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     HEARTBEAT_QUARANTINE_S: float = 10.0
     SEGMENT_LOCK_TTL_S: float = 5.0
     DISPATCH_SWEEP_INTERVAL_S: float = 7.0
+    # A task whose corridor was busy is skipped for this long, unless a segment-released event arrives first
+    # (that clears every deferral at once). The timer is only the fallback for a release without an event.
+    DISPATCH_RETRY_COOLDOWN_S: float = 1.0
     LOAD_UNLOAD_DELAY_S: float = Field(default=2.0, ge=0)
     AUTH_API_KEY: str = "cyberscape-secret-key"
 
