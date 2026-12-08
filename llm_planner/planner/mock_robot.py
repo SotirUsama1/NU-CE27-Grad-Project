@@ -17,6 +17,12 @@ Faults for tests and the replanning scenarios (step 7), per robot:
     {'offline_at': 60}      at sim t = 60 s: no more heartbeats, the robot freezes (scenario 5C)
     {'stuck_on_step': 3}    its drive in step 3 fails half-way: ABORTED, Nav2 gave up (scenario 5B)
     {'no_path_to': 'x'}     driving to place x fails at once: no valid path (scenario 5B)
+    {'recover_on_step': 2}  its drive in step 2 meets an obstacle, Nav2 recovers by itself: a
+                            nav_recovered event and RECOVERY_S more, then it carries on (scenario 5A)
+stuck_on_step and recover_on_step fire once (the first plan's step with that id), so a replanned
+mission does not fail again at the same step number.
+A robot stopped while driving ends up at the nearer of its start and its goal (it has to be somewhere
+with a name, for the next plan).
 """
 from __future__ import annotations
 
@@ -37,6 +43,7 @@ CARRY_BEHIND_SLOWDOWN = 2.0
 PICK_SHELF_S = 70.0
 PICK_FLOOR_S = 35.0
 PLACE_S = 28.0
+RECOVERY_S = 20.0        # a local Nav2 recovery (back up, clear costmap, re-plan)
 REFUSE_S = 3.0           # navigator refusing a too-long carry trip (TOO_FAR_WHILE_CARRYING: 2.8 s measured)
 
 
@@ -188,12 +195,27 @@ class MockRobot:
         speed = DRIVE_SPEED_MPS / (CARRY_BEHIND_SLOWDOWN if held and self.spec.max_carry_trip_m else 1.0)
         duration = DRIVE_BASE_S + dist / speed
         self.world.robot_place[self.name] = None                    # on the way
-        if self.fault.get('stuck_on_step') == task.step_id:
-            await self.clock.sleep(duration / 2)
-            self.world.robot_place[self.name] = None
-            raise ActionFailed('ABORTED', f'Failed to make progress on the way to {target} (Nav2 recoveries used up)',
-                               'nav_failed')
-        await self.clock.sleep(duration)
+        started = self.clock.now()
+        try:
+            if self.fault.get('stuck_on_step') == task.step_id:
+                del self.fault['stuck_on_step']
+                await self.clock.sleep(duration / 2)
+                self.world.robot_place[self.name] = here             # Nav2 gave up near where it started
+                raise ActionFailed('ABORTED', f'Failed to make progress on the way to {target} '
+                                   f'(Nav2 recoveries used up)', 'nav_failed')
+            if self.fault.get('recover_on_step') == task.step_id:
+                del self.fault['recover_on_step']
+                await self.clock.sleep(duration / 2)
+                await self.send(RobotEvent(source='robot', robot=self.name, kind='nav_recovered',
+                                           location=target, stamp=self.clock.now(),
+                                           text=f'obstacle on the way to {target}; Nav2 recovered locally (backup, re-plan)'))
+                await self.clock.sleep(RECOVERY_S + duration / 2)
+            else:
+                await self.clock.sleep(duration)
+        except asyncio.CancelledError:                                # stopped on the way
+            done = (self.clock.now() - started) / duration if duration else 1.0
+            self.world.robot_place[self.name] = target if done >= 0.5 else here
+            raise
         other = next((r for r, p in self.world.robot_place.items() if r != self.name and p == target), None)
         if other:
             self.world.robot_place[self.name] = here                 # gave up near the start

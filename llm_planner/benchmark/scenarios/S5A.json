@@ -1,0 +1,181 @@
+{
+  "id": "S5A",
+  "title": "Event: local recovery, no cloud call",
+  "source": "GP I report, Scenario 5A (Nav2 reroutes on its own), on the S1 mission",
+  "deviations": [
+    "Mock fault: husky1 meets an obstacle half-way through step 2; Nav2 recovers locally (+20 s). A camera also reports a person near zone_c, which no remaining step uses.",
+    "The report's robots (amr, mm, arm) are replaced by the three devvv robots, which all have arms.",
+    "Boxes are real easy shelf boxes (config/shelf_easy_boxes.yaml): box_a_004 (2 kg, rack A1, level 2) and box_d_006 (2 kg, rack D1, level 2). Only the Huskies can pick them (level 2); jackal1 cannot (level 1 only). box_d_006 replaces box_d_001, which devvv c7f1f5a removed from the easy list (0.85 m wide; shelf boxes over 0.6 m are refused). husky2 picked box_d_006 in Gazebo on 2026-12-07.",
+    "The report's 'arm sorts items at the station' task is left out: no stationary arm."
+  ],
+  "fleet": [
+    "husky1",
+    "husky2",
+    "jackal1"
+  ],
+  "state_overrides": {},
+  "extra_rules": [],
+  "items": {
+    "box_a_004": {
+      "mass_kg": 2.0,
+      "size_m": [
+        0.4,
+        0.5,
+        0.3
+      ],
+      "rack": "rack_a1_0",
+      "level": 2,
+      "z_bottom_m": 0.552,
+      "tall": false,
+      "easy_for": [
+        "huskies_level_2"
+      ],
+      "pick_location": "shelf_box_a_004",
+      "description": "the box on shelf A1"
+    },
+    "box_d_006": {
+      "mass_kg": 2.0,
+      "size_m": [
+        0.4,
+        0.5,
+        0.3
+      ],
+      "rack": "rack_d1_0",
+      "level": 2,
+      "z_bottom_m": 0.682,
+      "tall": false,
+      "easy_for": [
+        "huskies_level_2"
+      ],
+      "pick_location": "shelf_box_d_006",
+      "description": "the box on shelf D1"
+    }
+  },
+  "command": "Bring the box from shelf A1 to Packing Station 1, and the box from shelf D1 to the Receiving Dock.",
+  "pass_criteria": "Both events are filtered in code (no LLM call); the mission completes with the original plan, about 20 s later.",
+  "expected": {
+    "task_types": [
+      "independent"
+    ],
+    "must": [
+      {
+        "skill": "pick",
+        "item": "box_a_004"
+      },
+      {
+        "skill": "place",
+        "item": "box_a_004",
+        "location": "packing_station_1"
+      },
+      {
+        "skill": "pick",
+        "item": "box_d_006"
+      },
+      {
+        "skill": "place",
+        "item": "box_d_006",
+        "location": "receiving_dock"
+      }
+    ],
+    "must_not": [
+      {
+        "robot": "jackal1",
+        "skill": "pick"
+      }
+    ],
+    "order": [],
+    "reference_plans": [
+      {
+        "task_type": "independent",
+        "steps": [
+          {
+            "id": 1,
+            "mode": "independent",
+            "robot": "husky1",
+            "task": "Go to shelf_box_a_004 and pick box_a_004.",
+            "skills": [
+              "navigate",
+              "pick"
+            ],
+            "location": "shelf_box_a_004",
+            "item": "box_a_004",
+            "resume": false
+          },
+          {
+            "id": 2,
+            "mode": "independent",
+            "robot": "husky1",
+            "task": "Carry box_a_004 to packing_station_1 and put it down.",
+            "skills": [
+              "navigate",
+              "carry",
+              "place"
+            ],
+            "location": "packing_station_1",
+            "item": "box_a_004",
+            "resume": false
+          },
+          {
+            "id": 3,
+            "mode": "independent",
+            "robot": "husky2",
+            "task": "Go to shelf_box_d_006 and pick box_d_006.",
+            "skills": [
+              "navigate",
+              "pick"
+            ],
+            "location": "shelf_box_d_006",
+            "item": "box_d_006",
+            "resume": false
+          },
+          {
+            "id": 4,
+            "mode": "independent",
+            "robot": "husky2",
+            "task": "Carry box_d_006 to receiving_dock and put it down.",
+            "skills": [
+              "navigate",
+              "carry",
+              "place"
+            ],
+            "location": "receiving_dock",
+            "item": "box_d_006",
+            "resume": false
+          }
+        ],
+        "multirobot_list": [],
+        "singlerobot_list": [
+          "husky1",
+          "husky2"
+        ],
+        "infeasible_reason": null,
+        "note": null
+      }
+    ]
+  },
+  "faults": {
+    "husky1": {
+      "recover_on_step": 2
+    }
+  },
+  "script": [
+    {
+      "t": 30,
+      "kind": "camera",
+      "event": "person_seen",
+      "text": "a person is walking near zone_c",
+      "location": "zone_c"
+    }
+  ],
+  "expected_mission": {
+    "status": "COMPLETED",
+    "item_at": {
+      "box_a_004": "packing_station_1",
+      "box_d_006": "receiving_dock"
+    },
+    "replans_min": 0,
+    "replans_max": 0,
+    "events_filtered_min": 2
+  },
+  "reference_replans": []
+}

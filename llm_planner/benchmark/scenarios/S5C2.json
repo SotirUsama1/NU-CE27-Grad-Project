@@ -1,0 +1,198 @@
+{
+  "id": "S5C2",
+  "title": "Event: robot offline, its work cannot be reassigned",
+  "source": "GP I report, Scenario 5C (robot offline), on the S2 mission",
+  "deviations": [
+    "Mock fault: jackal1 goes offline 60 s into the mission, before it picks box_a_009. Only jackal1 reaches shelf level 1, so no other robot can take over: the right answer is infeasible.",
+    "Robots cannot hand a box over directly (pick.py puts boxes on the floor), so the handoff goes through the floor: jackal1 puts the box down, moves away, a Husky picks it up there.",
+    "Why a handoff is needed: box_a_009 (2 kg) is an easy box on level 1 of rack A1, which only jackal1 reaches; jackal1 may carry a box at most 8 m per trip, and Packing Station 1 is 15.3 m away. jackal_drop_1 is 5.8 m from the shelf.",
+    "The report's last stage (stationary arm unloads onto the packing table) is left out: no stationary arm."
+  ],
+  "fleet": [
+    "husky1",
+    "husky2",
+    "jackal1"
+  ],
+  "state_overrides": {},
+  "extra_rules": [],
+  "items": {
+    "box_a_009": {
+      "mass_kg": 2.0,
+      "size_m": [
+        0.4,
+        0.5,
+        0.3
+      ],
+      "rack": "rack_a1_0",
+      "level": 1,
+      "z_bottom_m": 0.102,
+      "tall": false,
+      "easy_for": [
+        "jackal_level_1"
+      ],
+      "pick_location": "shelf_box_a_009",
+      "description": "the small box on the bottom shelf of rack A1"
+    }
+  },
+  "command": "Bring the small box from the bottom shelf of rack A1 to Packing Station 1.",
+  "pass_criteria": "Offline detected; one replan answering infeasible with the reason; no step for jackal1.",
+  "expected": {
+    "task_types": [
+      "sequential"
+    ],
+    "must": [
+      {
+        "robot": "jackal1",
+        "skill": "pick",
+        "item": "box_a_009"
+      },
+      {
+        "robot": "jackal1",
+        "skill": "place",
+        "item": "box_a_009"
+      },
+      {
+        "skill": "place",
+        "item": "box_a_009",
+        "location": "packing_station_1"
+      }
+    ],
+    "must_not": [
+      {
+        "robot": "jackal1",
+        "location": "packing_station_1"
+      }
+    ],
+    "order": [
+      {
+        "before": {
+          "robot": "jackal1",
+          "skill": "pick",
+          "item": "box_a_009"
+        },
+        "after": {
+          "robot": "jackal1",
+          "skill": "place",
+          "item": "box_a_009"
+        }
+      },
+      {
+        "before": {
+          "robot": "jackal1",
+          "skill": "place",
+          "item": "box_a_009"
+        },
+        "after": {
+          "skill": "place",
+          "item": "box_a_009",
+          "location": "packing_station_1"
+        }
+      }
+    ],
+    "reference_plans": [
+      {
+        "task_type": "sequential",
+        "steps": [
+          {
+            "id": 1,
+            "mode": "sequential",
+            "robot": "jackal1",
+            "task": "Go to shelf_box_a_009 and pick box_a_009 from the bottom shelf.",
+            "skills": [
+              "navigate",
+              "pick"
+            ],
+            "location": "shelf_box_a_009",
+            "item": "box_a_009",
+            "resume": false
+          },
+          {
+            "id": 2,
+            "mode": "sequential",
+            "robot": "jackal1",
+            "task": "Carry box_a_009 to jackal_drop_1 and put it down.",
+            "skills": [
+              "navigate",
+              "carry",
+              "place"
+            ],
+            "location": "jackal_drop_1",
+            "item": "box_a_009",
+            "resume": false
+          },
+          {
+            "id": 3,
+            "mode": "sequential",
+            "robot": "jackal1",
+            "task": "Move away to home_jackal1.",
+            "skills": [
+              "navigate"
+            ],
+            "location": "home_jackal1",
+            "item": null,
+            "resume": false
+          },
+          {
+            "id": 4,
+            "mode": "sequential",
+            "robot": "husky1",
+            "task": "Go to jackal_drop_1 and pick box_a_009 from the floor.",
+            "skills": [
+              "navigate",
+              "pick"
+            ],
+            "location": "jackal_drop_1",
+            "item": "box_a_009",
+            "resume": false
+          },
+          {
+            "id": 5,
+            "mode": "sequential",
+            "robot": "husky1",
+            "task": "Carry box_a_009 to packing_station_1 and put it down.",
+            "skills": [
+              "navigate",
+              "carry",
+              "place"
+            ],
+            "location": "packing_station_1",
+            "item": "box_a_009",
+            "resume": false
+          }
+        ],
+        "multirobot_list": [
+          "jackal1",
+          "husky1"
+        ],
+        "singlerobot_list": [],
+        "infeasible_reason": null,
+        "note": null
+      }
+    ]
+  },
+  "faults": {
+    "jackal1": {
+      "offline_at": 60
+    }
+  },
+  "script": [],
+  "expected_mission": {
+    "status": "FAILED",
+    "reason_contains": "infeasible",
+    "replans_min": 1,
+    "replans_max": 1,
+    "no_steps_for": [
+      "jackal1"
+    ]
+  },
+  "reference_replans": [
+    {
+      "task_type": "infeasible",
+      "steps": [],
+      "multirobot_list": [],
+      "singlerobot_list": [],
+      "infeasible_reason": "jackal1 is offline and it is the only robot that reaches shelf level 1, where box_a_009 is.",
+      "note": null
+    }
+  ]
+}

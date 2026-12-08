@@ -65,7 +65,7 @@ def test_robot_offline_is_detected():
     assert 63.0 <= r.mission_time_s < 66.0                      # timeout 3 s + watchdog period
     assert any(e.kind == 'robot_offline' for e in r.events)
     snap = {t.step_id: t.status for t in r.snapshot}
-    assert snap == {1: 'IN_PROGRESS', 2: 'PENDING', 3: 'PENDING', 4: 'PENDING', 5: 'PENDING'}
+    assert snap == {1: 'INTERRUPTED', 2: 'PENDING', 3: 'PENDING', 4: 'PENDING', 5: 'PENDING'}   # the failed step
 
 
 def test_nav_failure_interrupts_and_keeps_completed_steps():
@@ -73,7 +73,7 @@ def test_nav_failure_interrupts_and_keeps_completed_steps():
     r = run_plan(fleet, plan, sc.items, sc.states(fleet), faults={'husky1': {'stuck_on_step': 5}})
     assert r.status == 'INTERRUPTED' and 'Failed to make progress' in r.trigger
     snap = {t.step_id: t.status for t in r.snapshot}
-    assert [snap[k] for k in (1, 2, 3, 4)] == ['COMPLETED'] * 4 and snap[5] == 'IN_PROGRESS'
+    assert [snap[k] for k in (1, 2, 3, 4)] == ['COMPLETED'] * 4 and snap[5] == 'INTERRUPTED'
     assert r.held_by == {'box_a_009': 'husky1'}                 # it still holds the box
     assert any(e.kind == 'nav_failed' for e in r.events)
 
