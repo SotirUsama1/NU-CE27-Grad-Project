@@ -49,6 +49,7 @@ def main():
     ap.add_argument('--model')
     ap.add_argument('--runs', type=int, default=1)
     ap.add_argument('--log', default=os.path.join(HERE, '..', 'logs', time.strftime('%Y-%m-%d') + '.jsonl'))
+    ap.add_argument('--examples', choices=['v1', 'v2'], help='prompt example set (default: llm.json prompt_examples)')
     ap.add_argument('--dry-run', action='store_true')
     ap.add_argument('--list-models', action='store_true', help='list the model IDs your key can use')
     a = ap.parse_args()
@@ -72,7 +73,7 @@ def main():
         from planner.prompts import Snapshot
         snap = Snapshot(time='08:00:00', robot_states=states or fleet.robot_states, items=items,
                         trigger=command)
-        body = client.body(build_messages(fleet, snap, rules))
+        body = client.body(build_messages(fleet, snap, rules, a.examples or client.cfg.get('prompt_examples', 'v1')))
         print(json.dumps({k: v for k, v in body.items() if k != 'messages'}, indent=1))
         for m in body['messages']:
             print(f"--- {m['role']} ({estimate_tokens(m['content'])} tokens approx.)\n{m['content'][:600]}...\n")
@@ -80,11 +81,13 @@ def main():
 
     log = CallLog(a.log)
     tag = f"{a.scenario or 'cmd'}-{time.strftime('%H%M%S')}"
-    print(f'provider {client.provider}, model {client.model}, {a.runs} run(s); log: {os.path.relpath(a.log)}')
+    examples = a.examples or client.cfg.get('prompt_examples', 'v1')
+    print(f'provider {client.provider}, model {client.model}, examples {examples}, {a.runs} run(s); '
+          f'log: {os.path.relpath(a.log)}')
     passed = shape = content = api = 0
     latencies = []
     for run in range(1, a.runs + 1):
-        tm = TaskManager(fleet, client, log=log, extra_rules=rules, run_tag=f'{tag}-r{run}')
+        tm = TaskManager(fleet, client, log=log, extra_rules=rules, run_tag=f'{tag}-r{run}', examples=examples)
         res = tm.plan(command, items=items, states=states)
         first = res.first_outcome
         shape += first == 'shape_error'
@@ -98,10 +101,13 @@ def main():
             if att.errors:
                 print(f'  attempt {att.n} ({att.outcome}): ' + ' | '.join(att.errors[:4]))
         print(show_plan(res.plan))
-        if sc and res.plan is not None:
-            problems = score(res.plan, sc, fleet)
-            passed += not problems
-            print('  GRADE: PASS' if not problems else '  GRADE: FAIL\n' + '\n'.join(f'   - {p}' for p in problems))
+        problems, ok_grade = [], None
+        if sc:
+            problems = score(res.plan, sc, fleet) if res.plan is not None else ['no plan']
+            ok_grade = not problems
+            passed += ok_grade
+            print('  GRADE: PASS' if ok_grade else '  GRADE: FAIL\n' + '\n'.join(f'   - {p}' for p in problems))
+        log.write(res.run_record(f'{tag}-r{run}', scenario=sc.id if sc else None, passed=ok_grade, problems=problems))
         if first == 'api_error' and res.attempts and any(
                 k in res.attempts[0].errors[0] for k in ('API key', 'firewall', 'not found')):
             break

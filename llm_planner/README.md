@@ -6,6 +6,7 @@ Plain Python, no ROS yet. Built on branch `devvv` at 7cfedbf.
 - **Step 1:** fleet config, places and boxes, plan schema, hallucination checker, messages, ground truth.
 - **Step 2:** the Task Manager prompt (static + dynamic part).
 - **Step 3:** the Task Manager: LLM client (Gemini, Groq), checks, retries, call log, `tools/plan.py`.
+- **Step 4:** metrics: prompt versions in the log, one summary line per run, `tools/metrics.py`.
 
 ```bash
 cd llm_planner
@@ -34,6 +35,7 @@ python3 tools/build_boxes.py         # (from the repo root) only if the world ch
 | `planner/task_manager.py` | Prompt → LLM → JSON → Pydantic → `check_plan` → up to 2 retries; mission chat; item lookup. |
 | `planner/calllog.py` | One JSON line per LLM attempt in `logs/` (step 4 computes the metrics from it). |
 | `tools/plan.py` | Ask the LLM for a plan for a scenario or a free command, and grade it. |
+| `tools/metrics.py` | Result tables from `logs/*.jsonl`, per scenario, model and prompt version (`--csv` to save). |
 
 ## Places: one list for the planner and `go_to.py`
 
@@ -171,3 +173,35 @@ for scenarios the grade (PASS or FAIL with reasons). Every attempt is appended t
 **Unverified until the first real run:** the default model IDs, whether Gemini accepts
 `reasoning_effort` together with JSON mode on this endpoint (if you get HTTP 400, set
 `"reasoning_effort": null` in `llm.json`), and how many tokens Groq really caches.
+
+## Step 4: metrics
+
+Every LLM attempt in `logs/<date>.jsonl` carries a **prompt version** (`v1-e83bfec9`: the example set plus a
+hash of the whole static prompt, so any change to rules, robots or examples gets a new tag), and every run
+of `tools/plan.py` ends with one `run` line: scenario, model, prompt version, first-answer outcome, final
+grade, retries, LLM time, waiting time, tokens. `tools/metrics.py` turns them into this table:
+
+| Column | Meaning |
+|---|---|
+| pass | final plan passes the scenario's rules, after retries (planning success rate) |
+| 1st ok / shape / halluc / api | outcome of the FIRST answer: right / format error / content error (hallucination) / call failed |
+| retries | mean number of retries |
+| llm s med (max) | LLM time per run without rate-limit waits (planning latency): median and worst |
+| wait s | mean time waiting on rate limits or overload (free-tier cost, reported apart) |
+| tokens (cached) | mean prompt + completion tokens per run, and the share of prompt tokens the provider cached |
+
+Below the table: the most common first-answer mistakes per row (e.g. "no move-away", "pick at wrong place").
+Runs logged before step 4 are rebuilt from their attempt lines: no grade, prompt version `untagged`.
+
+**Prompt example sets** (`config/llm.json` `prompt_examples`, or `plan.py --examples`):
+`v1` = the examples of every run up to 2026-12-08; `v2` = corrected parallel example + a handoff example
+with the "move away" step. First experiment: S2 x 5 runs with `v1` and with `v2`.
+
+```bash
+python3 tools/plan.py S2 --provider groq --runs 5 --examples v1
+python3 tools/plan.py S2 --provider groq --runs 5 --examples v2
+python3 tools/metrics.py --scenario S2
+```
+
+Not yet measured here (need the dispatcher and robots, steps 5-10): task completion, execution success,
+replanning correctness and latency, IoU against ground truth.

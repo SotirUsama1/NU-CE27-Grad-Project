@@ -26,7 +26,7 @@ from pydantic import ValidationError
 from .calllog import CallLog
 from .config import FleetConfig, check_plan
 from .llm_client import LLMClient, LLMError
-from .prompts import ChatLine, Snapshot, TaskRow, build_messages
+from .prompts import ChatLine, Snapshot, TaskRow, build_messages, prompt_version
 from .schemas import MissionPlan
 
 Outcome = Literal['ok', 'shape_error', 'content_error', 'api_error']
@@ -57,6 +57,7 @@ class PlanResult:
     model: str = ''
     trigger_kind: str = 'command'
     wall_time_s: float = 0.0
+    prompt_version: str = ''
 
     @property
     def first_outcome(self) -> Outcome:
@@ -70,6 +71,24 @@ class PlanResult:
     def llm_latency_s(self) -> float:
         """Time spent in LLM calls, without rate-limit waits (the replanning latency to report)."""
         return sum(a.latency_s for a in self.attempts)
+
+    @property
+    def rate_limit_wait_s(self) -> float:
+        return sum(a.rate_limit_wait_s for a in self.attempts)
+
+    def run_record(self, run: str, scenario: str | None = None, passed: Optional[bool] = None,
+                   problems: list[str] | None = None) -> dict:
+        """One 'run' line for the call log: what tools/metrics.py counts."""
+        return {'type': 'run', 'run': run, 'scenario': scenario, 'plan_id': self.plan_id,
+                'provider': self.provider, 'model': self.model, 'prompt_version': self.prompt_version,
+                'trigger_kind': self.trigger_kind, 'first_outcome': self.first_outcome, 'ok': self.ok,
+                'passed': passed, 'problems': problems or [], 'retries': self.retries,
+                'attempt_outcomes': [a.outcome for a in self.attempts],
+                'first_errors': self.attempts[0].errors if self.attempts else [],
+                'llm_latency_s': round(self.llm_latency_s, 3), 'wait_s': round(self.rate_limit_wait_s, 3),
+                'wall_s': round(self.wall_time_s, 3), 'tokens': self.tokens,
+                'task_type': self.plan.task_type if self.plan else None,
+                'steps': len(self.plan.steps) if self.plan else None}
 
     @property
     def tokens(self) -> dict:
@@ -153,11 +172,14 @@ def find_items(command: str, fleet: FleetConfig) -> dict[str, dict]:
 
 class TaskManager:
     def __init__(self, fleet: FleetConfig, client: LLMClient, log: CallLog | None = None,
-                 extra_rules: list[str] | None = None, max_retries: int | None = None, run_tag: str = ''):
+                 extra_rules: list[str] | None = None, max_retries: int | None = None, run_tag: str = '',
+                 examples: str | None = None):
         self.fleet = fleet
         self.client = client
         self.log = log
         self.extra_rules = list(extra_rules or [])
+        self.examples = examples or client.cfg.get('prompt_examples', 'v1')
+        self.prompt_version = prompt_version(fleet, self.extra_rules, self.examples)
         self.max_retries = client.cfg['max_retries'] if max_retries is None else max_retries
         self.run_tag = run_tag
         self.new_mission()
@@ -181,10 +203,11 @@ class TaskManager:
         states = states if states is not None else {k: dict(v) for k, v in self.fleet.robot_states.items()}
         snap = Snapshot(time=now, robot_states=states, items=items, task_table=task_table or [],
                         events=events or [], chat=list(self.chat), trigger=trigger, trigger_kind=kind)
-        messages = build_messages(self.fleet, snap, self.extra_rules)
+        messages = build_messages(self.fleet, snap, self.extra_rules, self.examples)
         self.plan_count += 1
         result = PlanResult(plan_id=f'{self.mission_id}-{self.plan_count}', ok=False, plan=None,
-                            provider=self.client.provider, model=self.client.model, trigger_kind=kind)
+                            provider=self.client.provider, model=self.client.model, trigger_kind=kind,
+                            prompt_version=self.prompt_version)
 
         for n in range(1, self.max_retries + 2):
             try:
@@ -220,7 +243,8 @@ class TaskManager:
             return
         self.log.write({'type': 'llm_attempt', 'run': self.run_tag, 'mission': self.mission_id,
                         'plan_id': result.plan_id, 'trigger_kind': result.trigger_kind, 'trigger': trigger,
-                        'provider': result.provider, 'model': result.model, **asdict(att)})
+                        'provider': result.provider, 'model': result.model,
+                        'prompt_version': result.prompt_version, **asdict(att)})
 
 
 def summarize(result: PlanResult) -> str:
