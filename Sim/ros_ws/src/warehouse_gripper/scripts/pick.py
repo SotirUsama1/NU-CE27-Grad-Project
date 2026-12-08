@@ -38,6 +38,7 @@ and "time": where the time went (real seconds in all, deciding, asking Gazebo; s
 arm motion).
 """
 import argparse
+import contextlib
 import copy
 import json
 import math
@@ -57,7 +58,7 @@ from rclpy.action import ActionClient
 from sensor_msgs.msg import JointState
 from geometry_msgs.msg import Twist
 from nav_msgs.msg import Odometry
-from std_msgs.msg import Bool, Float64
+from std_msgs.msg import Bool, Float64, String
 from std_srvs.srv import SetBool
 from trajectory_msgs.msg import JointTrajectoryPoint
 
@@ -107,6 +108,15 @@ CARRY_LOW = 0.08        # with its bottom this high above the floor
 # (worked out offline for the three arms), boxes up to SHELF_MAX_DEPTH deep; others are refused (NOT_REACHABLE).
 SHELF_LEVELS = {'ur10e': (2,), 'ur5e': (2,), 'ur3e': (1,)}
 SHELF_MAX_DEPTH = 0.5   # m, front to back (the 0.78 m deep 8 kg boxes are not easy: refused)
+# One robot at a time at a rack: two Huskies 1.9 m apart both lining up (turning, driving along the rack) blocked
+# each other's turns until both picks failed. Before the close-in moves at a shelf (line up, grip, pull out, or
+# put a box onto it) a robot claims its spot on /rack_busy; it waits while a robot closer than LOCK_DIST claimed
+# earlier. Giving it up is announced (also after an error); a claim not heard for LOCK_STALE_S (its pick.py was
+# killed) no longer counts. Long: pick.py sends nothing while it plans (up to ~70 s of inverse kinematics).
+LOCK_DIST = 3.0         # m between robot centres
+LOCK_STALE_S = 180.0    # s (real time) without a heartbeat
+LOCK_WAIT_S = 900.0     # s (simulated) at most to wait for the rack, then NOT_REACHABLE
+HELD_MAX_S = 120.0      # s a move may wait on top of its own time while the traffic guard holds the robot
 SHELF_MAX_WIDTH = 0.6   # m, along the shelf (the arm's approach pushed the 0.85 m wide boxes deeper: refused)
 # m between the robot's rear and the rack face while gripping: as close as each arm grips well (worked out
 # offline: UR10e 0.35-0.55, UR5e 0.25-0.45, UR3e 0.30-0.50), so there is aisle left to drive forward (aisles are
@@ -350,10 +360,55 @@ class Arm:
         self.cmd = self.node.create_publisher(Twist, 'cmd_vel_nav', 10)
         self.moves = []
         self.node.create_subscription(Odometry, 'ground_truth/odom', lambda m: self.state.__setitem__('odom', m), 5)
+        # the traffic guard's decision (STOP / YIELD / AWAY / RETURN lock the wheels): time held by it does not count against a move
+        self.node.create_subscription(String, 'traffic_state', lambda m: self.state.__setitem__('traffic', m.data), 10)
+        # one robot at a time at a rack (see LOCK_DIST): claims of all robots, mine sent every 0.5 s while I hold one
+        self.claims, self.claim = {}, None
+        self.lock_pub = self.node.create_publisher(String, '/rack_busy', 10)
+        self.node.create_subscription(String, '/rack_busy', self.on_claim, 10)
+        self.node.create_timer(0.5, self.send_claim)
         urdf = self.description()
         self.kin = Kinematics(urdf)
         self.urdf = urdf
         self.robot_name = ET.fromstring(urdf).get('name', '')       # husky or jackal
+
+    def on_claim(self, msg):
+        c = json.loads(msg.data)
+        if c['robot'] != self.robot:
+            self.claims[c['robot']] = (c, time.time())
+
+    def send_claim(self):
+        if self.claim is not None:
+            self.lock_pub.publish(String(data=json.dumps(self.claim)))
+
+    @contextlib.contextmanager
+    def rack_lock(self, result):
+        """Hold the rack around me for the close-in moves: wait while a robot closer than LOCK_DIST claimed it
+        earlier (the same moment: by name), then do them; give it up afterwards, also on an error."""
+        x, y, _ = self.where()
+        self.claim = {'robot': self.robot, 'x': x, 'y': y, 'since': self.fresh_now()}
+        self.send_claim()
+        self.spin(1.5)                                     # hear the others' claims
+        start = self.now()
+        mine = (self.claim['since'], self.robot)
+        try:
+            while True:
+                first = [c['robot'] for c, heard in self.claims.values()
+                         if time.time() - heard < LOCK_STALE_S and c.get('since') is not None
+                         and math.hypot(c['x'] - x, c['y'] - y) < LOCK_DIST and (c['since'], c['robot']) < mine]
+                if not first:
+                    break
+                if self.now() - start > LOCK_WAIT_S:
+                    raise NotReachable(f'{", ".join(first)} kept working at this rack for {LOCK_WAIT_S:.0f} s: '
+                                       f'try again later')
+                result['waited_for'] = first
+                self.spin(0.5)
+            if self.now() - start > 1.0:
+                result['waited_for_rack_s'] = round(self.now() - start, 1)
+            yield
+        finally:
+            self.claim = None
+            self.lock_pub.publish(String(data=json.dumps({'robot': self.robot, 'since': None, 'x': x, 'y': y})))
 
     def description(self):
         cli = self.node.create_client(GetParameters, 'robot_state_publisher/get_parameters')
@@ -486,8 +541,14 @@ class Arm:
         Raise if the robot does not get there in sim_s simulated seconds (blocked, or held by another robot's
         traffic guard). Every move is listed in self.moves."""
         end = self.fresh_now() + sim_s
+        held, last = 0.0, self.now()                  # s held by the traffic guard (another robot in the way)
         try:
             while True:
+                now = self.now()
+                if self.state.get('traffic', 'GO').split(' ')[0] in ('STOP', 'YIELD', 'AWAY', 'RETURN') and held < HELD_MAX_S:
+                    held += now - last
+                    end += now - last                 # waiting for another robot: not this move's fault
+                last = now
                 x, y, yaw = self.where()
                 out = step(x, y, yaw)
                 if out is None:
@@ -496,7 +557,8 @@ class Arm:
                 left, v, w = out
                 if self.now() > end:
                     self.moves.append(f'{what}: {left:.3f} left (at {x:.2f} {y:.2f} {yaw:.2f})')
-                    raise RuntimeError(f'{what} did not get there in {sim_s:.0f} s ({left:.3f} left; blocked?)')
+                    raise RuntimeError(f'{what} did not get there in {sim_s:.0f} s ({left:.3f} left; blocked?'
+                                       f'{f" held {held:.0f} s by traffic" if held else ""})')
                 t = Twist()
                 t.linear.x, t.angular.z = float(v), float(w)
                 self.cmd.publish(t)
@@ -1711,7 +1773,8 @@ def pick(arm, task, args, result, trace):
     if task.frame[2, 3] - task.height / 2 > task.floor + 0.05:     # standing on a shelf, not on the floor
         if args.test:
             raise RuntimeError('--test is for boxes on the floor')
-        return pick_shelf(arm, task, args, result, trace)
+        with arm.rack_lock(result):
+            return pick_shelf(arm, task, args, result, trace)
     move = stand_off_move(task)
     if abs(move) > 0.02:
         # at the wrong distance: drive to a good one (slowly; Nav2 checks for obstacles)
@@ -1812,7 +1875,8 @@ def place(arm, task, args, result, trace):
     if args.onto_shelf:
         if not task.side_grip(q_now):
             raise NotReachable('the box is not held by a side face: only a box taken from a shelf goes onto one')
-        return place_on_shelf(arm, task, args, result, trace, q_now)
+        with arm.rack_lock(result):
+            return place_on_shelf(arm, task, args, result, trace, q_now)
     if task.side_grip(q_now):              # held by its front face (taken from a shelf)
         return place_side(arm, task, args, result, trace, q_now)
     best = planning(plan_place, kin, task, q_now)
