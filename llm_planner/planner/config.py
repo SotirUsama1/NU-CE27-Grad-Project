@@ -113,6 +113,9 @@ def load_places(places_path: str, extra_path: str) -> dict[str, dict[str, Any]]:
     return merged
 
 
+DROP_KINDS = ('drop', 'station', 'dock')     # where a box may be put down on the floor
+
+
 def check_plan(plan: MissionPlan, fleet: FleetConfig, items: dict[str, dict] | None = None,
                states: dict[str, dict] | None = None) -> list[str]:
     """Errors in a schema-valid plan, checked against the fleet. Empty list = OK.
@@ -128,6 +131,8 @@ def check_plan(plan: MissionPlan, fleet: FleetConfig, items: dict[str, dict] | N
       - payload; tall (8 kg) boxes only by a robot that can lift them, and only from the floor
       - one box at a time; place / carry only a box the robot holds; a step does not pick and place
       - a robot with max_carry_trip_m (jackal1, 8 m) drives at most that far per step while holding a box
+      - a box is put down only at a place of kind drop, station or dock (zone centres are on busy
+        routes and lidars cannot see a box on the floor: Gazebo test 2026-12-08)
       - in a sequential plan, a robot does not drive to a place where another robot still stands
         (two robots on one pose collide: Gazebo test 2026-11-30, jackal1 into husky1 at receiving_dock)
     Not checked here yet (added with the replanner, step 7): the resume rule.
@@ -233,6 +238,11 @@ def check_plan(plan: MissionPlan, fleet: FleetConfig, items: dict[str, dict] | N
 
         # 3. place: on the floor behind the robot, at its current place
         if 'place' in skills:
+            spot = robot_at.get(s.robot)
+            kind = fleet.locations.get(spot, {}).get('kind') if spot else None
+            if spot and kind not in DROP_KINDS:
+                errors.append(f'{where}: puts {s.item} down at {spot} ({kind}); boxes go down only at a drop place, '
+                              f'station or dock')
             if holding.get(s.robot) != s.item:
                 errors.append(f'{where}: places {s.item} but holds {holding.get(s.robot) or "nothing"}')
             else:

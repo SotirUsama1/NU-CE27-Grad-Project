@@ -64,8 +64,8 @@ PLANNING_RULES = [
     "(\"pick it at place ...\" in the Items list). To move a box elsewhere, use a separate step at the "
     "destination (skills navigate, carry, and place if it is put down there). Never pick and place in one step.",
     # [ours] (place = floor, warehouse_gripper pick.py)
-    "Robots cannot hand a box directly to each other. For a handoff: robot A puts the box down at a place "
-    "(that place becomes the box's pick place), robot A then moves away (for example to its home), and "
+    "Robots cannot hand a box directly to each other. For a handoff: robot A puts the box down at a drop "
+    "place, station or dock (that place becomes the box's pick place), robot A then moves away (for example to its home), and "
     "only then robot B goes to that place and picks the box. This is a sequential plan.",
     # [C6]
     "If a task is beyond a robot's payload, reach or other limits, give it to another robot that can do it "

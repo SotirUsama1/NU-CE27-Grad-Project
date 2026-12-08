@@ -6,8 +6,8 @@
     "jackal1"
   ],
   "robot_capabilities": {
-    "husky1": "Mobile manipulator: Clearpath Husky with a UR10e arm and a suction gripper. Picks boxes from the floor and easy boxes from shelf level 2, carries the box above itself (any distance), and puts it down on the floor behind itself. The only robot that can lift the tall 8 kg boxes (from the floor only).",
-    "husky2": "Mobile manipulator: Clearpath Husky with a UR5e arm and a suction gripper. Picks boxes from the floor and easy boxes from shelf level 2, carries the box above itself (any distance), and puts it down on the floor behind itself.",
+    "husky1": "Mobile manipulator: Clearpath Husky with a UR10e arm and a suction gripper. Picks boxes from the floor and easy boxes from shelf level 2 (up to 4 kg, at most 0.6 m wide), carries the box above itself (any distance), and puts it down on the floor behind itself. The only robot that can lift the tall 8 kg boxes (from the floor only).",
+    "husky2": "Mobile manipulator: Clearpath Husky with a UR5e arm and a suction gripper. Picks boxes from the floor and easy boxes from shelf level 2 (up to 4 kg, at most 0.6 m wide), carries the box above itself (any distance), and puts it down on the floor behind itself.",
     "jackal1": "Small mobile manipulator: Clearpath Jackal with a UR3e arm and a suction gripper. Picks light boxes from the floor and easy boxes from shelf level 1 (the bottom shelf), carries the box hanging behind itself for short trips only (at most 8 m per trip), and puts it down on the floor behind itself."
   },
   "robot_morphology": {
@@ -41,6 +41,7 @@
   "task_specific_rules": [
     "Every robot has an arm: it picks a box at the box's pick place (for a shelf box the shelf_box_ place in front of it, for a box on the floor the place where it lies), carries it, and puts it down on the floor behind itself at its current place.",
     "Robots cannot hand a box directly to another robot. For a handoff, the first robot puts the box down at a place, moves away from that place, and then the second robot picks the box at that same place.",
+    "Put a box down only at a drop place, a station or a dock (Places list). Never at a zone centre, a robot home or a shelf place: robots drive through those, and their lidars cannot see a box on the floor.",
     "From rack shelves, robots pick only easy boxes (marked in the Items list): the Huskies from level 2 (up to 4 kg), jackal1 from level 1 (2 kg). Any other shelf box cannot be picked by any robot.",
     "No robot may pick a box heavier than its payload. Tall 8 kg boxes can only be lifted by husky1, and only from the floor.",
     "jackal1 can drive at most 8 m in one trip while holding a box.",

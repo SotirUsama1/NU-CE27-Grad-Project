@@ -2340,9 +2340,7 @@
   "level": 2,
   "z_bottom_m": 0.552,
   "tall": false,
-  "easy_for": [
-   "huskies_level_2"
-  ],
+  "easy_for": [],
   "pick_location": "shelf_box_b_002"
  },
  "box_b_003": {
@@ -2496,9 +2494,7 @@
   "level": 2,
   "z_bottom_m": 0.552,
   "tall": false,
-  "easy_for": [
-   "huskies_level_2"
-  ],
+  "easy_for": [],
   "pick_location": "shelf_box_b_013"
  },
  "box_b_014": {
@@ -4066,9 +4062,7 @@
   "level": 2,
   "z_bottom_m": 0.552,
   "tall": false,
-  "easy_for": [
-   "huskies_level_2"
-  ],
+  "easy_for": [],
   "pick_location": "shelf_box_b_125"
  },
  "box_b_126": {
@@ -4166,9 +4160,7 @@
   "level": 2,
   "z_bottom_m": 0.552,
   "tall": false,
-  "easy_for": [
-   "huskies_level_2"
-  ],
+  "easy_for": [],
   "pick_location": "shelf_box_b_132"
  },
  "box_b_133": {
@@ -4224,9 +4216,7 @@
   "level": 2,
   "z_bottom_m": 0.552,
   "tall": false,
-  "easy_for": [
-   "huskies_level_2"
-  ],
+  "easy_for": [],
   "pick_location": "shelf_box_b_136"
  },
  "box_b_137": {
@@ -6256,9 +6246,7 @@
   "level": 2,
   "z_bottom_m": 0.682,
   "tall": false,
-  "easy_for": [
-   "huskies_level_2"
-  ],
+  "easy_for": [],
   "pick_location": "shelf_box_d_001"
  },
  "box_d_002": {
@@ -6852,9 +6840,7 @@
   "level": 2,
   "z_bottom_m": 0.682,
   "tall": false,
-  "easy_for": [
-   "huskies_level_2"
-  ],
+  "easy_for": [],
   "pick_location": "shelf_box_d_043"
  },
  "box_d_044": {
@@ -7948,9 +7934,7 @@
   "level": 2,
   "z_bottom_m": 0.682,
   "tall": false,
-  "easy_for": [
-   "huskies_level_2"
-  ],
+  "easy_for": [],
   "pick_location": "shelf_box_d_121"
  },
  "box_d_122": {
@@ -8092,9 +8076,7 @@
   "level": 2,
   "z_bottom_m": 0.682,
   "tall": false,
-  "easy_for": [
-   "huskies_level_2"
-  ],
+  "easy_for": [],
   "pick_location": "shelf_box_d_131"
  }
 }

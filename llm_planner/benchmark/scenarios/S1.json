@@ -4,7 +4,7 @@
   "source": "GP I report, Scenario 1 (independent tasks), rebuilt for the devvv robots with arms (51a60f4)",
   "deviations": [
     "The report's robots (amr, mm, arm) are replaced by the three devvv robots, which all have arms.",
-    "Boxes are real easy shelf boxes (config/shelf_easy_boxes.yaml): box_a_004 (2 kg, rack A1, level 2) and box_d_001 (4 kg, rack D1, level 2). Only the Huskies can pick them (level 2); jackal1 cannot (level 1 only, 3 kg payload).",
+    "Boxes are real easy shelf boxes (config/shelf_easy_boxes.yaml): box_a_004 (2 kg, rack A1, level 2) and box_d_006 (2 kg, rack D1, level 2). Only the Huskies can pick them (level 2); jackal1 cannot (level 1 only). box_d_006 replaces box_d_001, which devvv c7f1f5a removed from the easy list (0.85 m wide; shelf boxes over 0.6 m are refused). husky2 picked box_d_006 in Gazebo on 2026-12-07.",
     "The report's 'arm sorts items at the station' task is left out: no stationary arm."
   ],
   "fleet": [
@@ -32,12 +32,12 @@
       "pick_location": "shelf_box_a_004",
       "description": "the box on shelf A1"
     },
-    "box_d_001": {
-      "mass_kg": 4.0,
+    "box_d_006": {
+      "mass_kg": 2.0,
       "size_m": [
         0.4,
-        0.85,
-        0.2
+        0.5,
+        0.3
       ],
       "rack": "rack_d1_0",
       "level": 2,
@@ -46,7 +46,7 @@
       "easy_for": [
         "huskies_level_2"
       ],
-      "pick_location": "shelf_box_d_001",
+      "pick_location": "shelf_box_d_006",
       "description": "the box on shelf D1"
     }
   },
@@ -68,11 +68,11 @@
       },
       {
         "skill": "pick",
-        "item": "box_d_001"
+        "item": "box_d_006"
       },
       {
         "skill": "place",
-        "item": "box_d_001",
+        "item": "box_d_006",
         "location": "receiving_dock"
       }
     ],
@@ -118,27 +118,27 @@
             "id": 3,
             "mode": "independent",
             "robot": "husky2",
-            "task": "Go to shelf_box_d_001 and pick box_d_001.",
+            "task": "Go to shelf_box_d_006 and pick box_d_006.",
             "skills": [
               "navigate",
               "pick"
             ],
-            "location": "shelf_box_d_001",
-            "item": "box_d_001",
+            "location": "shelf_box_d_006",
+            "item": "box_d_006",
             "resume": false
           },
           {
             "id": 4,
             "mode": "independent",
             "robot": "husky2",
-            "task": "Carry box_d_001 to receiving_dock and put it down.",
+            "task": "Carry box_d_006 to receiving_dock and put it down.",
             "skills": [
               "navigate",
               "carry",
               "place"
             ],
             "location": "receiving_dock",
-            "item": "box_d_001",
+            "item": "box_d_006",
             "resume": false
           }
         ],
