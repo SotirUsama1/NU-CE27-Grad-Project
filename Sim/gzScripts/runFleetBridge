@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Headless three-robot fleet (husky1 UR10e, husky2 UR5e, jackal1 UR3e) with rosbridge on ws://localhost:9090,
+# for the CyberScape backend and benchmarks. This is the exact setup the C1 acceptance run used.
+#
+#   Sim/gzScripts/runFleetBridge                     build Sim/ros_ws in the container, then launch the fleet
+#   Sim/gzScripts/runFleetBridge gui:=true           any multi_robot.launch.py argument is passed through
+#
+# Then, from the project root (backend dependencies installed):
+#   PYTHONPATH=backend/src python3 Sim/ros_ws/src/warehouse_navigation/test/smoke_mixed_fleet.py
+#
+# The image is pinned: sotirusama/gzclassic:devvv has no rosbridge_server, so the fleet runs in
+# cyberscape/ros-humble:bridge. Set FLEET_IMAGE_ALLOW_OTHER=1 to run a different build of that tag anyway.
+set -euo pipefail
+
+IMAGE="cyberscape/ros-humble:bridge"
+IMAGE_ID="sha256:35942cf17db31d3a49f2bf46eb47350061148a437bcac1fcb255f11c6a6099cb"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" &> /dev/null && pwd)"
+ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+
+actual="$(docker image inspect "${IMAGE}" --format '{{.Id}}' 2>/dev/null || true)"
+if [ -z "${actual}" ]; then
+    echo "[ERROR] ${IMAGE} is not on this machine (expected image ${IMAGE_ID})." >&2
+    exit 1
+fi
+if [ "${actual}" != "${IMAGE_ID}" ] && [ "${FLEET_IMAGE_ALLOW_OTHER:-0}" != "1" ]; then
+    echo "[ERROR] ${IMAGE} is ${actual}, not the pinned ${IMAGE_ID}." >&2
+    echo "        Results would not be comparable; set FLEET_IMAGE_ALLOW_OTHER=1 to run it anyway." >&2
+    exit 1
+fi
+
+if command -v xhost &> /dev/null; then
+    xhost +local:docker > /dev/null || true
+fi
+
+exec docker run -it --rm \
+    --name cyberscape-fleet \
+    --net=host \
+    --gpus all \
+    --env="DISPLAY=${DISPLAY:-}" \
+    --env="QT_X11_NO_MITSHM=1" \
+    --env="NVIDIA_DRIVER_CAPABILITIES=all" \
+    --env="HOST_UID=$(id -u)" \
+    --env="HOST_GID=$(id -g)" \
+    --volume="/tmp/.X11-unix:/tmp/.X11-unix:rw" \
+    --volume="${ROOT}/Sim/models:/main/models:ro" \
+    --volume="${ROOT}/Sim/worlds:/main/worlds:ro" \
+    --volume="${ROOT}/Sim/ros_ws:/main/ros_ws:rw" \
+    --volume="${ROOT}/backend/data/topo_graph.json:/main/topo_graph.json:ro" \
+    "${IMAGE}" \
+    bash -c 'source /usr/share/gazebo/setup.sh &&
+             source /opt/ros/humble/setup.bash &&
+             source /opt/ros2_robots/install/setup.bash &&
+             export GAZEBO_MODEL_PATH="$GAZEBO_MODEL_PATH:/main/models" &&
+             export GAZEBO_RESOURCE_PATH="$GAZEBO_RESOURCE_PATH:/main/worlds" &&
+             cd /main/ros_ws &&
+             colcon build --symlink-install &&
+             chown -hR "$HOST_UID:$HOST_GID" build install log 2>/dev/null;
+             source /main/ros_ws/install/setup.bash &&
+             cd /main &&
+             exec ros2 launch warehouse_navigation multi_robot.launch.py "$@"' -- "$@"
