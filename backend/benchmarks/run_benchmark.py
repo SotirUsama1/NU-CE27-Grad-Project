@@ -80,6 +80,12 @@ def _arguments():
     parser.add_argument("--runs", type=int, default=1)
     parser.add_argument("--output", type=Path, default=Path("benchmarks/results/ablation.json"))
     parser.add_argument("--llm-timeout", type=float, default=30.0, help="seconds per model call")
+    parser.add_argument(
+        "--legacy-fleet-specs",
+        action="store_true",
+        help="register robots with the generic Track B profiles (50/10 kg, no arm) instead of "
+        "data/fleet_specs.json, to reproduce Track B results",
+    )
     parser.add_argument("--execution-timeout", type=float, help="seconds after each plan")
     args = parser.parse_args()
     if (
@@ -136,8 +142,9 @@ def write_results(output: Path, rows: list[dict], mode: str, model: str | None) 
             for row in table
         ],
         "",
-        "SR_feasible: success on missions expected to complete. CRR: correct rejection of missions "
-        "expected to be rejected. SR_std_runs: standard deviation of SR across runs.",
+        "SR_feasible: success on missions expected to complete. RejR: missions expected to be rejected "
+        "that were rejected. CRR: those rejected for the expected reason (SR counts only these). "
+        "SR_std_runs: standard deviation of SR across runs.",
         "",
         "## Failure stages (cases per first cause)",
         "",
@@ -188,6 +195,7 @@ async def run(args) -> None:
                         rosbridge_url=settings.ROSBRIDGE_WS_URL,
                         llm_timeout_s=args.llm_timeout,
                         execution_timeout_s=execution_timeout,
+                        fleet_specs=not args.legacy_fleet_specs,
                         reservations=reservations,
                     )
                     rows.append({**result, "run": run_number})

@@ -22,7 +22,8 @@ FAILURE_STAGES = (
     "schema",              # last planner attempt: JSON did not match the DAG schema
     "planner_infeasible",  # the planner declared the mission infeasible
     "validator",           # last planner attempt: the validator rejected the DAG
-    "rule_parse",          # rule-based baseline could not parse or ground the text
+    "rule_parse",          # rule-based baseline rejected the text (could not parse or ground it)
+    "wrong_rejection_reason",  # rejected as expected, but the reason does not name the expected cause
     "false_accept",        # a mission that should be rejected was accepted
     "execution_timeout",   # tasks did not finish within the execution limit
     "escalated",           # recovery escalated to a human
@@ -44,6 +45,8 @@ def failure_stage(
         last = attempts[-1]
         if last["stage"] == "llm_request":
             return "llm_timeout" if last.get("exception") == "TimeoutError" else "llm_request"
+        if expected == "REJECTED" and last["stage"] in REASONED_STAGES:
+            return "wrong_rejection_reason"
         return last["stage"]
     if status == "TIMED_OUT":
         return "execution_timeout"
@@ -52,6 +55,42 @@ def failure_stage(
     if status != expected or any(task["status"] == "FAILED" for task in tasks):
         return "execution"
     return "goal_mismatch"
+
+
+# Planner stages whose errors state a reason about the mission (not a transport or format failure).
+REASONED_STAGES = ("validator", "planner_infeasible")
+
+
+def planning_outcome(states: list[dict[str, Any]]) -> tuple[list[dict], str | None]:
+    """(validator attempts, rule-based rejection reason) from the worker's final states."""
+    attempts = [entry for state in states for entry in state.get("validation_history") or []]
+    rule_rejection = next(
+        (
+            state.get("error")
+            for state in states
+            if state.get("status") == "REJECTED" and not state.get("validation_history")
+        ),
+        None,
+    )
+    return attempts, rule_rejection
+
+
+def rejection_reason(attempts: list[dict], rule_rejection: str | None) -> str | None:
+    """The reason a mission was rejected, or None when the rejection states no reason about the mission."""
+    if not attempts:
+        return rule_rejection
+    last = attempts[-1]
+    return " ".join(last["errors"]) if last["stage"] in REASONED_STAGES else None
+
+
+def rejection_reason_ok(
+    terms: tuple[str, ...], status: str, attempts: list[dict], rule_rejection: str | None
+) -> bool | None:
+    """For a rejected mission with expected terms: does the reason name one of them? None otherwise."""
+    if status != "REJECTED" or not terms:
+        return None
+    reason = (rejection_reason(attempts, rule_rejection) or "").casefold()
+    return any(term.casefold() in reason for term in terms)
 
 
 def build_trace(
@@ -63,20 +102,17 @@ def build_trace(
     tasks: list[dict],
     mission: dict,
     llm_calls: list[dict],
+    rejection_terms: tuple[str, ...] = (),
 ) -> dict:
-    attempts = [entry for state in states for entry in state.get("validation_history") or []]
-    rule_rejection = next(
-        (
-            state.get("error")
-            for state in states
-            if state.get("status") == "REJECTED" and not state.get("validation_history")
-        ),
-        None,
-    )
+    attempts, rule_rejection = planning_outcome(states)
     plan = mission.get("plan") or {}
     return {
         "failure_stage": failure_stage(
             expected=expected, status=status, success=success, attempts=attempts, tasks=tasks
+        ),
+        "rejection_reason": rejection_reason(attempts, rule_rejection) if status == "REJECTED" else None,
+        "rejection_reason_ok": rejection_reason_ok(
+            rejection_terms, status, attempts, rule_rejection
         ),
         "validator_attempts": attempts,
         "rule_rejection": rule_rejection,

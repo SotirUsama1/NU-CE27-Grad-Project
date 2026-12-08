@@ -1,0 +1,38 @@
+{
+  "_about": "The simulated fleet as Gazebo runs it. Arms: Sim warehouse_navigation multi_robot.launch.py DEFAULT_ARMS. max_payload_kg is the arm's lift limit (pick.py PAYLOAD_KG): every box is lifted by the arm, so the arm, not the platform, bounds what a robot can carry. shelf_levels and max_shelf_box_m are what pick.py takes from a rack shelf (SHELF_LEVELS, SHELF_MAX_WIDTH, SHELF_MAX_DEPTH). regression_tests/test_fleet_catalog.py fails when these drift from the Sim sources.",
+  "robots": {
+    "husky1": {
+      "robot_type": "husky",
+      "capabilities": ["NAVIGATE", "TRANSPORT_HEAVY"],
+      "specs": {
+        "arm": "ur10e",
+        "max_payload_kg": 10.0,
+        "shelf_levels": [2],
+        "max_shelf_box_m": {"width": 0.6, "depth": 0.5},
+        "supported_shapes": ["box"]
+      }
+    },
+    "husky2": {
+      "robot_type": "husky",
+      "capabilities": ["NAVIGATE", "TRANSPORT_HEAVY"],
+      "specs": {
+        "arm": "ur5e",
+        "max_payload_kg": 5.0,
+        "shelf_levels": [2],
+        "max_shelf_box_m": {"width": 0.6, "depth": 0.5},
+        "supported_shapes": ["box"]
+      }
+    },
+    "jackal1": {
+      "robot_type": "jackal",
+      "capabilities": ["NAVIGATE", "INSPECT", "SCOUT"],
+      "specs": {
+        "arm": "ur3e",
+        "max_payload_kg": 3.0,
+        "shelf_levels": [1],
+        "max_shelf_box_m": {"width": 0.6, "depth": 0.5},
+        "supported_shapes": ["small_box"]
+      }
+    }
+  }
+}

@@ -8,8 +8,16 @@ from types import SimpleNamespace
 import pytest
 from test_dag_planner import FLEET, FleetDB, MockLLM, delivery_plan, navigate_plan, topo  # noqa: F401
 
+from benchmarks.metrics import score
 from benchmarks.run_benchmark import write_results
-from benchmarks.trace import FAILURE_STAGES, build_trace, failure_stage, stage_counts
+from benchmarks.scenarios import SCENARIOS
+from benchmarks.trace import (
+    FAILURE_STAGES,
+    build_trace,
+    failure_stage,
+    rejection_reason_ok,
+    stage_counts,
+)
 from stores.agents.graph import build_graph
 
 
@@ -157,3 +165,57 @@ def test_summary_separates_feasible_success_from_correct_rejection(tmp_path):
     assert "## Failure stages" in markdown
     assert "| M1 | 3 | 1 | 2 |" in markdown
     assert "SR_feasible" in output.with_suffix(".csv").read_text()
+
+
+T1_03_TERMS = ("99",)
+
+
+@pytest.mark.parametrize(
+    ("attempts", "rule_rejection", "ok"),
+    [
+        # M0: the regex could not read the sentence -> rejected, but not because bay 99 is unknown
+        ([], "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+         False),
+        # M0: parsed, then the destination did not ground
+        ([], "destination 'loading bay 99' is not a known warehouse location", True),
+        # LLM: validator named the unknown location
+        ([{"stage": "validator", "errors": [
+            "Step 'go' target location 'loading bay 99' is not a known node ID or exact label."]}], None, True),
+        # LLM: planner declared it infeasible for the right reason
+        ([{"stage": "planner_infeasible", "errors": ["Loading bay 99 does not exist."]}], None, True),
+        # LLM: every attempt timed out -> REJECTED, but no reason about the mission
+        ([{"stage": "llm_request", "exception": "TimeoutError",
+           "errors": ["Planner request failed (TimeoutError)."]}], None, False),
+        # LLM: unreadable answer on the last attempt, even though an earlier one named bay 99
+        ([{"stage": "validator", "errors": ["'loading bay 99' is not a known node ID"]},
+          {"stage": "json_parse", "errors": ["Could not read DAG JSON: no JSON object found"]}], None, False),
+    ],
+)
+def test_correct_rejection_needs_the_expected_reason(attempts, rule_rejection, ok):
+    assert rejection_reason_ok(T1_03_TERMS, "REJECTED", attempts, rule_rejection) is ok
+
+
+def test_reason_check_only_applies_to_rejected_missions_with_terms():
+    assert rejection_reason_ok(T1_03_TERMS, "COMPLETED", [], None) is None
+    assert rejection_reason_ok((), "REJECTED", [], "anything") is None
+
+
+def test_wrong_reason_is_its_own_failure_stage():
+    attempts = [{"stage": "validator", "errors": ["No IDLE or BUSY robot has required capability 'LIFT'."]}]
+    assert failure_stage(
+        expected="REJECTED", status="REJECTED", success=False, attempts=attempts, tasks=[]
+    ) == "wrong_rejection_reason"
+    assert failure_stage(
+        expected="REJECTED", status="REJECTED", success=False,
+        attempts=[{"stage": "llm_request", "exception": "TimeoutError"}], tasks=[],
+    ) == "llm_timeout"
+
+
+def test_success_rate_is_gated_on_the_rejection_reason():
+    scenario = next(case for case in SCENARIOS if case.id == "T1_03")
+    mission = {"status": "REJECTED", "plan": None, "updated_at": None}
+    kwargs = {"calls": 0, "tokens": 0, "proposed": 0, "plan_latency_ms": 1.0}
+
+    assert score(scenario, mission, [], [], **kwargs, rejection_reason_ok=True).SR == 1.0
+    assert score(scenario, mission, [], [], **kwargs, rejection_reason_ok=False).SR == 0.0
+    assert all(case.rejection_terms for case in SCENARIOS if case.expected == "REJECTED")

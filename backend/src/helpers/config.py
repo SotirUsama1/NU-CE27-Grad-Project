@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     REDIS_URL: str = "redis://localhost:6379/0"
     ROSBRIDGE_WS_URL: str = "ws://localhost:9090"
     TOPO_MAP_PATH: str = "data/topo_graph.json"
+    # Real profiles of the simulated fleet (arm, payload, shelf reach); see helpers/fleet.py
+    FLEET_SPECS_PATH: str = "data/fleet_specs.json"
     HEARTBEAT_TIMEOUT_S: float = 3.0
     HEARTBEAT_QUARANTINE_S: float = 10.0
     SEGMENT_LOCK_TTL_S: float = 5.0

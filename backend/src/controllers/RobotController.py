@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from helpers.fleet import fleet_profile
 from models import Database
 from models.enums import ResponseSignal
 from stores.redis import RedisStore
@@ -51,7 +52,17 @@ class RobotController(BaseController):
                 detail="robot_id must not be empty.",
             )
 
-        if robot_type is None and capabilities is None and specs is None:
+        profile = fleet_profile(robot_id)
+        if robot_type is None and capabilities is None and specs is None and profile is not None:
+            # A robot of the simulated fleet registers with its real arm, payload and shelf reach.
+            await db.register_robot(
+                robot_id,
+                current_node,
+                profile["robot_type"],
+                profile["capabilities"],
+                profile["specs"],
+            )
+        elif robot_type is None and capabilities is None and specs is None:
             await db.register_robot(robot_id, current_node=current_node)
         else:
             await db.register_robot(robot_id, current_node, robot_type, capabilities, specs)

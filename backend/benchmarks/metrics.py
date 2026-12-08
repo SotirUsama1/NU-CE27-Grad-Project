@@ -103,6 +103,7 @@ def score(
     tokens: int,
     proposed: int,
     plan_latency_ms: float,
+    rejection_reason_ok: bool | None = None,
 ) -> Metrics:
     fleet = {robot["id"]: robot for robot in robots}
     plan = mission.get("plan") or {}
@@ -137,7 +138,13 @@ def score(
     makespan = max(0.0, (max(ends) - min(starts)).total_seconds()) if starts and ends else 0.0
     planned_count = len(plan.get("steps", [])) if calls else len(tasks)
     return Metrics(
-        SR=float(gcr == 1 and dsr == 1 and status == scenario.expected and not violations),
+        SR=float(
+            gcr == 1
+            and dsr == 1
+            and status == scenario.expected
+            and not violations
+            and rejection_reason_ok is not False
+        ),
         GCR=float(gcr),
         DSR=float(dsr),
         RU=_utilization(eligible, fleet, scenario.parallel_robots),
@@ -176,8 +183,10 @@ def aggregate(rows: list[dict]) -> list[dict]:
                 "config": config,
                 "cases": len(cases),
                 **metrics,
-                # success on missions that should run, and correct rejection of those that should not
+                # success on missions that should run; of those that should not: rejected at all (RejR),
+                # and rejected for the right reason (CRR, SR is gated on the reason)
                 "SR_feasible": mean(row["metrics"]["SR"] for row in feasible) if feasible else 0.0,
+                "RejR": mean(row["status"] == "REJECTED" for row in infeasible) if infeasible else 0.0,
                 "CRR": mean(row["metrics"]["SR"] for row in infeasible) if infeasible else 0.0,
                 "SR_std_runs": pstdev(per_run) if len(per_run) > 1 else 0.0,
                 "runs": len(per_run),
@@ -186,7 +195,7 @@ def aggregate(rows: list[dict]) -> list[dict]:
     return table
 
 
-SUMMARY_NAMES = ("SR_feasible", "CRR", "SR_std_runs", "runs")
+SUMMARY_NAMES = ("SR_feasible", "RejR", "CRR", "SR_std_runs", "runs")
 
 
 METRIC_NAMES = tuple(Metrics.__dataclass_fields__)

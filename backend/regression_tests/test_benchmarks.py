@@ -56,14 +56,13 @@ async def test_rule_baseline_runs_all_twelve_scenarios(services, warehouse, monk
         await run_case(db, redis, topo, scenario, "M0_RULE_BASED", reservations=reservations)
         for scenario in SCENARIOS
     ]
-    assert [row["metrics"]["SR"] for row in rows[:3]] == [1.0, 1.0, 1.0]
-    assert all(row["status"] == "REJECTED" for row in rows[3:])
-    assert [row["scenario"] for row in rows if row["metrics"]["SR"]] == [
-        "T1_01",
-        "T1_02",
-        "T1_03",
-        "T4_03",
-    ]
+    assert [row["metrics"]["SR"] for row in rows[:3]] == [1.0, 1.0, 0.0]
+    assert all(row["status"] == "REJECTED" for row in rows[2:])
+    # T1_03 and T4_03 are rejected, but only because the regex cannot read them: not correct rejections
+    assert [row["scenario"] for row in rows if row["metrics"]["SR"]] == ["T1_01", "T1_02"]
+    for row in (rows[2], rows[-1]):
+        assert row["trace"]["failure_stage"] == "rule_parse"
+        assert row["trace"]["rejection_reason_ok"] is False
     assert all(not row["metrics"]["LLM_Calls"] for row in rows)
     output = tmp_path / "summary.json"
     write_results(output, rows, "sim_mock", None)
@@ -93,6 +92,7 @@ async def test_scripted_model_pipeline_and_metrics(services, warehouse, monkeypa
         "M2_CYBERSCAPE_FULL" if full else "M1_LLM_OPEN_LOOP",
         llm=llm,
         reservations=reservations,
+        fleet_specs=False,  # Track B fleet: the scripted cargo steps need 18 kg
     )
     metrics = result["metrics"]
     assert result["status"] == "COMPLETED"
@@ -128,8 +128,30 @@ async def test_scripted_model_recovers_fault_in_mock_nav2_pipeline(
         "M2_CYBERSCAPE_FULL",
         llm=llm,
         reservations=reservations,
+        fleet_specs=False,  # Track B fleet: the scripted cargo steps need 18 kg
     )
     assert result["status"] == "COMPLETED"
     assert result["metrics"]["SR"] == 1
     assert result["metrics"]["EscR"] == 0
     assert result["metrics"]["LLM_Calls"] == 2
+
+
+@pytest.mark.asyncio
+async def test_real_fleet_rejects_cargo_heavier_than_any_arm(services, warehouse, monkeypatch):
+    """With data/fleet_specs.json (arms lift 10, 5 and 3 kg), an 18 kg cargo plan cannot be assigned."""
+    db, redis = services
+    topo, reservations = warehouse
+    monkeypatch.setattr(get_settings(), "LOAD_UNLOAD_DELAY_S", 0.02)
+    plan = {
+        "mission_summary": "Inspect and deliver",
+        "steps": inspect("dock") + transport("box_a_037", "dock", checks=["check_dock"]),
+    }
+    result = await run_case(
+        db, redis, topo, SCENARIO_BY_ID["T2_01"], "M1_LLM_OPEN_LOOP",
+        llm=ScriptedLLM(plan), reservations=reservations,
+    )
+
+    assert result["status"] == "REJECTED"
+    assert result["trace"]["failure_stage"] == "validator"
+    [attempt] = result["trace"]["validator_attempts"]
+    assert any("18" in error for error in attempt["errors"]), attempt["errors"]

@@ -8,6 +8,7 @@ import time
 from dataclasses import dataclass
 from typing import Any, cast
 
+from helpers.fleet import fleet_catalog
 from models import Database
 from stores.agents.graph import build_graph
 from stores.agents.interpretation import extract_json
@@ -20,7 +21,7 @@ from tasks.dispatcher import Dispatcher
 
 from .metrics import as_metrics, score
 from .scenarios import Fault, Scenario
-from .trace import RAW_LIMIT, build_trace
+from .trace import RAW_LIMIT, build_trace, planning_outcome, rejection_reason_ok
 
 FLEET = ("husky1", "husky2", "jackal1")
 TERMINAL = {"COMPLETED", "REJECTED", "ESCALATED", "CANCELED"}
@@ -271,6 +272,7 @@ async def run_case(
     rosbridge_url: str = "ws://localhost:9090",
     llm_timeout_s: float = 30.0,
     execution_timeout_s: float = 30.0,
+    fleet_specs: bool = True,
     reservations: PathReservations | None = None,
 ) -> dict:
     """Run one case in a benchmark-owned database schema with a clean fleet."""
@@ -281,8 +283,15 @@ async def run_case(
     client = redis.redis
     assert pool is not None and client is not None
     await pool.execute("DELETE FROM missions; DELETE FROM robots")
+    catalog = fleet_catalog() if fleet_specs else {}
     for robot_id in FLEET:
-        await db.register_robot(robot_id, "home")
+        profile = catalog.get(robot_id)
+        if profile is None:
+            await db.register_robot(robot_id, "home")
+        else:
+            await db.register_robot(
+                robot_id, "home", profile["robot_type"], profile["capabilities"], profile["specs"]
+            )
 
     fault = scenario.fault
     excluded: set[str] = set()
@@ -334,6 +343,7 @@ async def run_case(
         mission = await _run_tasks(db, worker, dispatcher, mission_id, execution_timeout_s)
         tasks = await db.list_mission_tasks(mission_id)
         robots = await db.list_all_robots()
+        attempts, rule_rejection = planning_outcome(states)
         metrics = score(
             scenario,
             mission,
@@ -343,6 +353,9 @@ async def run_case(
             tokens=measured.tokens if measured else 0,
             proposed=measured.proposed_steps if measured else 0,
             plan_latency_ms=plan_latency,
+            rejection_reason_ok=rejection_reason_ok(
+                scenario.rejection_terms, mission["status"], attempts, rule_rejection
+            ),
         )
         return {
             "scenario": scenario.id,
@@ -359,6 +372,7 @@ async def run_case(
                 tasks=tasks,
                 mission=mission,
                 llm_calls=measured.call_log if measured else [],
+                rejection_terms=scenario.rejection_terms,
             ),
         }
     finally:

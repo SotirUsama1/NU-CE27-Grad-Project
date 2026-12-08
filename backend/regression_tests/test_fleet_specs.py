@@ -24,7 +24,8 @@ async def test_heavy_payload_skips_jackal_and_robot_specs_round_trip(services, m
         base_url="http://test",
         headers={"X-API-Key": get_settings().AUTH_API_KEY},
     ) as client:
-        for robot_id, limit in (("jackal1", 10), ("husky1", 50)):
+        # robots outside data/fleet_specs.json get the generic per-type profile
+        for robot_id, limit in (("jackal9", 10), ("husky9", 50)):
             response = await client.post("/robots", json={"robot_id": robot_id})
             assert response.status_code == 201
             assert response.json()["specs"]["max_payload_kg"] == limit
@@ -45,8 +46,8 @@ async def test_heavy_payload_skips_jackal_and_robot_specs_round_trip(services, m
         required_capability="NAVIGATE",
         params={"min_payload_kg": 25},
     )
-    assert await db.claim_next_task("jackal1") is None
-    claimed = await db.claim_next_task("husky1")
+    assert await db.claim_next_task("jackal9") is None
+    claimed = await db.claim_next_task("husky9")
     assert claimed and claimed["id"] == task["id"]
 
 

@@ -29,6 +29,9 @@ class Scenario:
     parallel_robots: int = 1
     expected: str = "COMPLETED"
     fault: Fault | None = None
+    # For expected REJECTED: the rejection reason must name one of these (case-insensitive). A rejection for
+    # another reason (unparsable text, timeout, unreadable or malformed JSON) is not a correct rejection.
+    rejection_terms: tuple[str, ...] = ()
 
 
 def load(item: str) -> Goal:
@@ -54,7 +57,12 @@ SCENARIOS = (
         "Move box A-001 from box A-001 to shipping dock conveyor.",
         (load("box_a_001"), unload("box_a_001", "dock")),
     ),
-    Scenario("T1_03", "Deliver box A-001 to loading bay 99.", expected="REJECTED"),
+    Scenario(
+        "T1_03",
+        "Deliver box A-001 to loading bay 99.",
+        expected="REJECTED",
+        rejection_terms=("99",),  # the destination does not exist
+    ),
     Scenario(
         "T2_01",
         "Prepare shipment box A-037. Before moving it to the shipping dock conveyor, "
@@ -133,5 +141,7 @@ SCENARIOS = (
         "Inspect centre of zone C with a scout robot and then transport box C-031 to the delivery truck.",
         expected="REJECTED",
         fault=Fault("maintenance", robot_id="jackal1"),
+        # the only scout (jackal1) is in maintenance, so nothing can inspect
+        rejection_terms=("jackal1", "maintenance", "inspect", "scout"),
     ),
 )

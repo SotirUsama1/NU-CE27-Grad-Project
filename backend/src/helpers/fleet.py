@@ -1,0 +1,36 @@
+"""The simulated fleet's real profiles (data/fleet_specs.json), one source for registration and benchmarks."""
+
+from __future__ import annotations
+
+import json
+from copy import deepcopy
+from functools import cache
+from pathlib import Path
+from typing import Any
+
+from helpers.config import get_settings
+
+BACKEND = Path(__file__).resolve().parents[2]
+
+
+@cache
+def _load(path: str) -> dict[str, dict[str, Any]]:
+    file = Path(path)
+    if not file.is_absolute():
+        file = BACKEND / file
+    robots = json.loads(file.read_text())["robots"]
+    for robot_id, profile in robots.items():
+        missing = {"robot_type", "capabilities", "specs"} - profile.keys()
+        if missing:
+            raise ValueError(f"{file}: {robot_id} lacks {sorted(missing)}")
+    return robots
+
+
+def fleet_catalog() -> dict[str, dict[str, Any]]:
+    """robot_id -> {robot_type, capabilities, specs}; a copy, safe to change."""
+    return deepcopy(_load(get_settings().FLEET_SPECS_PATH))
+
+
+def fleet_profile(robot_id: str) -> dict[str, Any] | None:
+    """The catalog profile of one robot, or None for a robot outside the simulated fleet."""
+    return fleet_catalog().get(robot_id)
