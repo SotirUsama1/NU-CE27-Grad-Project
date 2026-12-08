@@ -107,6 +107,7 @@ CARRY_LOW = 0.08        # with its bottom this high above the floor
 # (worked out offline for the three arms), boxes up to SHELF_MAX_DEPTH deep; others are refused (NOT_REACHABLE).
 SHELF_LEVELS = {'ur10e': (2,), 'ur5e': (2,), 'ur3e': (1,)}
 SHELF_MAX_DEPTH = 0.5   # m, front to back (the 0.78 m deep 8 kg boxes are not easy: refused)
+SHELF_MAX_WIDTH = 0.6   # m, along the shelf (the arm's approach pushed the 0.85 m wide boxes deeper: refused)
 # m between the robot's rear and the rack face while gripping: as close as each arm grips well (worked out
 # offline: UR10e 0.35-0.55, UR5e 0.25-0.45, UR3e 0.30-0.50), so there is aisle left to drive forward (aisles are
 # 2 m wide; Nav2 stops a Husky about 0.2 m before the boxes across it)
@@ -1091,6 +1092,8 @@ def pick_shelf(arm, task, args, result, trace):
                            f'{" or ".join(map(str, SHELF_LEVELS[kin.arm_type()]))}')
     if shelf.depth > SHELF_MAX_DEPTH:
         raise NotReachable(f'{task.box} is {shelf.depth:.2f} m deep: too deep to pull off the shelf by its front')
+    if shelf.width > SHELF_MAX_WIDTH:
+        raise NotReachable(f'{task.box} is {shelf.width:.2f} m wide: too wide to grip from the shelf')
     if abs(shelf.yaw_error()) > 0.6 or shelf.out(task.frame[:3, 3]) > 0 or task.frame[0, 3] > 0:
         raise NotReachable(f'the robot is not standing in front of {task.box} with its rear to the rack '
                            f'(drive to its shelf_ place first)')
@@ -1128,8 +1131,10 @@ def pick_shelf(arm, task, args, result, trace):
     # Turning drifts the robot (see above): a 90 degree turn moved a Jackal ~0.22 m backwards (along its heading
     # before the turn), which undid the drive along the rack. So measure the first turn's backward shift and
     # drive that much further (the turn back shifts it back along the rack about as much); then measure again
-    # and repeat. The side limit below still holds.
-    for _ in range(2):
+    # and repeat. The turn back can lose more (a UR5e Husky lost 0.37-0.6 m each time): measure it, and the next
+    # try drives that much further. The side limit below still holds.
+    lost = None                                               # m the last turn back lost along the rack
+    for _ in range(3):
         e = shelf.side_error()
         if abs(e) <= SHELF_SIDE_FIX:
             break
@@ -1141,14 +1146,18 @@ def pick_shelf(arm, task, args, result, trace):
         refresh()
         x1, y1, _ = arm.where()
         shift = -((x1 - x0) * math.cos(out) + (y1 - y0) * math.sin(out))     # backwards from facing out
-        shift = min(max(shift, 0.0), 0.4)
+        shift = min(max(shift if lost is None else lost, 0.0), 0.6)
         try:
             arm.creep(sign * shelf.side_error() + shift, speed=0.15)
         except RuntimeError as err:                           # blocked (another robot): measure where it got to
             result['line_up_note'] = str(err)
         refresh()
+        x2, y2, h = arm.where()
         arm.turn_to(shelf.out_yaw())
         refresh()
+        x3, y3, _ = arm.where()
+        lost = -((x3 - x2) * math.cos(h) + (y3 - y2) * math.sin(h))      # backwards along the drive
+        result.setdefault('line_up_lost_m', []).append(round(lost, 3))
     for _ in range(3):                                            # (the Jackal stopped 11 cm off once)
         move = SHELF_GAP[kin.arm_type()] - shelf.gap()
         if abs(move) <= GAP_TOL.get(task.robot_name, 0.03):
