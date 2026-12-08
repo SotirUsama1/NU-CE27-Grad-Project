@@ -44,6 +44,9 @@ CLOSE_ENOUGH_M = 0.5          # a trip that stalls or is given up this close to 
                               # controller sometimes cannot make the last small correction into its 0.25 m tolerance
 MAX_CARRY_BEHIND_M = 8.0      # a robot carrying a box hanging behind it (the Jackal) only drives this far
                               # (straight line): on long trips through traffic the box can be shaken off
+NEAR_STALL_S = 2.0            # simulated s: standing still (under 3 cm, 0.05 rad) within CLOSE_ENOUGH_M of the goal
+                              # this long ends the trip as arrived. Else it stood ~10 s until Nav2's progress check
+                              # gave up, then a recovery: trips ending close enough took ~20 s longer (31 s, not 11 s)
 STALL_SECONDS = 25.0          # no 0.15 m or 0.15 rad of movement for this long means the robot is pinned
 PINNED_RECOVERIES = 2         # recoveries tried inside the planner's keep-out zone before getting out at once
 CONTACT_WHEELS = ('front_left_wheel', 'front_right_wheel', 'rear_left_wheel', 'rear_right_wheel')
@@ -322,6 +325,7 @@ class RobotNavigator:
         result = handle.get_result_async()
         last = self.pose(0.2)
         anchor, anchor_t = last, time.monotonic()
+        near_anchor, near_t = None, 0.0          # where and when (simulated s) it stood still close to the goal
         while not result.done():
             if self._cancel.is_set():
                 handle.cancel_goal_async()
@@ -344,6 +348,19 @@ class RobotNavigator:
                     handle.cancel_goal_async()
                     self._wait(result, 5.0)
                     return 'STALLED'
+            # Close to the goal and not moving any more: Nav2 cannot make the last small correction; arrived
+            if now is not None and math.dist(now[:2], (x, y)) <= CLOSE_ENOUGH_M:
+                sim_now = self.node.get_clock().now().nanoseconds * 1e-9
+                if near_anchor is None or math.dist(now[:2], near_anchor[:2]) > 0.03 or abs(
+                        math.atan2(math.sin(now[2] - near_anchor[2]), math.cos(now[2] - near_anchor[2]))) > 0.05:
+                    near_anchor, near_t = now, sim_now
+                elif sim_now - near_t >= NEAR_STALL_S:
+                    handle.cancel_goal_async()
+                    self._wait(result, 5.0)
+                    stats['stopped_near_goal'] = True
+                    return 'STALLED'
+            else:
+                near_anchor = None
             # Inside the planner's keep-out zone (closer than PASS_CLEARANCE to a rack or wall) and Nav2 has
             # already tried PINNED_RECOVERIES recoveries: the planner cannot start from here, and Nav2's next
             # recoveries will not help either (13 of them, a minute, at rack D5). Get out at once (unstick).
