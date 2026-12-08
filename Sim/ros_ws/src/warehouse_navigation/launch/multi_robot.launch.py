@@ -5,6 +5,9 @@ One command brings up, in order:
   * one robot per entry of the robots argument, each in its own namespace and TF
     tree. Names starting with jackal select a Jackal; other names select a Husky.
     Only the first robot starts Gazebo, and the others join it.
+    Each robot gets the arm the arms argument names for it (default: husky1 UR10e,
+    husky2 UR5e, jackal1 UR3e; a robot not listed gets none). The arm is folded
+    into its travel pose once its arm_controller is active.
   * an isolated Nav2 stack per robot (warehouse_navigation navigation.launch.py:
     its own map_server, AMCL, planner, controller, behaviors, bt_navigator and
     lifecycle managers under /<robot>/...),
@@ -24,7 +27,8 @@ detection, collision counting) on top of that robot's Nav2 stack.
 Usage (inside the container):
   ros2 launch warehouse_navigation multi_robot.launch.py
   ros2 launch warehouse_navigation multi_robot.launch.py gui:=true rviz:=true
-  ros2 launch warehouse_navigation multi_robot.launch.py robots:=husky1,husky2,jackal1
+  ros2 launch warehouse_navigation multi_robot.launch.py robots:=husky1,husky2
+  ros2 launch warehouse_navigation multi_robot.launch.py arms:=husky1:ur10e,husky2:none,jackal1:ur3e
   ros2 launch warehouse_navigation multi_robot.launch.py rosbridge_port:=9091
 """
 import os
@@ -50,6 +54,21 @@ ROBOT_SPAWNS = {
     'jackal2': {'x': -2.5, 'y': 5.0, 'yaw': 0.0},
 }
 FALLBACK_SPREAD_M = 2.0   # extra robots line up along +y behind the defaults
+
+# The fleet's arms, matched to payload (warehouse_gripper pick.py: UR10e 10 kg, UR5e 5 kg, UR3e 3 kg).
+DEFAULT_ARMS = 'husky1:ur10e,husky2:ur5e,jackal1:ur3e'
+ARMS_BY_TYPE = {'husky': {'none', 'ur3e', 'ur5e', 'ur10e'}, 'jackal': {'none', 'ur3e'}}
+
+
+def _parse_arms(text: str) -> dict:
+    """'husky1:ur10e,jackal1:ur3e' -> {'husky1': 'ur10e', 'jackal1': 'ur3e'}."""
+    arms = {}
+    for entry in filter(None, (e.strip() for e in text.split(','))):
+        name, sep, arm = entry.partition(':')
+        if not sep or not name.strip() or not arm.strip():
+            raise ValueError(f'arms entry {entry!r} is not robot:arm')
+        arms[name.strip()] = arm.strip().lower()
+    return arms
 
 
 def _robot_spawn(name: str, index: int) -> dict:
@@ -86,6 +105,7 @@ def _fleet(context: LaunchContext) -> list:
     rviz = LaunchConfiguration('rviz').perform(context).lower() == 'true'
     topo_graph_path = LaunchConfiguration('topo_graph_path').perform(context)
     peer_names = dict(zip(('other_namespace', 'third_namespace'), robots[1:3]))
+    arms = _parse_arms(LaunchConfiguration('arms').perform(context))
 
     fleet = []
     robot_types = []
@@ -93,6 +113,10 @@ def _fleet(context: LaunchContext) -> list:
         spawn = _robot_spawn(name, index)
         robot_type = 'jackal' if name.startswith('jackal') else 'husky'
         robot_types.append(robot_type)
+        arm = arms.get(name, 'none')
+        if arm not in ARMS_BY_TYPE[robot_type]:
+            raise ValueError(f'{name} ({robot_type}) cannot carry arm {arm!r}; '
+                             f'choose one of {sorted(ARMS_BY_TYPE[robot_type])}')
         robot_share = get_package_share_directory(f'warehouse_{robot_type}')
         actions = []
         # Robot + Gazebo (only the first robot starts Gazebo; the rest join it)
@@ -103,7 +127,7 @@ def _fleet(context: LaunchContext) -> list:
                 'world_path': LaunchConfiguration('world_path'),
                 'gazebo': 'true' if (gazebo and index == 0) else 'false',
                 'gui': LaunchConfiguration('gui'),
-                'arm': 'none',
+                'arm': arm,
                 'x': str(spawn['x']), 'y': str(spawn['y']), 'yaw': str(spawn['yaw']),
             }.items(),
         ))
@@ -157,8 +181,11 @@ def generate_launch_description() -> LaunchDescription:
     )
 
     return LaunchDescription([
-        DeclareLaunchArgument('robots', default_value='husky1,husky2',
+        DeclareLaunchArgument('robots', default_value='husky1,husky2,jackal1',
                               description='Comma-separated namespaces (jackal* selects a Jackal)'),
+        DeclareLaunchArgument('arms', default_value=DEFAULT_ARMS,
+                              description='Comma-separated robot:arm (none, ur3e, ur5e, ur10e; '
+                                          'a Jackal takes none or ur3e); unlisted robots get none'),
         DeclareLaunchArgument('world_path',
                               default_value='Our_Structured_Warehouse/Our_Structured_Warehouse.world',
                               description='World file, relative to Sim/worlds or absolute'),
