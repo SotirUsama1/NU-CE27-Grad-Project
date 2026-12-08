@@ -129,7 +129,12 @@ Rules for the JSON:
 - "infeasible" and "no_action": "steps" is [], both lists are [], and for "infeasible" give "infeasible_reason".
 - "infeasible_reason" is null for every other task_type. Use "note" for short remarks (e.g. why a task was reassigned)."""
 
-EXAMPLES = """Examples (placeholder names; use the real names from this prompt):
+# Example sets (step 4 experiment, 2026-12-08). Select with config/llm.json "prompt_examples" or plan.py --examples.
+# v1: the examples of every run up to 2026-12-08. Its second example carries item_Y without picking or
+#     placing it, which check_plan now rejects.
+# v2: v1 corrected (pick, then carry and place at the destination), plus a handoff example with the
+#     "move away" step that S2's first answers kept leaving out (3 of 3 times on Groq, 2026-12-08).
+EXAMPLES_V1 = """Examples (placeholder names; use the real names from this prompt):
 Independent, two robots in parallel:
 {"task_type": "independent", "steps": [
   {"id": 1, "mode": "independent", "robot": "robot_A", "task": "Go to place_P and pick item_X.", "skills": ["navigate", "pick"], "location": "place_P", "item": "item_X", "resume": false},
@@ -139,8 +144,31 @@ Infeasible:
 {"task_type": "infeasible", "steps": [], "multirobot_list": [], "singlerobot_list": [],
  "infeasible_reason": "item_Z weighs 30 kg; the robots that can pick have a 16 kg payload.", "note": null}"""
 
+EXAMPLES_V2 = """Examples (placeholder names; use the real names from this prompt):
+Independent, two robots in parallel, each picks a box and puts it down at its destination:
+{"task_type": "independent", "steps": [
+  {"id": 1, "mode": "independent", "robot": "robot_A", "task": "Go to pick_place_X and pick item_X.", "skills": ["navigate", "pick"], "location": "pick_place_X", "item": "item_X", "resume": false},
+  {"id": 2, "mode": "independent", "robot": "robot_A", "task": "Carry item_X to station_S and put it down.", "skills": ["navigate", "carry", "place"], "location": "station_S", "item": "item_X", "resume": false},
+  {"id": 3, "mode": "independent", "robot": "robot_B", "task": "Go to pick_place_Y and pick item_Y.", "skills": ["navigate", "pick"], "location": "pick_place_Y", "item": "item_Y", "resume": false},
+  {"id": 4, "mode": "independent", "robot": "robot_B", "task": "Carry item_Y to dock_D and put it down.", "skills": ["navigate", "carry", "place"], "location": "dock_D", "item": "item_Y", "resume": false}],
+ "multirobot_list": [], "singlerobot_list": ["robot_A", "robot_B"], "infeasible_reason": null, "note": null}
+Sequential handoff: robot_A can pick item_W but cannot carry it all the way; it puts it down at a drop place and MOVES AWAY before robot_B comes:
+{"task_type": "sequential", "steps": [
+  {"id": 1, "mode": "sequential", "robot": "robot_A", "task": "Go to pick_place_W and pick item_W.", "skills": ["navigate", "pick"], "location": "pick_place_W", "item": "item_W", "resume": false},
+  {"id": 2, "mode": "sequential", "robot": "robot_A", "task": "Carry item_W to drop_place_1 and put it down.", "skills": ["navigate", "carry", "place"], "location": "drop_place_1", "item": "item_W", "resume": false},
+  {"id": 3, "mode": "sequential", "robot": "robot_A", "task": "Move away to home_robot_A so robot_B can reach the box.", "skills": ["navigate"], "location": "home_robot_A", "item": null, "resume": false},
+  {"id": 4, "mode": "sequential", "robot": "robot_B", "task": "Go to drop_place_1 and pick item_W from the floor.", "skills": ["navigate", "pick"], "location": "drop_place_1", "item": "item_W", "resume": false},
+  {"id": 5, "mode": "sequential", "robot": "robot_B", "task": "Carry item_W to station_S and put it down.", "skills": ["navigate", "carry", "place"], "location": "station_S", "item": "item_W", "resume": false}],
+ "multirobot_list": ["robot_A", "robot_B"], "singlerobot_list": [], "infeasible_reason": null, "note": null}
+Infeasible:
+{"task_type": "infeasible", "steps": [], "multirobot_list": [], "singlerobot_list": [],
+ "infeasible_reason": "item_Z is on level 5, which no robot's arm reaches.", "note": null}"""
 
-def build_static_prompt(fleet: FleetConfig, extra_rules: list[str] | None = None) -> str:
+EXAMPLE_SETS = {'v1': EXAMPLES_V1, 'v2': EXAMPLES_V2}
+EXAMPLES = EXAMPLES_V1        # kept for old imports
+
+
+def build_static_prompt(fleet: FleetConfig, extra_rules: list[str] | None = None, examples: str = 'v1') -> str:
     """System message. Depends only on the fleet config (+ scenario rules), not on the live state."""
     robots = []
     for name in fleet.robot_names:
@@ -158,7 +186,7 @@ def build_static_prompt(fleet: FleetConfig, extra_rules: list[str] | None = None
         "## How to plan\n" + _bullets(PLANNING_RULES),
         "## Replanning after an event\n" + _bullets(replan),
         "## Output format\n" + OUTPUT_FORMAT,
-        EXAMPLES,
+        EXAMPLE_SETS[examples],
     ]
     return "\n\n".join(parts)   # sections: [C header], [C9], [C11], [ours]+[C1,2,6,7], [C0], [ours], [ours]
 
@@ -315,10 +343,19 @@ def build_dynamic_prompt(fleet: FleetConfig, snap: Snapshot) -> str:
     return '\n\n'.join(parts)
 
 
-def build_messages(fleet: FleetConfig, snap: Snapshot, extra_rules: list[str] | None = None) -> list[dict]:
-    """OpenAI-style messages: works with the Groq and Gemini OpenAI-compatible endpoints (to verify in step 3)."""
-    return [{'role': 'system', 'content': build_static_prompt(fleet, extra_rules)},
+def build_messages(fleet: FleetConfig, snap: Snapshot, extra_rules: list[str] | None = None,
+                   examples: str = 'v1') -> list[dict]:
+    """OpenAI-style messages (Groq and Gemini OpenAI-compatible endpoints)."""
+    return [{'role': 'system', 'content': build_static_prompt(fleet, extra_rules, examples)},
             {'role': 'user', 'content': build_dynamic_prompt(fleet, snap)}]
+
+
+def prompt_version(fleet: FleetConfig, extra_rules: list[str] | None = None, examples: str = 'v1') -> str:
+    """Short tag of the static prompt, e.g. 'v2-3f9a1c2e': the example set plus a hash of the whole text,
+    so any change to rules, robots or examples gets a new tag in the logs."""
+    import hashlib
+    text = build_static_prompt(fleet, extra_rules, examples)
+    return f"{examples}-{hashlib.sha1(text.encode('utf-8')).hexdigest()[:8]}"
 
 
 def estimate_tokens(text: str) -> int:
@@ -327,18 +364,23 @@ def estimate_tokens(text: str) -> int:
     return int(len(text) / 3.25)
 
 
-def example_json_ok() -> bool:
-    """Used by the tests: the examples in the prompt must be valid MissionPlans."""
+def example_json_ok(examples: str | None = None) -> bool:
+    """Used by the tests: every example in the prompt must be a valid MissionPlan."""
     from .schemas import MissionPlan
-    blocks, depth, start = [], 0, None
-    for i, ch in enumerate(EXAMPLES):
-        if ch == '{':
-            depth += 1
-            start = i if depth == 1 else start
-        elif ch == '}':
-            depth -= 1
-            if depth == 0:
-                blocks.append(EXAMPLES[start:i + 1])
-    for b in blocks:
-        MissionPlan(**json.loads(b))
-    return len(blocks) == 2
+    for name, text in EXAMPLE_SETS.items():
+        if examples and name != examples:
+            continue
+        blocks, depth, start = [], 0, None
+        for i, ch in enumerate(text):
+            if ch == '{':
+                depth += 1
+                start = i if depth == 1 else start
+            elif ch == '}':
+                depth -= 1
+                if depth == 0:
+                    blocks.append(text[start:i + 1])
+        for b in blocks:
+            MissionPlan(**json.loads(b))
+        if len(blocks) != {'v1': 2, 'v2': 3}[name]:
+            return False
+    return True
