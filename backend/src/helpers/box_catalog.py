@@ -4,6 +4,7 @@ robot that picks and carries it: payload, shelf level, and box depth and width a
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable, Hashable
 from copy import deepcopy
 from functools import cache
@@ -73,6 +74,41 @@ def load_boxes(step: dict[str, Any]) -> list[Box]:
     if named is not None and named[0] not in {box_id for box_id, _ in found}:
         found.append(named)
     return found
+
+
+# A box named in mission text by label ("C-001", "box C-001") or node id ("box_c_001"); stricter than retrieval's
+# mention pattern so that "a 3 kg box" names no box.
+_NAMED_BOX = re.compile(r"\b(?:box[\s_]*)?([a-d])[-_](\d{3})\b", re.IGNORECASE)
+
+
+def mentioned_box_facts(text: str) -> list[dict[str, Any]]:
+    """Catalog facts for every box the text names, in order of first mention, for the planner prompt: id, label,
+    mass (kg), whether it sits on a rack shelf and, if so, its level and its depth and width there (m). A name the
+    catalog does not know stays explicit (``in_catalog`` false, values null)."""
+    facts: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for zone, number in _NAMED_BOX.findall(text or ""):
+        label = f"{zone.upper()}-{number}"
+        found = find_box(label)
+        key = found[0] if found else label
+        if key in seen:
+            continue
+        seen.add(key)
+        box_id, entry = found if found else (None, {})
+        shelf = entry.get("shelf")
+        facts.append(
+            {
+                "label": entry.get("label", label),
+                "id": box_id,
+                "in_catalog": found is not None,
+                "mass_kg": entry.get("mass_kg"),
+                "on_rack_shelf": (shelf is not None) if found else None,
+                "shelf_level": shelf["level"] if shelf else None,
+                "shelf_box_depth_m": shelf["depth_m"] if shelf else None,
+                "shelf_box_width_m": shelf["width_m"] if shelf else None,
+            }
+        )
+    return facts
 
 
 def box_conflicts(steps: list[dict[str, Any]]) -> list[str]:

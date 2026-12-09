@@ -9,7 +9,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
-from helpers.box_catalog import box_conflicts
+from helpers.box_catalog import box_conflicts, mentioned_box_facts
 from helpers.config import get_settings
 from stores.agents.execution import plan_steps
 from stores.agents.prompts import build_interpretation_messages
@@ -248,8 +248,13 @@ def make_interpretation_node(
     max_boxes_per_zone: int | None = None,
     redis_client=None,
     targeted_retrieval: bool = True,
+    box_facts: bool = True,
+    planner_prompt: str = "default",
 ):
-    """Build the LLM planner or the deterministic legacy interpreter."""
+    """Build the LLM planner or the deterministic legacy interpreter.
+
+    ``box_facts``: give the planner the catalog facts of the boxes the mission names (every attempt).
+    ``planner_prompt``: a prompts.PLANNER_PROMPT_VARIANTS name; "c5_easy" is the C5 easy-box benchmark variant."""
     box_cap = (
         get_settings().PROMPT_MAX_BOXES_PER_ZONE
         if max_boxes_per_zone is None
@@ -269,6 +274,9 @@ def make_interpretation_node(
                 fleet,
                 quarantined_nodes,
                 validation_feedback=state.get("validation_errors"),
+                box_facts=mentioned_box_facts(text) if box_facts else None,
+                variant=planner_prompt,
+                previous_candidate=state.get("dag_candidate"),
             )
             try:
                 response = await llm.ainvoke(messages)

@@ -111,6 +111,8 @@ def build_graph(
     enable_closed_loop_patch: bool = True,
     validator_max_retries: int | None = None,
     targeted_retrieval: bool = True,
+    box_facts: bool = True,
+    planner_prompt: str = "default",
 ):
     """Compile the CyberScape agent workflow graph.
 
@@ -122,6 +124,8 @@ def build_graph(
         redis_client: publishes ``cyberscape:mission:new`` after sequencing.
         max_boxes_per_zone: prompt grounding cap (default from settings).
         max_retries: supervisory attempt budget (default from settings).
+        box_facts: give the planner the catalog facts of the boxes named in the mission (benchmark baseline: False).
+        planner_prompt: planner prompt variant (prompts.PLANNER_PROMPT_VARIANTS; "c5_easy" is benchmark-only).
     """
     topo = (topo if topo is not None else TopoGraphStore()).ensure_loaded()
 
@@ -136,6 +140,8 @@ def build_graph(
             max_boxes_per_zone=max_boxes_per_zone,
             redis_client=redis_client,
             targeted_retrieval=targeted_retrieval,
+            box_facts=box_facts,
+            planner_prompt=planner_prompt,
         ),
     )
     workflow.add_node(EXECUTION, make_execution_node(db=db, redis_client=redis_client))

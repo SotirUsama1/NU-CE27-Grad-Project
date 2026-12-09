@@ -53,6 +53,13 @@ Quarantined or blocked node IDs:
 {quarantined_nodes}"""
 
 
+BOX_FACTS_TEMPLATE = """
+
+Catalog facts for the boxes named in the mission (mass in kg; depth and width in m as the box sits on its
+rack shelf; null where the box is not on a rack shelf or the name is not in the catalog):
+{box_facts}"""
+
+
 _DAG_EXAMPLES = """Mission: Carry box B-003 to the open floor near the start.
 {"mission_summary":"Transport box B-003 to the open floor","infeasible_reason":null,"contingency_rules":[],"steps":[
   {"step_key":"pickup","primitive_type":"NAVIGATE_TO","target_node":"box_b_003","required_capability":"TRANSPORT_HEAVY","affinity_group":"cargo","depends_on":[],"params":{}},
@@ -70,6 +77,79 @@ Mission: Scout the centre of zone D while picking up box C-003, then deliver the
   {"step_key":"deliver","primitive_type":"NAVIGATE_TO","target_node":"zone_d","required_capability":"TRANSPORT_HEAVY","affinity_group":"cargo","depends_on":["inspect","load"],"params":{}},
   {"step_key":"unload","primitive_type":"WAIT_FOR_UNLOAD","target_node":"zone_d","required_capability":"TRANSPORT_HEAVY","affinity_group":"cargo","depends_on":["deliver"],"params":{"item":"box_c_003"}}
 ]}"""
+
+
+# C5 easy-box iteration (docs/plans/C5-planning-experiment, iteration 2): an opt-in planner prompt variant. The
+# default variant above stays byte-identical. Worked examples use eligible easy boxes (Sim shelf_easy_boxes.yaml)
+# that no evaluation mission names: A-004 and D-038 (husky shelf level 2), zone B and home as places.
+PLANNER_PROMPT_VARIANTS = ("default", "c5_easy")
+
+_C5_EASY_GUIDANCE = """
+
+Units and limits: in the fleet state, max_payload_kg is in kg, max_shelf_box_m gives the largest box depth and
+width in metres a robot's arm takes from a rack shelf, and shelf_levels lists the rack shelf levels it reaches
+(the same numbering as a box's shelf_level). A robot can carry a box only if all of these fit.
+
+Affinity groups: give every independently transported box its own affinity group (for example cargo_1 and
+cargo_2) and keep all four steps of that box in it, so one robot carries the box from pickup to unload. Steps
+in different groups may run on different robots at the same time; add a dependency between groups only when
+the request orders them. Inspection steps use their own group with the INSPECT capability.
+
+Two different kinds of waiting:
+- "wait for the inspection before the loaded trip": only the NAVIGATE_TO(destination) after the load depends
+  on the INSPECT_ZONE step; that robot's pickup and load stay free to start at once.
+- "only after the inspection is complete, start the next robot": the first step of the waiting group, its
+  first NAVIGATE_TO, depends on the INSPECT_ZONE step, so that robot starts no work before the inspection."""
+
+_C5_EASY_EXAMPLES = """Mission: Carry box A-004 to home and box D-038 to the centre of zone B at the same time.
+{"mission_summary":"Deliver A-004 to home and D-038 to zone B in parallel","infeasible_reason":null,"contingency_rules":[],"steps":[
+  {"step_key":"a004_pickup","primitive_type":"NAVIGATE_TO","target_node":"box_a_004","required_capability":"TRANSPORT_HEAVY","affinity_group":"cargo_1","depends_on":[],"params":{}},
+  {"step_key":"a004_load","primitive_type":"WAIT_FOR_LOAD","target_node":"box_a_004","required_capability":"TRANSPORT_HEAVY","affinity_group":"cargo_1","depends_on":["a004_pickup"],"params":{"item":"box_a_004"}},
+  {"step_key":"a004_trip","primitive_type":"NAVIGATE_TO","target_node":"home","required_capability":"TRANSPORT_HEAVY","affinity_group":"cargo_1","depends_on":["a004_load"],"params":{}},
+  {"step_key":"a004_unload","primitive_type":"WAIT_FOR_UNLOAD","target_node":"home","required_capability":"TRANSPORT_HEAVY","affinity_group":"cargo_1","depends_on":["a004_trip"],"params":{"item":"box_a_004"}},
+  {"step_key":"d038_pickup","primitive_type":"NAVIGATE_TO","target_node":"box_d_038","required_capability":"TRANSPORT_HEAVY","affinity_group":"cargo_2","depends_on":[],"params":{}},
+  {"step_key":"d038_load","primitive_type":"WAIT_FOR_LOAD","target_node":"box_d_038","required_capability":"TRANSPORT_HEAVY","affinity_group":"cargo_2","depends_on":["d038_pickup"],"params":{"item":"box_d_038"}},
+  {"step_key":"d038_trip","primitive_type":"NAVIGATE_TO","target_node":"zone_b","required_capability":"TRANSPORT_HEAVY","affinity_group":"cargo_2","depends_on":["d038_load"],"params":{}},
+  {"step_key":"d038_unload","primitive_type":"WAIT_FOR_UNLOAD","target_node":"zone_b","required_capability":"TRANSPORT_HEAVY","affinity_group":"cargo_2","depends_on":["d038_trip"],"params":{"item":"box_d_038"}}
+]}
+
+Mission: Take box D-038 to the centre of zone B; it may be collected now, but a scout must check zone B before the loaded trip there.
+{"mission_summary":"Scout zone B, deliver D-038 there after the check","infeasible_reason":null,"contingency_rules":[],"steps":[
+  {"step_key":"scout_go","primitive_type":"NAVIGATE_TO","target_node":"zone_b","required_capability":"INSPECT","affinity_group":"scout","depends_on":[],"params":{}},
+  {"step_key":"scout_check","primitive_type":"INSPECT_ZONE","target_node":"zone_b","required_capability":"INSPECT","affinity_group":"scout","depends_on":["scout_go"],"params":{}},
+  {"step_key":"d038_pickup","primitive_type":"NAVIGATE_TO","target_node":"box_d_038","required_capability":"TRANSPORT_HEAVY","affinity_group":"cargo_1","depends_on":[],"params":{}},
+  {"step_key":"d038_load","primitive_type":"WAIT_FOR_LOAD","target_node":"box_d_038","required_capability":"TRANSPORT_HEAVY","affinity_group":"cargo_1","depends_on":["d038_pickup"],"params":{"item":"box_d_038"}},
+  {"step_key":"d038_trip","primitive_type":"NAVIGATE_TO","target_node":"zone_b","required_capability":"TRANSPORT_HEAVY","affinity_group":"cargo_1","depends_on":["d038_load","scout_check"],"params":{}},
+  {"step_key":"d038_unload","primitive_type":"WAIT_FOR_UNLOAD","target_node":"zone_b","required_capability":"TRANSPORT_HEAVY","affinity_group":"cargo_1","depends_on":["d038_trip"],"params":{"item":"box_d_038"}}
+]}"""
+
+
+def compact_candidate(candidate: object) -> str:
+    """The previous planner answer, one step per line (key TYPE target group <- depends_on item=...)."""
+    steps = candidate.get("steps") if isinstance(candidate, dict) else None
+    if not isinstance(steps, list):
+        return "(your previous answer could not be read as a plan)"
+    if not steps:
+        reason = candidate.get("infeasible_reason") if isinstance(candidate, dict) else None
+        return f"(no steps; infeasible_reason: {reason!r})"
+    lines = []
+    for step in steps:
+        if not isinstance(step, dict):
+            lines.append(f"  {step!r}")
+            continue
+        raw = step.get("params")
+        params: dict = raw if isinstance(raw, dict) else {}
+        item = f" item={params['item']}" if params.get("item") else ""
+        lines.append(
+            f"  {step.get('step_key')} {step.get('primitive_type')} {step.get('target_node')}"
+            f" group={step.get('affinity_group')} cap={step.get('required_capability')}"
+            f" <- {step.get('depends_on') or []}{item}"
+        )
+    return "\n".join(lines)
+
+
+def _unique(errors: list[str]) -> list[str]:
+    return list(dict.fromkeys(error.strip() for error in errors if error and error.strip()))
 
 
 SUPERVISORY_SYSTEM_TEMPLATE = """You are the supervisory exception-triage agent of the CyberScape warehouse fleet.
@@ -126,16 +206,39 @@ def build_interpretation_messages(
     fleet_state: list[dict] | None = None,
     quarantined_nodes: list[str] | None = None,
     validation_feedback: list[str] | None = None,
+    box_facts: list[dict] | None = None,
+    variant: str = "default",
+    previous_candidate: object = None,
 ) -> list[tuple[str, str]]:
-    """Render the grounded fleet planner prompt and any exact validation errors."""
+    """Render the grounded fleet planner prompt and any exact validation errors.
+
+    ``box_facts`` (helpers.box_catalog.mentioned_box_facts) adds one section with the catalog facts of the boxes
+    the mission names; None leaves the prompt exactly as without it. ``variant`` "c5_easy" (benchmark only) swaps
+    the worked examples for easy-box ones, adds the unit, affinity-group and waiting guidance, and on a retry shows
+    the previous candidate compactly with the deduplicated errors; "default" is the production prompt."""
+    if variant not in PLANNER_PROMPT_VARIANTS:
+        raise ValueError(f"unknown planner prompt variant {variant!r}")
+    easy = variant == "c5_easy"
     system = INTERPRETATION_SYSTEM_TEMPLATE.format(
-        examples=_DAG_EXAMPLES,
+        examples=_C5_EASY_EXAMPLES if easy else _DAG_EXAMPLES,
         location_index=render_location_summary(location_summary),
         fleet_state=json.dumps(fleet_state or [], sort_keys=True),
         quarantined_nodes=json.dumps(quarantined_nodes or []),
     )
+    if easy:
+        system += _C5_EASY_GUIDANCE
+    if box_facts is not None:
+        system += BOX_FACTS_TEMPLATE.format(
+            box_facts="\n".join(json.dumps(fact, sort_keys=True) for fact in box_facts) or "(none)"
+        )
     user = f"Mission: {text}"
-    if validation_feedback:
+    if easy and validation_feedback:
+        user += "\n\nYour previous candidate was rejected. It was:\n" + compact_candidate(
+            previous_candidate
+        )
+        user += "\n\nFix every one of these validation errors and answer with the complete corrected plan:\n"
+        user += "\n".join(f"- {error}" for error in _unique(validation_feedback))
+    elif validation_feedback:
         user += "\n\nCorrect the previous plan using these validation errors:\n"
         user += "\n".join(f"- {error}" for error in validation_feedback)
     return [("system", system), ("user", user)]
