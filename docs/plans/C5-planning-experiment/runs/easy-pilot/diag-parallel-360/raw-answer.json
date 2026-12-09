@@ -1,0 +1,125 @@
+{
+  "mission_summary": "Deliver A-037 to the shipping dock conveyor and D-006 to the delivery truck, with a scout checking the conveyor.",
+  "infeasible_reason": null,
+  "contingency_rules": [],
+  "steps": [
+    {
+      "step_key": "scout_go",
+      "primitive_type": "NAVIGATE_TO",
+      "target_node": "dock",
+      "required_capability": "INSPECT",
+      "affinity_group": "scout",
+      "depends_on": [],
+      "params": {}
+    },
+    {
+      "step_key": "scout_check",
+      "primitive_type": "INSPECT_ZONE",
+      "target_node": "dock",
+      "required_capability": "INSPECT",
+      "affinity_group": "scout",
+      "depends_on": ["scout_go"],
+      "params": {}
+    },
+    {
+      "step_key": "a037_pickup",
+      "primitive_type": "NAVIGATE_TO",
+      "target_node": "box_a_037",
+      "required_capability": "TRANSPORT_HEAVY",
+      "affinity_group": "cargo_1",
+      "depends_on": [],
+      "params": {}
+    },
+    {
+      "step_key": "a037_load",
+      "primitive_type": "WAIT_FOR_LOAD",
+      "target_node": "box_a_037",
+      "required_capability": "TRANSPORT_HEAVY",
+      "affinity_group": "cargo_1",
+      "depends_on": ["a037_pickup"],
+      "params": {
+        "item": "box_a_037",
+        "required_shape": "box",
+        "max_payload_kg": 2.0,
+        "shelf_box_depth_m": 0.4,
+        "shelf_box_width_m": 0.5,
+        "shelf_level": 2
+      }
+    },
+    {
+      "step_key": "a037_trip",
+      "primitive_type": "NAVIGATE_TO",
+      "target_node": "dock",
+      "required_capability": "TRANSPORT_HEAVY",
+      "affinity_group": "cargo_1",
+      "depends_on": ["a037_load", "scout_check"],
+      "params": {}
+    },
+    {
+      "step_key": "a037_unload",
+      "primitive_type": "WAIT_FOR_UNLOAD",
+      "target_node": "dock",
+      "required_capability": "TRANSPORT_HEAVY",
+      "affinity_group": "cargo_1",
+      "depends_on": ["a037_trip"],
+      "params": {
+        "item": "box_a_037",
+        "required_shape": "box",
+        "max_payload_kg": 2.0,
+        "shelf_box_depth_m": 0.4,
+        "shelf_box_width_m": 0.5,
+        "shelf_level": 2
+      }
+    },
+    {
+      "step_key": "d006_pickup",
+      "primitive_type": "NAVIGATE_TO",
+      "target_node": "box_d_006",
+      "required_capability": "TRANSPORT_HEAVY",
+      "affinity_group": "cargo_2",
+      "depends_on": [],
+      "params": {}
+    },
+    {
+      "step_key": "d006_load",
+      "primitive_type": "WAIT_FOR_LOAD",
+      "target_node": "box_d_006",
+      "required_capability": "TRANSPORT_HEAVY",
+      "affinity_group": "cargo_2",
+      "depends_on": ["d006_pickup"],
+      "params": {
+        "item": "box_d_006",
+        "required_shape": "box",
+        "max_payload_kg": 2.0,
+        "shelf_box_depth_m": 0.4,
+        "shelf_box_width_m": 0.5,
+        "shelf_level": 2
+      }
+    },
+    {
+      "step_key": "d006_trip",
+      "primitive_type": "NAVIGATE_TO",
+      "target_node": "truck",
+      "required_capability": "TRANSPORT_HEAVY",
+      "affinity_group": "cargo_2",
+      "depends_on": ["d006_load"],
+      "params": {}
+    },
+    {
+      "step_key": "d006_unload",
+      "primitive_type": "WAIT_FOR_UNLOAD",
+      "target_node": "truck",
+      "required_capability": "TRANSPORT_HEAVY",
+      "affinity_group": "cargo_2",
+      "depends_on": ["d006_trip"],
+      "params": {
+        "item": "box_d_006",
+        "required_shape": "box",
+        "max_payload_kg": 2.0,
+        "shelf_box_depth_m": 0.4,
+        "shelf_box_width_m": 0.5,
+        "shelf_level": 2
+      }
+    }
+  ]
+}

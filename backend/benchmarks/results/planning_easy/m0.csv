@@ -1,0 +1,2 @@
+config,cases,SR,GCR,DSR,RU,Exe,VCR,EscR,LLM_Calls,Total_Tokens,Plan_Latency_ms,Makespan_s,capability_violations,SR_feasible,RejR,CRR,SR_std_runs,runs
+M0_RULE_BASED,1,1.0,1.0,1.0,1.0,1.0,0,0.0,0,0,452.27880099992035,3.866655,0,1.0,0.0,0.0,0.0,1

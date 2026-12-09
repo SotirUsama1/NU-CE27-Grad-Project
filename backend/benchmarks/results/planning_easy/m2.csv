@@ -1,0 +1,2 @@
+config,cases,SR,GCR,DSR,RU,Exe,VCR,EscR,LLM_Calls,Total_Tokens,Plan_Latency_ms,Makespan_s,capability_violations,SR_feasible,RejR,CRR,SR_std_runs,runs
+M2_CYBERSCAPE_FULL,4,0.25,0.25,0.25,0.25,0.25,0,0.0,2.5,2144.5,297340.6264099999,0.17024025,0,0.25,0.0,0.0,0.0,1

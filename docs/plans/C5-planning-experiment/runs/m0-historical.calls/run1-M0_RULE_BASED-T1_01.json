@@ -1,0 +1,48 @@
+{
+  "llm_calls": [],
+  "task_rows": [
+    {
+      "sequence_order": 1,
+      "step_key": null,
+      "primitive_type": "NAVIGATE_TO",
+      "target_node": "zone_b",
+      "item": null,
+      "affinity_group": null,
+      "depends_on": [],
+      "required_capability": null,
+      "status": "COMPLETED",
+      "robot": "husky1",
+      "claimed_at": "2026-12-09T12:18:38.534976+00:00",
+      "completed_at": "2026-12-09T12:18:38.706071+00:00",
+      "inspection_result": null,
+      "cargo_verified": null
+    },
+    {
+      "sequence_order": 2,
+      "step_key": null,
+      "primitive_type": "REPORT_STATUS",
+      "target_node": "zone_b",
+      "item": null,
+      "affinity_group": null,
+      "depends_on": [],
+      "required_capability": null,
+      "status": "COMPLETED",
+      "robot": "husky1",
+      "claimed_at": "2026-12-09T12:18:38.808193+00:00",
+      "completed_at": "2026-12-09T12:18:38.873810+00:00",
+      "inspection_result": null,
+      "cargo_verified": null
+    }
+  ],
+  "plan": {
+    "item": null,
+    "notes": null,
+    "source": null,
+    "destination": "centre of zone B",
+    "source_kind": null,
+    "source_node": null,
+    "mission_type": "NAVIGATE",
+    "destination_kind": "zone",
+    "destination_node": "zone_b"
+  }
+}

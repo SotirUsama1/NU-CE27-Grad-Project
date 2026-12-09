@@ -1,0 +1,431 @@
+{
+  "mode": "sim_mock",
+  "model": null,
+  "summary": [
+    {
+      "config": "M0_RULE_BASED",
+      "cases": 12,
+      "SR": 0.16666666666666666,
+      "GCR": 0.375,
+      "DSR": 0.4166666666666667,
+      "RU": 0.16666666666666666,
+      "Exe": 1.0,
+      "LLM_Calls": 0,
+      "Total_Tokens": 0,
+      "Plan_Latency_ms": 115.82322615868179,
+      "Makespan_s": 0.08061791666666666,
+      "capability_violations": 0,
+      "VCR": 0,
+      "EscR": 0.0,
+      "SR_feasible": 0.2,
+      "RejR": 1,
+      "CRR": 0.0,
+      "SR_std_runs": 0.0,
+      "runs": 1
+    }
+  ],
+  "failure_stages": {
+    "M0_RULE_BASED": {
+      "none": 2,
+      "rule_parse": 10
+    }
+  },
+  "results": [
+    {
+      "scenario": "T1_01",
+      "config": "M0_RULE_BASED",
+      "expected": "COMPLETED",
+      "status": "COMPLETED",
+      "metrics": {
+        "SR": 1.0,
+        "GCR": 1.0,
+        "DSR": 1.0,
+        "RU": 1.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 62.21850498695858,
+        "Makespan_s": 0.279516,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "none",
+        "rejection_reason": null,
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": null,
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": []
+      },
+      "run": 1
+    },
+    {
+      "scenario": "T1_02",
+      "config": "M0_RULE_BASED",
+      "expected": "COMPLETED",
+      "status": "COMPLETED",
+      "metrics": {
+        "SR": 1.0,
+        "GCR": 1.0,
+        "DSR": 1.0,
+        "RU": 1.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 45.69109799922444,
+        "Makespan_s": 0.687899,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "none",
+        "rejection_reason": null,
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": null,
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": []
+      },
+      "run": 1
+    },
+    {
+      "scenario": "T1_03",
+      "config": "M0_RULE_BASED",
+      "expected": "REJECTED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 1.0,
+        "DSR": 1.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 18.44238000921905,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "rejection_reason_ok": false,
+        "validator_attempts": [],
+        "rule_rejection": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": []
+      },
+      "run": 1
+    },
+    {
+      "scenario": "T2_01",
+      "config": "M0_RULE_BASED",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 18.270469998242334,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": []
+      },
+      "run": 1
+    },
+    {
+      "scenario": "T2_02",
+      "config": "M0_RULE_BASED",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 194.98905597720295,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": []
+      },
+      "run": 1
+    },
+    {
+      "scenario": "T2_03",
+      "config": "M0_RULE_BASED",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 184.26789998193271,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": []
+      },
+      "run": 1
+    },
+    {
+      "scenario": "T3_01",
+      "config": "M0_RULE_BASED",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 195.36618099664338,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": []
+      },
+      "run": 1
+    },
+    {
+      "scenario": "T3_02",
+      "config": "M0_RULE_BASED",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 196.11476999125443,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": []
+      },
+      "run": 1
+    },
+    {
+      "scenario": "T3_03",
+      "config": "M0_RULE_BASED",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 184.9725639913231,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": []
+      },
+      "run": 1
+    },
+    {
+      "scenario": "T4_01",
+      "config": "M0_RULE_BASED",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 185.6195750006009,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": []
+      },
+      "run": 1
+    },
+    {
+      "scenario": "T4_02",
+      "config": "M0_RULE_BASED",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.5,
+        "DSR": 1.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 31.195233983453363,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": []
+      },
+      "run": 1
+    },
+    {
+      "scenario": "T4_03",
+      "config": "M0_RULE_BASED",
+      "expected": "REJECTED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 1.0,
+        "DSR": 1.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 72.73098098812625,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "rejection_reason_ok": false,
+        "validator_attempts": [],
+        "rule_rejection": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": []
+      },
+      "run": 1
+    }
+  ]
+}

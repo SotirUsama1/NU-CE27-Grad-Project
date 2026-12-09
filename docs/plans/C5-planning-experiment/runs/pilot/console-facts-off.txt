@@ -1,0 +1,13 @@
+1 M0_RULE_BASED PLAN_SIMPLE REJECTED first=none plan_first=False runtime=False three_way=None
+1 M0_RULE_BASED PLAN_PARALLEL REJECTED first=none plan_first=False runtime=False three_way=0.0
+1 M0_RULE_BASED PLAN_SWAP REJECTED first=none plan_first=False runtime=False three_way=0.0
+1 M0_RULE_BASED PLAN_INFEASIBLE REJECTED first=none plan_first=False runtime=None three_way=None
+1 M1_LLM_OPEN_LOOP PLAN_SIMPLE REJECTED first=plan plan_first=False runtime=False three_way=None
+1 M1_LLM_OPEN_LOOP PLAN_PARALLEL REJECTED first=plan plan_first=False runtime=False three_way=0.0
+1 M1_LLM_OPEN_LOOP PLAN_SWAP REJECTED first=plan plan_first=False runtime=False three_way=0.0
+1 M1_LLM_OPEN_LOOP PLAN_INFEASIBLE REJECTED first=plan plan_first=True runtime=None three_way=None
+1 M2_CYBERSCAPE_FULL PLAN_SIMPLE COMPLETED first=plan plan_first=True runtime=True three_way=None
+1 M2_CYBERSCAPE_FULL PLAN_PARALLEL REJECTED first=plan plan_first=False runtime=False three_way=0.0
+1 M2_CYBERSCAPE_FULL PLAN_SWAP REJECTED first=plan plan_first=False runtime=False three_way=0.0
+1 M2_CYBERSCAPE_FULL PLAN_INFEASIBLE REJECTED first=plan plan_first=False runtime=None three_way=None
+exit 0 2026-12-09T15:49:02+02:00

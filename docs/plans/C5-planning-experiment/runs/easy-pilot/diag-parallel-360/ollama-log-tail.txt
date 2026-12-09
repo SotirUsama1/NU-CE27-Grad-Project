@@ -1,0 +1,12 @@
+slot print_timing: id  0 | task 3 | prompt processing, n_tokens =   2048, progress = 0.53, t =   7.43 s / 275.81 tokens per second
+slot   operator(): id  0 | task 3 | cached n_tokens = 2052, memory_seq_rm [2052, end)
+slot print_timing: id  0 | task 3 | prompt processing, n_tokens =   2560, progress = 0.66, t =  10.08 s / 254.00 tokens per second
+slot   operator(): id  0 | task 3 | cached n_tokens = 2564, memory_seq_rm [2564, end)
+slot print_timing: id  0 | task 3 | prompt processing, n_tokens =   3072, progress = 0.79, t =  12.83 s / 239.37 tokens per second
+slot   operator(): id  0 | task 3 | cached n_tokens = 3076, memory_seq_rm [3076, end)
+slot print_timing: id  0 | task 3 | prompt processing, n_tokens =   3584, progress = 0.93, t =  15.67 s / 228.78 tokens per second
+slot   operator(): id  0 | task 3 | cached n_tokens = 3588, memory_seq_rm [3588, end)
+slot      release: id  0 | task 3 | stop processing: n_tokens = 4948, truncated = 0
+[GIN] 2026/12/09 - 16:30:37 | 200 |    4m30s |      172.17.0.1 | POST     "/v1/chat/completions"
+[GIN] 2026/12/09 - 16:30:40 | 200 | 18.723µs |       127.0.0.1 | HEAD     "/"
+[GIN] 2026/12/09 - 16:30:40 | 200 | 47.297µs |       127.0.0.1 | GET      "/api/ps"

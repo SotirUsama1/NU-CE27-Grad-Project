@@ -1,0 +1,10 @@
+== facts on 2026-12-09T15:27:37+02:00
+NAME                   ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL              
+qwen2.5:7b-instruct    845dbda0ea48    5.0 GB    100% GPU     8192       llamacpp    4 minutes from now    
+NAME                   ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL              
+qwen2.5:7b-instruct    845dbda0ea48    5.0 GB    100% GPU     8192       llamacpp    4 minutes from now    
+== facts off 2026-12-09T15:38:39+02:00
+NAME                   ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL              
+qwen2.5:7b-instruct    845dbda0ea48    5.0 GB    100% GPU     8192       llamacpp    4 minutes from now    
+NAME                   ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL              
+qwen2.5:7b-instruct    845dbda0ea48    5.0 GB    100% GPU     8192       llamacpp    3 minutes from now    

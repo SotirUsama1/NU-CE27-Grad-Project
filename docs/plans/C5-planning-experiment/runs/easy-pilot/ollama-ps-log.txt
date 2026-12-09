@@ -1,0 +1,5 @@
+== before-m2 2026-12-09T16:42:17+02:00
+NAME                   ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL               
+qwen2.5:7b-instruct    845dbda0ea48    5.0 GB    100% GPU     8192       llamacpp    29 minutes from now    
+NAME                   ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL               
+qwen2.5:7b-instruct    845dbda0ea48    5.0 GB    100% GPU     8192       llamacpp    29 minutes from now    

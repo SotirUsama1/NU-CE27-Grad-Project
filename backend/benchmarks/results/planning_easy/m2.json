@@ -1,0 +1,700 @@
+{
+  "mode": "sim_mock",
+  "model": "qwen2.5:7b-instruct",
+  "run_info": {
+    "commit": "93cfa53",
+    "dirty_files": [
+      "ackend/benchmarks/run_benchmark.py",
+      "backend/benchmarks/runtime.py",
+      "backend/benchmarks/scenarios.py",
+      "backend/benchmarks/trace.py",
+      "backend/regression_tests/test_benchmarks.py",
+      "backend/src/helpers/box_catalog.py",
+      "backend/src/stores/agents/graph.py",
+      "backend/src/stores/agents/interpretation.py",
+      "backend/src/stores/agents/prompts.py",
+      "backend/benchmarks/planning.py",
+      "backend/benchmarks/results/planning_easy/",
+      "backend/benchmarks/results/planning_parallelism/",
+      "backend/regression_tests/test_planning_easy.py",
+      "backend/regression_tests/test_planning_experiment.py"
+    ],
+    "model": "qwen2.5:7b-instruct",
+    "base_url": "http://127.0.0.1:11434/v1",
+    "llm_timeout_s": 120.0,
+    "execution_timeout_s": null,
+    "box_facts": true,
+    "planner_prompt": "c5_easy",
+    "configs": [
+      "M2_CYBERSCAPE_FULL"
+    ],
+    "scenarios": [
+      "EASY_SIMPLE",
+      "EASY_PARALLEL",
+      "EASY_SWAP",
+      "EASY_SEQUENTIAL"
+    ],
+    "runs": 1,
+    "mode": "sim_mock"
+  },
+  "summary": [
+    {
+      "config": "M2_CYBERSCAPE_FULL",
+      "cases": 4,
+      "SR": 0.25,
+      "GCR": 0.25,
+      "DSR": 0.25,
+      "RU": 0.25,
+      "Exe": 0.25,
+      "LLM_Calls": 2.5,
+      "Total_Tokens": 2144.5,
+      "Plan_Latency_ms": 297340.6264099999,
+      "Makespan_s": 0.17024025,
+      "capability_violations": 0,
+      "VCR": 0,
+      "EscR": 0.0,
+      "SR_feasible": 0.25,
+      "RejR": 0.0,
+      "CRR": 0.0,
+      "SR_std_runs": 0.0,
+      "runs": 1
+    }
+  ],
+  "planning_summary": [
+    {
+      "config": "M2_CYBERSCAPE_FULL",
+      "scenario": "EASY_SIMPLE",
+      "runs": 1,
+      "first_try_semantic": "1/1",
+      "accepted_semantic": "1/1",
+      "correct_rejection": "-",
+      "execution": "1/1",
+      "three_way_overlap": "-",
+      "makespan_s_successful": [
+        0.681
+      ],
+      "plan_latency_ms_mean": 117148.1,
+      "tokens_mean": 4183,
+      "timeouts": 0,
+      "first_failed": []
+    },
+    {
+      "config": "M2_CYBERSCAPE_FULL",
+      "scenario": "EASY_PARALLEL",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "0/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "0/1",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 360253.7,
+      "tokens_mean": 0,
+      "timeouts": 1,
+      "first_failed": [
+        "first_response_timeout"
+      ]
+    },
+    {
+      "config": "M2_CYBERSCAPE_FULL",
+      "scenario": "EASY_SWAP",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "0/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "0/1",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 360695.0,
+      "tokens_mean": 0,
+      "timeouts": 1,
+      "first_failed": [
+        "first_response_timeout"
+      ]
+    },
+    {
+      "config": "M2_CYBERSCAPE_FULL",
+      "scenario": "EASY_SEQUENTIAL",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "0/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "-",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 351265.8,
+      "tokens_mean": 4395,
+      "timeouts": 1,
+      "first_failed": [
+        "first_response_timeout"
+      ]
+    }
+  ],
+  "failure_stages": {
+    "M2_CYBERSCAPE_FULL": {
+      "none": 1,
+      "llm_timeout": 3
+    }
+  },
+  "results": [
+    {
+      "scenario": "EASY_SIMPLE",
+      "config": "M2_CYBERSCAPE_FULL",
+      "box_facts": true,
+      "planner_prompt": "c5_easy",
+      "expected": "COMPLETED",
+      "status": "COMPLETED",
+      "metrics": {
+        "SR": 1.0,
+        "GCR": 1.0,
+        "DSR": 1.0,
+        "RU": 1.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 1,
+        "Total_Tokens": 4183,
+        "Plan_Latency_ms": 117148.07263900002,
+        "Makespan_s": 0.680961,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "plan",
+        "attempts": 1,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": true,
+          "first_failed": null,
+          "checks": {
+            "dag": true,
+            "forbidden_untouched": true,
+            "chain:box_a_037->dock": true,
+            "exact_deliveries": true,
+            "no_unrequested_inspection": true
+          },
+          "notes": {}
+        },
+        "plan_accepted": {
+          "ok": true,
+          "first_failed": null,
+          "checks": {
+            "dag": true,
+            "forbidden_untouched": true,
+            "chain:box_a_037->dock": true,
+            "exact_deliveries": true,
+            "no_unrequested_inspection": true
+          },
+          "notes": {}
+        },
+        "runtime": {
+          "ok": true,
+          "first_failed": null,
+          "checks": {
+            "mission_completed": true,
+            "no_capability_violations": true,
+            "delivered:box_a_037->dock": true,
+            "forbidden_not_moved": true,
+            "eligible_robot:box_a_037": true
+          },
+          "notes": {},
+          "assignment": {
+            "box_a_037": [
+              "husky1"
+            ]
+          }
+        },
+        "parallelism": null
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "none",
+        "rejection_reason": null,
+        "rejection_reason_ok": null,
+        "validator_attempts": [
+          {
+            "attempt": 1,
+            "stage": "accepted",
+            "errors": []
+          }
+        ],
+        "rule_rejection": null,
+        "llm_calls": [
+          {
+            "phase": "planning",
+            "outcome": "ok",
+            "latency_ms": 117044.08809100004,
+            "tokens": {
+              "input": 3759,
+              "output": 424,
+              "total": 4183
+            },
+            "json_ok": true,
+            "raw": "{\n  \"mission_summary\": \"Move box A-037 from its current location to the shipping dock conveyor\",\n  \"infeasible_reason\": null,\n  \"contingency_rules\": [],\n  \"steps\": [\n    {\n      \"step_key\": \"a037_pickup\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"box_a_037\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo_1\",\n      \"depends_on\": [],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"a037_load\",\n      \"primitive_type\": \"WAIT_FOR_LOAD\",\n      \"target_node\": \"box_a_037\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo_1\",\n      \"depends_on\": [\"a037_pickup\"],\n      \"params\": {\n        \"item\": \"box_a_037\",\n        \"required_shape\": \"box\",\n        \"min_payload_kg\": 2.0\n      }\n    },\n    {\n      \"step_key\": \"a037_trip\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"dock\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo_1\",\n      \"depends_on\": [\"a037_load\"],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"a037_unload\",\n      \"primitive_type\": \"WAIT_FOR_UNLOAD\",\n      \"target_node\": \"dock\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo_1\",\n      \"depends_on\": [\"a037_trip\"],\n      \"params\": {\n        \"item\": \"box_a_037\",\n        \"required_shape\": \"box\",\n        \"min_payload_kg\": 2.0\n      }\n    }\n  ]\n}",
+            "raw_truncated": false
+          }
+        ],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": [
+          {
+            "task_id": "24882ccc-f0c1-4ffa-89fa-90bca7da30bb",
+            "sequence_order": 1,
+            "step_key": "a037_pickup",
+            "primitive_type": "NAVIGATE_TO",
+            "target_node": "box_a_037",
+            "item": null,
+            "affinity_group": "cargo_1",
+            "depends_on": [],
+            "required_capability": "TRANSPORT_HEAVY",
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-09T14:44:20.212255+00:00",
+            "completed_at": "2026-12-09T14:44:20.359328+00:00",
+            "inspection_result": null,
+            "cargo_verified": null
+          },
+          {
+            "task_id": "5a1a27e2-fb0a-436e-bd9e-fd7d03de94d4",
+            "sequence_order": 2,
+            "step_key": "a037_load",
+            "primitive_type": "WAIT_FOR_LOAD",
+            "target_node": "box_a_037",
+            "item": "box_a_037",
+            "affinity_group": "cargo_1",
+            "depends_on": [
+              "a037_pickup"
+            ],
+            "required_capability": "TRANSPORT_HEAVY",
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-09T14:44:20.426362+00:00",
+            "completed_at": "2026-12-09T14:44:20.521163+00:00",
+            "inspection_result": null,
+            "cargo_verified": true
+          },
+          {
+            "task_id": "dcbd8f3b-d7ab-46f6-aec9-764c7f45b6ea",
+            "sequence_order": 3,
+            "step_key": "a037_trip",
+            "primitive_type": "NAVIGATE_TO",
+            "target_node": "dock",
+            "item": null,
+            "affinity_group": "cargo_1",
+            "depends_on": [
+              "a037_load"
+            ],
+            "required_capability": "TRANSPORT_HEAVY",
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-09T14:44:20.594813+00:00",
+            "completed_at": "2026-12-09T14:44:20.719110+00:00",
+            "inspection_result": null,
+            "cargo_verified": null
+          },
+          {
+            "task_id": "9a7411a5-4cc8-40ec-8aaa-5ecdd845286c",
+            "sequence_order": 4,
+            "step_key": "a037_unload",
+            "primitive_type": "WAIT_FOR_UNLOAD",
+            "target_node": "dock",
+            "item": "box_a_037",
+            "affinity_group": "cargo_1",
+            "depends_on": [
+              "a037_trip"
+            ],
+            "required_capability": "TRANSPORT_HEAVY",
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-09T14:44:20.798186+00:00",
+            "completed_at": "2026-12-09T14:44:20.893216+00:00",
+            "inspection_result": null,
+            "cargo_verified": true
+          }
+        ]
+      },
+      "run": 1,
+      "artifact": "/home/ubuntu/Documents/Grad/NU-CE27-Grad-Project/backend/benchmarks/results/planning_easy/m2.calls/run1-M2_CYBERSCAPE_FULL-EASY_SIMPLE.json"
+    },
+    {
+      "scenario": "EASY_PARALLEL",
+      "config": "M2_CYBERSCAPE_FULL",
+      "box_facts": true,
+      "planner_prompt": "c5_easy",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 0.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 3,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 360253.6516079999,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "timeout",
+        "attempts": 3,
+        "validator_retries": 2,
+        "plan_first": {
+          "ok": false,
+          "first_failed": "first_response_timeout"
+        },
+        "plan_accepted": {
+          "ok": false,
+          "first_failed": "rejected"
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "mission_completed",
+          "checks": {
+            "mission_completed": false,
+            "no_capability_violations": true,
+            "delivered:box_a_037->dock": false,
+            "delivered:box_d_006->truck": false,
+            "forbidden_not_moved": true,
+            "inspection_clear_before_loaded_trip": false,
+            "eligible_robot:box_a_037": false,
+            "eligible_robot:box_d_006": false,
+            "capability_forced_robots": false
+          },
+          "notes": {
+            "delivered:box_a_037->dock": "0 load steps of box_a_037",
+            "delivered:box_d_006->truck": "0 load steps of box_d_006",
+            "eligible_robot:box_a_037": "robots [], allowed ['husky1', 'husky2']",
+            "eligible_robot:box_d_006": "robots [], allowed ['husky1', 'husky2']"
+          },
+          "assignment": {
+            "inspection": [
+              "None"
+            ]
+          }
+        },
+        "parallelism": {
+          "ok": false,
+          "measured": false,
+          "three_way_s": null,
+          "three_way_tasks": [],
+          "peak_robots": 0,
+          "makespan_s": null
+        }
+      },
+      "llm_errors": [
+        "TimeoutError",
+        "TimeoutError",
+        "TimeoutError"
+      ],
+      "trace": {
+        "failure_stage": "llm_timeout",
+        "rejection_reason": null,
+        "rejection_reason_ok": null,
+        "validator_attempts": [
+          {
+            "attempt": 1,
+            "stage": "llm_request",
+            "errors": [
+              "Planner request failed (TimeoutError)."
+            ],
+            "exception": "TimeoutError"
+          },
+          {
+            "attempt": 2,
+            "stage": "llm_request",
+            "errors": [
+              "Planner request failed (TimeoutError)."
+            ],
+            "exception": "TimeoutError"
+          },
+          {
+            "attempt": 3,
+            "stage": "llm_request",
+            "errors": [
+              "Planner request failed (TimeoutError)."
+            ],
+            "exception": "TimeoutError"
+          }
+        ],
+        "rule_rejection": null,
+        "llm_calls": [
+          {
+            "phase": "planning",
+            "outcome": "TimeoutError",
+            "latency_ms": 120096.89798599994
+          },
+          {
+            "phase": "planning",
+            "outcome": "TimeoutError",
+            "latency_ms": 120040.28089500025
+          },
+          {
+            "phase": "planning",
+            "outcome": "TimeoutError",
+            "latency_ms": 120061.20226999975
+          }
+        ],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/home/ubuntu/Documents/Grad/NU-CE27-Grad-Project/backend/benchmarks/results/planning_easy/m2.calls/run1-M2_CYBERSCAPE_FULL-EASY_PARALLEL.json"
+    },
+    {
+      "scenario": "EASY_SWAP",
+      "config": "M2_CYBERSCAPE_FULL",
+      "box_facts": true,
+      "planner_prompt": "c5_easy",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 0.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 3,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 360695.0250129994,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "timeout",
+        "attempts": 3,
+        "validator_retries": 2,
+        "plan_first": {
+          "ok": false,
+          "first_failed": "first_response_timeout"
+        },
+        "plan_accepted": {
+          "ok": false,
+          "first_failed": "rejected"
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "mission_completed",
+          "checks": {
+            "mission_completed": false,
+            "no_capability_violations": true,
+            "delivered:box_a_037->dock": false,
+            "delivered:box_d_006->truck": false,
+            "forbidden_not_moved": true,
+            "inspection_clear_before_loaded_trip": false,
+            "eligible_robot:box_a_037": false,
+            "eligible_robot:box_d_006": false,
+            "capability_forced_robots": false
+          },
+          "notes": {
+            "delivered:box_a_037->dock": "0 load steps of box_a_037",
+            "delivered:box_d_006->truck": "0 load steps of box_d_006",
+            "eligible_robot:box_a_037": "robots [], allowed ['husky1', 'husky2']",
+            "eligible_robot:box_d_006": "robots [], allowed ['husky1', 'husky2']"
+          },
+          "assignment": {
+            "inspection": [
+              "None"
+            ]
+          }
+        },
+        "parallelism": {
+          "ok": false,
+          "measured": false,
+          "three_way_s": null,
+          "three_way_tasks": [],
+          "peak_robots": 0,
+          "makespan_s": null
+        }
+      },
+      "llm_errors": [
+        "TimeoutError",
+        "TimeoutError",
+        "TimeoutError"
+      ],
+      "trace": {
+        "failure_stage": "llm_timeout",
+        "rejection_reason": null,
+        "rejection_reason_ok": null,
+        "validator_attempts": [
+          {
+            "attempt": 1,
+            "stage": "llm_request",
+            "errors": [
+              "Planner request failed (TimeoutError)."
+            ],
+            "exception": "TimeoutError"
+          },
+          {
+            "attempt": 2,
+            "stage": "llm_request",
+            "errors": [
+              "Planner request failed (TimeoutError)."
+            ],
+            "exception": "TimeoutError"
+          },
+          {
+            "attempt": 3,
+            "stage": "llm_request",
+            "errors": [
+              "Planner request failed (TimeoutError)."
+            ],
+            "exception": "TimeoutError"
+          }
+        ],
+        "rule_rejection": null,
+        "llm_calls": [
+          {
+            "phase": "planning",
+            "outcome": "TimeoutError",
+            "latency_ms": 120070.39151099979
+          },
+          {
+            "phase": "planning",
+            "outcome": "TimeoutError",
+            "latency_ms": 120061.89357399943
+          },
+          {
+            "phase": "planning",
+            "outcome": "TimeoutError",
+            "latency_ms": 120060.66232000012
+          }
+        ],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/home/ubuntu/Documents/Grad/NU-CE27-Grad-Project/backend/benchmarks/results/planning_easy/m2.calls/run1-M2_CYBERSCAPE_FULL-EASY_SWAP.json"
+    },
+    {
+      "scenario": "EASY_SEQUENTIAL",
+      "config": "M2_CYBERSCAPE_FULL",
+      "box_facts": true,
+      "planner_prompt": "c5_easy",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 0.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 3,
+        "Total_Tokens": 4395,
+        "Plan_Latency_ms": 351265.7563800003,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "timeout",
+        "attempts": 3,
+        "validator_retries": 2,
+        "plan_first": {
+          "ok": false,
+          "first_failed": "first_response_timeout"
+        },
+        "plan_accepted": {
+          "ok": false,
+          "first_failed": "rejected"
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "mission_completed",
+          "checks": {
+            "mission_completed": false,
+            "no_capability_violations": true,
+            "delivered:box_a_037->dock": false,
+            "forbidden_not_moved": true,
+            "stored_dependency_path": false,
+            "first_pickup_after_inspection_completed": false,
+            "different_robots": false,
+            "eligible_robot:box_a_037": false,
+            "capability_forced_robots": false
+          },
+          "notes": {
+            "delivered:box_a_037->dock": "0 load steps of box_a_037",
+            "eligible_robot:box_a_037": "robots [], allowed ['husky1', 'husky2']"
+          },
+          "assignment": {}
+        },
+        "parallelism": null
+      },
+      "llm_errors": [
+        "TimeoutError",
+        "TimeoutError"
+      ],
+      "trace": {
+        "failure_stage": "llm_timeout",
+        "rejection_reason": null,
+        "rejection_reason_ok": null,
+        "validator_attempts": [
+          {
+            "attempt": 1,
+            "stage": "llm_request",
+            "errors": [
+              "Planner request failed (TimeoutError)."
+            ],
+            "exception": "TimeoutError"
+          },
+          {
+            "attempt": 2,
+            "stage": "validator",
+            "errors": [
+              "Step 'inspect_a009' (INSPECT_ZONE) must follow NAVIGATE_TO 'box_a_009' with INSPECT in the same affinity_group."
+            ]
+          },
+          {
+            "attempt": 3,
+            "stage": "llm_request",
+            "errors": [
+              "Planner request failed (TimeoutError)."
+            ],
+            "exception": "TimeoutError"
+          }
+        ],
+        "rule_rejection": null,
+        "llm_calls": [
+          {
+            "phase": "planning",
+            "outcome": "TimeoutError",
+            "latency_ms": 120060.28160199913
+          },
+          {
+            "phase": "planning",
+            "outcome": "ok",
+            "latency_ms": 110651.78534699953,
+            "tokens": {
+              "input": 3919,
+              "output": 476,
+              "total": 4395
+            },
+            "json_ok": true,
+            "raw": "{\n  \"mission_summary\": \"Inspect shelf location of box A-009, then transport box A-037 to the shipping dock conveyor\",\n  \"infeasible_reason\": null,\n  \"contingency_rules\": [],\n  \"steps\": [\n    {\n      \"step_key\": \"inspect_a009\",\n      \"primitive_type\": \"INSPECT_ZONE\",\n      \"target_node\": \"box_a_009\",\n      \"required_capability\": \"INSPECT\",\n      \"affinity_group\": \"inspect_a009\",\n      \"depends_on\": [],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"transport_a037\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"box_a_037\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo_a037\",\n      \"depends_on\": [\"inspect_a009\"],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"a037_load\",\n      \"primitive_type\": \"WAIT_FOR_LOAD\",\n      \"target_node\": \"box_a_037\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo_a037\",\n      \"depends_on\": [\"transport_a037\"],\n      \"params\": {\n        \"item\": \"box_a_037\"\n      }\n    },\n    {\n      \"step_key\": \"a037_trip\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"dock\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo_a037\",\n      \"depends_on\": [\"a037_load\"],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"a037_unload\",\n      \"primitive_type\": \"WAIT_FOR_UNLOAD\",\n      \"target_node\": \"dock\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo_a037\",\n      \"depends_on\": [\"a037_trip\"],\n      \"params\": {\n        \"item\": \"box_a_037\"\n      }\n    }\n  ]\n}",
+            "raw_truncated": false
+          },
+          {
+            "phase": "planning",
+            "outcome": "TimeoutError",
+            "latency_ms": 120051.34304400053
+          }
+        ],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/home/ubuntu/Documents/Grad/NU-CE27-Grad-Project/backend/benchmarks/results/planning_easy/m2.calls/run1-M2_CYBERSCAPE_FULL-EASY_SEQUENTIAL.json"
+    }
+  ]
+}

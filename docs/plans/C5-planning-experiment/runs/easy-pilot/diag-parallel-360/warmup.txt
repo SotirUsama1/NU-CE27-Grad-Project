@@ -1,0 +1,2 @@
+2026-12-09T18:25:50+02:00
+{"id":"chatcmpl-QX3434IOPI2LKTJZNKYQTRXSUC","object":"chat.completion","created":1796833554,"model":"qwen2.5:7b-instruct","system_fingerprint":"fp_ollama","choices":[{"index":0,"message":{"role":"assistant","content":"ready"},"finish_reason":"stop"}],"usage":{"prompt_tokens":36,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens":2,"total_tokens":38}}

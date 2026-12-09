@@ -1,0 +1,14 @@
+d21782f1c7816f9f12791f811456896b2f94572502adff2f7cf2dbe1ea934c56 ollama/ollama:latest sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd {"11434/tcp":[{"HostIp":"127.0.0.1","HostPort":"11434"}]} [{"Capabilities":[["gpu"]],"Count":-1,"DeviceIDs":null,"Driver":"","Options":{}}]
+ollama version is 0.40.21
+  Model
+    architecture        qwen2          
+    parameters          7.6B           
+    context length      32768          
+    embedding length    3584           
+    quantization        Q4_K_M         
+    template source     go_template    
+
+  Capabilities
+    completion    
+    tools         
+

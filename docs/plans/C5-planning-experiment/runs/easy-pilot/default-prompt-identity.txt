@@ -1,0 +1,4 @@
+default == HEAD: True | first | Move box A-037 from box A-037  686b12dc2ddc
+default == HEAD: True | retry | Move box A-037 from box A-037  6a49bbb7fc35
+default == HEAD: True | first | Go to centre of zone B. 11f5819c43ae
+default == HEAD: True | retry | Go to centre of zone B. 1b1c08d8e9eb

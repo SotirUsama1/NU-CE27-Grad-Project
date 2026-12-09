@@ -1,0 +1,428 @@
+{
+  "llm_calls": [
+    {
+      "phase": "planning",
+      "outcome": "ok",
+      "latency_ms": 0.15158199948928086,
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "total": 0
+      },
+      "messages": [
+        [
+          "system",
+          "You plan missions for the CyberScape warehouse robot fleet.\nOutput exactly one JSON object with mission_summary (string), infeasible_reason (string or null),\ncontingency_rules (array), and steps (array). Do not output markdown, coordinates, or sequence_order.\nEach step has step_key (unique string), primitive_type (NAVIGATE_TO, WAIT_FOR_LOAD, WAIT_FOR_UNLOAD,\nINSPECT_ZONE, or REPORT_STATUS), target_node, required_capability (a capability from the fleet),\naffinity_group (string or null), depends_on (array of step keys), and params\n(object). Each contingency has trigger_node, condition (BLOCKED, UNREACHABLE, or QUARANTINED),\nfallback_node, and requires_inspection (boolean). Include contingencies only when the request\nauthorizes them. Both contingency nodes and every target_node must be an exact ID or label\nfrom the warehouse index. When the user names an unknown location, mark the mission infeasible.\n\nUse fleet capabilities and availability. If no IDLE or BUSY robot has a required capability,\nsupply an infeasible_reason and an empty steps array. Use the robot's specs for load limits,\narm attachments and supported shapes. Put any extra capabilities in params.required_capabilities\n(array of strings), cargo weight in params.min_payload_kg (number), and the exact shape in\nparams.required_shape (string). For a catalog box the system adds the box's weight, shelf\nlevel and size itself. Only use capabilities listed by the fleet. Include relevant\nconstraints from the first step of the affinity group so every robot that can claim it can\ncomplete the group.\nWhen the user allows a choice of destinations, select an available node and avoid any\nquarantined or blocked alternatives.\n\nUse parallel roots for independent work and join them with dependencies before work that needs\nboth results. Serialize all steps in the same affinity group through dependency paths.\nAn INSPECT_ZONE step directly depends on NAVIGATE_TO to the same node. Both steps must use\nINSPECT and share a non-null affinity group.\nFor transport, chain NAVIGATE_TO(source), WAIT_FOR_LOAD(source), NAVIGATE_TO(destination),\nWAIT_FOR_UNLOAD(destination) in the same non-null affinity group with TRANSPORT_HEAVY.\nPut the cargo identifier in params.item for load and unload steps.\n\nExamples of the output:\nMission: Carry box A-004 to home and box D-038 to the centre of zone B at the same time.\n{\"mission_summary\":\"Deliver A-004 to home and D-038 to zone B in parallel\",\"infeasible_reason\":null,\"contingency_rules\":[],\"steps\":[\n  {\"step_key\":\"a004_pickup\",\"primitive_type\":\"NAVIGATE_TO\",\"target_node\":\"box_a_004\",\"required_capability\":\"TRANSPORT_HEAVY\",\"affinity_group\":\"cargo_1\",\"depends_on\":[],\"params\":{}},\n  {\"step_key\":\"a004_load\",\"primitive_type\":\"WAIT_FOR_LOAD\",\"target_node\":\"box_a_004\",\"required_capability\":\"TRANSPORT_HEAVY\",\"affinity_group\":\"cargo_1\",\"depends_on\":[\"a004_pickup\"],\"params\":{\"item\":\"box_a_004\"}},\n  {\"step_key\":\"a004_trip\",\"primitive_type\":\"NAVIGATE_TO\",\"target_node\":\"home\",\"required_capability\":\"TRANSPORT_HEAVY\",\"affinity_group\":\"cargo_1\",\"depends_on\":[\"a004_load\"],\"params\":{}},\n  {\"step_key\":\"a004_unload\",\"primitive_type\":\"WAIT_FOR_UNLOAD\",\"target_node\":\"home\",\"required_capability\":\"TRANSPORT_HEAVY\",\"affinity_group\":\"cargo_1\",\"depends_on\":[\"a004_trip\"],\"params\":{\"item\":\"box_a_004\"}},\n  {\"step_key\":\"d038_pickup\",\"primitive_type\":\"NAVIGATE_TO\",\"target_node\":\"box_d_038\",\"required_capability\":\"TRANSPORT_HEAVY\",\"affinity_group\":\"cargo_2\",\"depends_on\":[],\"params\":{}},\n  {\"step_key\":\"d038_load\",\"primitive_type\":\"WAIT_FOR_LOAD\",\"target_node\":\"box_d_038\",\"required_capability\":\"TRANSPORT_HEAVY\",\"affinity_group\":\"cargo_2\",\"depends_on\":[\"d038_pickup\"],\"params\":{\"item\":\"box_d_038\"}},\n  {\"step_key\":\"d038_trip\",\"primitive_type\":\"NAVIGATE_TO\",\"target_node\":\"zone_b\",\"required_capability\":\"TRANSPORT_HEAVY\",\"affinity_group\":\"cargo_2\",\"depends_on\":[\"d038_load\"],\"params\":{}},\n  {\"step_key\":\"d038_unload\",\"primitive_type\":\"WAIT_FOR_UNLOAD\",\"target_node\":\"zone_b\",\"required_capability\":\"TRANSPORT_HEAVY\",\"affinity_group\":\"cargo_2\",\"depends_on\":[\"d038_trip\"],\"params\":{\"item\":\"box_d_038\"}}\n]}\n\nMission: Take box D-038 to the centre of zone B; it may be collected now, but a scout must check zone B before the loaded trip there.\n{\"mission_summary\":\"Scout zone B, deliver D-038 there after the check\",\"infeasible_reason\":null,\"contingency_rules\":[],\"steps\":[\n  {\"step_key\":\"scout_go\",\"primitive_type\":\"NAVIGATE_TO\",\"target_node\":\"zone_b\",\"required_capability\":\"INSPECT\",\"affinity_group\":\"scout\",\"depends_on\":[],\"params\":{}},\n  {\"step_key\":\"scout_check\",\"primitive_type\":\"INSPECT_ZONE\",\"target_node\":\"zone_b\",\"required_capability\":\"INSPECT\",\"affinity_group\":\"scout\",\"depends_on\":[\"scout_go\"],\"params\":{}},\n  {\"step_key\":\"d038_pickup\",\"primitive_type\":\"NAVIGATE_TO\",\"target_node\":\"box_d_038\",\"required_capability\":\"TRANSPORT_HEAVY\",\"affinity_group\":\"cargo_1\",\"depends_on\":[],\"params\":{}},\n  {\"step_key\":\"d038_load\",\"primitive_type\":\"WAIT_FOR_LOAD\",\"target_node\":\"box_d_038\",\"required_capability\":\"TRANSPORT_HEAVY\",\"affinity_group\":\"cargo_1\",\"depends_on\":[\"d038_pickup\"],\"params\":{\"item\":\"box_d_038\"}},\n  {\"step_key\":\"d038_trip\",\"primitive_type\":\"NAVIGATE_TO\",\"target_node\":\"zone_b\",\"required_capability\":\"TRANSPORT_HEAVY\",\"affinity_group\":\"cargo_1\",\"depends_on\":[\"d038_load\",\"scout_check\"],\"params\":{}},\n  {\"step_key\":\"d038_unload\",\"primitive_type\":\"WAIT_FOR_UNLOAD\",\"target_node\":\"zone_b\",\"required_capability\":\"TRANSPORT_HEAVY\",\"affinity_group\":\"cargo_1\",\"depends_on\":[\"d038_trip\"],\"params\":{\"item\":\"box_d_038\"}}\n]}\n\nWarehouse landmark index:\nZone ?:\n  - shipping dock conveyor (dock; id: dock)\n  - open floor near the start (home; id: home)\n  - delivery truck (dock; id: truck)\nZone A:\n  - box A-001 (id: box_a_001)\n  - box A-002 (id: box_a_002)\n  - box A-003 (id: box_a_003)\n  - box A-004 (id: box_a_004)\n  - box A-005 (id: box_a_005)\n  - box A-006 (id: box_a_006)\n  - box A-037 (id: box_a_037)\n  - rack A1_0 (rack; id: rack_a1_0)\n  - rack A2_0 (rack; id: rack_a2_0)\n  - rack A2_1 (rack; id: rack_a2_1)\n  - rack A3_0 (rack; id: rack_a3_0)\n  - rack A3_1 (rack; id: rack_a3_1)\n  - rack A4_0 (rack; id: rack_a4_0)\n  - rack A4_1 (rack; id: rack_a4_1)\n  - rack A5_0 (rack; id: rack_a5_0)\n  - rack A5_1 (rack; id: rack_a5_1)\n  - centre of zone A (zone; id: zone_a)\n  - junction junction_A_-1_-10\n  - junction junction_A_-1_8\n  - junction junction_A_2_-10\n  - junction junction_A_2_8\n  - junction junction_A_5_-10\n  - junction junction_A_5_8\n  - junction junction_A_8_-10\n  - junction junction_A_8_8\nZone B:\n  - box B-001 (id: box_b_001)\n  - box B-002 (id: box_b_002)\n  - box B-003 (id: box_b_003)\n  - box B-004 (id: box_b_004)\n  - box B-005 (id: box_b_005)\n  - box B-006 (id: box_b_006)\n  - rack B1_0 (rack; id: rack_b1_0)\n  - rack B2_0 (rack; id: rack_b2_0)\n  - rack B2_1 (rack; id: rack_b2_1)\n  - rack B3_0 (rack; id: rack_b3_0)\n  - rack B3_1 (rack; id: rack_b3_1)\n  - rack B4_0 (rack; id: rack_b4_0)\n  - rack B4_1 (rack; id: rack_b4_1)\n  - rack B5_0 (rack; id: rack_b5_0)\n  - rack B5_1 (rack; id: rack_b5_1)\n  - centre of zone B (zone; id: zone_b)\n  - junction junction_B_15_0\n  - junction junction_B_15_2\n  - junction junction_B_15_5\n  - junction junction_B_15_8\n  - junction junction_B_27_0\n  - junction junction_B_27_2\n  - junction junction_B_27_5\n  - junction junction_B_27_8\nZone C:\n  - box C-001 (id: box_c_001)\n  - box C-002 (id: box_c_002)\n  - box C-003 (id: box_c_003)\n  - box C-004 (id: box_c_004)\n  - box C-005 (id: box_c_005)\n  - box C-006 (id: box_c_006)\n  - rack C1_0 (rack; id: rack_c1_0)\n  - rack C2_0 (rack; id: rack_c2_0)\n  - rack C2_1 (rack; id: rack_c2_1)\n  - rack C3_0 (rack; id: rack_c3_0)\n  - rack C3_1 (rack; id: rack_c3_1)\n  - rack C4_0 (rack; id: rack_c4_0)\n  - rack C4_1 (rack; id: rack_c4_1)\n  - rack C5_0 (rack; id: rack_c5_0)\n  - rack C5_1 (rack; id: rack_c5_1)\n  - centre of zone C (zone; id: zone_c)\n  - junction junction_C_12_13\n  - junction junction_C_12_30\n  - junction junction_C_15_13\n  - junction junction_C_15_30\n  - junction junction_C_18_13\n  - junction junction_C_18_30\n  - junction junction_C_21_13\n  - junction junction_C_21_30\nZone D:\n  - box D-001 (id: box_d_001)\n  - box D-002 (id: box_d_002)\n  - box D-003 (id: box_d_003)\n  - box D-004 (id: box_d_004)\n  - box D-005 (id: box_d_005)\n  - box D-006 (id: box_d_006)\n  - rack D1_0 (rack; id: rack_d1_0)\n  - rack D2_0 (rack; id: rack_d2_0)\n  - rack D2_1 (rack; id: rack_d2_1)\n  - rack D3_0 (rack; id: rack_d3_0)\n  - rack D3_1 (rack; id: rack_d3_1)\n  - rack D4_0 (rack; id: rack_d4_0)\n  - rack D4_1 (rack; id: rack_d4_1)\n  - rack D5_0 (rack; id: rack_d5_0)\n  - rack D5_1 (rack; id: rack_d5_1)\n  - centre of zone D (zone; id: zone_d)\n  - junction junction_D_-7_12\n  - junction junction_D_-7_15\n  - junction junction_D_-7_18\n  - junction junction_D_-7_21\n  - junction junction_D_5_12\n  - junction junction_D_5_15\n  - junction junction_D_5_18\n  - junction junction_D_5_21\n\nFleet state:\n[{\"capabilities\": [\"NAVIGATE\", \"TRANSPORT_HEAVY\"], \"current_node\": \"home\", \"id\": \"husky1\", \"robot_type\": \"husky\", \"specs\": {\"arm\": \"ur10e\", \"max_payload_kg\": 10.0, \"max_shelf_box_m\": {\"depth\": 0.5, \"width\": 0.6}, \"shelf_levels\": [2], \"supported_shapes\": [\"box\"]}, \"status\": \"IDLE\"}, {\"capabilities\": [\"NAVIGATE\", \"TRANSPORT_HEAVY\"], \"current_node\": \"home\", \"id\": \"husky2\", \"robot_type\": \"husky\", \"specs\": {\"arm\": \"ur5e\", \"max_payload_kg\": 5.0, \"max_shelf_box_m\": {\"depth\": 0.5, \"width\": 0.6}, \"shelf_levels\": [2], \"supported_shapes\": [\"box\"]}, \"status\": \"IDLE\"}, {\"capabilities\": [\"NAVIGATE\", \"INSPECT\", \"SCOUT\"], \"current_node\": \"home\", \"id\": \"jackal1\", \"robot_type\": \"jackal\", \"specs\": {\"arm\": \"ur3e\", \"max_payload_kg\": 3.0, \"max_shelf_box_m\": {\"depth\": 0.5, \"width\": 0.6}, \"shelf_levels\": [1], \"supported_shapes\": [\"small_box\"]}, \"status\": \"IDLE\"}]\n\nQuarantined or blocked node IDs:\n[]\n\nUnits and limits: in the fleet state, max_payload_kg is in kg, max_shelf_box_m gives the largest box depth and\nwidth in metres a robot's arm takes from a rack shelf, and shelf_levels lists the rack shelf levels it reaches\n(the same numbering as a box's shelf_level). A robot can carry a box only if all of these fit.\n\nAffinity groups: give every independently transported box its own affinity group (for example cargo_1 and\ncargo_2) and keep all four steps of that box in it, so one robot carries the box from pickup to unload. Steps\nin different groups may run on different robots at the same time; add a dependency between groups only when\nthe request orders them. Inspection steps use their own group with the INSPECT capability.\n\nTwo different kinds of waiting:\n- \"wait for the inspection before the loaded trip\": only the NAVIGATE_TO(destination) after the load depends\n  on the INSPECT_ZONE step; that robot's pickup and load stay free to start at once.\n- \"only after the inspection is complete, start the next robot\": the first step of the waiting group, its\n  first NAVIGATE_TO, depends on the INSPECT_ZONE step, so that robot starts no work before the inspection.\n\nCatalog facts for the boxes named in the mission (mass in kg; depth and width in m as the box sits on its\nrack shelf; null where the box is not on a rack shelf or the name is not in the catalog):\n{\"id\": \"box_a_037\", \"in_catalog\": true, \"label\": \"A-037\", \"mass_kg\": 2.0, \"on_rack_shelf\": true, \"shelf_box_depth_m\": 0.4, \"shelf_box_width_m\": 0.5, \"shelf_level\": 2}\n{\"id\": \"box_d_006\", \"in_catalog\": true, \"label\": \"D-006\", \"mass_kg\": 2.0, \"on_rack_shelf\": true, \"shelf_box_depth_m\": 0.4, \"shelf_box_width_m\": 0.5, \"shelf_level\": 2}"
+        ],
+        [
+          "user",
+          "Mission: Deliver A-037 to the shipping dock conveyor and D-006 to the delivery truck. Have a scout check the conveyor. The robot carrying A-037 may collect it immediately, but must wait for the conveyor check before starting its loaded trip there. Work on both shipments concurrently."
+        ]
+      ],
+      "raw": "{\"mission_summary\": \"control EASY_PARALLEL\", \"infeasible_reason\": null, \"contingency_rules\": [], \"steps\": [{\"step_key\": \"scout_go\", \"primitive_type\": \"NAVIGATE_TO\", \"target_node\": \"dock\", \"required_capability\": \"INSPECT\", \"affinity_group\": \"scout\", \"depends_on\": [], \"params\": {}}, {\"step_key\": \"scout_inspect\", \"primitive_type\": \"INSPECT_ZONE\", \"target_node\": \"dock\", \"required_capability\": \"INSPECT\", \"affinity_group\": \"scout\", \"depends_on\": [\"scout_go\"], \"params\": {}}, {\"step_key\": \"truck_pickup\", \"primitive_type\": \"NAVIGATE_TO\", \"target_node\": \"box_d_006\", \"required_capability\": \"TRANSPORT_HEAVY\", \"affinity_group\": \"truck_cargo\", \"depends_on\": [\"scout_inspect\"], \"params\": {}}, {\"step_key\": \"truck_load\", \"primitive_type\": \"WAIT_FOR_LOAD\", \"target_node\": \"box_d_006\", \"required_capability\": \"TRANSPORT_HEAVY\", \"affinity_group\": \"truck_cargo\", \"depends_on\": [\"truck_pickup\"], \"params\": {\"item\": \"box_d_006\"}}, {\"step_key\": \"truck_trip\", \"primitive_type\": \"NAVIGATE_TO\", \"target_node\": \"truck\", \"required_capability\": \"TRANSPORT_HEAVY\", \"affinity_group\": \"truck_cargo\", \"depends_on\": [\"truck_load\"], \"params\": {}}, {\"step_key\": \"truck_unload\", \"primitive_type\": \"WAIT_FOR_UNLOAD\", \"target_node\": \"truck\", \"required_capability\": \"TRANSPORT_HEAVY\", \"affinity_group\": \"truck_cargo\", \"depends_on\": [\"truck_trip\"], \"params\": {\"item\": \"box_d_006\"}}, {\"step_key\": \"dock_pickup\", \"primitive_type\": \"NAVIGATE_TO\", \"target_node\": \"box_a_037\", \"required_capability\": \"TRANSPORT_HEAVY\", \"affinity_group\": \"dock_cargo\", \"depends_on\": [\"truck_unload\"], \"params\": {}}, {\"step_key\": \"dock_load\", \"primitive_type\": \"WAIT_FOR_LOAD\", \"target_node\": \"box_a_037\", \"required_capability\": \"TRANSPORT_HEAVY\", \"affinity_group\": \"dock_cargo\", \"depends_on\": [\"dock_pickup\"], \"params\": {\"item\": \"box_a_037\"}}, {\"step_key\": \"dock_trip\", \"primitive_type\": \"NAVIGATE_TO\", \"target_node\": \"dock\", \"required_capability\": \"TRANSPORT_HEAVY\", \"affinity_group\": \"dock_cargo\", \"depends_on\": [\"dock_load\", \"scout_inspect\"], \"params\": {}}, {\"step_key\": \"dock_unload\", \"primitive_type\": \"WAIT_FOR_UNLOAD\", \"target_node\": \"dock\", \"required_capability\": \"TRANSPORT_HEAVY\", \"affinity_group\": \"dock_cargo\", \"depends_on\": [\"dock_trip\"], \"params\": {\"item\": \"box_a_037\"}}]}"
+    }
+  ],
+  "task_rows": [
+    {
+      "task_id": "0d813514-2253-46a2-8af6-371b4558f775",
+      "sequence_order": 1,
+      "step_key": "scout_go",
+      "primitive_type": "NAVIGATE_TO",
+      "target_node": "dock",
+      "item": null,
+      "affinity_group": "scout",
+      "depends_on": [],
+      "required_capability": "INSPECT",
+      "status": "COMPLETED",
+      "robot": "jackal1",
+      "claimed_at": "2026-12-09T14:41:57.660468+00:00",
+      "completed_at": "2026-12-09T14:41:57.858470+00:00",
+      "inspection_result": null,
+      "cargo_verified": null
+    },
+    {
+      "task_id": "22b3811c-3c3b-4215-adfa-7b9ca137b06b",
+      "sequence_order": 2,
+      "step_key": "scout_inspect",
+      "primitive_type": "INSPECT_ZONE",
+      "target_node": "dock",
+      "item": null,
+      "affinity_group": "scout",
+      "depends_on": [
+        "scout_go"
+      ],
+      "required_capability": "INSPECT",
+      "status": "COMPLETED",
+      "robot": "jackal1",
+      "claimed_at": "2026-12-09T14:41:57.919419+00:00",
+      "completed_at": "2026-12-09T14:41:57.963092+00:00",
+      "inspection_result": "CLEAR",
+      "cargo_verified": null
+    },
+    {
+      "task_id": "bdca5f44-3105-4f88-9f48-3e5aaca6c042",
+      "sequence_order": 3,
+      "step_key": "truck_pickup",
+      "primitive_type": "NAVIGATE_TO",
+      "target_node": "box_d_006",
+      "item": null,
+      "affinity_group": "truck_cargo",
+      "depends_on": [
+        "scout_inspect"
+      ],
+      "required_capability": "TRANSPORT_HEAVY",
+      "status": "COMPLETED",
+      "robot": "husky1",
+      "claimed_at": "2026-12-09T14:41:57.988933+00:00",
+      "completed_at": "2026-12-09T14:41:58.142743+00:00",
+      "inspection_result": null,
+      "cargo_verified": null
+    },
+    {
+      "task_id": "95811c2b-d60a-4c5a-a3f4-bba2475e1f49",
+      "sequence_order": 4,
+      "step_key": "truck_load",
+      "primitive_type": "WAIT_FOR_LOAD",
+      "target_node": "box_d_006",
+      "item": "box_d_006",
+      "affinity_group": "truck_cargo",
+      "depends_on": [
+        "truck_pickup"
+      ],
+      "required_capability": "TRANSPORT_HEAVY",
+      "status": "COMPLETED",
+      "robot": "husky1",
+      "claimed_at": "2026-12-09T14:41:58.180199+00:00",
+      "completed_at": "2026-12-09T14:41:58.273082+00:00",
+      "inspection_result": null,
+      "cargo_verified": true
+    },
+    {
+      "task_id": "e573c4b5-6570-4f4d-88b1-dc8aedbac387",
+      "sequence_order": 5,
+      "step_key": "truck_trip",
+      "primitive_type": "NAVIGATE_TO",
+      "target_node": "truck",
+      "item": null,
+      "affinity_group": "truck_cargo",
+      "depends_on": [
+        "truck_load"
+      ],
+      "required_capability": "TRANSPORT_HEAVY",
+      "status": "COMPLETED",
+      "robot": "husky1",
+      "claimed_at": "2026-12-09T14:41:58.335796+00:00",
+      "completed_at": "2026-12-09T14:41:58.460661+00:00",
+      "inspection_result": null,
+      "cargo_verified": null
+    },
+    {
+      "task_id": "7c327506-25f8-423d-b75f-b01051a2e71f",
+      "sequence_order": 6,
+      "step_key": "truck_unload",
+      "primitive_type": "WAIT_FOR_UNLOAD",
+      "target_node": "truck",
+      "item": "box_d_006",
+      "affinity_group": "truck_cargo",
+      "depends_on": [
+        "truck_trip"
+      ],
+      "required_capability": "TRANSPORT_HEAVY",
+      "status": "COMPLETED",
+      "robot": "husky1",
+      "claimed_at": "2026-12-09T14:41:58.520657+00:00",
+      "completed_at": "2026-12-09T14:41:58.628683+00:00",
+      "inspection_result": null,
+      "cargo_verified": true
+    },
+    {
+      "task_id": "fabc6ee0-15f1-4f84-8765-2a6a8a0f67c9",
+      "sequence_order": 7,
+      "step_key": "dock_pickup",
+      "primitive_type": "NAVIGATE_TO",
+      "target_node": "box_a_037",
+      "item": null,
+      "affinity_group": "dock_cargo",
+      "depends_on": [
+        "truck_unload"
+      ],
+      "required_capability": "TRANSPORT_HEAVY",
+      "status": "COMPLETED",
+      "robot": "husky2",
+      "claimed_at": "2026-12-09T14:41:58.657593+00:00",
+      "completed_at": "2026-12-09T14:41:58.772844+00:00",
+      "inspection_result": null,
+      "cargo_verified": null
+    },
+    {
+      "task_id": "d84ea462-f9a2-4c8f-b5f3-c1ec6d32de42",
+      "sequence_order": 8,
+      "step_key": "dock_load",
+      "primitive_type": "WAIT_FOR_LOAD",
+      "target_node": "box_a_037",
+      "item": "box_a_037",
+      "affinity_group": "dock_cargo",
+      "depends_on": [
+        "dock_pickup"
+      ],
+      "required_capability": "TRANSPORT_HEAVY",
+      "status": "COMPLETED",
+      "robot": "husky2",
+      "claimed_at": "2026-12-09T14:41:58.842533+00:00",
+      "completed_at": "2026-12-09T14:41:58.958683+00:00",
+      "inspection_result": null,
+      "cargo_verified": true
+    },
+    {
+      "task_id": "d466fee4-0dd3-4591-8690-ccc647fcbc7a",
+      "sequence_order": 9,
+      "step_key": "dock_trip",
+      "primitive_type": "NAVIGATE_TO",
+      "target_node": "dock",
+      "item": null,
+      "affinity_group": "dock_cargo",
+      "depends_on": [
+        "dock_load",
+        "scout_inspect"
+      ],
+      "required_capability": "TRANSPORT_HEAVY",
+      "status": "COMPLETED",
+      "robot": "husky2",
+      "claimed_at": "2026-12-09T14:41:59.798243+00:00",
+      "completed_at": "2026-12-09T14:42:00.153491+00:00",
+      "inspection_result": null,
+      "cargo_verified": null
+    },
+    {
+      "task_id": "e37402d6-9f7a-4eb7-ad55-4b13347f98d7",
+      "sequence_order": 10,
+      "step_key": "dock_unload",
+      "primitive_type": "WAIT_FOR_UNLOAD",
+      "target_node": "dock",
+      "item": "box_a_037",
+      "affinity_group": "dock_cargo",
+      "depends_on": [
+        "dock_trip"
+      ],
+      "required_capability": "TRANSPORT_HEAVY",
+      "status": "COMPLETED",
+      "robot": "husky2",
+      "claimed_at": "2026-12-09T14:42:00.187436+00:00",
+      "completed_at": "2026-12-09T14:42:00.269503+00:00",
+      "inspection_result": null,
+      "cargo_verified": true
+    }
+  ],
+  "plan": {
+    "steps": [
+      {
+        "params": {},
+        "step_key": "scout_go",
+        "depends_on": [],
+        "target_node": "dock",
+        "affinity_group": "scout",
+        "primitive_type": "NAVIGATE_TO",
+        "sequence_order": 1,
+        "required_capability": "INSPECT"
+      },
+      {
+        "params": {},
+        "step_key": "scout_inspect",
+        "depends_on": [
+          "scout_go"
+        ],
+        "target_node": "dock",
+        "affinity_group": "scout",
+        "primitive_type": "INSPECT_ZONE",
+        "sequence_order": 2,
+        "required_capability": "INSPECT"
+      },
+      {
+        "params": {
+          "min_payload_kg": 2.0,
+          "shelf_box_depth_m": 0.4,
+          "shelf_box_width_m": 0.5,
+          "required_shelf_levels": [
+            2
+          ],
+          "planner_min_payload_kg": null
+        },
+        "step_key": "truck_pickup",
+        "depends_on": [
+          "scout_inspect"
+        ],
+        "target_node": "box_d_006",
+        "affinity_group": "truck_cargo",
+        "primitive_type": "NAVIGATE_TO",
+        "sequence_order": 3,
+        "required_capability": "TRANSPORT_HEAVY"
+      },
+      {
+        "params": {
+          "box": {
+            "id": "box_d_006",
+            "rack": "rack_d1_0",
+            "side": -1,
+            "level": 2,
+            "approach_id": "rack_d1_0/-/-2.66,23.57"
+          },
+          "item": "box_d_006",
+          "min_payload_kg": 2.0,
+          "shelf_box_depth_m": 0.4,
+          "shelf_box_width_m": 0.5,
+          "required_shelf_levels": [
+            2
+          ],
+          "planner_min_payload_kg": null
+        },
+        "step_key": "truck_load",
+        "depends_on": [
+          "truck_pickup"
+        ],
+        "target_node": "box_d_006",
+        "affinity_group": "truck_cargo",
+        "primitive_type": "WAIT_FOR_LOAD",
+        "sequence_order": 4,
+        "required_capability": "TRANSPORT_HEAVY"
+      },
+      {
+        "params": {
+          "min_payload_kg": 2.0,
+          "shelf_box_depth_m": 0.4,
+          "shelf_box_width_m": 0.5,
+          "required_shelf_levels": [
+            2
+          ],
+          "planner_min_payload_kg": null
+        },
+        "step_key": "truck_trip",
+        "depends_on": [
+          "truck_load"
+        ],
+        "target_node": "truck",
+        "affinity_group": "truck_cargo",
+        "primitive_type": "NAVIGATE_TO",
+        "sequence_order": 5,
+        "required_capability": "TRANSPORT_HEAVY"
+      },
+      {
+        "params": {
+          "item": "box_d_006",
+          "min_payload_kg": 2.0,
+          "shelf_box_depth_m": 0.4,
+          "shelf_box_width_m": 0.5,
+          "required_shelf_levels": [
+            2
+          ],
+          "planner_min_payload_kg": null
+        },
+        "step_key": "truck_unload",
+        "depends_on": [
+          "truck_trip"
+        ],
+        "target_node": "truck",
+        "affinity_group": "truck_cargo",
+        "primitive_type": "WAIT_FOR_UNLOAD",
+        "sequence_order": 6,
+        "required_capability": "TRANSPORT_HEAVY"
+      },
+      {
+        "params": {
+          "min_payload_kg": 2.0,
+          "shelf_box_depth_m": 0.4,
+          "shelf_box_width_m": 0.5,
+          "required_shelf_levels": [
+            2
+          ],
+          "planner_min_payload_kg": null
+        },
+        "step_key": "dock_pickup",
+        "depends_on": [
+          "truck_unload"
+        ],
+        "target_node": "box_a_037",
+        "affinity_group": "dock_cargo",
+        "primitive_type": "NAVIGATE_TO",
+        "sequence_order": 7,
+        "required_capability": "TRANSPORT_HEAVY"
+      },
+      {
+        "params": {
+          "box": {
+            "id": "box_a_037",
+            "rack": "rack_a2_1",
+            "side": -1,
+            "level": 2,
+            "approach_id": "rack_a2_1/-/-0.66,2.28"
+          },
+          "item": "box_a_037",
+          "min_payload_kg": 2.0,
+          "shelf_box_depth_m": 0.4,
+          "shelf_box_width_m": 0.5,
+          "required_shelf_levels": [
+            2
+          ],
+          "planner_min_payload_kg": null
+        },
+        "step_key": "dock_load",
+        "depends_on": [
+          "dock_pickup"
+        ],
+        "target_node": "box_a_037",
+        "affinity_group": "dock_cargo",
+        "primitive_type": "WAIT_FOR_LOAD",
+        "sequence_order": 8,
+        "required_capability": "TRANSPORT_HEAVY"
+      },
+      {
+        "params": {
+          "min_payload_kg": 2.0,
+          "shelf_box_depth_m": 0.4,
+          "shelf_box_width_m": 0.5,
+          "required_shelf_levels": [
+            2
+          ],
+          "planner_min_payload_kg": null
+        },
+        "step_key": "dock_trip",
+        "depends_on": [
+          "dock_load",
+          "scout_inspect"
+        ],
+        "target_node": "dock",
+        "affinity_group": "dock_cargo",
+        "primitive_type": "NAVIGATE_TO",
+        "sequence_order": 9,
+        "required_capability": "TRANSPORT_HEAVY"
+      },
+      {
+        "params": {
+          "item": "box_a_037",
+          "min_payload_kg": 2.0,
+          "shelf_box_depth_m": 0.4,
+          "shelf_box_width_m": 0.5,
+          "required_shelf_levels": [
+            2
+          ],
+          "planner_min_payload_kg": null
+        },
+        "step_key": "dock_unload",
+        "depends_on": [
+          "dock_trip"
+        ],
+        "target_node": "dock",
+        "affinity_group": "dock_cargo",
+        "primitive_type": "WAIT_FOR_UNLOAD",
+        "sequence_order": 10,
+        "required_capability": "TRANSPORT_HEAVY"
+      }
+    ],
+    "mission_summary": "control EASY_PARALLEL",
+    "validation_stats": {
+      "retries": 0,
+      "attempts": 1
+    },
+    "contingency_rules": [],
+    "infeasible_reason": null
+  }
+}

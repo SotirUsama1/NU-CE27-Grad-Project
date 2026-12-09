@@ -1,0 +1,15 @@
+/home/ubuntu/.local/lib/python3.10/site-packages/pytest_asyncio/plugin.py:300: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the "fixture" caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+........................................................................ [ 14%]
+................................................................s....... [ 29%]
+........................................................................ [ 44%]
+........................................................................ [ 59%]
+........................................................................ [ 74%]
+........................................................................ [ 89%]
+....s.............................................                       [100%]
+=========================== short test summary info ============================
+SKIPPED [1] regression_tests/test_fleet_catalog.py:56: pick.py has no SHELF_MAX_WIDTH yet (origin/devvv c7f1f5a adds 0.6 m)
+SKIPPED [1] tests/test_rosbridge_client.py:301: could not import 'action_msgs.msg': No module named 'action_msgs'
+480 passed, 2 skipped in 289.12s (0:04:49)

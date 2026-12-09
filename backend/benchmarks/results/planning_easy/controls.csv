@@ -1,0 +1,2 @@
+config,cases,SR,GCR,DSR,RU,Exe,VCR,EscR,LLM_Calls,Total_Tokens,Plan_Latency_ms,Makespan_s,capability_violations,SR_feasible,RejR,CRR,SR_std_runs,runs
+CONTROL_PARALLEL,4,1.0,1.0,1.0,0.7916666666666666,1.0,0,0.0,1,0,148.53049250018557,2.3811595,0,1.0,0.0,0.0,0.0,1

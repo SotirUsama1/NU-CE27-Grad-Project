@@ -1,0 +1,2 @@
+config,cases,SR,GCR,DSR,RU,Exe,VCR,EscR,LLM_Calls,Total_Tokens,Plan_Latency_ms,Makespan_s,capability_violations,SR_feasible,RejR,CRR,SR_std_runs,runs
+CONTROL_SEQUENTIAL,1,1.0,1.0,1.0,0.3333333333333333,1.0,0,0.0,1,0,78.33780200053297,2.609035,0,1.0,0.0,0.0,0.0,1

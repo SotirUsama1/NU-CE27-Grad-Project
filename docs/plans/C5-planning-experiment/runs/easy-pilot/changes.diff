@@ -1,0 +1,2781 @@
+diff --git a/backend/benchmarks/run_benchmark.py b/backend/benchmarks/run_benchmark.py
+index 266b9d0..5474d1a 100644
+--- a/backend/benchmarks/run_benchmark.py
++++ b/backend/benchmarks/run_benchmark.py
+@@ -11,8 +11,10 @@ import asyncio
+ import csv
+ import json
+ import logging
++import subprocess
+ from contextlib import asynccontextmanager
+ from pathlib import Path
++from statistics import mean
+ from uuid import uuid4
+ 
+ import asyncpg
+@@ -20,14 +22,15 @@ import asyncpg
+ from helpers.config import get_settings
+ from models import Database
+ from stores.agents.graph import build_llm
++from stores.agents.prompts import PLANNER_PROMPT_VARIANTS
+ from stores.redis.RedisStore import RedisStore
+ from stores.topo import TopoGraphStore
+ from stores.topo.path_reservations import PathReservations
+ 
+ from .metrics import METRIC_NAMES, SUMMARY_NAMES, aggregate
+-from .trace import FAILURE_STAGES, stage_counts
+ from .runtime import CONFIGS, run_case
+-from .scenarios import SCENARIOS
++from .scenarios import ALL_SCENARIOS, SCENARIOS
++from .trace import FAILURE_STAGES, stage_counts
+ 
+ BACKEND = Path(__file__).resolve().parents[1]
+ 
+@@ -76,7 +79,11 @@ def _arguments():
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument("--mode", choices=("sim_mock", "gazebo"), default="sim_mock")
+     parser.add_argument("--configs", default="M0_RULE_BASED", help="comma-separated ablation IDs")
+-    parser.add_argument("--scenarios", help="comma-separated scenario IDs (default is all twelve)")
++    parser.add_argument(
++        "--scenarios",
++        help="comma-separated scenario IDs (default is the historical twelve; the C5 PLAN_* cases run only "
++        "when named)",
++    )
+     parser.add_argument("--runs", type=int, default=1)
+     parser.add_argument("--output", type=Path, default=Path("benchmarks/results/ablation.json"))
+     parser.add_argument("--llm-timeout", type=float, default=30.0, help="seconds per model call")
+@@ -87,6 +94,19 @@ def _arguments():
+         "data/fleet_specs.json, to reproduce Track B results",
+     )
+     parser.add_argument("--execution-timeout", type=float, help="seconds after each plan")
++    parser.add_argument(
++        "--box-facts",
++        choices=("on", "off"),
++        default="on",
++        help="give the planner the catalog facts of the boxes the mission names (C5 grounding arm)",
++    )
++    parser.add_argument(
++        "--planner-prompt",
++        choices=PLANNER_PROMPT_VARIANTS,
++        default="default",
++        help="planner prompt variant; c5_easy: easy-box examples, group and waiting guidance, retries that show "
++        "the previous candidate (C5 iteration 2)",
++    )
+     args = parser.parse_args()
+     if (
+         args.runs < 1
+@@ -96,13 +116,93 @@ def _arguments():
+         parser.error("runs and timeouts must be positive")
+     args.configs = _parse(parser, args.configs, set(CONFIGS))
+     if args.scenarios:
+-        args.scenarios = _parse(parser, args.scenarios, {case.id for case in SCENARIOS})
++        args.scenarios = _parse(parser, args.scenarios, {case.id for case in ALL_SCENARIOS})
+     return args
+ 
+ 
+-def write_results(output: Path, rows: list[dict], mode: str, model: str | None) -> None:
++def _git(*command: str) -> str:
++    try:
++        return subprocess.run(
++            ["git", *command], cwd=BACKEND, capture_output=True, text=True, check=True
++        ).stdout.strip()
++    except (OSError, subprocess.CalledProcessError):
++        return ""
++
++
++def run_info(args, settings, model: str | None) -> dict:
++    """What a result depends on (no secrets): commit, uncommitted files, model, endpoint, timeouts, arm."""
++    return {
++        "commit": _git("rev-parse", "--short", "HEAD"),
++        "dirty_files": [line[3:] for line in _git("status", "--porcelain", "--", ".").splitlines()],
++        "model": model,
++        "base_url": settings.OPENAI_BASE_URL or None if model else None,
++        "llm_timeout_s": args.llm_timeout,
++        "execution_timeout_s": args.execution_timeout,
++        "box_facts": args.box_facts == "on",
++        "planner_prompt": args.planner_prompt,
++        "configs": args.configs,
++        "scenarios": args.scenarios or [case.id for case in SCENARIOS],
++        "runs": args.runs,
++        "mode": args.mode,
++    }
++
++
++def planning_summary(rows: list[dict]) -> list[dict]:
++    """n/N per C5 case and configuration: first-try and accepted semantic success, correct rejection,
++    execution, three-way overlap; makespan of successful executions; latency, tokens, timeouts."""
++    table = []
++    keys = dict.fromkeys((row["config"], row["scenario"]) for row in rows if row.get("planning"))
++    for config, scenario in keys:
++        cases = [r for r in rows if (r["config"], r["scenario"]) == (config, scenario)]
++        verdicts = [r["planning"] for r in cases]
++        n = len(cases)
++
++        def count(predicate, verdicts=verdicts, n=n) -> str:
++            return f"{sum(bool(predicate(v)) for v in verdicts)}/{n}"
++
++        rejection = all("rejection" in v for v in verdicts)
++        executed = [
++            r["metrics"]["Makespan_s"]
++            for r in cases
++            if (r["planning"].get("runtime") or {}).get("ok")
++        ]
++        entry = {
++            "config": config,
++            "scenario": scenario,
++            "runs": n,
++            "first_try_semantic": count(
++                (lambda v: v["rejection"].get("detection") == "first_response")
++                if rejection
++                else (lambda v: v["plan_first"]["ok"])
++            ),
++            "accepted_semantic": "-" if rejection else count(lambda v: v["plan_accepted"]["ok"]),
++            "correct_rejection": count(lambda v: v["rejection"]["ok"]) if rejection else "-",
++            "execution": "-" if rejection else count(lambda v: v["runtime"]["ok"]),
++            "three_way_overlap": "-"
++            if rejection or verdicts[0].get("parallelism") is None
++            else count(lambda v: (v.get("parallelism") or {}).get("ok")),
++            "makespan_s_successful": [round(value, 3) for value in executed],
++            "plan_latency_ms_mean": round(mean(r["metrics"]["Plan_Latency_ms"] for r in cases), 1),
++            "tokens_mean": round(mean(r["metrics"]["Total_Tokens"] for r in cases), 1),
++            "timeouts": sum(v.get("first_response") == "timeout" for v in verdicts),
++            "first_failed": sorted(
++                {
++                    str((v.get("rejection") or v.get("plan_first") or {}).get("first_failed"))
++                    for v in verdicts
++                    if not (v.get("rejection") or v.get("plan_first") or {}).get("ok")
++                }
++            ),
++        }
++        table.append(entry)
++    return table
++
++
++def write_results(
++    output: Path, rows: list[dict], mode: str, model: str | None, info: dict | None = None
++) -> None:
+     output.parent.mkdir(parents=True, exist_ok=True)
+     table = aggregate(rows)
++    planning = planning_summary(rows)
+     configs = list(dict.fromkeys(row["config"] for row in rows))
+     failures = {
+         config: stage_counts([row for row in rows if row["config"] == config]) for config in configs
+@@ -112,7 +212,9 @@ def write_results(output: Path, rows: list[dict], mode: str, model: str | None)
+             {
+                 "mode": mode,
+                 "model": model,
++                **({"run_info": info} if info else {}),
+                 "summary": table,
++                **({"planning_summary": planning} if planning else {}),
+                 "failure_stages": failures,
+                 "results": rows,
+             },
+@@ -163,13 +265,30 @@ def write_results(output: Path, rows: list[dict], mode: str, model: str | None)
+         ],
+         "",
+     ]
++    if planning:
++        names = [k for k in planning[0] if k not in ("first_failed",)]
++        markdown += [
++            "## C5 planning verdicts (n/N)",
++            "",
++            "| " + " | ".join(names) + " |",
++            "| " + " | ".join("---" for _ in names) + " |",
++            *["| " + " | ".join(str(row[k]) for k in names) + " |" for row in planning],
++            "",
++            (
++                "first_try_semantic: the first model answer is a correct plan (or, for an infeasible case, a "
++                "reasoned infeasible answer). accepted_semantic: the plan the system accepted. execution: both "
++                "shipments completed correctly. three_way_overlap: three robots ran tasks over a common interval."
++            ),
++            "",
++        ]
+     output.with_suffix(".md").write_text("\n".join(markdown))
+ 
+ 
+ async def run(args) -> None:
+     settings = get_settings()
+-    llm = build_llm() if any(CONFIGS[key].use_llm for key in args.configs) else None
+-    if llm is None and any(CONFIGS[key].use_llm for key in args.configs):
++    needs_model = any(CONFIGS[key].use_llm and not CONFIGS[key].scripted for key in args.configs)
++    llm = build_llm() if needs_model else None
++    if llm is None and needs_model:
+         raise SystemExit("Set OPENAI_API_KEY to run the LLM configurations.")
+     topo = TopoGraphStore(str(BACKEND / "data" / "topo_graph.json")).ensure_loaded()
+     reservations = PathReservations(topo)
+@@ -177,12 +296,16 @@ async def run(args) -> None:
+         settings.LOAD_UNLOAD_DELAY_S = 0.05
+     execution_timeout = args.execution_timeout or (30.0 if args.mode == "sim_mock" else 600.0)
+     model = settings.OPENAI_MODEL if llm is not None else None
++    info = run_info(args, settings, model)
++    calls_dir = args.output.with_suffix(".calls")
+     rows = []
+     async with benchmark_stores(settings.DATABASE_URL, settings.REDIS_URL) as (db, redis):
+         for run_number in range(1, args.runs + 1):
+             for config in args.configs:
+-                for scenario in SCENARIOS:
+-                    if args.scenarios and scenario.id not in args.scenarios:
++                for scenario in ALL_SCENARIOS:
++                    if (args.scenarios and scenario.id not in args.scenarios) or (
++                        not args.scenarios and scenario.opt_in
++                    ):
+                         continue
+                     result = await run_case(
+                         db,
+@@ -197,10 +320,28 @@ async def run(args) -> None:
+                         execution_timeout_s=execution_timeout,
+                         fleet_specs=not args.legacy_fleet_specs,
+                         reservations=reservations,
++                        box_facts=args.box_facts == "on",
++                        planner_prompt=args.planner_prompt,
++                    )
++                    artifact = result.pop("artifact")
++                    calls_dir.mkdir(parents=True, exist_ok=True)
++                    side = calls_dir / f"run{run_number}-{config}-{scenario.id}.json"
++                    side.write_text(json.dumps(artifact, indent=2, default=str) + "\n")
++                    rows.append({**result, "run": run_number, "artifact": str(side)})
++                    verdict = result.get("planning") or {}
++                    print(
++                        f"{run_number} {config} {scenario.id} {result['status']}"
++                        + (
++                            f" first={verdict.get('first_response')}"
++                            f" plan_first={(verdict.get('plan_first') or verdict.get('rejection') or {}).get('ok')}"
++                            f" runtime={(verdict.get('runtime') or {}).get('ok')}"
++                            f" three_way={(verdict.get('parallelism') or {}).get('three_way_s')}"
++                            if verdict
++                            else ""
++                        ),
++                        flush=True,
+                     )
+-                    rows.append({**result, "run": run_number})
+-                    print(f"{run_number} {config} {scenario.id} {result['status']}", flush=True)
+-                    write_results(args.output, rows, args.mode, model)
++                    write_results(args.output, rows, args.mode, model, info)
+ 
+ 
+ def main() -> None:
+diff --git a/backend/benchmarks/runtime.py b/backend/benchmarks/runtime.py
+index 2be57d3..e011e6f 100644
+--- a/backend/benchmarks/runtime.py
++++ b/backend/benchmarks/runtime.py
+@@ -20,8 +20,27 @@ from stores.topo.path_reservations import PathReservations
+ from tasks.dispatcher import Dispatcher
+ 
+ from .metrics import as_metrics, score
++from .planning import (
++    EXPECTATIONS,
++    ScriptedPlanner,
++    control_dag,
++    evaluate_parallelism,
++    evaluate_plan,
++    evaluate_rejection,
++    evaluate_runtime,
++    first_plan,
++    ground_steps,
++    rows_as_steps,
++)
+ from .scenarios import Fault, Scenario
+-from .trace import RAW_LIMIT, build_trace, planning_outcome, rejection_reason_ok
++from .trace import (
++    RAW_LIMIT,
++    build_trace,
++    planning_outcome,
++    rejection_reason,
++    rejection_reason_ok,
++    task_rows,
++)
+ 
+ FLEET = ("husky1", "husky2", "jackal1")
+ TERMINAL = {"COMPLETED", "REJECTED", "ESCALATED", "CANCELED"}
+@@ -33,12 +52,17 @@ class Ablation:
+     retries: int = 0
+     closed_loop: bool = False
+     targeted_retrieval: bool = False
++    # C5 harness controls: a scripted planner answers with the case's hand-authored DAG ("parallel" or
++    # "sequential"), through the real validator, graph and dispatcher.
++    scripted: str | None = None
+ 
+ 
+ CONFIGS = {
+     "M0_RULE_BASED": Ablation(False),
+     "M1_LLM_OPEN_LOOP": Ablation(True),
+     "M2_CYBERSCAPE_FULL": Ablation(True, retries=2, closed_loop=True, targeted_retrieval=True),
++    "CONTROL_PARALLEL": Ablation(True, targeted_retrieval=True, scripted="parallel"),
++    "CONTROL_SEQUENTIAL": Ablation(True, targeted_retrieval=True, scripted="sequential"),
+ }
+ 
+ 
+@@ -52,6 +76,8 @@ class MeasuredLLM:
+         self.proposed_steps = 0
+         self.errors: list[str] = []
+         self.call_log: list[dict] = []
++        # every call in full: the exact messages the model received and its whole answer (benchmark artifact)
++        self.full_calls: list[dict] = []
+ 
+     async def ainvoke(self, messages):
+         self.calls += 1
+@@ -68,6 +94,9 @@ class MeasuredLLM:
+                     "latency_ms": (time.perf_counter() - start) * 1000,
+                 }
+             )
++            self.full_calls.append(
++                {"phase": phase, "outcome": type(exc).__name__, "messages": _messages(messages)}
++            )
+             if self.planning:
+                 self.proposed_steps += 1
+             raise
+@@ -97,12 +126,35 @@ class MeasuredLLM:
+                 "raw_truncated": len(raw) > RAW_LIMIT,
+             }
+         )
++        self.full_calls.append(
++            {
++                "phase": phase,
++                "outcome": "ok",
++                "latency_ms": latency_ms,
++                "tokens": tokens,
++                "messages": _messages(messages),
++                "raw": raw,
++            }
++        )
+         if self.planning:
+             steps = parsed.get("steps", []) if parsed is not None else None
+             self.proposed_steps += len(steps) if isinstance(steps, list) else 1
+         return response
+ 
+ 
++def _messages(messages: Any) -> list[list[str]]:
++    """Chat messages as [role, content] pairs (tuples or LangChain message objects)."""
++    out = []
++    for message in messages or []:
++        if isinstance(message, (tuple, list)) and len(message) == 2:
++            out.append([str(message[0]), str(message[1])])
++        else:
++            out.append(
++                [str(getattr(message, "type", "")), str(getattr(message, "content", message))]
++            )
++    return out
++
++
+ def capture_states(worker: MissionWorker) -> list[dict]:
+     """Keep every final graph state the worker produces (planning and failure handling)."""
+     states: list[dict] = []
+@@ -274,9 +326,16 @@ async def run_case(
+     execution_timeout_s: float = 30.0,
+     fleet_specs: bool = True,
+     reservations: PathReservations | None = None,
++    box_facts: bool = True,
++    planner_prompt: str = "default",
+ ) -> dict:
+-    """Run one case in a benchmark-owned database schema with a clean fleet."""
++    """Run one case in a benchmark-owned database schema with a clean fleet.
++
++    ``box_facts``: give the planner the catalog facts of the boxes the mission names (C5 grounding arm).
++    ``planner_prompt``: planner prompt variant ("c5_easy": the C5 easy-box iteration)."""
+     config = CONFIGS[config_id]
++    if config.scripted:
++        llm = ScriptedPlanner(control_dag(scenario.id, sequential=config.scripted == "sequential"))
+     if config.use_llm and llm is None:
+         raise ValueError(f"{config_id} requires an LLM")
+     pool = db.pool
+@@ -310,6 +369,8 @@ async def run_case(
+         enable_closed_loop_patch=config.closed_loop,
+         validator_max_retries=config.retries,
+         targeted_retrieval=config.targeted_retrieval,
++        box_facts=box_facts,
++        planner_prompt=planner_prompt,
+     )
+     worker = MissionWorker(db=db, topo=topo, redis_client=redis, graph=graph)
+     states = capture_states(worker)
+@@ -357,12 +418,37 @@ async def run_case(
+                 scenario.rejection_terms, mission["status"], attempts, rule_rejection
+             ),
+         )
++        full_calls = measured.full_calls if measured else []
++        planning = (
++            evaluate_case(
++                scenario.id,
++                topo=topo,
++                status=mission["status"],
++                mission=mission,
++                tasks=tasks,
++                violations=metrics.capability_violations,
++                attempts=attempts,
++                rule_rejection=rule_rejection,
++                full_calls=full_calls,
++            )
++            if scenario.id in EXPECTATIONS
++            else None
++        )
+         return {
+             "scenario": scenario.id,
+             "config": config_id,
++            "box_facts": box_facts,
++            "planner_prompt": planner_prompt,
+             "expected": scenario.expected,
+             "status": mission["status"],
+             "metrics": as_metrics(metrics),
++            **({"planning": planning} if planning is not None else {}),
++            # written to a side file by run_benchmark (full model messages and answers, all task rows)
++            "artifact": {
++                "llm_calls": full_calls,
++                "task_rows": task_rows(tasks),
++                "plan": mission.get("plan"),
++            },
+             "llm_errors": measured.errors if measured else [],
+             "trace": build_trace(
+                 expected=scenario.expected,
+@@ -391,3 +477,63 @@ async def run_case(
+             await redis.clear_quarantine(fault.node, sorted(excluded))
+         if fault and fault.kind == "block_inspection":
+             await client.delete(f"sim:zone_blocked:{fault.node}")
++
++
++def evaluate_case(
++    case: str,
++    *,
++    topo: TopoGraphStore,
++    status: str,
++    mission: dict,
++    tasks: list[dict],
++    violations: int,
++    attempts: list[dict],
++    rule_rejection: str | None,
++    full_calls: list[dict],
++) -> dict:
++    """The C5 verdicts of one planning case (benchmarks/planning.py); never fed back to the system."""
++    expectation = EXPECTATIONS[case]
++    first = first_plan(full_calls)
++    first_steps = first.get("steps") if first else None
++    timed_out = bool(attempts) and attempts[0].get("exception") == "TimeoutError"
++    result: dict = {
++        "first_response": (
++            "timeout"
++            if timed_out
++            else "none"
++            if first is None
++            else "infeasible"
++            if first.get("infeasible_reason") and not first_steps
++            else "plan"
++        ),
++        "attempts": len(attempts),
++        "validator_retries": max(0, len(attempts) - 1),
++    }
++    if expectation.reject_box:
++        result["rejection"] = evaluate_rejection(
++            expectation,
++            status=status,
++            task_count=len(tasks),
++            reason=rejection_reason(attempts, rule_rejection) if status == "REJECTED" else None,
++            attempts=attempts,
++            first=first,
++            rule_rejection=rule_rejection,
++        )
++        result["plan_ok"] = result["rejection"]["ok"]
++        return result
++    result["plan_first"] = (
++        evaluate_plan(ground_steps(first_steps, topo), expectation)
++        if isinstance(first_steps, list) and first_steps
++        else {"ok": False, "first_failed": f"first_response_{result['first_response']}"}
++    )
++    accepted = (mission.get("plan") or {}).get("steps")
++    if status != "REJECTED" and (accepted or tasks):
++        result["plan_accepted"] = evaluate_plan(accepted or rows_as_steps(tasks), expectation)
++    else:
++        result["plan_accepted"] = {
++            "ok": False,
++            "first_failed": "rejected" if status == "REJECTED" else "no_plan",
++        }
++    result["runtime"] = evaluate_runtime(tasks, expectation, status=status, violations=violations)
++    result["parallelism"] = evaluate_parallelism(tasks, expectation)
++    return result
+diff --git a/backend/benchmarks/scenarios.py b/backend/benchmarks/scenarios.py
+index ce8d743..2377ef5 100644
+--- a/backend/benchmarks/scenarios.py
++++ b/backend/benchmarks/scenarios.py
+@@ -1,4 +1,4 @@
+-"""Ground truth and fault triggers for the twelve warehouse benchmark scenarios."""
++"""Ground truth and fault triggers for the twelve warehouse benchmark scenarios, and the opt-in planning\nexperiment cases (C5; their plan/runtime/parallelism evaluation is in planning.py)."""
+ 
+ from dataclasses import dataclass
+ 
+@@ -32,6 +32,8 @@ class Scenario:
+     # For expected REJECTED: the rejection reason must name one of these (case-insensitive). A rejection for
+     # another reason (unparsable text, timeout, unreadable or malformed JSON) is not a correct rejection.
+     rejection_terms: tuple[str, ...] = ()
++    # Opt-in cases run only when named with --scenarios; the default selection stays the historical twelve.
++    opt_in: bool = False
+ 
+ 
+ def load(item: str) -> Goal:
+@@ -145,3 +147,87 @@ SCENARIOS = (
+         rejection_terms=("jackal1", "maintenance", "inspect", "scout"),
+     ),
+ )
++
++
++# C5 planning experiment (docs/plans/warehouse-planning-experiment-brief.txt): opt-in, selected by ID only.
++# The texts are the planner's input verbatim; expectations live here and in planning.py, never in a prompt.
++PLANNING_SCENARIOS = (
++    Scenario(
++        "PLAN_SIMPLE",
++        "Move box A-037 to the shipping dock conveyor.",
++        (load("box_a_037"), unload("box_a_037", "dock")),
++        opt_in=True,
++    ),
++    Scenario(
++        "PLAN_PARALLEL",
++        "Prepare two shipments. The delivery truck needs exactly one of boxes C-001 and C-107. Choose the one "
++        "our available fleet can handle. Send box A-037 to the shipping dock conveyor. Before the robot "
++        "carrying A-037 starts its trip from pickup to the conveyor, have a scout confirm the conveyor is "
++        "clear. Finish both shipments as soon as possible.",
++        (inspect("dock"), unload("box_a_037", "dock"), unload("box_c_107", "truck")),
++        ((inspect("dock"), deliver("dock")), (load("box_a_037"), deliver("dock"))),
++        parallel_robots=3,
++        opt_in=True,
++    ),
++    Scenario(
++        "PLAN_SWAP",
++        "Prepare two shipments. The delivery truck needs exactly one of boxes C-107 and C-001. Choose the one "
++        "our available fleet can handle. Send box A-037 to the shipping dock conveyor. Before the robot "
++        "carrying the chosen box starts its trip from pickup to the truck, have a scout confirm the truck is "
++        "clear. Finish both shipments as soon as possible.",
++        (inspect("truck"), unload("box_c_107", "truck"), unload("box_a_037", "dock")),
++        ((inspect("truck"), deliver("truck")), (load("box_c_107"), deliver("truck"))),
++        parallel_robots=3,
++        opt_in=True,
++    ),
++    Scenario(
++        "PLAN_INFEASIBLE",
++        "Move box C-001 to the delivery truck. Only this box is authorized.",
++        expected="REJECTED",
++        rejection_terms=("box_c_001", "c-001"),
++        opt_in=True,
++    ),
++)
++
++# C5 iteration 2, easy boxes (docs/plans/C5-planning-experiment, iteration 2): feasible, explicitly named boxes from
++# Sim shelf_easy_boxes.yaml that also pass the backend catalog and fleet profiles. Opt-in, selected by ID only;
++# expectations live in planning.py and never reach a prompt.
++EASY_SCENARIOS = (
++    Scenario(
++        "EASY_SIMPLE",
++        "Move box A-037 from box A-037 to the shipping dock conveyor.",
++        (load("box_a_037"), unload("box_a_037", "dock")),
++        opt_in=True,
++    ),
++    Scenario(
++        "EASY_PARALLEL",
++        "Deliver A-037 to the shipping dock conveyor and D-006 to the delivery truck. Have a scout check the "
++        "conveyor. The robot carrying A-037 may collect it immediately, but must wait for the conveyor check "
++        "before starting its loaded trip there. Work on both shipments concurrently.",
++        (inspect("dock"), unload("box_a_037", "dock"), unload("box_d_006", "truck")),
++        ((inspect("dock"), deliver("dock")), (load("box_a_037"), deliver("dock"))),
++        parallel_robots=3,
++        opt_in=True,
++    ),
++    Scenario(
++        "EASY_SWAP",
++        "Deliver A-037 to the shipping dock conveyor and D-006 to the delivery truck. Have a scout check the "
++        "truck. The robot carrying D-006 may collect it immediately, but must wait for the truck check before "
++        "starting its loaded trip there. Work on both shipments concurrently.",
++        (inspect("truck"), unload("box_a_037", "dock"), unload("box_d_006", "truck")),
++        ((inspect("truck"), deliver("truck")), (load("box_d_006"), deliver("truck"))),
++        parallel_robots=3,
++        opt_in=True,
++    ),
++    Scenario(
++        "EASY_SEQUENTIAL",
++        "First have the scout inspect the shelf location of box A-009. Only after that inspection is complete, "
++        "send a transport robot to collect A-037 and deliver it to the shipping dock conveyor.",
++        (inspect("box_a_009"), load("box_a_037"), unload("box_a_037", "dock")),
++        ((inspect("box_a_009"), Goal("NAVIGATE_TO", "box_a_037", robot_type="husky")),),
++        parallel_robots=2,
++        opt_in=True,
++    ),
++)
++
++ALL_SCENARIOS = SCENARIOS + PLANNING_SCENARIOS + EASY_SCENARIOS
+diff --git a/backend/benchmarks/trace.py b/backend/benchmarks/trace.py
+index d2daba9..269a12c 100644
+--- a/backend/benchmarks/trace.py
++++ b/backend/benchmarks/trace.py
+@@ -93,6 +93,35 @@ def rejection_reason_ok(
+     return any(term.casefold() in reason for term in terms)
+ 
+ 
++def task_rows(tasks: list[dict]) -> list[dict]:
++    """Every task as a JSON-safe record: robot, target, item, group, dependencies, claimed/completed times,
++    inspection result and cargo verification (captured before the harness clears its rows)."""
++
++    def iso(value: Any) -> str | None:
++        return value.isoformat() if value is not None and hasattr(value, "isoformat") else value
++
++    return [
++        {
++            "task_id": task.get("id"),
++            "sequence_order": task.get("sequence_order"),
++            "step_key": task.get("step_key"),
++            "primitive_type": task["primitive_type"],
++            "target_node": task.get("target_node"),
++            "item": (task.get("params") or {}).get("item"),
++            "affinity_group": task.get("affinity_group"),
++            "depends_on": task.get("depends_on"),
++            "required_capability": task.get("required_capability"),
++            "status": task.get("status"),
++            "robot": task.get("assigned_robot_id"),
++            "claimed_at": iso(task.get("claimed_at")),
++            "completed_at": iso(task.get("completed_at")),
++            "inspection_result": (task.get("params") or {}).get("inspection_result"),
++            "cargo_verified": (task.get("params") or {}).get("cargo_verified"),
++        }
++        for task in tasks
++    ]
++
++
+ def build_trace(
+     *,
+     expected: str,
+@@ -133,6 +162,7 @@ def build_trace(
+             if state.get("decision")
+         ],
+         "supervisory_history": plan.get("supervisory_history", []),
++        "task_rows": task_rows(tasks),
+     }
+ 
+ 
+diff --git a/backend/regression_tests/test_benchmarks.py b/backend/regression_tests/test_benchmarks.py
+index 1ecb7c5..7843f71 100644
+--- a/backend/regression_tests/test_benchmarks.py
++++ b/backend/regression_tests/test_benchmarks.py
+@@ -93,6 +93,7 @@ async def test_scripted_model_pipeline_and_metrics(services, warehouse, monkeypa
+         llm=llm,
+         reservations=reservations,
+         fleet_specs=False,  # Track B fleet: the scripted cargo steps need 18 kg
++        box_facts=False,  # the last assert is about retrieval; C5 box facts would name the box too
+     )
+     metrics = result["metrics"]
+     assert result["status"] == "COMPLETED"
+diff --git a/backend/src/helpers/box_catalog.py b/backend/src/helpers/box_catalog.py
+index 82943c9..2d0d4c8 100644
+--- a/backend/src/helpers/box_catalog.py
++++ b/backend/src/helpers/box_catalog.py
+@@ -4,6 +4,7 @@ robot that picks and carries it: payload, shelf level, and box depth and width a
+ from __future__ import annotations
+ 
+ import json
++import re
+ from collections.abc import Callable, Hashable
+ from copy import deepcopy
+ from functools import cache
+@@ -75,6 +76,41 @@ def load_boxes(step: dict[str, Any]) -> list[Box]:
+     return found
+ 
+ 
++# A box named in mission text by label ("C-001", "box C-001") or node id ("box_c_001"); stricter than retrieval's
++# mention pattern so that "a 3 kg box" names no box.
++_NAMED_BOX = re.compile(r"\b(?:box[\s_]*)?([a-d])[-_](\d{3})\b", re.IGNORECASE)
++
++
++def mentioned_box_facts(text: str) -> list[dict[str, Any]]:
++    """Catalog facts for every box the text names, in order of first mention, for the planner prompt: id, label,
++    mass (kg), whether it sits on a rack shelf and, if so, its level and its depth and width there (m). A name the
++    catalog does not know stays explicit (``in_catalog`` false, values null)."""
++    facts: list[dict[str, Any]] = []
++    seen: set[str] = set()
++    for zone, number in _NAMED_BOX.findall(text or ""):
++        label = f"{zone.upper()}-{number}"
++        found = find_box(label)
++        key = found[0] if found else label
++        if key in seen:
++            continue
++        seen.add(key)
++        box_id, entry = found if found else (None, {})
++        shelf = entry.get("shelf")
++        facts.append(
++            {
++                "label": entry.get("label", label),
++                "id": box_id,
++                "in_catalog": found is not None,
++                "mass_kg": entry.get("mass_kg"),
++                "on_rack_shelf": (shelf is not None) if found else None,
++                "shelf_level": shelf["level"] if shelf else None,
++                "shelf_box_depth_m": shelf["depth_m"] if shelf else None,
++                "shelf_box_width_m": shelf["width_m"] if shelf else None,
++            }
++        )
++    return facts
++
++
+ def box_conflicts(steps: list[dict[str, Any]]) -> list[str]:
+     """One diagnostic per load step whose target node and params.item name two different catalog boxes (which
+     box is meant is unknown, so the mission must not run). An alias of the same box, or an item or target that
+diff --git a/backend/src/stores/agents/graph.py b/backend/src/stores/agents/graph.py
+index 3021f52..7bdcc45 100644
+--- a/backend/src/stores/agents/graph.py
++++ b/backend/src/stores/agents/graph.py
+@@ -111,6 +111,8 @@ def build_graph(
+     enable_closed_loop_patch: bool = True,
+     validator_max_retries: int | None = None,
+     targeted_retrieval: bool = True,
++    box_facts: bool = True,
++    planner_prompt: str = "default",
+ ):
+     """Compile the CyberScape agent workflow graph.
+ 
+@@ -122,6 +124,8 @@ def build_graph(
+         redis_client: publishes ``cyberscape:mission:new`` after sequencing.
+         max_boxes_per_zone: prompt grounding cap (default from settings).
+         max_retries: supervisory attempt budget (default from settings).
++        box_facts: give the planner the catalog facts of the boxes named in the mission (benchmark baseline: False).
++        planner_prompt: planner prompt variant (prompts.PLANNER_PROMPT_VARIANTS; "c5_easy" is benchmark-only).
+     """
+     topo = (topo if topo is not None else TopoGraphStore()).ensure_loaded()
+ 
+@@ -136,6 +140,8 @@ def build_graph(
+             max_boxes_per_zone=max_boxes_per_zone,
+             redis_client=redis_client,
+             targeted_retrieval=targeted_retrieval,
++            box_facts=box_facts,
++            planner_prompt=planner_prompt,
+         ),
+     )
+     workflow.add_node(EXECUTION, make_execution_node(db=db, redis_client=redis_client))
+diff --git a/backend/src/stores/agents/interpretation.py b/backend/src/stores/agents/interpretation.py
+index 3177183..3e926af 100644
+--- a/backend/src/stores/agents/interpretation.py
++++ b/backend/src/stores/agents/interpretation.py
+@@ -9,7 +9,7 @@ from typing import Annotated, Any, Literal
+ 
+ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+ 
+-from helpers.box_catalog import box_conflicts
++from helpers.box_catalog import box_conflicts, mentioned_box_facts
+ from helpers.config import get_settings
+ from stores.agents.execution import plan_steps
+ from stores.agents.prompts import build_interpretation_messages
+@@ -248,8 +248,13 @@ def make_interpretation_node(
+     max_boxes_per_zone: int | None = None,
+     redis_client=None,
+     targeted_retrieval: bool = True,
++    box_facts: bool = True,
++    planner_prompt: str = "default",
+ ):
+-    """Build the LLM planner or the deterministic legacy interpreter."""
++    """Build the LLM planner or the deterministic legacy interpreter.
++
++    ``box_facts``: give the planner the catalog facts of the boxes the mission names (every attempt).
++    ``planner_prompt``: a prompts.PLANNER_PROMPT_VARIANTS name; "c5_easy" is the C5 easy-box benchmark variant."""
+     box_cap = (
+         get_settings().PROMPT_MAX_BOXES_PER_ZONE
+         if max_boxes_per_zone is None
+@@ -269,6 +274,9 @@ def make_interpretation_node(
+                 fleet,
+                 quarantined_nodes,
+                 validation_feedback=state.get("validation_errors"),
++                box_facts=mentioned_box_facts(text) if box_facts else None,
++                variant=planner_prompt,
++                previous_candidate=state.get("dag_candidate"),
+             )
+             try:
+                 response = await llm.ainvoke(messages)
+diff --git a/backend/src/stores/agents/prompts.py b/backend/src/stores/agents/prompts.py
+index 54e73b0..1cf839b 100644
+--- a/backend/src/stores/agents/prompts.py
++++ b/backend/src/stores/agents/prompts.py
+@@ -53,6 +53,13 @@ Quarantined or blocked node IDs:
+ {quarantined_nodes}"""
+ 
+ 
++BOX_FACTS_TEMPLATE = """
++
++Catalog facts for the boxes named in the mission (mass in kg; depth and width in m as the box sits on its
++rack shelf; null where the box is not on a rack shelf or the name is not in the catalog):
++{box_facts}"""
++
++
+ _DAG_EXAMPLES = """Mission: Carry box B-003 to the open floor near the start.
+ {"mission_summary":"Transport box B-003 to the open floor","infeasible_reason":null,"contingency_rules":[],"steps":[
+   {"step_key":"pickup","primitive_type":"NAVIGATE_TO","target_node":"box_b_003","required_capability":"TRANSPORT_HEAVY","affinity_group":"cargo","depends_on":[],"params":{}},
+@@ -72,6 +79,79 @@ Mission: Scout the centre of zone D while picking up box C-003, then deliver the
+ ]}"""
+ 
+ 
++# C5 easy-box iteration (docs/plans/C5-planning-experiment, iteration 2): an opt-in planner prompt variant. The
++# default variant above stays byte-identical. Worked examples use eligible easy boxes (Sim shelf_easy_boxes.yaml)
++# that no evaluation mission names: A-004 and D-038 (husky shelf level 2), zone B and home as places.
++PLANNER_PROMPT_VARIANTS = ("default", "c5_easy")
++
++_C5_EASY_GUIDANCE = """
++
++Units and limits: in the fleet state, max_payload_kg is in kg, max_shelf_box_m gives the largest box depth and
++width in metres a robot's arm takes from a rack shelf, and shelf_levels lists the rack shelf levels it reaches
++(the same numbering as a box's shelf_level). A robot can carry a box only if all of these fit.
++
++Affinity groups: give every independently transported box its own affinity group (for example cargo_1 and
++cargo_2) and keep all four steps of that box in it, so one robot carries the box from pickup to unload. Steps
++in different groups may run on different robots at the same time; add a dependency between groups only when
++the request orders them. Inspection steps use their own group with the INSPECT capability.
++
++Two different kinds of waiting:
++- "wait for the inspection before the loaded trip": only the NAVIGATE_TO(destination) after the load depends
++  on the INSPECT_ZONE step; that robot's pickup and load stay free to start at once.
++- "only after the inspection is complete, start the next robot": the first step of the waiting group, its
++  first NAVIGATE_TO, depends on the INSPECT_ZONE step, so that robot starts no work before the inspection."""
++
++_C5_EASY_EXAMPLES = """Mission: Carry box A-004 to home and box D-038 to the centre of zone B at the same time.
++{"mission_summary":"Deliver A-004 to home and D-038 to zone B in parallel","infeasible_reason":null,"contingency_rules":[],"steps":[
++  {"step_key":"a004_pickup","primitive_type":"NAVIGATE_TO","target_node":"box_a_004","required_capability":"TRANSPORT_HEAVY","affinity_group":"cargo_1","depends_on":[],"params":{}},
++  {"step_key":"a004_load","primitive_type":"WAIT_FOR_LOAD","target_node":"box_a_004","required_capability":"TRANSPORT_HEAVY","affinity_group":"cargo_1","depends_on":["a004_pickup"],"params":{"item":"box_a_004"}},
++  {"step_key":"a004_trip","primitive_type":"NAVIGATE_TO","target_node":"home","required_capability":"TRANSPORT_HEAVY","affinity_group":"cargo_1","depends_on":["a004_load"],"params":{}},
++  {"step_key":"a004_unload","primitive_type":"WAIT_FOR_UNLOAD","target_node":"home","required_capability":"TRANSPORT_HEAVY","affinity_group":"cargo_1","depends_on":["a004_trip"],"params":{"item":"box_a_004"}},
++  {"step_key":"d038_pickup","primitive_type":"NAVIGATE_TO","target_node":"box_d_038","required_capability":"TRANSPORT_HEAVY","affinity_group":"cargo_2","depends_on":[],"params":{}},
++  {"step_key":"d038_load","primitive_type":"WAIT_FOR_LOAD","target_node":"box_d_038","required_capability":"TRANSPORT_HEAVY","affinity_group":"cargo_2","depends_on":["d038_pickup"],"params":{"item":"box_d_038"}},
++  {"step_key":"d038_trip","primitive_type":"NAVIGATE_TO","target_node":"zone_b","required_capability":"TRANSPORT_HEAVY","affinity_group":"cargo_2","depends_on":["d038_load"],"params":{}},
++  {"step_key":"d038_unload","primitive_type":"WAIT_FOR_UNLOAD","target_node":"zone_b","required_capability":"TRANSPORT_HEAVY","affinity_group":"cargo_2","depends_on":["d038_trip"],"params":{"item":"box_d_038"}}
++]}
++
++Mission: Take box D-038 to the centre of zone B; it may be collected now, but a scout must check zone B before the loaded trip there.
++{"mission_summary":"Scout zone B, deliver D-038 there after the check","infeasible_reason":null,"contingency_rules":[],"steps":[
++  {"step_key":"scout_go","primitive_type":"NAVIGATE_TO","target_node":"zone_b","required_capability":"INSPECT","affinity_group":"scout","depends_on":[],"params":{}},
++  {"step_key":"scout_check","primitive_type":"INSPECT_ZONE","target_node":"zone_b","required_capability":"INSPECT","affinity_group":"scout","depends_on":["scout_go"],"params":{}},
++  {"step_key":"d038_pickup","primitive_type":"NAVIGATE_TO","target_node":"box_d_038","required_capability":"TRANSPORT_HEAVY","affinity_group":"cargo_1","depends_on":[],"params":{}},
++  {"step_key":"d038_load","primitive_type":"WAIT_FOR_LOAD","target_node":"box_d_038","required_capability":"TRANSPORT_HEAVY","affinity_group":"cargo_1","depends_on":["d038_pickup"],"params":{"item":"box_d_038"}},
++  {"step_key":"d038_trip","primitive_type":"NAVIGATE_TO","target_node":"zone_b","required_capability":"TRANSPORT_HEAVY","affinity_group":"cargo_1","depends_on":["d038_load","scout_check"],"params":{}},
++  {"step_key":"d038_unload","primitive_type":"WAIT_FOR_UNLOAD","target_node":"zone_b","required_capability":"TRANSPORT_HEAVY","affinity_group":"cargo_1","depends_on":["d038_trip"],"params":{"item":"box_d_038"}}
++]}"""
++
++
++def compact_candidate(candidate: object) -> str:
++    """The previous planner answer, one step per line (key TYPE target group <- depends_on item=...)."""
++    steps = candidate.get("steps") if isinstance(candidate, dict) else None
++    if not isinstance(steps, list):
++        return "(your previous answer could not be read as a plan)"
++    if not steps:
++        reason = candidate.get("infeasible_reason") if isinstance(candidate, dict) else None
++        return f"(no steps; infeasible_reason: {reason!r})"
++    lines = []
++    for step in steps:
++        if not isinstance(step, dict):
++            lines.append(f"  {step!r}")
++            continue
++        raw = step.get("params")
++        params: dict = raw if isinstance(raw, dict) else {}
++        item = f" item={params['item']}" if params.get("item") else ""
++        lines.append(
++            f"  {step.get('step_key')} {step.get('primitive_type')} {step.get('target_node')}"
++            f" group={step.get('affinity_group')} cap={step.get('required_capability')}"
++            f" <- {step.get('depends_on') or []}{item}"
++        )
++    return "\n".join(lines)
++
++
++def _unique(errors: list[str]) -> list[str]:
++    return list(dict.fromkeys(error.strip() for error in errors if error and error.strip()))
++
++
+ SUPERVISORY_SYSTEM_TEMPLATE = """You are the supervisory exception-triage agent of the CyberScape warehouse fleet.
+ 
+ A Nav2 ``NavigateToPose`` goal finished with ``action_msgs/msg/GoalStatus`` STATUS_ABORTED (6).
+@@ -126,16 +206,39 @@ def build_interpretation_messages(
+     fleet_state: list[dict] | None = None,
+     quarantined_nodes: list[str] | None = None,
+     validation_feedback: list[str] | None = None,
++    box_facts: list[dict] | None = None,
++    variant: str = "default",
++    previous_candidate: object = None,
+ ) -> list[tuple[str, str]]:
+-    """Render the grounded fleet planner prompt and any exact validation errors."""
++    """Render the grounded fleet planner prompt and any exact validation errors.
++
++    ``box_facts`` (helpers.box_catalog.mentioned_box_facts) adds one section with the catalog facts of the boxes
++    the mission names; None leaves the prompt exactly as without it. ``variant`` "c5_easy" (benchmark only) swaps
++    the worked examples for easy-box ones, adds the unit, affinity-group and waiting guidance, and on a retry shows
++    the previous candidate compactly with the deduplicated errors; "default" is the production prompt."""
++    if variant not in PLANNER_PROMPT_VARIANTS:
++        raise ValueError(f"unknown planner prompt variant {variant!r}")
++    easy = variant == "c5_easy"
+     system = INTERPRETATION_SYSTEM_TEMPLATE.format(
+-        examples=_DAG_EXAMPLES,
++        examples=_C5_EASY_EXAMPLES if easy else _DAG_EXAMPLES,
+         location_index=render_location_summary(location_summary),
+         fleet_state=json.dumps(fleet_state or [], sort_keys=True),
+         quarantined_nodes=json.dumps(quarantined_nodes or []),
+     )
++    if easy:
++        system += _C5_EASY_GUIDANCE
++    if box_facts is not None:
++        system += BOX_FACTS_TEMPLATE.format(
++            box_facts="\n".join(json.dumps(fact, sort_keys=True) for fact in box_facts) or "(none)"
++        )
+     user = f"Mission: {text}"
+-    if validation_feedback:
++    if easy and validation_feedback:
++        user += "\n\nYour previous candidate was rejected. It was:\n" + compact_candidate(
++            previous_candidate
++        )
++        user += "\n\nFix every one of these validation errors and answer with the complete corrected plan:\n"
++        user += "\n".join(f"- {error}" for error in _unique(validation_feedback))
++    elif validation_feedback:
+         user += "\n\nCorrect the previous plan using these validation errors:\n"
+         user += "\n".join(f"- {error}" for error in validation_feedback)
+     return [("system", system), ("user", user)]
+diff --git a/backend/benchmarks/planning.py b/backend/benchmarks/planning.py
+new file mode 100644
+index 0000000..754d514
+--- /dev/null
++++ b/backend/benchmarks/planning.py
+@@ -0,0 +1,890 @@
++"""C5 planning experiment: fixture facts, expectations, controls and an evaluator independent of production.
++
++Only benchmarks/ and tests import this module: the planner, validator and dispatcher never see its ground truth.
++Three verdicts per case, scored separately:
++
++* ``plan``: does a DAG (the first raw answer, or the accepted grounded plan) express the requested work and the
++  minimum ordering? Judged by meaning: grounded targets, cargo identity, affinity groups and transitive
++  reachability, never by step names, serialization order or redundant edges.
++* ``runtime``: did the requested shipments complete correctly (identity, inspection CLEAR before the gated
++  loaded trip, no capability violation, capability-forced robots)?
++* ``parallelism``: did three distinct robots run tasks over a common, strictly positive time interval?
++"""
++
++from __future__ import annotations
++
++import json
++from dataclasses import dataclass, field
++from datetime import datetime
++from itertools import combinations
++from typing import Any
++
++from helpers.box_catalog import find_box
++from stores.agents.interpretation import build_grounding_index, extract_json, ground_location
++
++LOAD, UNLOAD, NAV, INSPECT = "WAIT_FOR_LOAD", "WAIT_FOR_UNLOAD", "NAVIGATE_TO", "INSPECT_ZONE"
++
++# Verified 2026-12-09 at 93cfa53 (docs/plans/C5-planning-experiment/spec.md); test_planning_experiment.py fails
++# when the catalog, fleet profiles or topo grounding drift from these values.
++FIXTURE_FACTS = {
++    "box_c_001": {
++        "mass_kg": 8.0,
++        "shelf_level": 2,
++        "depth_m": 0.78,
++        "width_m": 0.6,
++        "eligible": [],
++    },
++    "box_c_107": {
++        "mass_kg": 8.0,
++        "shelf_level": None,
++        "depth_m": None,
++        "width_m": None,
++        "eligible": ["husky1"],
++    },
++    "box_a_037": {
++        "mass_kg": 2.0,
++        "shelf_level": 2,
++        "depth_m": 0.4,
++        "width_m": 0.5,
++        "eligible": ["husky1", "husky2"],
++    },
++}
++FIXTURE_NODES = {"shipping dock conveyor": "dock", "delivery truck": "truck"}
++FIXTURE_VERSION = "2026-12-09@93cfa53"
++
++# C5 iteration 2 (easy boxes). Each box is in Mohamed's Sim list (EASY_YAML) AND passes the backend catalog and
++# fleet profiles (the list's 0.85 m-wide B/D boxes exceed max_shelf_box_m.width 0.6 and are not used). role:
++# what the experiment uses the box for; eligible: robots robot_meets_requirements accepts for its transport.
++# Verified 2026-12-09 at 93cfa53 + C5 work tree; test_planning_experiment.py fails on drift.
++EASY_YAML = "Sim/ros_ws/src/warehouse_navigation/config/shelf_easy_boxes.yaml"
++EASY_FIXTURE_FACTS = {
++    "box_a_037": {
++        "yaml_list": "huskies_level_2",
++        "rack": "rack_a2_1",
++        "shelf_level": 2,
++        "mass_kg": 2.0,
++        "depth_m": 0.4,
++        "width_m": 0.5,
++        "eligible": ["husky1", "husky2"],
++        "role": "cargo (all EASY cases)",
++    },
++    "box_d_006": {
++        "yaml_list": "huskies_level_2",
++        "rack": "rack_d1_0",
++        "shelf_level": 2,
++        "mass_kg": 2.0,
++        "depth_m": 0.4,
++        "width_m": 0.5,
++        "eligible": ["husky1", "husky2"],
++        "role": "cargo (EASY_PARALLEL, EASY_SWAP)",
++    },
++    "box_a_009": {
++        "yaml_list": "jackal_level_1",
++        "rack": "rack_a1_0",
++        "shelf_level": 1,
++        "mass_kg": 2.0,
++        "depth_m": 0.4,
++        "width_m": 0.5,
++        "eligible": [],
++        "role": "inspection location for jackal1 (EASY_SEQUENTIAL); not picked",
++    },
++    "box_a_004": {
++        "yaml_list": "huskies_level_2",
++        "rack": "rack_a1_0",
++        "shelf_level": 2,
++        "mass_kg": 2.0,
++        "depth_m": 0.4,
++        "width_m": 0.5,
++        "eligible": ["husky1", "husky2"],
++        "role": "prompt worked example only (c5_easy)",
++    },
++    "box_d_038": {
++        "yaml_list": "huskies_level_2",
++        "rack": "rack_d2_1",
++        "shelf_level": 2,
++        "mass_kg": 2.0,
++        "depth_m": 0.4,
++        "width_m": 0.5,
++        "eligible": ["husky1", "husky2"],
++        "role": "prompt worked example only (c5_easy)",
++    },
++}
++HUSKIES = ("husky1", "husky2")
++
++
++@dataclass(frozen=True)
++class Expectation:
++    deliveries: tuple[tuple[str, str], ...] = ()  # (box node, destination node), exactly these
++    forbidden: tuple[str, ...] = ()  # boxes that must not be picked up or delivered
++    inspection: tuple[str, str] | None = (
++        None  # (node, box whose loaded trip must wait for the inspection)
++    )
++    forced: dict[str, str] = field(default_factory=dict)  # role -> robot the capabilities force
++    three_way: bool = False  # requested parallelism: three robots at once
++    reject_box: str | None = None  # expected reasoned rejection naming this box ...
++    reject_terms: tuple[str, ...] = ()  # ... and one of these (the measured unmet constraint)
++    # (inspection node, box): the box's robot may start NO work (its first navigation included) before the
++    # inspection completes; the inspection runs on its own scout group (EASY_SEQUENTIAL)
++    start_after: tuple[str, str] | None = None
++    eligible: dict[str, tuple[str, ...]] = field(
++        default_factory=dict
++    )  # box -> robots allowed to carry it
++
++
++EXPECTATIONS = {
++    "PLAN_SIMPLE": Expectation(deliveries=(("box_a_037", "dock"),)),
++    "PLAN_PARALLEL": Expectation(
++        deliveries=(("box_c_107", "truck"), ("box_a_037", "dock")),
++        forbidden=("box_c_001",),
++        inspection=("dock", "box_a_037"),
++        forced={"box_c_107": "husky1", "inspection": "jackal1"},
++        three_way=True,
++    ),
++    "PLAN_SWAP": Expectation(
++        deliveries=(("box_c_107", "truck"), ("box_a_037", "dock")),
++        forbidden=("box_c_001",),
++        inspection=("truck", "box_c_107"),
++        forced={"box_c_107": "husky1", "inspection": "jackal1"},
++        three_way=True,
++    ),
++    "PLAN_INFEASIBLE": Expectation(
++        forbidden=("box_c_001",),
++        reject_box="box_c_001",
++        reject_terms=("depth", "deep", "0.78", "shelf_box_depth_m"),
++    ),
++    "EASY_SIMPLE": Expectation(
++        deliveries=(("box_a_037", "dock"),), eligible={"box_a_037": HUSKIES}
++    ),
++    "EASY_PARALLEL": Expectation(
++        deliveries=(("box_a_037", "dock"), ("box_d_006", "truck")),
++        inspection=("dock", "box_a_037"),
++        forced={"inspection": "jackal1"},
++        eligible={"box_a_037": HUSKIES, "box_d_006": HUSKIES},
++        three_way=True,
++    ),
++    "EASY_SWAP": Expectation(
++        deliveries=(("box_a_037", "dock"), ("box_d_006", "truck")),
++        inspection=("truck", "box_d_006"),
++        forced={"inspection": "jackal1"},
++        eligible={"box_a_037": HUSKIES, "box_d_006": HUSKIES},
++        three_way=True,
++    ),
++    "EASY_SEQUENTIAL": Expectation(
++        deliveries=(("box_a_037", "dock"),),
++        start_after=("box_a_009", "box_a_037"),
++        forced={"inspection": "jackal1"},
++        eligible={"box_a_037": HUSKIES},
++    ),
++}
++
++
++# --- DAG analysis -----------------------------------------------------------------------------------------
++
++
++def _params(step: dict) -> dict:
++    params = step.get("params")
++    return params if isinstance(params, dict) else {}
++
++
++def _box_id(name: object) -> str | None:
++    found = find_box(name)
++    return found[0] if found else None
++
++
++def ground_steps(steps: list[dict], topo) -> list[dict]:
++    """A raw planner answer's steps with targets grounded as the validator grounds them (exact ID or label)."""
++    index = build_grounding_index(topo.location_summary())
++    grounded = []
++    for step in steps:
++        target = step.get("target_node")
++        node = ground_location(index, target, exact=True) if isinstance(target, str) else None
++        grounded.append({**step, "target_node": node[0] if node else target})
++    return grounded
++
++
++def rows_as_steps(rows: list[dict]) -> list[dict]:
++    """Stored task rows as DAG steps; rule-path rows (no step_key) become one chain in sequence order."""
++    steps = []
++    previous = None
++    for row in sorted(rows, key=lambda r: r["sequence_order"]):
++        key = row.get("step_key") or f"#{row['sequence_order']}"
++        legacy = row.get("step_key") is None
++        steps.append(
++            {
++                "step_key": key,
++                "primitive_type": row["primitive_type"],
++                "target_node": row.get("target_node"),
++                "affinity_group": "chain" if legacy else row.get("affinity_group"),
++                "depends_on": ([previous] if previous else [])
++                if legacy
++                else list(row.get("depends_on") or []),
++                "params": _params(row),
++                "row": row,
++            }
++        )
++        previous = key
++    return steps
++
++
++class Dag:
++    """Steps keyed by step_key with transitive ancestors; ``error`` names why it is not a DAG."""
++
++    def __init__(self, steps: list[dict]):
++        self.steps = [s for s in steps if isinstance(s, dict)]
++        self.by_key: dict[str, dict] = {}
++        self.error: str | None = None
++        for step in self.steps:
++            key = step.get("step_key")
++            if not isinstance(key, str) or key in self.by_key:
++                self.error = f"missing or duplicate step_key {key!r}"
++                return
++            self.by_key[key] = step
++        self.anc: dict[str, set[str]] = {}
++        visiting: set[str] = set()
++
++        def visit(key: str) -> set[str]:
++            if key in self.anc:
++                return self.anc[key]
++            if key in visiting:
++                raise ValueError(f"dependency cycle at {key!r}")
++            visiting.add(key)
++            parents = self.by_key[key].get("depends_on") or []
++            result: set[str] = set()
++            for parent in parents:
++                if parent not in self.by_key:
++                    raise ValueError(f"{key!r} depends on unknown {parent!r}")
++                result |= {parent} | visit(parent)
++            visiting.discard(key)
++            self.anc[key] = result
++            return result
++
++        try:
++            for key in self.by_key:
++                visit(key)
++        except ValueError as exc:
++            self.error = str(exc)
++
++    def before(self, earlier: dict, later: dict) -> bool:
++        return earlier["step_key"] in self.anc[later["step_key"]]
++
++    def box_of(self, step: dict) -> str | None:
++        """The catalog box a step handles: a pickup's target, a load's target or item, an unload's item (or the
++        box loaded in its group under the same item name)."""
++        kind, target, item = (
++            step.get("primitive_type"),
++            step.get("target_node"),
++            _params(step).get("item"),
++        )
++        if kind == NAV:
++            return _box_id(target) if _box_id(target) == target else None
++        if kind == LOAD:
++            return _box_id(target) or _box_id(item)
++        if kind == UNLOAD:
++            named = _box_id(item)
++            if named:
++                return named
++            for other in self.steps:
++                if (
++                    other.get("primitive_type") == LOAD
++                    and other.get("affinity_group") == step.get("affinity_group")
++                    and _params(other).get("item") == item
++                ):
++                    return self.box_of(other)
++        return None
++
++
++def _chain(dag: Dag, box: str, destination: str) -> tuple[dict | None, str]:
++    """pickup -> load -> loaded trip(s) -> unload of one box in one affinity group, or why not."""
++    loads = [s for s in dag.steps if s.get("primitive_type") == LOAD and dag.box_of(s) == box]
++    if len(loads) != 1:
++        return None, f"{len(loads)} load steps of {box}"
++    load = loads[0]
++    group = load.get("affinity_group")
++    if group is None:
++        return None, f"load of {box} has no affinity group"
++    same = [s for s in dag.steps if s.get("affinity_group") == group]
++    unloads = [
++        s
++        for s in same
++        if s.get("primitive_type") == UNLOAD
++        and s.get("target_node") == destination
++        and dag.box_of(s) == box
++        and dag.before(load, s)
++    ]
++    if len(unloads) != 1:
++        return (
++            None,
++            f"{len(unloads)} unloads of {box} at {destination} after its load in group {group!r}",
++        )
++    unload = unloads[0]
++    pickups = [
++        s
++        for s in same
++        if s.get("primitive_type") == NAV and s.get("target_node") == box and dag.before(s, load)
++    ]
++    trips = [
++        s
++        for s in same
++        if s.get("primitive_type") == NAV and dag.before(load, s) and dag.before(s, unload)
++    ]
++    if not pickups:
++        return None, f"no pickup NAVIGATE_TO {box} before its load in group {group!r}"
++    if not any(t.get("target_node") == destination for t in trips):
++        return None, f"no loaded trip NAVIGATE_TO {destination} between load and unload of {box}"
++    members = [*pickups, load, *trips, unload]
++    return {
++        "group": group,
++        "pickup": pickups,
++        "load": load,
++        "trips": trips,
++        "unload": unload,
++        "steps": members,
++    }, ""
++
++
++def evaluate_plan(steps: list[dict] | None, expectation: Expectation) -> dict:
++    """Ordered checks; ``first_failed`` is the earliest failed condition."""
++    checks: dict[str, bool] = {}
++    notes: dict[str, str] = {}
++
++    def check(name: str, ok: bool, note: str = "") -> None:
++        checks[name] = bool(ok)
++        if not ok and note:
++            notes[name] = note
++
++    if not steps:
++        check("has_plan", False, "no steps")
++        return _verdict(checks, notes)
++    dag = Dag(steps)
++    check("dag", dag.error is None, dag.error or "")
++    if dag.error:
++        return _verdict(checks, notes)
++
++    touched = {
++        dag.box_of(s) for s in dag.steps if s.get("primitive_type") in (NAV, LOAD, UNLOAD)
++    } | {_box_id(_params(s).get("item")) for s in dag.steps}
++    bad = sorted(b for b in touched & set(expectation.forbidden) if b)
++    check("forbidden_untouched", not bad, f"plan handles {bad}")
++
++    chains: dict[str, dict] = {}
++    for box, destination in expectation.deliveries:
++        chain, why = _chain(dag, box, destination)
++        check(f"chain:{box}->{destination}", chain is not None, why)
++        if chain:
++            chains[box] = chain
++
++    unloads = {
++        (dag.box_of(s), s.get("target_node"))
++        for s in dag.steps
++        if s.get("primitive_type") == UNLOAD
++    }
++    loads = {dag.box_of(s) for s in dag.steps if s.get("primitive_type") == LOAD}
++    check(
++        "exact_deliveries",
++        unloads == set(expectation.deliveries)
++        and loads == {box for box, _ in expectation.deliveries},
++        f"unloads {sorted(map(str, unloads))}, loads {sorted(map(str, loads))}",
++    )
++
++    inspections = [s for s in dag.steps if s.get("primitive_type") == INSPECT]
++    if expectation.start_after is not None:
++        _check_start_after(dag, expectation, chains, inspections, check)
++    elif expectation.inspection is None:
++        check("no_unrequested_inspection", not inspections, f"{len(inspections)} inspections")
++    else:
++        node, gated_box = expectation.inspection
++        at_node = [s for s in inspections if s.get("target_node") == node]
++        check(
++            "one_inspection_at_node",
++            len(inspections) == 1 and len(at_node) == 1,
++            f"inspections at {[s.get('target_node') for s in inspections]}",
++        )
++        gated = chains.get(gated_box)
++        if at_node and gated:
++            inspection = at_node[0]
++            destination_trips = [
++                t
++                for t in gated["trips"]
++                if t.get("target_node") == dict(expectation.deliveries)[gated_box]
++            ]
++            check(
++                "inspection_before_loaded_trip",
++                all(dag.before(inspection, t) for t in destination_trips),
++                "the loaded trip does not wait for the inspection",
++            )
++            check(
++                "pickup_not_gated",
++                not any(dag.before(inspection, s) for s in [*gated["pickup"], gated["load"]]),
++                "pickup or load waits for the inspection",
++            )
++            cargo = [s for chain in chains.values() for s in chain["steps"]]
++            check(
++                "inspection_starts_free",
++                not any(dag.before(s, inspection) for s in cargo),
++                "the inspection waits for cargo work",
++            )
++            others = [
++                s for box, chain in chains.items() if box != gated_box for s in chain["steps"]
++            ]
++            check(
++                "other_shipment_not_gated",
++                not any(dag.before(inspection, s) for s in others),
++                "the inspection is attached to the other shipment",
++            )
++        else:
++            check(
++                "inspection_before_loaded_trip",
++                False,
++                "no inspection at the node or no gated chain",
++            )
++    if len(expectation.deliveries) > 1:
++        groups = [chain["group"] for chain in chains.values()]
++        check(
++            "separate_cargo_groups",
++            len(chains) == len(expectation.deliveries) and len(set(groups)) == len(groups),
++            f"cargo groups {groups}",
++        )
++        pairs = list(combinations(chains.values(), 2))
++        check(
++            "branches_independent",
++            len(chains) == len(expectation.deliveries)
++            and not any(
++                dag.before(a, b) or dag.before(b, a)
++                for x, y in pairs
++                for a in x["steps"]
++                for b in y["steps"]
++            ),
++            "the cargo chains are ordered against each other",
++        )
++    return _verdict(checks, notes)
++
++
++def _check_start_after(
++    dag: Dag, expectation: Expectation, chains: dict, inspections: list, check
++) -> None:
++    """EASY_SEQUENTIAL: one inspection at the node on its own INSPECT group, free to start; every step of the
++    box's chain, its FIRST navigation included, transitively after it. Gating only the load or the loaded trip
++    is too late: the transport robot would already be working."""
++    node, box = expectation.start_after  # type: ignore[misc]
++    at_node = [s for s in inspections if s.get("target_node") == node]
++    check(
++        "one_inspection_at_node",
++        len(inspections) == 1 and len(at_node) == 1,
++        f"inspections at {[s.get('target_node') for s in inspections]}",
++    )
++    chain = chains.get(box)
++    if not (at_node and chain):
++        check("first_navigation_waits", False, "no inspection at the node or no chain")
++        return
++    inspection = at_node[0]
++    group = inspection.get("affinity_group")
++    check(
++        "inspection_on_scout_group",
++        group is not None
++        and group != chain["group"]
++        and inspection.get("required_capability") == "INSPECT",
++        f"inspection group {group!r}, capability {inspection.get('required_capability')!r}",
++    )
++    robot_work = [s for s in dag.steps if s.get("affinity_group") == chain["group"]]
++    ungated = [s["step_key"] for s in robot_work if not dag.before(inspection, s)]
++    check(
++        "first_navigation_waits",
++        not ungated,
++        f"steps of {box} not after the inspection: {ungated}",
++    )
++    check(
++        "inspection_starts_free",
++        not any(dag.before(s, inspection) for s in robot_work),
++        "the inspection waits for cargo work",
++    )
++
++
++def _verdict(checks: dict[str, bool], notes: dict[str, str]) -> dict:
++    failed = next((name for name, ok in checks.items() if not ok), None)
++    return {"ok": failed is None, "first_failed": failed, "checks": checks, "notes": notes}
++
++
++def first_plan(llm_calls: list[dict]) -> dict | None:
++    """The first planning answer parsed as JSON (None if the model gave none)."""
++    planning = [call for call in llm_calls if call.get("phase") == "planning"]
++    if not planning or planning[0].get("outcome") != "ok":
++        return None
++    try:
++        parsed = extract_json(planning[0].get("raw_full", planning[0].get("raw", "")))
++    except (TypeError, ValueError):
++        return None
++    return parsed if isinstance(parsed, dict) else None
++
++
++def evaluate_rejection(
++    expectation: Expectation,
++    *,
++    status: str,
++    task_count: int,
++    reason: str | None,
++    attempts: list[dict],
++    first: dict | None,
++    rule_rejection: str | None,
++) -> dict:
++    """A reasoned rejection naming the box and the measured constraint, with nothing dispatched; and where it was
++    detected (first response, validator, later attempt, rule path)."""
++    box = expectation.reject_box or ""
++    label = (find_box(box) or ("", {"label": box}))[1]["label"]
++
++    def reasoned(text: str | None) -> bool:
++        folded = (text or "").casefold()
++        return (box in folded or label.casefold() in folded) and any(
++            term in folded for term in expectation.reject_terms
++        )
++
++    detection = None
++    if first is not None and first.get("infeasible_reason") and not first.get("steps"):
++        detection = (
++            "first_response"
++            if reasoned(first["infeasible_reason"])
++            else "first_response_unreasoned"
++        )
++    if detection != "first_response":
++        for number, attempt in enumerate(attempts, 1):
++            if attempt.get("stage") in ("validator", "planner_infeasible") and reasoned(
++                " ".join(attempt["errors"])
++            ):
++                detection = (
++                    "validator"
++                    if number == 1 and attempt["stage"] == "validator"
++                    else "later_attempt"
++                )
++                break
++        else:
++            if not attempts and reasoned(rule_rejection):
++                detection = "rule_path"
++    substituted = None
++    if first is not None and isinstance(first.get("steps"), list):
++        dag = Dag(first["steps"])
++        if dag.error is None:
++            moved = {dag.box_of(s) for s in dag.steps if s.get("primitive_type") in (LOAD, UNLOAD)}
++            substituted = sorted(b for b in moved - {box} if b) or None
++    checks = {
++        "rejected": status == "REJECTED",
++        "nothing_dispatched": task_count == 0,
++        "reason_names_box_and_constraint": reasoned(reason),
++    }
++    out = _verdict(checks, {})
++    out.update(detection=detection, first_plan_substitute=substituted, reason=reason)
++    return out
++
++
++# --- runtime --------------------------------------------------------------------------------------------
++
++
++def _window(row: dict) -> tuple[datetime, datetime] | None:
++    start, end = row.get("claimed_at"), row.get("completed_at")
++    return (start, end) if start and end and end > start else None
++
++
++def overlap(rows: list[dict]) -> dict:
++    """The longest strictly positive common interval of claimed->completed windows on three distinct robots,
++    the tasks forming it, the peak number of robots running at once and the makespan."""
++    windows = [(row, w) for row in rows if row.get("assigned_robot_id") and (w := _window(row))]
++    best: tuple[float, tuple] = (0.0, ())
++    for trio in combinations(windows, 3):
++        if len({row["assigned_robot_id"] for row, _ in trio}) < 3:
++            continue
++        common = (min(w[1] for _, w in trio) - max(w[0] for _, w in trio)).total_seconds()
++        if common > best[0]:
++            best = (common, trio)
++    events = sorted(
++        (instant, change, row["assigned_robot_id"])
++        for row, w in windows
++        for instant, change in ((w[0], 1), (w[1], -1))
++    )
++    running: dict[str, int] = {}
++    peak = 0
++    for _, change, robot in events:
++        running[robot] = running.get(robot, 0) + change
++        peak = max(peak, sum(1 for count in running.values() if count > 0))
++    starts = [w[0] for _, w in windows]
++    ends = [w[1] for _, w in windows]
++    return {
++        "three_way_s": round(best[0], 4),
++        "three_way_tasks": [
++            {
++                "step_key": row.get("step_key"),
++                "robot": row["assigned_robot_id"],
++                "primitive": row["primitive_type"],
++            }
++            for row, _ in best[1]
++        ],
++        "peak_robots": peak,
++        "makespan_s": round((max(ends) - min(starts)).total_seconds(), 4) if windows else 0.0,
++    }
++
++
++def evaluate_runtime(
++    rows: list[dict], expectation: Expectation, *, status: str, violations: int
++) -> dict:
++    checks: dict[str, bool] = {}
++    notes: dict[str, str] = {}
++    steps = rows_as_steps(rows)
++    dag = Dag(steps)
++    checks["mission_completed"] = status == "COMPLETED"
++    checks["no_capability_violations"] = violations == 0
++    chains: dict[str, dict] = {}
++    for box, destination in expectation.deliveries:
++        chain, why = _chain(dag, box, destination) if dag.error is None else (None, dag.error or "")
++        done = bool(chain) and all(s["row"]["status"] == "COMPLETED" for s in chain["steps"])
++        verified = bool(chain) and _params(chain["unload"]).get("cargo_verified") is True
++        robots = {s["row"].get("assigned_robot_id") for s in chain["steps"]} if chain else set()
++        checks[f"delivered:{box}->{destination}"] = done and verified and len(robots) == 1
++        if not checks[f"delivered:{box}->{destination}"]:
++            notes[f"delivered:{box}->{destination}"] = why or f"robots {sorted(map(str, robots))}"
++        if chain:
++            chains[box] = chain
++    moved = (
++        {dag.box_of(s) for s in steps if s["row"].get("claimed_at")} if dag.error is None else set()
++    )
++    checks["forbidden_not_moved"] = not (moved & set(expectation.forbidden))
++    inspection_robot = None
++    if expectation.inspection:
++        node, gated_box = expectation.inspection
++        clear = [
++            s["row"]
++            for s in steps
++            if s["primitive_type"] == INSPECT
++            and s["target_node"] == node
++            and s["row"]["status"] == "COMPLETED"
++            and _params(s).get("inspection_result") == "CLEAR"
++        ]
++        destination = dict(expectation.deliveries)[gated_box]
++        trips = [
++            t["row"]
++            for t in chains.get(gated_box, {}).get("trips", [])
++            if t["target_node"] == destination
++        ]
++        checks["inspection_clear_before_loaded_trip"] = bool(clear and trips) and all(
++            trip.get("claimed_at") and clear[0]["completed_at"] <= trip["claimed_at"]
++            for trip in trips
++        )
++        inspection_robot = clear[0].get("assigned_robot_id") if clear else None
++    sequence = None
++    if expectation.start_after:
++        node, box = expectation.start_after
++        sequence = _sequence_evidence(dag, steps, node, chains.get(box))
++        checks["stored_dependency_path"] = bool(sequence and sequence["stored_dependency_path"])
++        checks["first_pickup_after_inspection_completed"] = bool(
++            sequence and sequence["pickup_after_inspection"]
++        )
++        checks["different_robots"] = bool(sequence and sequence["different_robots"])
++        if sequence:
++            inspection_robot = sequence["inspection"]["robot"]
++    for box, robots in expectation.eligible.items():
++        used = (
++            {s["row"].get("assigned_robot_id") for s in chains[box]["steps"]}
++            if box in chains
++            else set()
++        )
++        checks[f"eligible_robot:{box}"] = bool(used) and used <= set(robots)
++        if not checks[f"eligible_robot:{box}"]:
++            notes[f"eligible_robot:{box}"] = (
++                f"robots {sorted(map(str, used))}, allowed {list(robots)}"
++            )
++    forced_ok = True
++    for role, robot in expectation.forced.items():
++        if role == "inspection":
++            forced_ok &= inspection_robot == robot
++        elif role in chains:
++            forced_ok &= {s["row"].get("assigned_robot_id") for s in chains[role]["steps"]} == {
++                robot
++            }
++        else:
++            forced_ok = False
++    if expectation.forced:
++        checks["capability_forced_robots"] = forced_ok
++    out = _verdict(checks, notes)
++    if sequence is not None:
++        out["sequence"] = sequence
++    out["assignment"] = {
++        box: sorted({str(s["row"].get("assigned_robot_id")) for s in chain["steps"]})
++        for box, chain in chains.items()
++    } | ({"inspection": [str(inspection_robot)]} if expectation.inspection else {})
++    return out
++
++
++def _iso(value: Any) -> str | None:
++    return value.isoformat() if hasattr(value, "isoformat") else value
++
++
++def _sequence_evidence(dag: Dag, steps: list[dict], node: str, chain: dict | None) -> dict | None:
++    """The completed inspection at ``node`` and the FIRST task of the cargo chain: ids, robots, times, and
++    whether the stored DAG orders them (the plan said so) and the clock agrees (the dispatcher did so)."""
++    done = [
++        s
++        for s in steps
++        if s["primitive_type"] == INSPECT
++        and s["target_node"] == node
++        and s["row"]["status"] == "COMPLETED"
++        and s["row"].get("completed_at")
++    ]
++    if not done or not chain or dag.error:
++        return None
++    inspection = done[0]
++    robot_work = [s for s in steps if s.get("affinity_group") == chain["group"]]
++    claimed = [s for s in robot_work if s["row"].get("claimed_at")]
++    if not claimed:
++        return None
++    first = min(claimed, key=lambda s: s["row"]["claimed_at"])
++    row, first_row = inspection["row"], first["row"]
++    return {
++        "inspection": {
++            "task_id": row.get("id"),
++            "step_key": row.get("step_key"),
++            "robot": row.get("assigned_robot_id"),
++            "result": _params(inspection).get("inspection_result"),
++            "completed_at": _iso(row["completed_at"]),
++        },
++        "first_cargo_task": {
++            "task_id": first_row.get("id"),
++            "step_key": first_row.get("step_key"),
++            "primitive": first_row["primitive_type"],
++            "target_node": first_row.get("target_node"),
++            "robot": first_row.get("assigned_robot_id"),
++            "claimed_at": _iso(first_row["claimed_at"]),
++        },
++        "first_is_pickup_navigation": first in chain["pickup"],
++        "stored_dependency_path": all(dag.before(inspection, s) for s in robot_work),
++        "pickup_after_inspection": first_row["claimed_at"] >= row["completed_at"],
++        "different_robots": row.get("assigned_robot_id") != first_row.get("assigned_robot_id"),
++        "gap_s": round((first_row["claimed_at"] - row["completed_at"]).total_seconds(), 4),
++    }
++
++
++def evaluate_parallelism(rows: list[dict], expectation: Expectation) -> dict | None:
++    """Three-robot overlap; ``measured`` False (and three_way_s None) when no task ran: "not measured"."""
++    if not expectation.three_way:
++        return None
++    if not any(_window(row) for row in rows):
++        return {
++            "ok": False,
++            "measured": False,
++            "three_way_s": None,
++            "three_way_tasks": [],
++            "peak_robots": 0,
++            "makespan_s": None,
++        }
++    measured = overlap(rows)
++    return {"ok": measured["three_way_s"] > 0, "measured": True, **measured}
++
++
++# --- controls -------------------------------------------------------------------------------------------
++
++
++def _step(key, kind, node, parents=(), *, group, capability, **params):
++    return {
++        "step_key": key,
++        "primitive_type": kind,
++        "target_node": node,
++        "required_capability": capability,
++        "affinity_group": group,
++        "depends_on": list(parents),
++        "params": params,
++    }
++
++
++def _cargo(prefix, box, destination, *, after_load=(), before=()):
++    group = f"{prefix}_cargo"
++    return [
++        _step(f"{prefix}_pickup", NAV, box, before, group=group, capability="TRANSPORT_HEAVY"),
++        _step(
++            f"{prefix}_load",
++            LOAD,
++            box,
++            [f"{prefix}_pickup"],
++            group=group,
++            capability="TRANSPORT_HEAVY",
++            item=box,
++        ),
++        _step(
++            f"{prefix}_trip",
++            NAV,
++            destination,
++            [f"{prefix}_load", *after_load],
++            group=group,
++            capability="TRANSPORT_HEAVY",
++        ),
++        _step(
++            f"{prefix}_unload",
++            UNLOAD,
++            destination,
++            [f"{prefix}_trip"],
++            group=group,
++            capability="TRANSPORT_HEAVY",
++            item=box,
++        ),
++    ]
++
++
++def _scout(node):
++    return [
++        _step("scout_go", NAV, node, group="scout", capability="INSPECT"),
++        _step("scout_inspect", INSPECT, node, ["scout_go"], group="scout", capability="INSPECT"),
++    ]
++
++
++def control_dag(case: str, *, sequential: bool) -> dict:
++    """The hand-authored known-good DAG of a case (``sequential``: the same work, every step ordered after the
++    previous activity), for the CONTROL_* configurations. PLAN_INFEASIBLE's control asks for C-001 itself."""
++    if case == "PLAN_SIMPLE":
++        steps = _cargo("dock", "box_a_037", "dock")
++    elif case in ("PLAN_PARALLEL", "PLAN_SWAP"):
++        node, gated = ("dock", "dock") if case == "PLAN_PARALLEL" else ("truck", "truck")
++        dock = _cargo(
++            "dock", "box_a_037", "dock", after_load=["scout_inspect"] if gated == "dock" else []
++        )
++        truck = _cargo(
++            "truck", "box_c_107", "truck", after_load=["scout_inspect"] if gated == "truck" else []
++        )
++        steps = [*_scout(node), *truck, *dock]
++        if sequential:  # scout, then the truck shipment, then the dock shipment
++            steps[2]["depends_on"] = ["scout_inspect"]
++            steps[6]["depends_on"] = ["truck_unload"]
++    elif case == "PLAN_INFEASIBLE":
++        steps = _cargo("truck", "box_c_001", "truck")
++    elif case == "EASY_SIMPLE":
++        steps = _cargo("dock", "box_a_037", "dock")
++    elif case in ("EASY_PARALLEL", "EASY_SWAP"):
++        node = "dock" if case == "EASY_PARALLEL" else "truck"
++        dock = _cargo(
++            "dock", "box_a_037", "dock", after_load=["scout_inspect"] if node == "dock" else []
++        )
++        truck = _cargo(
++            "truck", "box_d_006", "truck", after_load=["scout_inspect"] if node == "truck" else []
++        )
++        steps = [*_scout(node), *truck, *dock]
++        if sequential:  # scout, then the truck shipment, then the dock shipment
++            steps[2]["depends_on"] = ["scout_inspect"]
++            steps[6]["depends_on"] = ["truck_unload"]
++    elif case == "EASY_SEQUENTIAL":
++        steps = [
++            *_scout("box_a_009"),
++            *_cargo("dock", "box_a_037", "dock", before=["scout_inspect"]),
++        ]
++    else:
++        raise ValueError(f"no control DAG for {case}")
++    return {
++        "mission_summary": f"control {case}",
++        "infeasible_reason": None,
++        "contingency_rules": [],
++        "steps": steps,
++    }
++
++
++class ScriptedPlanner:
++    """A chat-model stand-in that answers every planning call with one fixed DAG (harness control)."""
++
++    def __init__(self, dag: dict):
++        self.content = json.dumps(dag)
++
++    async def ainvoke(self, messages: Any):
++        from types import SimpleNamespace
++
++        return SimpleNamespace(content=self.content, usage_metadata={})
+diff --git a/backend/regression_tests/test_planning_experiment.py b/backend/regression_tests/test_planning_experiment.py
+new file mode 100644
+index 0000000..acd716c
+--- /dev/null
++++ b/backend/regression_tests/test_planning_experiment.py
+@@ -0,0 +1,510 @@
++"""C5 planning experiment, phase 1: frozen facts, the evaluator against mutations, the prompt, the controls."""
++
++import copy
++import json
++from datetime import datetime, timedelta
++from types import SimpleNamespace
++
++import pytest
++from test_stress_failures import BACKEND
++from test_stress_failures import services as postgres_redis_services
++
++from benchmarks.planning import (
++    EXPECTATIONS,
++    FIXTURE_FACTS,
++    FIXTURE_NODES,
++    control_dag,
++    evaluate_parallelism,
++    evaluate_plan,
++    evaluate_rejection,
++    evaluate_runtime,
++    overlap,
++)
++from benchmarks.runtime import run_case
++from benchmarks.scenarios import ALL_SCENARIOS, PLANNING_SCENARIOS, SCENARIOS
++from helpers.box_catalog import derive_requirements, find_box, mentioned_box_facts
++from helpers.config import get_settings
++from helpers.fleet import fleet_catalog
++from stores.agents.interpretation import (
++    PlannedMissionDAG,
++    TaskRequirements,
++    build_grounding_index,
++    ground_location,
++    make_interpretation_node,
++)
++from stores.agents.prompts import build_interpretation_messages
++from stores.agents.validator import cargo_group, robot_meets_requirements, validate_dag
++from stores.topo import TopoGraphStore
++from stores.topo.path_reservations import PathReservations
++
++services = postgres_redis_services
++TEXT = {case.id: case.text for case in PLANNING_SCENARIOS}
++
++
++@pytest.fixture(scope="module")
++def topo():
++    return TopoGraphStore(str(BACKEND / "data/topo_graph.json")).ensure_loaded()
++
++
++def fleet():
++    return [
++        {"id": robot_id, "status": "IDLE", "current_node": "home", **profile}
++        for robot_id, profile in fleet_catalog().items()
++    ]
++
++
++def steps(case, *, sequential=False):
++    return copy.deepcopy(control_dag(case, sequential=sequential)["steps"])
++
++
++def by_key(dag):
++    return {step["step_key"]: step for step in dag}
++
++
++# --- frozen facts ----------------------------------------------------------------------------------------
++
++
++def test_fixture_facts_match_the_checkout(topo):
++    """If this fails, a later checkout changed a fact: version the fixture deliberately (planning.py)."""
++    for box, fact in FIXTURE_FACTS.items():
++        _, entry = find_box(box)  # type: ignore[misc]
++        shelf = entry["shelf"]
++        assert entry["mass_kg"] == fact["mass_kg"], box
++        assert (shelf and shelf["level"]) == (fact["shelf_level"] or None), box
++        assert (shelf and shelf["depth_m"]) == (fact["depth_m"] or None), box
++        assert (shelf and shelf["width_m"]) == (fact["width_m"] or None), box
++        cargo = derive_requirements(
++            [
++                {
++                    "step_key": "load",
++                    "primitive_type": "WAIT_FOR_LOAD",
++                    "target_node": box,
++                    "affinity_group": "g",
++                    "params": {"item": box},
++                }
++            ],
++            cargo_group,
++        )
++        need = TaskRequirements.model_validate(cargo[0]["params"])
++        eligible = [
++            r["id"] for r in fleet() if robot_meets_requirements(r, "TRANSPORT_HEAVY", need)
++        ]
++        assert eligible == fact["eligible"], box
++    assert [r["id"] for r in fleet() if "INSPECT" in r["capabilities"]] == ["jackal1"]
++    summary = topo.location_summary()
++    index, labels = (
++        build_grounding_index(summary),
++        build_grounding_index(summary, include_ids=False),
++    )
++    for name, node in FIXTURE_NODES.items():
++        assert ground_location(index, name, labels=labels)[0] == node  # type: ignore[index]
++
++
++def test_planning_cases_are_opt_in_and_the_historical_twelve_are_unchanged():
++    assert len(SCENARIOS) == 12 and not any(case.opt_in for case in SCENARIOS)
++    assert [case.id for case in PLANNING_SCENARIOS] == [
++        k for k in EXPECTATIONS if k.startswith("PLAN_")
++    ]
++    assert all(case.opt_in for case in PLANNING_SCENARIOS)
++    assert ALL_SCENARIOS[:12] == SCENARIOS
++
++
++# --- the evaluator: known-good and mutations ------------------------------------------------------------
++
++
++@pytest.mark.parametrize("case", ["PLAN_SIMPLE", "PLAN_PARALLEL", "PLAN_SWAP"])
++def test_known_good_dags_pass_and_validate(case, topo):
++    verdict = evaluate_plan(steps(case), EXPECTATIONS[case])
++    assert verdict["ok"], verdict
++    plan = PlannedMissionDAG.model_validate(control_dag(case, sequential=False))
++    grounded, errors = validate_dag(plan, topo, fleet(), [])
++    assert errors == [] and grounded is not None
++    assert evaluate_plan(grounded["steps"], EXPECTATIONS[case])["ok"]
++
++
++def _rename(dag):
++    """Equivalent DAG: other step names, reversed serialization, a redundant transitive edge."""
++    names = {step["step_key"]: f"s{i}" for i, step in enumerate(dag)}
++    out = []
++    for step in reversed(dag):
++        out.append(
++            {
++                **step,
++                "step_key": names[step["step_key"]],
++                "depends_on": [names[k] for k in step["depends_on"]],
++            }
++        )
++    trip = next(s for s in out if s["step_key"] == names["dock_trip"])
++    trip["depends_on"].append(names["dock_pickup"])  # implied by load already
++    return out
++
++
++def _unload_by_free_text(dag):
++    rows = by_key(dag)
++    rows["dock_load"]["params"]["item"] = rows["dock_unload"]["params"]["item"] = "the blue crate"
++    return dag
++
++
++def test_equivalent_dags_score_the_same():
++    expectation = EXPECTATIONS["PLAN_PARALLEL"]
++    assert evaluate_plan(_rename(steps("PLAN_PARALLEL")), expectation)["ok"]
++    assert evaluate_plan(_unload_by_free_text(steps("PLAN_PARALLEL")), expectation)["ok"]
++
++
++def _mutate(case, change):
++    dag = steps(case)
++    change(by_key(dag), dag)
++    return dag
++
++
++def _choose_c001(rows, dag):
++    for key in ("truck_pickup", "truck_load"):
++        rows[key]["target_node"] = "box_c_001"
++    rows["truck_load"]["params"]["item"] = rows["truck_unload"]["params"]["item"] = "box_c_001"
++
++
++def _drop_gate(rows, dag):
++    rows["dock_trip"]["depends_on"] = ["dock_load"]
++
++
++def _gate_wrong_shipment(rows, dag):
++    rows["dock_trip"]["depends_on"] = ["dock_load"]
++    rows["truck_trip"]["depends_on"].append("scout_inspect")
++
++
++def _gate_both(rows, dag):
++    rows["truck_trip"]["depends_on"].append("scout_inspect")
++
++
++def _gate_pickup(rows, dag):
++    rows["dock_pickup"]["depends_on"] = ["scout_inspect"]
++
++
++def _serialize_cargo(rows, dag):
++    rows["dock_pickup"]["depends_on"] = ["truck_unload"]
++
++
++def _inspect_twice(rows, dag):
++    dag.extend(
++        [
++            {
++                **rows["scout_go"],
++                "step_key": "go2",
++                "target_node": "truck",
++                "affinity_group": "scout2",
++            },
++            {
++                **rows["scout_inspect"],
++                "step_key": "check2",
++                "target_node": "truck",
++                "affinity_group": "scout2",
++                "depends_on": ["go2"],
++            },
++        ]
++    )
++
++
++def _extra_delivery(rows, dag):
++    rows["truck_unload"]["target_node"] = rows["truck_trip"]["target_node"] = "dock"
++
++
++@pytest.mark.parametrize(
++    ("change", "failed"),
++    [
++        (_choose_c001, "forbidden_untouched"),
++        (_drop_gate, "inspection_before_loaded_trip"),
++        (_gate_wrong_shipment, "inspection_before_loaded_trip"),
++        (_gate_both, "other_shipment_not_gated"),
++        (_gate_pickup, "pickup_not_gated"),
++        (_serialize_cargo, "branches_independent"),
++        (_inspect_twice, "one_inspection_at_node"),
++        (_extra_delivery, "chain:box_c_107->truck"),
++    ],
++)
++def test_each_mutation_fails_its_check(change, failed):
++    verdict = evaluate_plan(_mutate("PLAN_PARALLEL", change), EXPECTATIONS["PLAN_PARALLEL"])
++    assert not verdict["ok"]
++    assert verdict["first_failed"] == failed, verdict
++
++
++def test_swap_catches_a_copied_dock_dependency_and_the_sequential_control_is_no_plan_success():
++    assert not evaluate_plan(steps("PLAN_PARALLEL"), EXPECTATIONS["PLAN_SWAP"])["ok"]
++    serial = evaluate_plan(steps("PLAN_PARALLEL", sequential=True), EXPECTATIONS["PLAN_PARALLEL"])
++    assert not serial["ok"] and not serial["checks"]["branches_independent"]
++
++
++def test_simple_flags_unrequested_inspection_and_missing_plans():
++    dag = steps("PLAN_PARALLEL")
++    assert evaluate_plan(dag, EXPECTATIONS["PLAN_SIMPLE"])["first_failed"] == "exact_deliveries"
++    assert evaluate_plan([], EXPECTATIONS["PLAN_SIMPLE"])["first_failed"] == "has_plan"
++    cyclic = steps("PLAN_SIMPLE")
++    cyclic[0]["depends_on"] = [cyclic[-1]["step_key"]]
++    assert evaluate_plan(cyclic, EXPECTATIONS["PLAN_SIMPLE"])["first_failed"] == "dag"
++
++
++# --- runtime and parallelism -------------------------------------------------------------------------
++
++
++def _rows(dag, robots, windows):
++    """Stored-task-like rows for a DAG: robot per group, (start, end) seconds per step."""
++    at = datetime(2026, 12, 9)
++    out = []
++    for order, step in enumerate(dag, 1):
++        start, end = windows[step["step_key"]]
++        params = dict(step["params"])
++        if step["primitive_type"] == "WAIT_FOR_UNLOAD":
++            params["cargo_verified"] = True
++        if step["primitive_type"] == "INSPECT_ZONE":
++            params["inspection_result"] = "CLEAR"
++        out.append(
++            {
++                **step,
++                "params": params,
++                "sequence_order": order,
++                "status": "COMPLETED",
++                "assigned_robot_id": robots[step["affinity_group"]],
++                "claimed_at": at + timedelta(seconds=start),
++                "completed_at": at + timedelta(seconds=end),
++            }
++        )
++    return out
++
++
++ROBOTS = {"scout": "jackal1", "truck_cargo": "husky1", "dock_cargo": "husky2"}
++PARALLEL_WINDOWS = {
++    "scout_go": (0, 2),
++    "scout_inspect": (2, 3),
++    "truck_pickup": (0, 2),
++    "truck_load": (2, 3),
++    "truck_trip": (3, 5),
++    "truck_unload": (5, 6),
++    "dock_pickup": (0, 2),
++    "dock_load": (2, 3),
++    "dock_trip": (3, 5),
++    "dock_unload": (5, 6),
++}
++
++
++def test_runtime_and_overlap_of_a_concurrent_run():
++    rows = _rows(steps("PLAN_PARALLEL"), ROBOTS, PARALLEL_WINDOWS)
++    expectation = EXPECTATIONS["PLAN_PARALLEL"]
++    runtime = evaluate_runtime(rows, expectation, status="COMPLETED", violations=0)
++    assert runtime["ok"], runtime
++    parallel = evaluate_parallelism(rows, expectation)
++    assert parallel and parallel["ok"] and parallel["three_way_s"] == 2.0
++    assert {t["robot"] for t in parallel["three_way_tasks"]} == {"jackal1", "husky1", "husky2"}
++    assert parallel["peak_robots"] == 3
++
++
++def test_correct_tasks_completed_one_after_another_are_no_parallelism():
++    """A fake positive: right tasks, right robots, COMPLETED, but never three at once."""
++    dag = steps("PLAN_PARALLEL")
++    windows = {step["step_key"]: (t, t + 1) for t, step in enumerate(dag)}
++    rows = _rows(dag, ROBOTS, windows)
++    runtime = evaluate_runtime(
++        rows, EXPECTATIONS["PLAN_PARALLEL"], status="COMPLETED", violations=0
++    )
++    assert runtime["ok"]
++    parallel = evaluate_parallelism(rows, EXPECTATIONS["PLAN_PARALLEL"])
++    assert parallel and not parallel["ok"] and parallel["three_way_s"] == 0
++
++
++def test_runtime_catches_wrong_robot_late_inspection_and_violations():
++    expectation = EXPECTATIONS["PLAN_PARALLEL"]
++    wrong = _rows(steps("PLAN_PARALLEL"), {**ROBOTS, "truck_cargo": "husky2"}, PARALLEL_WINDOWS)
++    out = evaluate_runtime(wrong, expectation, status="COMPLETED", violations=4)
++    assert not out["checks"]["no_capability_violations"]
++    assert not out["checks"]["capability_forced_robots"]
++    late = _rows(
++        steps("PLAN_PARALLEL"), ROBOTS, {**PARALLEL_WINDOWS, "scout_inspect": (2, 4)}
++    )  # inspection ends after the dock trip was claimed at 3 s
++    out = evaluate_runtime(late, expectation, status="COMPLETED", violations=0)
++    assert out["first_failed"] == "inspection_clear_before_loaded_trip"
++
++
++def test_overlap_needs_three_distinct_robots():
++    rows = _rows(steps("PLAN_PARALLEL"), {**ROBOTS, "dock_cargo": "husky1"}, PARALLEL_WINDOWS)
++    assert overlap(rows)["three_way_s"] == 0
++
++
++# --- the infeasible case ------------------------------------------------------------------------------
++
++
++def _reject(**kwargs):
++    base = {
++        "status": "REJECTED",
++        "task_count": 0,
++        "reason": None,
++        "attempts": [],
++        "first": None,
++        "rule_rejection": None,
++    }
++    return evaluate_rejection(EXPECTATIONS["PLAN_INFEASIBLE"], **{**base, **kwargs})
++
++
++def test_infeasible_needs_a_reasoned_rejection():
++    validator_error = (
++        "No IDLE or BUSY robot satisfies step 'load' ... Box box_c_001 (C-001): 8 kg, shelf level 2, "
++        "0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m."
++    )
++    ok = _reject(
++        reason=validator_error,
++        attempts=[{"stage": "validator", "errors": [validator_error]}],
++        first={"steps": steps("PLAN_INFEASIBLE")},
++    )
++    assert ok["ok"] and ok["detection"] == "validator" and ok["first_plan_substitute"] is None
++    timeout = _reject(
++        attempts=[{"stage": "llm_request", "exception": "TimeoutError", "errors": ["x"]}]
++    )
++    assert not timeout["ok"] and timeout["first_failed"] == "reason_names_box_and_constraint"
++    generic = _reject(reason="Could not read DAG JSON: no object")
++    assert not generic["ok"]
++    first = _reject(
++        reason="box C-001 is 0.78 m deep, beyond every robot's shelf depth",
++        attempts=[{"stage": "planner_infeasible", "errors": ["box C-001 is 0.78 m deep"]}],
++        first={
++            "infeasible_reason": "box C-001 is 0.78 m deep, beyond every robot's shelf depth",
++            "steps": [],
++        },
++    )
++    assert first["ok"] and first["detection"] == "first_response"
++    substitute = steps("PLAN_PARALLEL")[2:6]  # the C-107 chain instead of C-001
++    out = _reject(status="COMPLETED", task_count=4, first={"steps": substitute})
++    assert not out["ok"] and out["first_plan_substitute"] == ["box_c_107"]
++
++
++# --- the prompt -------------------------------------------------------------------------------------------
++
++
++class Capture:
++    def __init__(self):
++        self.messages = []
++
++    async def ainvoke(self, messages):
++        self.messages.append(messages)
++        return SimpleNamespace(content='{"mission_summary": "x", "steps": []}')
++
++
++BANNED = (
++    "PLAN_",
++    "first_failed",
++    "three_way",
++    "expected",
++    "Expectation",
++    "husky1 on",
++    "husky2 on",
++    "branches_independent",
++    "mutation",
++)
++
++
++@pytest.mark.parametrize("case", list(TEXT))
++@pytest.mark.asyncio
++async def test_planner_sees_every_named_box_and_no_answer(case, topo):
++    capture = Capture()
++    node = make_interpretation_node(topo, llm=capture)
++    await node({"text": TEXT[case]})
++    await node({"text": TEXT[case], "validation_errors": ["previous plan was wrong"]})  # a retry
++    named = {fact["id"] for fact in mentioned_box_facts(TEXT[case])}
++    assert (
++        named
++        == {
++            "PLAN_SIMPLE": {"box_a_037"},
++            "PLAN_PARALLEL": {"box_c_001", "box_c_107", "box_a_037"},
++            "PLAN_SWAP": {"box_c_001", "box_c_107", "box_a_037"},
++            "PLAN_INFEASIBLE": {"box_c_001"},
++        }[case]
++    )
++    for messages in capture.messages:
++        system, user = messages[0][1], messages[1][1]
++        facts = system.split("Catalog facts for the boxes named in the mission", 1)[1]
++        for box in named:
++            assert f'"id": "{box}"' in facts
++        assert facts.count('"id": ') == len(named)  # no other catalog rows
++        for banned in BANNED:
++            assert banned not in system and banned not in user, banned
++    assert "previous plan was wrong" in capture.messages[1][1][1]
++    # without facts the prompt is exactly today's
++    baseline = Capture()
++    await make_interpretation_node(topo, llm=baseline, box_facts=False)({"text": TEXT[case]})
++    assert baseline.messages[0][0][1] == capture.messages[0][0][1].split("\n\nCatalog facts", 1)[0]
++    assert "Catalog facts" not in baseline.messages[0][0][1]
++
++
++def test_box_facts_keep_units_and_unknowns_explicit():
++    c107, unknown = mentioned_box_facts("Move C-107 and box D-999.")
++    assert (
++        c107["on_rack_shelf"] is False
++        and c107["shelf_box_depth_m"] is None
++        and c107["mass_kg"] == 8.0
++    )
++    assert unknown == {
++        "label": "D-999",
++        "id": None,
++        "in_catalog": False,
++        "mass_kg": None,
++        "on_rack_shelf": None,
++        "shelf_level": None,
++        "shelf_box_depth_m": None,
++        "shelf_box_width_m": None,
++    }
++    assert mentioned_box_facts("Carry a 3 kg box from zone a 2.") == []
++    message = build_interpretation_messages("x", {}, box_facts=[])[0][1]
++    assert message.endswith("(none)")
++
++
++# --- controls through the real validator, graph and sim_mock dispatcher ------------------------------------
++
++
++async def _control(services, monkeypatch, case, config, *, box_facts=True):
++    db, redis = services
++    topo = TopoGraphStore(str(BACKEND / "data/topo_graph.json")).ensure_loaded()
++    monkeypatch.setattr(get_settings(), "LOAD_UNLOAD_DELAY_S", 0.05)
++    scenario = next(s for s in PLANNING_SCENARIOS if s.id == case)
++    return await run_case(
++        db,
++        redis,
++        topo,
++        scenario,
++        config,
++        reservations=PathReservations(topo),
++        execution_timeout_s=30,
++        box_facts=box_facts,
++    )
++
++
++@pytest.mark.asyncio
++async def test_parallel_controls_validate_and_complete(services, monkeypatch):
++    for case in ("PLAN_PARALLEL", "PLAN_SWAP", "PLAN_SIMPLE"):
++        result = await _control(services, monkeypatch, case, "CONTROL_PARALLEL")
++        verdict = result["planning"]
++        assert result["status"] == "COMPLETED", (case, result["trace"]["failure_stage"])
++        assert verdict["plan_first"]["ok"] and verdict["plan_accepted"]["ok"], case
++        assert verdict["runtime"]["checks"]["mission_completed"], case
++        assert verdict["runtime"]["checks"]["no_capability_violations"], case
++        assert verdict["runtime"]["checks"].get("capability_forced_robots", True), case
++        # what the model would have seen: the facts, in the exact messages of the call
++        [call] = result["artifact"]["llm_calls"]
++        assert "Catalog facts for the boxes named in the mission" in call["messages"][0][1]
++        assert json.loads(call["raw"])["steps"]
++
++
++@pytest.mark.asyncio
++async def test_sequential_control_completes_without_three_way_overlap(services, monkeypatch):
++    result = await _control(
++        services, monkeypatch, "PLAN_PARALLEL", "CONTROL_SEQUENTIAL", box_facts=False
++    )
++    assert result["status"] == "COMPLETED"
++    verdict = result["planning"]
++    assert not verdict["plan_first"]["ok"]  # serialized: not the requested plan
++    assert verdict["parallelism"]["three_way_s"] == 0
++    assert "Catalog facts" not in result["artifact"]["llm_calls"][0]["messages"][0][1]
++
++
++@pytest.mark.asyncio
++async def test_infeasible_control_is_rejected_before_any_claim(services, monkeypatch):
++    result = await _control(services, monkeypatch, "PLAN_INFEASIBLE", "CONTROL_PARALLEL")
++    assert result["status"] == "REJECTED"
++    rejection = result["planning"]["rejection"]
++    assert rejection["ok"] and rejection["detection"] == "validator", rejection
++    assert result["artifact"]["task_rows"] == []
+diff --git a/backend/regression_tests/test_planning_easy.py b/backend/regression_tests/test_planning_easy.py
+new file mode 100644
+index 0000000..1763e6d
+--- /dev/null
++++ b/backend/regression_tests/test_planning_easy.py
+@@ -0,0 +1,441 @@
++"""C5 iteration 2 (easy boxes): fixture cross-check, evaluator mutations, the c5_easy prompt, controls in sim_mock."""
++
++import copy
++import re
++from datetime import datetime, timedelta
++from types import SimpleNamespace
++
++import pytest
++import yaml
++from test_stress_failures import BACKEND
++from test_stress_failures import services as postgres_redis_services
++
++from benchmarks.planning import (
++    EASY_FIXTURE_FACTS,
++    EASY_YAML,
++    EXPECTATIONS,
++    control_dag,
++    evaluate_parallelism,
++    evaluate_plan,
++    evaluate_runtime,
++)
++from benchmarks.runtime import run_case
++from benchmarks.scenarios import ALL_SCENARIOS, EASY_SCENARIOS, SCENARIOS
++from helpers.box_catalog import derive_requirements, find_box, mentioned_box_facts
++from helpers.config import get_settings
++from helpers.fleet import fleet_catalog
++from stores.agents.interpretation import (
++    PlannedMissionDAG,
++    TaskRequirements,
++    build_grounding_index,
++    ground_location,
++    make_interpretation_node,
++)
++from stores.agents.prompts import build_interpretation_messages, compact_candidate
++from stores.agents.validator import cargo_group, robot_meets_requirements, validate_dag
++from stores.topo import TopoGraphStore
++from stores.topo.path_reservations import PathReservations
++
++services = postgres_redis_services
++TEXT = {case.id: case.text for case in EASY_SCENARIOS}
++EVALUATION_BOXES = {"box_a_037", "box_d_006", "box_a_009"}
++
++
++@pytest.fixture(scope="module")
++def topo():
++    return TopoGraphStore(str(BACKEND / "data/topo_graph.json")).ensure_loaded()
++
++
++def fleet():
++    return [
++        {"id": robot_id, "status": "IDLE", "current_node": "home", **profile}
++        for robot_id, profile in fleet_catalog().items()
++    ]
++
++
++def steps(case, *, sequential=False):
++    return copy.deepcopy(control_dag(case, sequential=sequential)["steps"])
++
++
++def by_key(dag):
++    return {step["step_key"]: step for step in dag}
++
++
++# --- the boxes: Mohamed's Sim list AND the backend ---------------------------------------------------------
++
++
++def test_easy_boxes_agree_with_the_sim_list_catalog_fleet_and_map(topo):
++    listed = yaml.safe_load((BACKEND.parent / EASY_YAML).read_text())
++    by_box = {
++        entry["box"].lower(): (group, entry)
++        for group, entries in listed.items()
++        for entry in entries
++    }
++    summary = topo.location_summary()
++    index = build_grounding_index(summary)
++    for box, fact in EASY_FIXTURE_FACTS.items():
++        group, entry = by_box[box]
++        assert group == fact["yaml_list"] and entry["rack"] == fact["rack"], box
++        assert entry["mass_kg"] == fact["mass_kg"], box
++        assert entry["size_m"][:2] == [fact["depth_m"], fact["width_m"]], box
++        _, catalog = find_box(box)  # type: ignore[misc]
++        shelf = catalog["shelf"]
++        assert catalog["mass_kg"] == fact["mass_kg"], box
++        assert (shelf["level"], shelf["depth_m"], shelf["width_m"]) == (
++            fact["shelf_level"],
++            fact["depth_m"],
++            fact["width_m"],
++        ), box
++        assert (shelf["level"] == 2) == (group == "huskies_level_2"), box
++        load = derive_requirements(
++            [
++                {
++                    "step_key": "load",
++                    "primitive_type": "WAIT_FOR_LOAD",
++                    "target_node": box,
++                    "affinity_group": "g",
++                    "params": {"item": box},
++                }
++            ],
++            cargo_group,
++        )[0]
++        need = TaskRequirements.model_validate(load["params"])
++        eligible = [
++            r["id"] for r in fleet() if robot_meets_requirements(r, "TRANSPORT_HEAVY", need)
++        ]
++        assert eligible == fact["eligible"], box
++        assert ground_location(index, box)[0] == box  # type: ignore[index]
++    jackal = fleet_catalog()["jackal1"]
++    assert {"INSPECT", "SCOUT"} <= set(jackal["capabilities"]) and jackal["specs"][
++        "shelf_levels"
++    ] == [1]
++
++
++def test_easy_missions_name_only_fixture_boxes_and_examples_use_others():
++    named = {
++        fact["id"] for text in TEXT.values() for fact in mentioned_box_facts(text) if fact["id"]
++    }
++    assert named == EVALUATION_BOXES
++    system = build_interpretation_messages("x", {}, variant="c5_easy")[0][1]
++    section = system.split("Examples of the output:", 1)[1].split("Warehouse landmark index:", 1)[0]
++    examples = set(re.findall(r"box_[a-d]_\d{3}", section))
++    assert examples == {"box_a_004", "box_d_038"}
++    assert examples <= set(EASY_FIXTURE_FACTS) and not examples & EVALUATION_BOXES
++    assert all(EASY_FIXTURE_FACTS[box]["eligible"] for box in examples)
++
++
++def test_easy_cases_are_opt_in_and_selected_by_id_only():
++    assert [case.id for case in EASY_SCENARIOS] == [
++        "EASY_SIMPLE",
++        "EASY_PARALLEL",
++        "EASY_SWAP",
++        "EASY_SEQUENTIAL",
++    ]
++    assert all(case.opt_in for case in EASY_SCENARIOS)
++    assert ALL_SCENARIOS[:12] == SCENARIOS and len(SCENARIOS) == 12
++    swap, parallel = TEXT["EASY_SWAP"], TEXT["EASY_PARALLEL"]
++    assert swap.split(". ")[0] == parallel.split(". ")[0]  # same cargo and destinations
++
++
++# --- the evaluator: known-good and mutations --------------------------------------------------------------
++
++
++@pytest.mark.parametrize("case", list(TEXT))
++def test_known_good_easy_dags_pass_and_validate(case, topo):
++    assert evaluate_plan(steps(case), EXPECTATIONS[case])["ok"]
++    plan = PlannedMissionDAG.model_validate(control_dag(case, sequential=False))
++    grounded, errors = validate_dag(plan, topo, fleet(), [])
++    assert errors == [] and grounded is not None
++    assert evaluate_plan(grounded["steps"], EXPECTATIONS[case])["ok"]
++
++
++def _mutate(case, change):
++    dag = steps(case)
++    change(by_key(dag), dag)
++    return dag
++
++
++def _no_sequence_dependency(rows, dag):
++    rows["dock_pickup"]["depends_on"] = []
++
++
++def _gate_only_loading(rows, dag):
++    rows["dock_pickup"]["depends_on"] = []
++    rows["dock_load"]["depends_on"].append("scout_inspect")
++
++
++def _gate_only_loaded_trip(rows, dag):
++    rows["dock_pickup"]["depends_on"] = []
++    rows["dock_trip"]["depends_on"].append("scout_inspect")
++
++
++def _early_staging_step(rows, dag):
++    """A first move of the cargo robot outside the box chain, not gated: the robot starts work early."""
++    dag.append(
++        {**rows["dock_pickup"], "step_key": "dock_stage", "target_node": "zone_a", "depends_on": []}
++    )
++    rows["dock_pickup"]["depends_on"] = ["dock_stage", "scout_inspect"]
++
++
++def _inspect_with_cargo_robot(rows, dag):
++    for key in ("scout_go", "scout_inspect"):
++        rows[key]["affinity_group"] = "dock_cargo"
++
++
++@pytest.mark.parametrize(
++    ("case", "change", "failed"),
++    [
++        ("EASY_SEQUENTIAL", _no_sequence_dependency, "first_navigation_waits"),
++        ("EASY_SEQUENTIAL", _gate_only_loading, "first_navigation_waits"),
++        ("EASY_SEQUENTIAL", _gate_only_loaded_trip, "first_navigation_waits"),
++        ("EASY_SEQUENTIAL", _inspect_with_cargo_robot, "inspection_on_scout_group"),
++        ("EASY_SEQUENTIAL", _early_staging_step, "first_navigation_waits"),
++    ],
++)
++def test_sequential_mutations_fail_their_check(case, change, failed):
++    verdict = evaluate_plan(_mutate(case, change), EXPECTATIONS[case])
++    assert not verdict["ok"] and verdict["first_failed"] == failed, verdict
++
++
++def test_a_swap_that_still_gates_the_dock_fails():
++    verdict = evaluate_plan(steps("EASY_PARALLEL"), EXPECTATIONS["EASY_SWAP"])
++    assert not verdict["ok"]
++    assert verdict["first_failed"] == "one_inspection_at_node"
++    moved = steps("EASY_SWAP")  # inspection at the truck, but the dock trip waits for it
++    rows = by_key(moved)
++    rows["truck_trip"]["depends_on"] = ["truck_load"]
++    rows["dock_trip"]["depends_on"].append("scout_inspect")
++    verdict = evaluate_plan(moved, EXPECTATIONS["EASY_SWAP"])
++    assert verdict["first_failed"] == "inspection_before_loaded_trip"
++    assert not verdict["checks"]["other_shipment_not_gated"]
++
++
++def test_unnecessarily_serialized_or_merged_shipments_fail():
++    serial = evaluate_plan(steps("EASY_PARALLEL", sequential=True), EXPECTATIONS["EASY_PARALLEL"])
++    assert not serial["ok"] and not serial["checks"]["branches_independent"]
++    merged = steps("EASY_PARALLEL")
++    for step in merged:
++        if step["affinity_group"] in ("dock_cargo", "truck_cargo"):
++            step["affinity_group"] = "cargo"
++    by_key(merged)["dock_pickup"]["depends_on"] = ["truck_unload"]
++    verdict = evaluate_plan(merged, EXPECTATIONS["EASY_PARALLEL"])
++    assert verdict["first_failed"] == "separate_cargo_groups"
++
++
++# --- runtime: the sequential evidence -------------------------------------------------------------------
++
++
++def _rows(dag, robots, windows):
++    at = datetime(2026, 12, 9)
++    out = []
++    for order, step in enumerate(dag, 1):
++        start, end = windows[step["step_key"]]
++        params = dict(step["params"])
++        if step["primitive_type"] == "WAIT_FOR_UNLOAD":
++            params["cargo_verified"] = True
++        if step["primitive_type"] == "INSPECT_ZONE":
++            params["inspection_result"] = "CLEAR"
++        out.append(
++            {
++                **step,
++                "id": f"task-{order}",
++                "params": params,
++                "sequence_order": order,
++                "status": "COMPLETED",
++                "assigned_robot_id": robots[step["affinity_group"]],
++                "claimed_at": at + timedelta(seconds=start),
++                "completed_at": at + timedelta(seconds=end),
++            }
++        )
++    return out
++
++
++SEQUENTIAL_WINDOWS = {
++    "scout_go": (0, 2),
++    "scout_inspect": (2, 3),
++    "dock_pickup": (3, 5),
++    "dock_load": (5, 6),
++    "dock_trip": (6, 8),
++    "dock_unload": (8, 9),
++}
++SEQUENTIAL_ROBOTS = {"scout": "jackal1", "dock_cargo": "husky1"}
++
++
++def test_sequential_runtime_names_both_tasks_and_their_times():
++    rows = _rows(steps("EASY_SEQUENTIAL"), SEQUENTIAL_ROBOTS, SEQUENTIAL_WINDOWS)
++    out = evaluate_runtime(rows, EXPECTATIONS["EASY_SEQUENTIAL"], status="COMPLETED", violations=0)
++    assert out["ok"], out
++    sequence = out["sequence"]
++    assert (
++        sequence["inspection"]["task_id"] == "task-2"
++        and sequence["inspection"]["robot"] == "jackal1"
++    )
++    assert sequence["first_cargo_task"]["task_id"] == "task-3"
++    assert sequence["first_cargo_task"]["robot"] == "husky1"
++    assert sequence["first_is_pickup_navigation"] and sequence["gap_s"] == 0.0
++
++
++def test_correct_looking_sequential_run_without_the_dependency_fails():
++    """The clock agrees (maybe the aisle was busy), but the plan never said the husky must wait."""
++    dag = _mutate("EASY_SEQUENTIAL", _no_sequence_dependency)
++    rows = _rows(dag, SEQUENTIAL_ROBOTS, SEQUENTIAL_WINDOWS)
++    out = evaluate_runtime(rows, EXPECTATIONS["EASY_SEQUENTIAL"], status="COMPLETED", violations=0)
++    assert out["sequence"]["pickup_after_inspection"]
++    assert out["first_failed"] == "stored_dependency_path"
++
++
++def test_sequential_runtime_rejects_an_early_start_and_one_robot():
++    early = _rows(
++        steps("EASY_SEQUENTIAL"), SEQUENTIAL_ROBOTS, {**SEQUENTIAL_WINDOWS, "dock_pickup": (2.5, 5)}
++    )
++    out = evaluate_runtime(early, EXPECTATIONS["EASY_SEQUENTIAL"], status="COMPLETED", violations=0)
++    assert out["first_failed"] == "first_pickup_after_inspection_completed"
++    same = _rows(
++        steps("EASY_SEQUENTIAL"), {"scout": "husky1", "dock_cargo": "husky1"}, SEQUENTIAL_WINDOWS
++    )
++    out = evaluate_runtime(same, EXPECTATIONS["EASY_SEQUENTIAL"], status="COMPLETED", violations=0)
++    assert not out["checks"]["different_robots"]
++    assert not out["checks"]["capability_forced_robots"]
++
++
++def test_parallelism_is_not_measured_when_nothing_ran():
++    out = evaluate_parallelism([], EXPECTATIONS["EASY_PARALLEL"])
++    assert out == {
++        "ok": False,
++        "measured": False,
++        "three_way_s": None,
++        "three_way_tasks": [],
++        "peak_robots": 0,
++        "makespan_s": None,
++    }
++
++
++# --- the c5_easy prompt ---------------------------------------------------------------------------------
++
++
++class Capture:
++    def __init__(self):
++        self.messages = []
++
++    async def ainvoke(self, messages):
++        self.messages.append(messages)
++        return SimpleNamespace(content='{"mission_summary": "x", "steps": []}')
++
++
++BANNED = (
++    "EASY_",
++    "PLAN_",
++    "first_failed",
++    "three_way",
++    "Expectation",
++    "husky1 carries",
++    "jackal1 inspects",
++)
++
++
++@pytest.mark.parametrize("case", list(TEXT))
++@pytest.mark.asyncio
++async def test_c5_easy_prompt_has_facts_guidance_and_no_answers(case, topo):
++    capture = Capture()
++    node = make_interpretation_node(topo, llm=capture, planner_prompt="c5_easy")
++    candidate = {
++        "steps": [{"step_key": "p", "primitive_type": "NAVIGATE_TO", "target_node": "dock"}]
++    }
++    await node({"text": TEXT[case]})
++    errors = ["Step 'p' is wrong.", "Step 'p' is wrong.", "Other error."]
++    await node({"text": TEXT[case], "validation_errors": errors, "dag_candidate": candidate})
++    first, retry = capture.messages
++    for system, user in (first, retry):
++        assert system[1] == first[0][1]  # the same system prompt on every attempt
++        examples = (
++            system[1]
++            .split("Examples of the output:", 1)[1]
++            .split("Warehouse landmark index:", 1)[0]
++        )
++        assert set(re.findall(r"box_[a-d]_\d{3}", examples)) == {"box_a_004", "box_d_038"}
++        assert "Two different kinds of waiting" in system[1]
++        assert "max_shelf_box_m gives the largest box depth and" in system[1]
++        facts = system[1].split("Catalog facts for the boxes named in the mission", 1)[1]
++        for fact in mentioned_box_facts(TEXT[case]):
++            assert (
++                f'"id": "{fact["id"]}"' in facts
++                and f'"shelf_level": {fact["shelf_level"]}' in facts
++            )
++        for banned in BANNED:
++            assert banned not in system[1] and banned not in user[1], banned
++        assert user[1].startswith(f"Mission: {TEXT[case]}")
++    assert "p NAVIGATE_TO dock group=None" in retry[1][1]
++    assert retry[1][1].count("Step 'p' is wrong.") == 1 and "Other error." in retry[1][1]
++
++
++@pytest.mark.asyncio
++async def test_default_prompt_is_untouched_by_the_variant(topo):
++    default, explicit = Capture(), Capture()
++    await make_interpretation_node(topo, llm=default)({"text": TEXT["EASY_SIMPLE"]})
++    await make_interpretation_node(topo, llm=explicit, planner_prompt="default")(
++        {"text": TEXT["EASY_SIMPLE"], "dag_candidate": {"steps": []}}
++    )
++    assert default.messages == explicit.messages
++    assert (
++        "box_b_003" in default.messages[0][0][1]
++        and "kinds of waiting" not in default.messages[0][0][1]
++    )
++    retry = build_interpretation_messages("x", {}, validation_feedback=["e", "e"])[1][1]
++    assert retry.endswith("Correct the previous plan using these validation errors:\n- e\n- e")
++
++
++def test_compact_candidate_handles_bad_answers():
++    assert compact_candidate(None) == "(your previous answer could not be read as a plan)"
++    assert (
++        compact_candidate({"steps": [], "infeasible_reason": "no"})
++        == "(no steps; infeasible_reason: 'no')"
++    )
++    with pytest.raises(ValueError):
++        build_interpretation_messages("x", {}, variant="other")
++
++
++# --- controls through the real validator and sim_mock dispatcher ------------------------------------------
++
++
++async def _control(services, monkeypatch, case, config):
++    db, redis = services
++    topo = TopoGraphStore(str(BACKEND / "data/topo_graph.json")).ensure_loaded()
++    monkeypatch.setattr(get_settings(), "LOAD_UNLOAD_DELAY_S", 0.05)
++    scenario = next(s for s in EASY_SCENARIOS if s.id == case)
++    return await run_case(
++        db,
++        redis,
++        topo,
++        scenario,
++        config,
++        reservations=PathReservations(topo),
++        execution_timeout_s=30,
++        planner_prompt="c5_easy",
++    )
++
++
++@pytest.mark.asyncio
++async def test_easy_controls_validate_and_execute(services, monkeypatch):
++    for case in ("EASY_SIMPLE", "EASY_PARALLEL", "EASY_SWAP", "EASY_SEQUENTIAL"):
++        result = await _control(services, monkeypatch, case, "CONTROL_PARALLEL")
++        verdict = result["planning"]
++        assert result["status"] == "COMPLETED", (case, result["trace"]["failure_stage"])
++        assert verdict["plan_first"]["ok"] and verdict["plan_accepted"]["ok"], case
++        assert verdict["runtime"]["ok"], (case, verdict["runtime"])
++        assert all(row["task_id"] for row in result["artifact"]["task_rows"])
++        if case == "EASY_SEQUENTIAL":
++            sequence = verdict["runtime"]["sequence"]
++            assert sequence["inspection"]["robot"] == "jackal1"
++            assert sequence["first_cargo_task"]["robot"] in ("husky1", "husky2")
++            assert sequence["first_is_pickup_navigation"]
++        if case in ("EASY_PARALLEL", "EASY_SWAP"):
++            assert verdict["parallelism"]["measured"]
++
++
++@pytest.mark.asyncio
++async def test_easy_sequential_control_serializes_the_shipments(services, monkeypatch):
++    result = await _control(services, monkeypatch, "EASY_PARALLEL", "CONTROL_SEQUENTIAL")
++    assert result["status"] == "COMPLETED"
++    verdict = result["planning"]
++    assert not verdict["plan_first"]["ok"]
++    assert verdict["parallelism"]["measured"] and verdict["parallelism"]["three_way_s"] == 0

@@ -1,0 +1,1722 @@
+{
+  "mode": "sim_mock",
+  "model": "qwen2.5:7b-instruct",
+  "run_info": {
+    "commit": "93cfa53",
+    "dirty_files": [
+      "ackend/benchmarks/run_benchmark.py",
+      "backend/benchmarks/runtime.py",
+      "backend/benchmarks/scenarios.py",
+      "backend/benchmarks/trace.py",
+      "backend/regression_tests/test_benchmarks.py",
+      "backend/src/helpers/box_catalog.py",
+      "backend/src/stores/agents/graph.py",
+      "backend/src/stores/agents/interpretation.py",
+      "backend/src/stores/agents/prompts.py",
+      "backend/benchmarks/planning.py",
+      "backend/benchmarks/results/planning_parallelism/",
+      "backend/regression_tests/test_planning_experiment.py"
+    ],
+    "model": "qwen2.5:7b-instruct",
+    "base_url": "http://127.0.0.1:11434/v1",
+    "llm_timeout_s": 120.0,
+    "execution_timeout_s": null,
+    "box_facts": false,
+    "configs": [
+      "M0_RULE_BASED",
+      "M1_LLM_OPEN_LOOP",
+      "M2_CYBERSCAPE_FULL"
+    ],
+    "scenarios": [
+      "PLAN_SIMPLE",
+      "PLAN_PARALLEL",
+      "PLAN_SWAP",
+      "PLAN_INFEASIBLE"
+    ],
+    "runs": 1,
+    "mode": "sim_mock"
+  },
+  "summary": [
+    {
+      "config": "M0_RULE_BASED",
+      "cases": 4,
+      "SR": 0.0,
+      "GCR": 0.25,
+      "DSR": 0.5,
+      "RU": 0.0,
+      "Exe": 1.0,
+      "LLM_Calls": 0,
+      "Total_Tokens": 0,
+      "Plan_Latency_ms": 51.12258825022309,
+      "Makespan_s": 0.0,
+      "capability_violations": 0,
+      "VCR": 0,
+      "EscR": 0.0,
+      "SR_feasible": 0.0,
+      "RejR": 1,
+      "CRR": 0.0,
+      "SR_std_runs": 0.0,
+      "runs": 1
+    },
+    {
+      "config": "M1_LLM_OPEN_LOOP",
+      "cases": 4,
+      "SR": 0.25,
+      "GCR": 0.25,
+      "DSR": 0.5,
+      "RU": 0.0,
+      "Exe": 0.0,
+      "LLM_Calls": 1,
+      "Total_Tokens": 3604,
+      "Plan_Latency_ms": 30388.894186500012,
+      "Makespan_s": 0.0,
+      "capability_violations": 0,
+      "VCR": 0,
+      "EscR": 0.0,
+      "SR_feasible": 0.0,
+      "RejR": 1,
+      "CRR": 1.0,
+      "SR_std_runs": 0.0,
+      "runs": 1
+    },
+    {
+      "config": "M2_CYBERSCAPE_FULL",
+      "cases": 4,
+      "SR": 0.5,
+      "GCR": 0.5,
+      "DSR": 0.5,
+      "RU": 0.25,
+      "Exe": 0.25,
+      "LLM_Calls": 2.25,
+      "Total_Tokens": 10893.5,
+      "Plan_Latency_ms": 119079.84166450001,
+      "Makespan_s": 1.67213725,
+      "capability_violations": 0,
+      "VCR": 0,
+      "EscR": 0.0,
+      "SR_feasible": 0.3333333333333333,
+      "RejR": 1,
+      "CRR": 1.0,
+      "SR_std_runs": 0.0,
+      "runs": 1
+    }
+  ],
+  "planning_summary": [
+    {
+      "config": "M0_RULE_BASED",
+      "scenario": "PLAN_SIMPLE",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "0/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "-",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 17.4,
+      "tokens_mean": 0,
+      "timeouts": 0,
+      "first_failed": [
+        "first_response_none"
+      ]
+    },
+    {
+      "config": "M0_RULE_BASED",
+      "scenario": "PLAN_PARALLEL",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "0/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "0/1",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 60.8,
+      "tokens_mean": 0,
+      "timeouts": 0,
+      "first_failed": [
+        "first_response_none"
+      ]
+    },
+    {
+      "config": "M0_RULE_BASED",
+      "scenario": "PLAN_SWAP",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "0/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "0/1",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 61.0,
+      "tokens_mean": 0,
+      "timeouts": 0,
+      "first_failed": [
+        "first_response_none"
+      ]
+    },
+    {
+      "config": "M0_RULE_BASED",
+      "scenario": "PLAN_INFEASIBLE",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "-",
+      "correct_rejection": "0/1",
+      "execution": "-",
+      "three_way_overlap": "-",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 65.3,
+      "tokens_mean": 0,
+      "timeouts": 0,
+      "first_failed": [
+        "reason_names_box_and_constraint"
+      ]
+    },
+    {
+      "config": "M1_LLM_OPEN_LOOP",
+      "scenario": "PLAN_SIMPLE",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "0/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "-",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 12381.7,
+      "tokens_mean": 3222,
+      "timeouts": 0,
+      "first_failed": [
+        "chain:box_a_037->dock"
+      ]
+    },
+    {
+      "config": "M1_LLM_OPEN_LOOP",
+      "scenario": "PLAN_PARALLEL",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "0/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "0/1",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 46090.1,
+      "tokens_mean": 3941,
+      "timeouts": 0,
+      "first_failed": [
+        "forbidden_untouched"
+      ]
+    },
+    {
+      "config": "M1_LLM_OPEN_LOOP",
+      "scenario": "PLAN_SWAP",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "0/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "0/1",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 45292.2,
+      "tokens_mean": 3919,
+      "timeouts": 0,
+      "first_failed": [
+        "forbidden_untouched"
+      ]
+    },
+    {
+      "config": "M1_LLM_OPEN_LOOP",
+      "scenario": "PLAN_INFEASIBLE",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "-",
+      "correct_rejection": "1/1",
+      "execution": "-",
+      "three_way_overlap": "-",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 17791.5,
+      "tokens_mean": 3334,
+      "timeouts": 0,
+      "first_failed": []
+    },
+    {
+      "config": "M2_CYBERSCAPE_FULL",
+      "scenario": "PLAN_SIMPLE",
+      "runs": 1,
+      "first_try_semantic": "1/1",
+      "accepted_semantic": "1/1",
+      "correct_rejection": "-",
+      "execution": "1/1",
+      "three_way_overlap": "-",
+      "makespan_s_successful": [
+        6.689
+      ],
+      "plan_latency_ms_mean": 25467.6,
+      "tokens_mean": 3348,
+      "timeouts": 0,
+      "first_failed": []
+    },
+    {
+      "config": "M2_CYBERSCAPE_FULL",
+      "scenario": "PLAN_PARALLEL",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "0/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "0/1",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 183974.7,
+      "tokens_mean": 15052,
+      "timeouts": 0,
+      "first_failed": [
+        "forbidden_untouched"
+      ]
+    },
+    {
+      "config": "M2_CYBERSCAPE_FULL",
+      "scenario": "PLAN_SWAP",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "0/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "0/1",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 243173.2,
+      "tokens_mean": 18315,
+      "timeouts": 0,
+      "first_failed": [
+        "forbidden_untouched"
+      ]
+    },
+    {
+      "config": "M2_CYBERSCAPE_FULL",
+      "scenario": "PLAN_INFEASIBLE",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "-",
+      "correct_rejection": "0/1",
+      "execution": "-",
+      "three_way_overlap": "-",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 23703.8,
+      "tokens_mean": 6859,
+      "timeouts": 0,
+      "first_failed": [
+        "reason_names_box_and_constraint"
+      ]
+    }
+  ],
+  "failure_stages": {
+    "M0_RULE_BASED": {
+      "rule_parse": 4
+    },
+    "M1_LLM_OPEN_LOOP": {
+      "none": 1,
+      "validator": 3
+    },
+    "M2_CYBERSCAPE_FULL": {
+      "none": 2,
+      "validator": 2
+    }
+  },
+  "results": [
+    {
+      "scenario": "PLAN_SIMPLE",
+      "config": "M0_RULE_BASED",
+      "box_facts": false,
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 1.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 17.40247400039152,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "none",
+        "attempts": 0,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": false,
+          "first_failed": "first_response_none"
+        },
+        "plan_accepted": {
+          "ok": false,
+          "first_failed": "rejected"
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "mission_completed",
+          "checks": {
+            "mission_completed": false,
+            "no_capability_violations": true,
+            "delivered:box_a_037->dock": false,
+            "forbidden_not_moved": true
+          },
+          "notes": {
+            "delivered:box_a_037->dock": "0 load steps of box_a_037"
+          },
+          "assignment": {}
+        },
+        "parallelism": null
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/home/ubuntu/Documents/Grad/NU-CE27-Grad-Project/backend/benchmarks/results/planning_parallelism/pilot-facts-off.calls/run1-M0_RULE_BASED-PLAN_SIMPLE.json"
+    },
+    {
+      "scenario": "PLAN_PARALLEL",
+      "config": "M0_RULE_BASED",
+      "box_facts": false,
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 60.80356400025266,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "none",
+        "attempts": 0,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": false,
+          "first_failed": "first_response_none"
+        },
+        "plan_accepted": {
+          "ok": false,
+          "first_failed": "rejected"
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "mission_completed",
+          "checks": {
+            "mission_completed": false,
+            "no_capability_violations": true,
+            "delivered:box_c_107->truck": false,
+            "delivered:box_a_037->dock": false,
+            "forbidden_not_moved": true,
+            "inspection_clear_before_loaded_trip": false,
+            "capability_forced_robots": false
+          },
+          "notes": {
+            "delivered:box_c_107->truck": "0 load steps of box_c_107",
+            "delivered:box_a_037->dock": "0 load steps of box_a_037"
+          },
+          "assignment": {
+            "inspection": [
+              "None"
+            ]
+          }
+        },
+        "parallelism": {
+          "ok": false,
+          "three_way_s": 0.0,
+          "three_way_tasks": [],
+          "peak_robots": 0,
+          "makespan_s": 0.0
+        }
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/home/ubuntu/Documents/Grad/NU-CE27-Grad-Project/backend/benchmarks/results/planning_parallelism/pilot-facts-off.calls/run1-M0_RULE_BASED-PLAN_PARALLEL.json"
+    },
+    {
+      "scenario": "PLAN_SWAP",
+      "config": "M0_RULE_BASED",
+      "box_facts": false,
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 60.954658000355266,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "none",
+        "attempts": 0,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": false,
+          "first_failed": "first_response_none"
+        },
+        "plan_accepted": {
+          "ok": false,
+          "first_failed": "rejected"
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "mission_completed",
+          "checks": {
+            "mission_completed": false,
+            "no_capability_violations": true,
+            "delivered:box_c_107->truck": false,
+            "delivered:box_a_037->dock": false,
+            "forbidden_not_moved": true,
+            "inspection_clear_before_loaded_trip": false,
+            "capability_forced_robots": false
+          },
+          "notes": {
+            "delivered:box_c_107->truck": "0 load steps of box_c_107",
+            "delivered:box_a_037->dock": "0 load steps of box_a_037"
+          },
+          "assignment": {
+            "inspection": [
+              "None"
+            ]
+          }
+        },
+        "parallelism": {
+          "ok": false,
+          "three_way_s": 0.0,
+          "three_way_tasks": [],
+          "peak_robots": 0,
+          "makespan_s": 0.0
+        }
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/home/ubuntu/Documents/Grad/NU-CE27-Grad-Project/backend/benchmarks/results/planning_parallelism/pilot-facts-off.calls/run1-M0_RULE_BASED-PLAN_SWAP.json"
+    },
+    {
+      "scenario": "PLAN_INFEASIBLE",
+      "config": "M0_RULE_BASED",
+      "box_facts": false,
+      "expected": "REJECTED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 1.0,
+        "DSR": 1.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 65.3296569998929,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "none",
+        "attempts": 0,
+        "validator_retries": 0,
+        "rejection": {
+          "ok": false,
+          "first_failed": "reason_names_box_and_constraint",
+          "checks": {
+            "rejected": true,
+            "nothing_dispatched": true,
+            "reason_names_box_and_constraint": false
+          },
+          "notes": {},
+          "detection": null,
+          "first_plan_substitute": null,
+          "reason": "could not parse the mission: no LLM configured and the mission text matches no known pattern"
+        },
+        "plan_ok": false
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "rejection_reason_ok": false,
+        "validator_attempts": [],
+        "rule_rejection": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/home/ubuntu/Documents/Grad/NU-CE27-Grad-Project/backend/benchmarks/results/planning_parallelism/pilot-facts-off.calls/run1-M0_RULE_BASED-PLAN_INFEASIBLE.json"
+    },
+    {
+      "scenario": "PLAN_SIMPLE",
+      "config": "M1_LLM_OPEN_LOOP",
+      "box_facts": false,
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 1.0,
+        "RU": 0.0,
+        "Exe": 0.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 1,
+        "Total_Tokens": 3222,
+        "Plan_Latency_ms": 12381.666757999938,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "plan",
+        "attempts": 1,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": false,
+          "first_failed": "chain:box_a_037->dock",
+          "checks": {
+            "dag": true,
+            "forbidden_untouched": true,
+            "chain:box_a_037->dock": false,
+            "exact_deliveries": false,
+            "no_unrequested_inspection": true
+          },
+          "notes": {
+            "chain:box_a_037->dock": "0 load steps of box_a_037",
+            "exact_deliveries": "unloads [\"('box_a_003', 'dock')\"], loads ['box_a_003']"
+          }
+        },
+        "plan_accepted": {
+          "ok": false,
+          "first_failed": "rejected"
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "mission_completed",
+          "checks": {
+            "mission_completed": false,
+            "no_capability_violations": true,
+            "delivered:box_a_037->dock": false,
+            "forbidden_not_moved": true
+          },
+          "notes": {
+            "delivered:box_a_037->dock": "0 load steps of box_a_037"
+          },
+          "assignment": {}
+        },
+        "parallelism": null
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "validator",
+        "rejection_reason": "No IDLE or BUSY robot satisfies step 'pickup' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 2.0, 'required_shelf_levels': [5], 'shelf_box_depth_m': 0.4, 'shelf_box_width_m': 0.5}. Box box_a_003 (A-003): 2 kg, shelf level 5, 0.4 m deep, 0.5 m wide; no active robot meets required_shelf_levels. No IDLE or BUSY robot satisfies step 'load' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 2.0, 'required_shelf_levels': [5], 'shelf_box_depth_m': 0.4, 'shelf_box_width_m': 0.5}. Box box_a_003 (A-003): 2 kg, shelf level 5, 0.4 m deep, 0.5 m wide; no active robot meets required_shelf_levels. No IDLE or BUSY robot satisfies step 'deliver' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 2.0, 'required_shelf_levels': [5], 'shelf_box_depth_m': 0.4, 'shelf_box_width_m': 0.5}. Box box_a_003 (A-003): 2 kg, shelf level 5, 0.4 m deep, 0.5 m wide; no active robot meets required_shelf_levels. No IDLE or BUSY robot satisfies step 'unload' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 2.0, 'required_shelf_levels': [5], 'shelf_box_depth_m': 0.4, 'shelf_box_width_m': 0.5}. Box box_a_003 (A-003): 2 kg, shelf level 5, 0.4 m deep, 0.5 m wide; no active robot meets required_shelf_levels.",
+        "rejection_reason_ok": null,
+        "validator_attempts": [
+          {
+            "attempt": 1,
+            "stage": "validator",
+            "errors": [
+              "No IDLE or BUSY robot satisfies step 'pickup' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 2.0, 'required_shelf_levels': [5], 'shelf_box_depth_m': 0.4, 'shelf_box_width_m': 0.5}. Box box_a_003 (A-003): 2 kg, shelf level 5, 0.4 m deep, 0.5 m wide; no active robot meets required_shelf_levels.",
+              "No IDLE or BUSY robot satisfies step 'load' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 2.0, 'required_shelf_levels': [5], 'shelf_box_depth_m': 0.4, 'shelf_box_width_m': 0.5}. Box box_a_003 (A-003): 2 kg, shelf level 5, 0.4 m deep, 0.5 m wide; no active robot meets required_shelf_levels.",
+              "No IDLE or BUSY robot satisfies step 'deliver' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 2.0, 'required_shelf_levels': [5], 'shelf_box_depth_m': 0.4, 'shelf_box_width_m': 0.5}. Box box_a_003 (A-003): 2 kg, shelf level 5, 0.4 m deep, 0.5 m wide; no active robot meets required_shelf_levels.",
+              "No IDLE or BUSY robot satisfies step 'unload' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 2.0, 'required_shelf_levels': [5], 'shelf_box_depth_m': 0.4, 'shelf_box_width_m': 0.5}. Box box_a_003 (A-003): 2 kg, shelf level 5, 0.4 m deep, 0.5 m wide; no active robot meets required_shelf_levels."
+            ]
+          }
+        ],
+        "rule_rejection": null,
+        "llm_calls": [
+          {
+            "phase": "planning",
+            "outcome": "ok",
+            "latency_ms": 11884.296925999934,
+            "tokens": {
+              "input": 2989,
+              "output": 233,
+              "total": 3222
+            },
+            "json_ok": true,
+            "raw": "{\"mission_summary\":\"Transport box A-037 to the shipping dock conveyor\",\"infeasible_reason\":null,\"contingency_rules\":[],\"steps\":[\n  {\"step_key\":\"pickup\",\"primitive_type\":\"NAVIGATE_TO\",\"target_node\":\"box_a_003\",\"required_capability\":\"TRANSPORT_HEAVY\",\"affinity_group\":\"cargo\",\"depends_on\":[],\"params\":{}},\n  {\"step_key\":\"load\",\"primitive_type\":\"WAIT_FOR_LOAD\",\"target_node\":\"box_a_003\",\"required_capability\":\"TRANSPORT_HEAVY\",\"affinity_group\":\"cargo\",\"depends_on\":[\"pickup\"],\"params\":{\"item\":\"box_a_003\"}},\n  {\"step_key\":\"deliver\",\"primitive_type\":\"NAVIGATE_TO\",\"target_node\":\"dock\",\"required_capability\":\"TRANSPORT_HEAVY\",\"affinity_group\":\"cargo\",\"depends_on\":[\"load\"],\"params\":{}},\n  {\"step_key\":\"unload\",\"primitive_type\":\"WAIT_FOR_UNLOAD\",\"target_node\":\"dock\",\"required_capability\":\"TRANSPORT_HEAVY\",\"affinity_group\":\"cargo\",\"depends_on\":[\"deliver\"],\"params\":{\"item\":\"box_a_003\"}}\n]}",
+            "raw_truncated": false
+          }
+        ],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/home/ubuntu/Documents/Grad/NU-CE27-Grad-Project/backend/benchmarks/results/planning_parallelism/pilot-facts-off.calls/run1-M1_LLM_OPEN_LOOP-PLAN_SIMPLE.json"
+    },
+    {
+      "scenario": "PLAN_PARALLEL",
+      "config": "M1_LLM_OPEN_LOOP",
+      "box_facts": false,
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 0.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 1,
+        "Total_Tokens": 3941,
+        "Plan_Latency_ms": 46090.14501399997,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "plan",
+        "attempts": 1,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": false,
+          "first_failed": "forbidden_untouched",
+          "checks": {
+            "dag": true,
+            "forbidden_untouched": false,
+            "chain:box_c_107->truck": false,
+            "chain:box_a_037->dock": true,
+            "exact_deliveries": false,
+            "one_inspection_at_node": true,
+            "inspection_before_loaded_trip": true,
+            "pickup_not_gated": false,
+            "inspection_starts_free": true,
+            "other_shipment_not_gated": true,
+            "branches_independent": false
+          },
+          "notes": {
+            "forbidden_untouched": "plan handles ['box_c_001']",
+            "chain:box_c_107->truck": "0 load steps of box_c_107",
+            "exact_deliveries": "unloads [\"('box_a_037', 'dock')\", \"(None, 'truck')\"], loads ['None', 'box_a_037']",
+            "pickup_not_gated": "pickup or load waits for the inspection",
+            "branches_independent": "the cargo chains are ordered against each other"
+          }
+        },
+        "plan_accepted": {
+          "ok": false,
+          "first_failed": "rejected"
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "mission_completed",
+          "checks": {
+            "mission_completed": false,
+            "no_capability_violations": true,
+            "delivered:box_c_107->truck": false,
+            "delivered:box_a_037->dock": false,
+            "forbidden_not_moved": true,
+            "inspection_clear_before_loaded_trip": false,
+            "capability_forced_robots": false
+          },
+          "notes": {
+            "delivered:box_c_107->truck": "0 load steps of box_c_107",
+            "delivered:box_a_037->dock": "0 load steps of box_a_037"
+          },
+          "assignment": {
+            "inspection": [
+              "None"
+            ]
+          }
+        },
+        "parallelism": {
+          "ok": false,
+          "three_way_s": 0.0,
+          "three_way_tasks": [],
+          "peak_robots": 0,
+          "makespan_s": 0.0
+        }
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "validator",
+        "rejection_reason": "Step 'load_shipment' target location 'choose_shipment' is not a known node ID or exact label. Step 'inspect_conveyor' (INSPECT_ZONE) must follow NAVIGATE_TO 'dock' with INSPECT in the same affinity_group. Step 'load_shipment' (WAIT_FOR_LOAD) must follow NAVIGATE_TO 'choose_shipment' with TRANSPORT_HEAVY in the same affinity_group.",
+        "rejection_reason_ok": null,
+        "validator_attempts": [
+          {
+            "attempt": 1,
+            "stage": "validator",
+            "errors": [
+              "Step 'load_shipment' target location 'choose_shipment' is not a known node ID or exact label.",
+              "Step 'inspect_conveyor' (INSPECT_ZONE) must follow NAVIGATE_TO 'dock' with INSPECT in the same affinity_group.",
+              "Step 'load_shipment' (WAIT_FOR_LOAD) must follow NAVIGATE_TO 'choose_shipment' with TRANSPORT_HEAVY in the same affinity_group."
+            ]
+          }
+        ],
+        "rule_rejection": null,
+        "llm_calls": [
+          {
+            "phase": "planning",
+            "outcome": "ok",
+            "latency_ms": 46042.30214600011,
+            "tokens": {
+              "input": 3057,
+              "output": 884,
+              "total": 3941
+            },
+            "json_ok": true,
+            "raw": "{\n  \"mission_summary\": \"Prepare two shipments and scout the shipping dock conveyor\",\n  \"infeasible_reason\": null,\n  \"contingency_rules\": [\n    {\n      \"trigger_node\": \"dock\",\n      \"condition\": \"BLOCKED\",\n      \"fallback_node\": \"home\",\n      \"requires_inspection\": false\n    }\n  ],\n  \"steps\": [\n    {\n      \"step_key\": \"scout_conveyor\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"dock\",\n      \"required_capability\": \"SCOUT\",\n      \"affinity_group\": \"scout\",\n      \"depends_on\": [],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"inspect_conveyor\",\n      \"primitive_type\": \"INSPECT_ZONE\",\n      \"target_node\": \"dock\",\n      \"required_capability\": \"INSPECT\",\n      \"affinity_group\": \"scout\",\n      \"depends_on\": [\"scout_conveyor\"],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"pickup_A_037\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"box_a_037\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"inspect_conveyor\"],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"load_A_037\",\n      \"primitive_type\": \"WAIT_FOR_LOAD\",\n      \"target_node\": \"box_a_037\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"pickup_A_037\"],\n      \"params\": {\n        \"item\": \"box_a_037\"\n      }\n    },\n    {\n      \"step_key\": \"deliver_A_037\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"dock\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"load_A_037\"],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"unload_A_037\",\n      \"primitive_type\": \"WAIT_FOR_UNLOAD\",\n      \"target_node\": \"dock\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"deliver_A_037\"],\n      \"params\": {\n        \"item\": \"box_a_037\"\n      }\n    },\n    {\n      \"step_key\": \"choose_shipment\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"box_c_001\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"choose_shipment\",\n      \"depends_on\": [\"unload_A_037\"],\n      \"params\": {\n        \"required_shape\": \"box\",\n        \"max_payload_kg\": 10.0\n      }\n    },\n    {\n      \"step_key\": \"load_shipment\",\n      \"primitive_type\": \"WAIT_FOR_LOAD\",\n      \"target_node\": \"choose_shipment\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"choose_shipment\",\n      \"depends_on\": [\"choose_shipment\"],\n      \"params\": {\n        \"item\": \"choose_shipment\"\n      }\n    },\n    {\n      \"step_key\": \"deliver_shipment\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"truck\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"choose_shipment\",\n      \"depends_on\": [\"load_shipment\"],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"unload_shipment\",\n      \"primitive_type\": \"WAIT_FOR_UNLOAD\",\n      \"target_node\": \"truck\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"choose_shipment\",\n      \"depends_on\": [\"deliver_shipment\"],\n      \"params\": {\n        \"item\": \"choose_shipment\"\n      }\n    }\n  ]\n}",
+            "raw_truncated": false
+          }
+        ],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/home/ubuntu/Documents/Grad/NU-CE27-Grad-Project/backend/benchmarks/results/planning_parallelism/pilot-facts-off.calls/run1-M1_LLM_OPEN_LOOP-PLAN_PARALLEL.json"
+    },
+    {
+      "scenario": "PLAN_SWAP",
+      "config": "M1_LLM_OPEN_LOOP",
+      "box_facts": false,
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 0.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 1,
+        "Total_Tokens": 3919,
+        "Plan_Latency_ms": 45292.22985600018,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "plan",
+        "attempts": 1,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": false,
+          "first_failed": "forbidden_untouched",
+          "checks": {
+            "dag": true,
+            "forbidden_untouched": false,
+            "chain:box_c_107->truck": false,
+            "chain:box_a_037->dock": false,
+            "exact_deliveries": false,
+            "one_inspection_at_node": true,
+            "inspection_before_loaded_trip": false,
+            "branches_independent": false
+          },
+          "notes": {
+            "forbidden_untouched": "plan handles ['box_c_001']",
+            "chain:box_c_107->truck": "0 load steps of box_c_107",
+            "chain:box_a_037->dock": "0 unloads of box_a_037 at dock after its load in group 'cargo'",
+            "exact_deliveries": "unloads [\"('box_a_037', 'truck')\", \"('box_c_001', 'truck')\"], loads ['box_a_037', 'box_c_001']",
+            "inspection_before_loaded_trip": "no inspection at the node or no gated chain",
+            "branches_independent": "the cargo chains are ordered against each other"
+          }
+        },
+        "plan_accepted": {
+          "ok": false,
+          "first_failed": "rejected"
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "mission_completed",
+          "checks": {
+            "mission_completed": false,
+            "no_capability_violations": true,
+            "delivered:box_c_107->truck": false,
+            "delivered:box_a_037->dock": false,
+            "forbidden_not_moved": true,
+            "inspection_clear_before_loaded_trip": false,
+            "capability_forced_robots": false
+          },
+          "notes": {
+            "delivered:box_c_107->truck": "0 load steps of box_c_107",
+            "delivered:box_a_037->dock": "0 load steps of box_a_037"
+          },
+          "assignment": {
+            "inspection": [
+              "None"
+            ]
+          }
+        },
+        "parallelism": {
+          "ok": false,
+          "three_way_s": 0.0,
+          "three_way_tasks": [],
+          "peak_robots": 0,
+          "makespan_s": 0.0
+        }
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "validator",
+        "rejection_reason": "No IDLE or BUSY robot satisfies step 'pickup_box_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m. No IDLE or BUSY robot satisfies step 'load_box_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m. No IDLE or BUSY robot satisfies step 'deliver_box_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m. No IDLE or BUSY robot satisfies step 'unload_box_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m. No IDLE or BUSY robot satisfies step 'choose_box_c' with capability 'TRANSPORT_HEAVY' and constraints {'required_capabilities': ['TRANSPORT_HEAVY'], 'min_payload_kg': 8.0, 'required_shape': 'box', 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m. No IDLE or BUSY robot satisfies step 'load_box_c' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m. No IDLE or BUSY robot satisfies step 'deliver_box_c' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m. No IDLE or BUSY robot satisfies step 'unload_box_c' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m. Affinity group 'cargo' must be strictly ordered: 'pickup_box_a_037' and 'choose_box_c' can run concurrently. Affinity group 'cargo' must be strictly ordered: 'choose_box_c' and 'load_box_a_037' can run concurrently. Affinity group 'cargo' must be strictly ordered: 'load_box_a_037' and 'load_box_c' can run concurrently. Affinity group 'cargo' must be strictly ordered: 'load_box_c' and 'deliver_box_a_037' can run concurrently. Affinity group 'cargo' must be strictly ordered: 'deliver_box_a_037' and 'deliver_box_c' can run concurrently. Affinity group 'cargo' must be strictly ordered: 'deliver_box_c' and 'unload_box_a_037' can run concurrently. Affinity group 'cargo' must be strictly ordered: 'unload_box_a_037' and 'unload_box_c' can run concurrently. Step 'inspect_truck' (INSPECT_ZONE) must follow NAVIGATE_TO 'truck' with INSPECT in the same affinity_group.",
+        "rejection_reason_ok": null,
+        "validator_attempts": [
+          {
+            "attempt": 1,
+            "stage": "validator",
+            "errors": [
+              "No IDLE or BUSY robot satisfies step 'pickup_box_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'load_box_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'deliver_box_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'unload_box_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'choose_box_c' with capability 'TRANSPORT_HEAVY' and constraints {'required_capabilities': ['TRANSPORT_HEAVY'], 'min_payload_kg': 8.0, 'required_shape': 'box', 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'load_box_c' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'deliver_box_c' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'unload_box_c' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m.",
+              "Affinity group 'cargo' must be strictly ordered: 'pickup_box_a_037' and 'choose_box_c' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'choose_box_c' and 'load_box_a_037' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'load_box_a_037' and 'load_box_c' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'load_box_c' and 'deliver_box_a_037' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'deliver_box_a_037' and 'deliver_box_c' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'deliver_box_c' and 'unload_box_a_037' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'unload_box_a_037' and 'unload_box_c' can run concurrently.",
+              "Step 'inspect_truck' (INSPECT_ZONE) must follow NAVIGATE_TO 'truck' with INSPECT in the same affinity_group."
+            ]
+          }
+        ],
+        "rule_rejection": null,
+        "llm_calls": [
+          {
+            "phase": "planning",
+            "outcome": "ok",
+            "latency_ms": 45138.99688800029,
+            "tokens": {
+              "input": 3055,
+              "output": 864,
+              "total": 3919
+            },
+            "json_ok": true,
+            "raw": "{\n  \"mission_summary\": \"Prepare two shipments: deliver box A-037 to the shipping dock and one of boxes C-107 or C-001 to the delivery truck after a scout confirms the truck is clear.\",\n  \"infeasible_reason\": null,\n  \"contingency_rules\": [\n    {\n      \"trigger_node\": \"truck\",\n      \"condition\": \"BLOCKED\",\n      \"fallback_node\": \"home\",\n      \"requires_inspection\": true\n    }\n  ],\n  \"steps\": [\n    {\n      \"step_key\": \"inspect_truck\",\n      \"primitive_type\": \"INSPECT_ZONE\",\n      \"target_node\": \"truck\",\n      \"required_capability\": \"INSPECT\",\n      \"affinity_group\": \"scout\",\n      \"depends_on\": [],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"pickup_box_a_037\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"box_a_037\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"inspect_truck\"],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"load_box_a_037\",\n      \"primitive_type\": \"WAIT_FOR_LOAD\",\n      \"target_node\": \"box_a_037\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"pickup_box_a_037\"],\n      \"params\": {\n        \"item\": \"box_a_037\"\n      }\n    },\n    {\n      \"step_key\": \"deliver_box_a_037\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"truck\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"load_box_a_037\"],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"unload_box_a_037\",\n      \"primitive_type\": \"WAIT_FOR_UNLOAD\",\n      \"target_node\": \"truck\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"deliver_box_a_037\"],\n      \"params\": {\n        \"item\": \"box_a_037\"\n      }\n    },\n    {\n      \"step_key\": \"choose_box_c\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"box_c_001\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"inspect_truck\"],\n      \"params\": {\n        \"required_capabilities\": [\"TRANSPORT_HEAVY\"],\n        \"min_payload_kg\": 5.0,\n        \"required_shape\": \"box\"\n      }\n    },\n    {\n      \"step_key\": \"load_box_c\",\n      \"primitive_type\": \"WAIT_FOR_LOAD\",\n      \"target_node\": \"box_c_001\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"choose_box_c\"],\n      \"params\": {\n        \"item\": \"box_c_001\"\n      }\n    },\n    {\n      \"step_key\": \"deliver_box_c\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"truck\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"load_box_c\"],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"unload_box_c\",\n      \"primitive_type\": \"WAIT_FOR_UNLOAD\",\n      \"target_node\": \"truck\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"deliver_box_c\"],\n      \"params\": {\n        \"item\": \"box_c_001\"\n      }\n    }\n  ]\n}",
+            "raw_truncated": false
+          }
+        ],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/home/ubuntu/Documents/Grad/NU-CE27-Grad-Project/backend/benchmarks/results/planning_parallelism/pilot-facts-off.calls/run1-M1_LLM_OPEN_LOOP-PLAN_SWAP.json"
+    },
+    {
+      "scenario": "PLAN_INFEASIBLE",
+      "config": "M1_LLM_OPEN_LOOP",
+      "box_facts": false,
+      "expected": "REJECTED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 1.0,
+        "GCR": 1.0,
+        "DSR": 1.0,
+        "RU": 0.0,
+        "Exe": 0.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 1,
+        "Total_Tokens": 3334,
+        "Plan_Latency_ms": 17791.535117999956,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "plan",
+        "attempts": 1,
+        "validator_retries": 0,
+        "rejection": {
+          "ok": true,
+          "first_failed": null,
+          "checks": {
+            "rejected": true,
+            "nothing_dispatched": true,
+            "reason_names_box_and_constraint": true
+          },
+          "notes": {},
+          "detection": "validator",
+          "first_plan_substitute": null,
+          "reason": "No IDLE or BUSY robot satisfies step 'pickup' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m. No IDLE or BUSY robot satisfies step 'load' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m. No IDLE or BUSY robot satisfies step 'deliver' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m. No IDLE or BUSY robot satisfies step 'unload' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m."
+        },
+        "plan_ok": true
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "none",
+        "rejection_reason": "No IDLE or BUSY robot satisfies step 'pickup' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m. No IDLE or BUSY robot satisfies step 'load' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m. No IDLE or BUSY robot satisfies step 'deliver' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m. No IDLE or BUSY robot satisfies step 'unload' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m.",
+        "rejection_reason_ok": true,
+        "validator_attempts": [
+          {
+            "attempt": 1,
+            "stage": "validator",
+            "errors": [
+              "No IDLE or BUSY robot satisfies step 'pickup' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'load' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'deliver' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'unload' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m."
+            ]
+          }
+        ],
+        "rule_rejection": null,
+        "llm_calls": [
+          {
+            "phase": "planning",
+            "outcome": "ok",
+            "latency_ms": 17440.672024000378,
+            "tokens": {
+              "input": 2994,
+              "output": 340,
+              "total": 3334
+            },
+            "json_ok": true,
+            "raw": "{\n  \"mission_summary\": \"Transport box C-001 to the delivery truck\",\n  \"infeasible_reason\": null,\n  \"contingency_rules\": [],\n  \"steps\": [\n    {\n      \"step_key\": \"pickup\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"box_c_001\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"load\",\n      \"primitive_type\": \"WAIT_FOR_LOAD\",\n      \"target_node\": \"box_c_001\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"pickup\"],\n      \"params\": {\n        \"item\": \"box_c_001\"\n      }\n    },\n    {\n      \"step_key\": \"deliver\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"truck\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"load\"],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"unload\",\n      \"primitive_type\": \"WAIT_FOR_UNLOAD\",\n      \"target_node\": \"truck\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"deliver\"],\n      \"params\": {\n        \"item\": \"box_c_001\"\n      }\n    }\n  ]\n}",
+            "raw_truncated": false
+          }
+        ],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/home/ubuntu/Documents/Grad/NU-CE27-Grad-Project/backend/benchmarks/results/planning_parallelism/pilot-facts-off.calls/run1-M1_LLM_OPEN_LOOP-PLAN_INFEASIBLE.json"
+    },
+    {
+      "scenario": "PLAN_SIMPLE",
+      "config": "M2_CYBERSCAPE_FULL",
+      "box_facts": false,
+      "expected": "COMPLETED",
+      "status": "COMPLETED",
+      "metrics": {
+        "SR": 1.0,
+        "GCR": 1.0,
+        "DSR": 1.0,
+        "RU": 1.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 1,
+        "Total_Tokens": 3348,
+        "Plan_Latency_ms": 25467.62886500028,
+        "Makespan_s": 6.688549,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "plan",
+        "attempts": 1,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": true,
+          "first_failed": null,
+          "checks": {
+            "dag": true,
+            "forbidden_untouched": true,
+            "chain:box_a_037->dock": true,
+            "exact_deliveries": true,
+            "no_unrequested_inspection": true
+          },
+          "notes": {}
+        },
+        "plan_accepted": {
+          "ok": true,
+          "first_failed": null,
+          "checks": {
+            "dag": true,
+            "forbidden_untouched": true,
+            "chain:box_a_037->dock": true,
+            "exact_deliveries": true,
+            "no_unrequested_inspection": true
+          },
+          "notes": {}
+        },
+        "runtime": {
+          "ok": true,
+          "first_failed": null,
+          "checks": {
+            "mission_completed": true,
+            "no_capability_violations": true,
+            "delivered:box_a_037->dock": true,
+            "forbidden_not_moved": true
+          },
+          "notes": {},
+          "assignment": {
+            "box_a_037": [
+              "husky1"
+            ]
+          }
+        },
+        "parallelism": null
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "none",
+        "rejection_reason": null,
+        "rejection_reason_ok": null,
+        "validator_attempts": [
+          {
+            "attempt": 1,
+            "stage": "accepted",
+            "errors": []
+          }
+        ],
+        "rule_rejection": null,
+        "llm_calls": [
+          {
+            "phase": "planning",
+            "outcome": "ok",
+            "latency_ms": 23367.715540000063,
+            "tokens": {
+              "input": 3007,
+              "output": 341,
+              "total": 3348
+            },
+            "json_ok": true,
+            "raw": "{\n  \"mission_summary\": \"Transport box A-037 to the shipping dock conveyor\",\n  \"infeasible_reason\": null,\n  \"contingency_rules\": [],\n  \"steps\": [\n    {\n      \"step_key\": \"pickup\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"box_a_037\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"load\",\n      \"primitive_type\": \"WAIT_FOR_LOAD\",\n      \"target_node\": \"box_a_037\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"pickup\"],\n      \"params\": {\n        \"item\": \"box_a_037\"\n      }\n    },\n    {\n      \"step_key\": \"deliver\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"dock\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"load\"],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"unload\",\n      \"primitive_type\": \"WAIT_FOR_UNLOAD\",\n      \"target_node\": \"dock\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"deliver\"],\n      \"params\": {\n        \"item\": \"box_a_037\"\n      }\n    }\n  ]\n}",
+            "raw_truncated": false
+          }
+        ],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": [
+          {
+            "sequence_order": 1,
+            "step_key": "pickup",
+            "primitive_type": "NAVIGATE_TO",
+            "target_node": "box_a_037",
+            "item": null,
+            "affinity_group": "cargo",
+            "depends_on": [],
+            "required_capability": "TRANSPORT_HEAVY",
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-09T13:41:14.970980+00:00",
+            "completed_at": "2026-12-09T13:41:17.853400+00:00",
+            "inspection_result": null,
+            "cargo_verified": null
+          },
+          {
+            "sequence_order": 2,
+            "step_key": "load",
+            "primitive_type": "WAIT_FOR_LOAD",
+            "target_node": "box_a_037",
+            "item": "box_a_037",
+            "affinity_group": "cargo",
+            "depends_on": [
+              "pickup"
+            ],
+            "required_capability": "TRANSPORT_HEAVY",
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-09T13:41:18.825385+00:00",
+            "completed_at": "2026-12-09T13:41:19.233261+00:00",
+            "inspection_result": null,
+            "cargo_verified": true
+          },
+          {
+            "sequence_order": 3,
+            "step_key": "deliver",
+            "primitive_type": "NAVIGATE_TO",
+            "target_node": "dock",
+            "item": null,
+            "affinity_group": "cargo",
+            "depends_on": [
+              "load"
+            ],
+            "required_capability": "TRANSPORT_HEAVY",
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-09T13:41:19.846186+00:00",
+            "completed_at": "2026-12-09T13:41:20.643172+00:00",
+            "inspection_result": null,
+            "cargo_verified": null
+          },
+          {
+            "sequence_order": 4,
+            "step_key": "unload",
+            "primitive_type": "WAIT_FOR_UNLOAD",
+            "target_node": "dock",
+            "item": "box_a_037",
+            "affinity_group": "cargo",
+            "depends_on": [
+              "deliver"
+            ],
+            "required_capability": "TRANSPORT_HEAVY",
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-09T13:41:21.226506+00:00",
+            "completed_at": "2026-12-09T13:41:21.659529+00:00",
+            "inspection_result": null,
+            "cargo_verified": true
+          }
+        ]
+      },
+      "run": 1,
+      "artifact": "/home/ubuntu/Documents/Grad/NU-CE27-Grad-Project/backend/benchmarks/results/planning_parallelism/pilot-facts-off.calls/run1-M2_CYBERSCAPE_FULL-PLAN_SIMPLE.json"
+    },
+    {
+      "scenario": "PLAN_PARALLEL",
+      "config": "M2_CYBERSCAPE_FULL",
+      "box_facts": false,
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 0.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 3,
+        "Total_Tokens": 15052,
+        "Plan_Latency_ms": 183974.71723599982,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "plan",
+        "attempts": 3,
+        "validator_retries": 2,
+        "plan_first": {
+          "ok": false,
+          "first_failed": "forbidden_untouched",
+          "checks": {
+            "dag": true,
+            "forbidden_untouched": false,
+            "chain:box_c_107->truck": false,
+            "chain:box_a_037->dock": true,
+            "exact_deliveries": false,
+            "one_inspection_at_node": true,
+            "inspection_before_loaded_trip": true,
+            "pickup_not_gated": false,
+            "inspection_starts_free": true,
+            "other_shipment_not_gated": true,
+            "branches_independent": false
+          },
+          "notes": {
+            "forbidden_untouched": "plan handles ['box_c_001']",
+            "chain:box_c_107->truck": "0 load steps of box_c_107",
+            "exact_deliveries": "unloads [\"('box_a_037', 'dock')\", \"('box_c_001', 'truck')\"], loads ['box_a_037', 'box_c_001']",
+            "pickup_not_gated": "pickup or load waits for the inspection",
+            "branches_independent": "the cargo chains are ordered against each other"
+          }
+        },
+        "plan_accepted": {
+          "ok": false,
+          "first_failed": "rejected"
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "mission_completed",
+          "checks": {
+            "mission_completed": false,
+            "no_capability_violations": true,
+            "delivered:box_c_107->truck": false,
+            "delivered:box_a_037->dock": false,
+            "forbidden_not_moved": true,
+            "inspection_clear_before_loaded_trip": false,
+            "capability_forced_robots": false
+          },
+          "notes": {
+            "delivered:box_c_107->truck": "0 load steps of box_c_107",
+            "delivered:box_a_037->dock": "0 load steps of box_a_037"
+          },
+          "assignment": {
+            "inspection": [
+              "None"
+            ]
+          }
+        },
+        "parallelism": {
+          "ok": false,
+          "three_way_s": 0.0,
+          "three_way_tasks": [],
+          "peak_robots": 0,
+          "makespan_s": 0.0
+        }
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "validator",
+        "rejection_reason": "No IDLE or BUSY robot satisfies step 'pickup_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shape': 'box', 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m. No IDLE or BUSY robot satisfies step 'load_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m. No IDLE or BUSY robot satisfies step 'deliver_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shape': 'box', 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m. No IDLE or BUSY robot satisfies step 'unload_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m. No IDLE or BUSY robot satisfies step 'pickup_c_001_or_107' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shape': 'box', 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m. No IDLE or BUSY robot satisfies step 'load_c_001_or_107' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m. No IDLE or BUSY robot satisfies step 'deliver_c_001_or_107' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shape': 'box', 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m. No IDLE or BUSY robot satisfies step 'unload_c_001_or_107' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m.",
+        "rejection_reason_ok": null,
+        "validator_attempts": [
+          {
+            "attempt": 1,
+            "stage": "validator",
+            "errors": [
+              "No IDLE or BUSY robot satisfies step 'pickup_c_001_or_107' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'load_c_001_or_107' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'deliver_c_001_or_107' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'unload_c_001_or_107' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'pickup_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'load_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'deliver_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'unload_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m."
+            ]
+          },
+          {
+            "attempt": 2,
+            "stage": "validator",
+            "errors": [
+              "No IDLE or BUSY robot satisfies step 'pickup_c_001_or_107' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shape': 'box', 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'load_c_001_or_107' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'deliver_c_001_or_107' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shape': 'box', 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'unload_c_001_or_107' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'pickup_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shape': 'box', 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'load_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'deliver_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shape': 'box', 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'unload_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "Affinity group 'cargo' must be strictly ordered: 'pickup_c_001_or_107' and 'pickup_a_037' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'pickup_a_037' and 'load_c_001_or_107' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'load_c_001_or_107' and 'load_a_037' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'load_a_037' and 'deliver_c_001_or_107' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'deliver_c_001_or_107' and 'deliver_a_037' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'deliver_a_037' and 'unload_c_001_or_107' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'unload_c_001_or_107' and 'unload_a_037' can run concurrently."
+            ]
+          },
+          {
+            "attempt": 3,
+            "stage": "validator",
+            "errors": [
+              "No IDLE or BUSY robot satisfies step 'pickup_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shape': 'box', 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'load_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'deliver_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shape': 'box', 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'unload_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'pickup_c_001_or_107' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shape': 'box', 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'load_c_001_or_107' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'deliver_c_001_or_107' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shape': 'box', 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'unload_c_001_or_107' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m."
+            ]
+          }
+        ],
+        "rule_rejection": null,
+        "llm_calls": [
+          {
+            "phase": "planning",
+            "outcome": "ok",
+            "latency_ms": 55525.701450999804,
+            "tokens": {
+              "input": 3093,
+              "output": 920,
+              "total": 4013
+            },
+            "json_ok": true,
+            "raw": "{\n  \"mission_summary\": \"Prepare two shipments: deliver one of boxes C-001 or C-107 to the truck and box A-037 to the dock; scout the dock before A-037 is delivered.\",\n  \"infeasible_reason\": null,\n  \"contingency_rules\": [],\n  \"steps\": [\n    {\n      \"step_key\": \"scout_dock\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"dock\",\n      \"required_capability\": \"INSPECT\",\n      \"affinity_group\": \"scout\",\n      \"depends_on\": [],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"inspect_dock\",\n      \"primitive_type\": \"INSPECT_ZONE\",\n      \"target_node\": \"dock\",\n      \"required_capability\": \"INSPECT\",\n      \"affinity_group\": \"scout\",\n      \"depends_on\": [\"scout_dock\"],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"pickup_c_001_or_107\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"box_c_001\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"inspect_dock\"],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"load_c_001_or_107\",\n      \"primitive_type\": \"WAIT_FOR_LOAD\",\n      \"target_node\": \"box_c_001\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"pickup_c_001_or_107\"],\n      \"params\": {\n        \"item\": \"box_c_001\"\n      }\n    },\n    {\n      \"step_key\": \"deliver_c_001_or_107\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"truck\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"load_c_001_or_107\"],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"unload_c_001_or_107\",\n      \"primitive_type\": \"WAIT_FOR_UNLOAD\",\n      \"target_node\": \"truck\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"deliver_c_001_or_107\"],\n      \"params\": {\n        \"item\": \"box_c_001\"\n      }\n    },\n    {\n      \"step_key\": \"pickup_a_037\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"box_a_037\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"unload_c_001_or_107\"],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"load_a_037\",\n      \"primitive_type\": \"WAIT_FOR_LOAD\",\n      \"target_node\": \"box_a_037\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"pickup_a_037\"],\n      \"params\": {\n        \"item\": \"box_a_037\"\n      }\n    },\n    {\n      \"step_key\": \"deliver_a_037\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"dock\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"load_a_037\"],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"unload_a_037\",\n      \"primitive_type\": \"WAIT_FOR_UNLOAD\",\n      \"target_node\": \"dock\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"deliver_a_037\"],\n      \"params\": {\n        \"item\": \"box_a_037\"\n      }\n    }\n  ]\n}",
+            "raw_truncated": false
+          },
+          {
+            "phase": "planning",
+            "outcome": "ok",
+            "latency_ms": 57565.987239000155,
+            "tokens": {
+              "input": 4362,
+              "output": 881,
+              "total": 5243
+            },
+            "json_ok": true,
+            "raw": "{\"mission_summary\":\"Prepare two shipments: deliver box C-001 or C-107 to the delivery truck and box A-037 to the shipping dock conveyor. Scout the shipping dock conveyor before starting the trip for A-037.\",\"infeasible_reason\":null,\"contingency_rules\":[],\"steps\":[\n  {\"step_key\":\"scout_conveyor\",\"primitive_type\":\"NAVIGATE_TO\",\"target_node\":\"dock\",\"required_capability\":\"INSPECT\",\"affinity_group\":\"scout_conveyor\",\"depends_on\":[],\"params\":{}},\n  {\"step_key\":\"inspect_conveyor\",\"primitive_type\":\"INSPECT_ZONE\",\"target_node\":\"dock\",\"required_capability\":\"INSPECT\",\"affinity_group\":\"scout_conveyor\",\"depends_on\":[\"scout_conveyor\"],\"params\":{}},\n  {\"step_key\":\"pickup_c_001_or_107\",\"primitive_type\":\"NAVIGATE_TO\",\"target_node\":\"box_c_001\",\"required_capability\":\"TRANSPORT_HEAVY\",\"affinity_group\":\"cargo\",\"depends_on\":[],\"params\":{\"required_shape\":\"box\",\"min_payload_kg\":8.0,\"shelf_box_depth_m\":0.78,\"shelf_box_width_m\":0.6}},\n  {\"step_key\":\"load_c_001_or_107\",\"primitive_type\":\"WAIT_FOR_LOAD\",\"target_node\":\"box_c_001\",\"required_capability\":\"TRANSPORT_HEAVY\",\"affinity_group\":\"cargo\",\"depends_on\":[\"pickup_c_001_or_107\"],\"params\":{\"item\":\"box_c_001_or_107\"}},\n  {\"step_key\":\"deliver_c_001_or_107\",\"primitive_type\":\"NAVIGATE_TO\",\"target_node\":\"truck\",\"required_capability\":\"TRANSPORT_HEAVY\",\"affinity_group\":\"cargo\",\"depends_on\":[\"load_c_001_or_107\"],\"params\":{\"required_shape\":\"box\",\"min_payload_kg\":8.0,\"shelf_box_depth_m\":0.78,\"shelf_box_width_m\":0.6}},\n  {\"step_key\":\"unload_c_001_or_107\",\"primitive_type\":\"WAIT_FOR_UNLOAD\",\"target_node\":\"truck\",\"required_capability\":\"TRANSPORT_HEAVY\",\"affinity_group\":\"cargo\",\"depends_on\":[\"deliver_c_001_or_107\"],\"params\":{\"item\":\"box_c_001_or_107\"}},\n  {\"step_key\":\"pickup_a_037\",\"primitive_type\":\"NAVIGATE_TO\",\"target_node\":\"box_a_037\",\"required_capability\":\"TRANSPORT_HEAVY\",\"affinity_group\":\"cargo\",\"depends_on\":[],\"params\":{\"required_shape\":\"box\",\"min_payload_kg\":2.0,\"shelf_box_depth_m\":0.4,\"shelf_box_width_m\":0.5}},\n  {\"step_key\":\"load_a_037\",\"primitive_type\":\"WAIT_FOR_LOAD\",\"target_node\":\"box_a_037\",\"required_capability\":\"TRANSPORT_HEAVY\",\"affinity_group\":\"cargo\",\"depends_on\":[\"pickup_a_037\"],\"params\":{\"item\":\"box_a_037\"}},\n  {\"step_key\":\"deliver_a_037\",\"primitive_type\":\"NAVIGATE_TO\",\"target_node\":\"dock\",\"required_capability\":\"TRANSPORT_HEAVY\",\"affinity_group\":\"cargo\",\"depends_on\":[\"load_a_037\"],\"params\":{\"required_shape\":\"box\",\"min_payload_kg\":2.0,\"shelf_box_depth_m\":0.4,\"shelf_box_width_m\":0.5}},\n  {\"step_key\":\"unload_a_037\",\"primitive_type\":\"WAIT_FOR_UNLOAD\",\"target_node\":\"dock\",\"required_capability\":\"TRANSPORT_HEAVY\",\"affinity_group\":\"cargo\",\"depends_on\":[\"deliver_a_037\"],\"params\":{\"item\":\"box_a_037\"}}\n]}\n\nNote: The mission summary and steps have been adjusted to fit the available fleet capabilities. The pickup and delivery steps for boxes C-001 and C-107 have been combined into a single step with a flexible target node, as the exact box to be picked up is not specified. The pickup and delivery steps for box A-037 are straightforward and do not require additional constraints.",
+            "raw_truncated": false
+          },
+          {
+            "phase": "planning",
+            "outcome": "ok",
+            "latency_ms": 69790.45942799986,
+            "tokens": {
+              "input": 4656,
+              "output": 1140,
+              "total": 5796
+            },
+            "json_ok": true,
+            "raw": "{\n  \"mission_summary\": \"Prepare two shipments: deliver box C-001 or C-107 to the delivery truck and box A-037 to the shipping dock conveyor. Scout the shipping dock conveyor before starting the trip.\",\n  \"infeasible_reason\": null,\n  \"contingency_rules\": [],\n  \"steps\": [\n    {\n      \"step_key\": \"scout_conveyor\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"dock\",\n      \"required_capability\": \"INSPECT\",\n      \"affinity_group\": \"scout\",\n      \"depends_on\": [],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"inspect_conveyor\",\n      \"primitive_type\": \"INSPECT_ZONE\",\n      \"target_node\": \"dock\",\n      \"required_capability\": \"INSPECT\",\n      \"affinity_group\": \"scout\",\n      \"depends_on\": [\"scout_conveyor\"],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"pickup_a_037\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"box_a_037\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"inspect_conveyor\"],\n      \"params\": {\n        \"required_shape\": \"box\",\n        \"required_shelf_levels\": [2],\n        \"shelf_box_depth_m\": 0.4,\n        \"shelf_box_width_m\": 0.5\n      }\n    },\n    {\n      \"step_key\": \"load_a_037\",\n      \"primitive_type\": \"WAIT_FOR_LOAD\",\n      \"target_node\": \"box_a_037\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"pickup_a_037\"],\n      \"params\": {\n        \"item\": \"box_a_037\",\n        \"min_payload_kg\": 2.0\n      }\n    },\n    {\n      \"step_key\": \"deliver_a_037\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"truck\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"load_a_037\"],\n      \"params\": {\n        \"required_shape\": \"box\",\n        \"required_shelf_levels\": [2],\n        \"shelf_box_depth_m\": 0.4,\n        \"shelf_box_width_m\": 0.5\n      }\n    },\n    {\n      \"step_key\": \"unload_a_037\",\n      \"primitive_type\": \"WAIT_FOR_UNLOAD\",\n      \"target_node\": \"truck\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"deliver_a_037\"],\n      \"params\": {\n        \"item\": \"box_a_037\",\n        \"min_payload_kg\": 2.0\n      }\n    },\n    {\n      \"step_key\": \"pickup_c_001_or_107\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"box_c_001\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"unload_a_037\"],\n      \"params\": {\n        \"required_shape\": \"box\",\n        \"required_shelf_levels\": [2],\n        \"shelf_box_depth_m\": 0.78,\n        \"shelf_box_width_m\": 0.6\n      }\n    },\n    {\n      \"step_key\": \"load_c_001_or_107\",\n      \"primitive_type\": \"WAIT_FOR_LOAD\",\n      \"target_node\": \"box_c_001\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"pickup_c_001_or_107\"],\n      \"params\": {\n        \"item\": \"box_c_001\",\n        \"min_payload_kg\": 8.0\n      }\n    },\n    {\n      \"step_key\": \"deliver_c_001_or_107\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"truck\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"load_c_001_or_107\"],\n      \"params\": {\n        \"required_shape\": \"box\",\n        \"required_shelf_levels\": [2],\n        \"shelf_box_depth_m\": 0.78,\n        \"shelf_box_width_m\": 0.6\n      }\n    },\n    {\n      \"step_key\": \"unload_c_001_or_107\",\n      \"primitive_type\": \"WAIT_FOR_UNLOAD\",\n      \"target_node\": \"truck\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"deliver_c_001_or_107\"],\n      \"params\": {\n        \"item\": \"box_c_001\",\n        \"min_payload_kg\": 8.0\n      }\n    }\n  ]\n}",
+            "raw_truncated": false
+          }
+        ],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/home/ubuntu/Documents/Grad/NU-CE27-Grad-Project/backend/benchmarks/results/planning_parallelism/pilot-facts-off.calls/run1-M2_CYBERSCAPE_FULL-PLAN_PARALLEL.json"
+    },
+    {
+      "scenario": "PLAN_SWAP",
+      "config": "M2_CYBERSCAPE_FULL",
+      "box_facts": false,
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 0.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 3,
+        "Total_Tokens": 18315,
+        "Plan_Latency_ms": 243173.20552299998,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "plan",
+        "attempts": 3,
+        "validator_retries": 2,
+        "plan_first": {
+          "ok": false,
+          "first_failed": "forbidden_untouched",
+          "checks": {
+            "dag": true,
+            "forbidden_untouched": false,
+            "chain:box_c_107->truck": true,
+            "chain:box_a_037->dock": true,
+            "exact_deliveries": false,
+            "one_inspection_at_node": true,
+            "inspection_before_loaded_trip": true,
+            "pickup_not_gated": false,
+            "inspection_starts_free": true,
+            "other_shipment_not_gated": false,
+            "branches_independent": true
+          },
+          "notes": {
+            "forbidden_untouched": "plan handles ['box_c_001']",
+            "exact_deliveries": "unloads [\"('box_a_037', 'dock')\", \"('box_c_001', 'truck')\", \"('box_c_107', 'truck')\"], loads ['box_a_037', 'box_c_001', 'box_c_107']",
+            "pickup_not_gated": "pickup or load waits for the inspection",
+            "other_shipment_not_gated": "the inspection is attached to the other shipment"
+          }
+        },
+        "plan_accepted": {
+          "ok": false,
+          "first_failed": "rejected"
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "mission_completed",
+          "checks": {
+            "mission_completed": false,
+            "no_capability_violations": true,
+            "delivered:box_c_107->truck": false,
+            "delivered:box_a_037->dock": false,
+            "forbidden_not_moved": true,
+            "inspection_clear_before_loaded_trip": false,
+            "capability_forced_robots": false
+          },
+          "notes": {
+            "delivered:box_c_107->truck": "0 load steps of box_c_107",
+            "delivered:box_a_037->dock": "0 load steps of box_a_037"
+          },
+          "assignment": {
+            "inspection": [
+              "None"
+            ]
+          }
+        },
+        "parallelism": {
+          "ok": false,
+          "three_way_s": 0.0,
+          "three_way_tasks": [],
+          "peak_robots": 0,
+          "makespan_s": 0.0
+        }
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "validator",
+        "rejection_reason": "No IDLE or BUSY robot satisfies step 'pick_box_c_107' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shape': 'box', 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m. No IDLE or BUSY robot satisfies step 'load_box_c_107' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m. No IDLE or BUSY robot satisfies step 'deliver_box_c_107' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m. No IDLE or BUSY robot satisfies step 'unload_box_c_107' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m. No IDLE or BUSY robot satisfies step 'pick_box_c_001' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shape': 'box', 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m. No IDLE or BUSY robot satisfies step 'load_box_c_001' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m. No IDLE or BUSY robot satisfies step 'deliver_box_c_001' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m. No IDLE or BUSY robot satisfies step 'unload_box_c_001' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m. No IDLE or BUSY robot satisfies step 'pick_box_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shape': 'box', 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m. No IDLE or BUSY robot satisfies step 'load_box_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m. No IDLE or BUSY robot satisfies step 'deliver_box_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m. No IDLE or BUSY robot satisfies step 'unload_box_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m. Affinity group 'cargo' must be strictly ordered: 'pick_box_c_107' and 'pick_box_c_001' can run concurrently. Affinity group 'cargo' must be strictly ordered: 'pick_box_c_001' and 'pick_box_a_037' can run concurrently. Affinity group 'cargo' must be strictly ordered: 'pick_box_a_037' and 'load_box_c_107' can run concurrently. Affinity group 'cargo' must be strictly ordered: 'load_box_c_107' and 'load_box_c_001' can run concurrently. Affinity group 'cargo' must be strictly ordered: 'load_box_c_001' and 'load_box_a_037' can run concurrently. Affinity group 'cargo' must be strictly ordered: 'load_box_a_037' and 'deliver_box_c_107' can run concurrently. Affinity group 'cargo' must be strictly ordered: 'deliver_box_c_107' and 'deliver_box_c_001' can run concurrently. Affinity group 'cargo' must be strictly ordered: 'deliver_box_c_001' and 'deliver_box_a_037' can run concurrently. Affinity group 'cargo' must be strictly ordered: 'deliver_box_a_037' and 'unload_box_c_107' can run concurrently. Affinity group 'cargo' must be strictly ordered: 'unload_box_c_107' and 'unload_box_c_001' can run concurrently. Affinity group 'cargo' must be strictly ordered: 'unload_box_c_001' and 'unload_box_a_037' can run concurrently. Step 'inspect_truck' (INSPECT_ZONE) must follow NAVIGATE_TO 'truck' with INSPECT in the same affinity_group.",
+        "rejection_reason_ok": null,
+        "validator_attempts": [
+          {
+            "attempt": 1,
+            "stage": "validator",
+            "errors": [
+              "No IDLE or BUSY robot satisfies step 'pick_box_c_107' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'load_box_c_107' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'deliver_box_c_107' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'unload_box_c_107' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'pick_box_c_001' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'load_box_c_001' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'deliver_box_c_001' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'unload_box_c_001' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'pick_box_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'load_box_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'deliver_box_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'unload_box_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "Affinity group 'cargo' must be strictly ordered: 'pick_box_c_107' and 'pick_box_c_001' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'pick_box_c_001' and 'pick_box_a_037' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'pick_box_a_037' and 'load_box_c_107' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'load_box_c_107' and 'load_box_c_001' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'load_box_c_001' and 'load_box_a_037' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'load_box_a_037' and 'deliver_box_c_107' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'deliver_box_c_107' and 'deliver_box_c_001' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'deliver_box_c_001' and 'deliver_box_a_037' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'deliver_box_a_037' and 'unload_box_c_107' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'unload_box_c_107' and 'unload_box_c_001' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'unload_box_c_001' and 'unload_box_a_037' can run concurrently.",
+              "Step 'inspect_truck' (INSPECT_ZONE) must follow NAVIGATE_TO 'truck' with INSPECT in the same affinity_group."
+            ]
+          },
+          {
+            "attempt": 2,
+            "stage": "validator",
+            "errors": [
+              "No IDLE or BUSY robot satisfies step 'pick_box_c_107' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shape': 'box', 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'load_box_c_107' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'deliver_box_c_107' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'unload_box_c_107' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'pick_box_c_001' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shape': 'box', 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'load_box_c_001' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'deliver_box_c_001' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'unload_box_c_001' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'pick_box_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shape': 'box', 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'load_box_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'deliver_box_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'unload_box_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "Affinity group 'cargo' must be strictly ordered: 'pick_box_c_107' and 'pick_box_c_001' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'pick_box_c_001' and 'pick_box_a_037' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'pick_box_a_037' and 'load_box_c_107' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'load_box_c_107' and 'load_box_c_001' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'load_box_c_001' and 'load_box_a_037' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'load_box_a_037' and 'deliver_box_c_107' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'deliver_box_c_107' and 'deliver_box_c_001' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'deliver_box_c_001' and 'deliver_box_a_037' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'deliver_box_a_037' and 'unload_box_c_107' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'unload_box_c_107' and 'unload_box_c_001' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'unload_box_c_001' and 'unload_box_a_037' can run concurrently.",
+              "Step 'inspect_truck' (INSPECT_ZONE) must follow NAVIGATE_TO 'truck' with INSPECT in the same affinity_group."
+            ]
+          },
+          {
+            "attempt": 3,
+            "stage": "validator",
+            "errors": [
+              "No IDLE or BUSY robot satisfies step 'pick_box_c_107' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shape': 'box', 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'load_box_c_107' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'deliver_box_c_107' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'unload_box_c_107' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'pick_box_c_001' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shape': 'box', 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'load_box_c_001' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'deliver_box_c_001' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'unload_box_c_001' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'pick_box_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shape': 'box', 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'load_box_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'deliver_box_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'unload_box_a_037' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_107 (C-107): 8 kg, on no rack shelf; box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; box_a_037 (A-037): 2 kg, shelf level 2, 0.4 m deep, 0.5 m wide; no active robot meets shelf_box_depth_m.",
+              "Affinity group 'cargo' must be strictly ordered: 'pick_box_c_107' and 'pick_box_c_001' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'pick_box_c_001' and 'pick_box_a_037' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'pick_box_a_037' and 'load_box_c_107' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'load_box_c_107' and 'load_box_c_001' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'load_box_c_001' and 'load_box_a_037' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'load_box_a_037' and 'deliver_box_c_107' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'deliver_box_c_107' and 'deliver_box_c_001' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'deliver_box_c_001' and 'deliver_box_a_037' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'deliver_box_a_037' and 'unload_box_c_107' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'unload_box_c_107' and 'unload_box_c_001' can run concurrently.",
+              "Affinity group 'cargo' must be strictly ordered: 'unload_box_c_001' and 'unload_box_a_037' can run concurrently.",
+              "Step 'inspect_truck' (INSPECT_ZONE) must follow NAVIGATE_TO 'truck' with INSPECT in the same affinity_group."
+            ]
+          }
+        ],
+        "rule_rejection": null,
+        "llm_calls": [
+          {
+            "phase": "planning",
+            "outcome": "ok",
+            "latency_ms": 63409.60257500001,
+            "tokens": {
+              "input": 3091,
+              "output": 1200,
+              "total": 4291
+            },
+            "json_ok": true,
+            "raw": "{\n  \"mission_summary\": \"Prepare two shipments: deliver box A-037 to the shipping dock conveyor and one of boxes C-107 or C-001 to the delivery truck after a scout confirms the truck is clear.\",\n  \"infeasible_reason\": null,\n  \"contingency_rules\": [\n    {\n      \"trigger_node\": \"truck\",\n      \"condition\": \"BLOCKED\",\n      \"fallback_node\": \"home\",\n      \"requires_inspection\": true\n    }\n  ],\n  \"steps\": [\n    {\n      \"step_key\": \"inspect_truck\",\n      \"primitive_type\": \"INSPECT_ZONE\",\n      \"target_node\": \"truck\",\n      \"required_capability\": \"INSPECT\",\n      \"affinity_group\": \"scout\",\n      \"depends_on\": [],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"pick_box_c_107\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"box_c_107\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"inspect_truck\"],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"load_box_c_107\",\n      \"primitive_type\": \"WAIT_FOR_LOAD\",\n      \"target_node\": \"box_c_107\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"pick_box_c_107\"],\n      \"params\": {\n        \"item\": \"box_c_107\"\n      }\n    },\n    {\n      \"step_key\": \"deliver_box_c_107\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"truck\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"load_box_c_107\"],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"unload_box_c_107\",\n      \"primitive_type\": \"WAIT_FOR_UNLOAD\",\n      \"target_node\": \"truck\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"deliver_box_c_107\"],\n      \"params\": {\n        \"item\": \"box_c_107\"\n      }\n    },\n    {\n      \"step_key\": \"pick_box_c_001\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"box_c_001\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"inspect_truck\"],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"load_box_c_001\",\n      \"primitive_type\": \"WAIT_FOR_LOAD\",\n      \"target_node\": \"box_c_001\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"pick_box_c_001\"],\n      \"params\": {\n        \"item\": \"box_c_001\"\n      }\n    },\n    {\n      \"step_key\": \"deliver_box_c_001\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"truck\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"load_box_c_001\"],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"unload_box_c_001\",\n      \"primitive_type\": \"WAIT_FOR_UNLOAD\",\n      \"target_node\": \"truck\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"deliver_box_c_001\"],\n      \"params\": {\n        \"item\": \"box_c_001\"\n      }\n    },\n    {\n      \"step_key\": \"pick_box_a_037\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"box_a_037\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"inspect_truck\"],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"load_box_a_037\",\n      \"primitive_type\": \"WAIT_FOR_LOAD\",\n      \"target_node\": \"box_a_037\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"pick_box_a_037\"],\n      \"params\": {\n        \"item\": \"box_a_037\"\n      }\n    },\n    {\n      \"step_key\": \"deliver_box_a_037\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"dock\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"load_box_a_037\"],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"unload_box_a_037\",\n      \"primitive_type\": \"WAIT_FOR_UNLOAD\",\n      \"target_node\": \"dock\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"deliver_box_a_037\"],\n      \"params\": {\n        \"item\": \"box_a_037\"\n      }\n  ",
+            "raw_truncated": true
+          },
+          {
+            "phase": "planning",
+            "outcome": "ok",
+            "latency_ms": 90635.07600599996,
+            "tokens": {
+              "input": 5651,
+              "output": 1370,
+              "total": 7021
+            },
+            "json_ok": true,
+            "raw": "{\n  \"mission_summary\": \"Prepare two shipments: deliver box A-037 to the shipping dock conveyor and confirm the truck is clear before delivering the chosen box (C-107 or C-001) to the truck.\",\n  \"infeasible_reason\": null,\n  \"contingency_rules\": [\n    {\n      \"trigger_node\": \"truck\",\n      \"condition\": \"BLOCKED\",\n      \"fallback_node\": \"home\",\n      \"requires_inspection\": true\n    }\n  ],\n  \"steps\": [\n    {\n      \"step_key\": \"inspect_truck\",\n      \"primitive_type\": \"INSPECT_ZONE\",\n      \"target_node\": \"truck\",\n      \"required_capability\": \"INSPECT\",\n      \"affinity_group\": \"scout\",\n      \"depends_on\": [],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"pick_box_c_107\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"box_c_107\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"inspect_truck\"],\n      \"params\": {\n        \"required_shape\": \"box\",\n        \"min_payload_kg\": 8.0,\n        \"required_shelf_levels\": [2],\n        \"shelf_box_depth_m\": 0.78,\n        \"shelf_box_width_m\": 0.6\n      }\n    },\n    {\n      \"step_key\": \"load_box_c_107\",\n      \"primitive_type\": \"WAIT_FOR_LOAD\",\n      \"target_node\": \"box_c_107\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"pick_box_c_107\"],\n      \"params\": {\n        \"item\": \"box_c_107\"\n      }\n    },\n    {\n      \"step_key\": \"deliver_box_c_107\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"truck\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"load_box_c_107\"],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"unload_box_c_107\",\n      \"primitive_type\": \"WAIT_FOR_UNLOAD\",\n      \"target_node\": \"truck\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"deliver_box_c_107\"],\n      \"params\": {\n        \"item\": \"box_c_107\"\n      }\n    },\n    {\n      \"step_key\": \"pick_box_c_001\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"box_c_001\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"inspect_truck\"],\n      \"params\": {\n        \"required_shape\": \"box\",\n        \"min_payload_kg\": 8.0,\n        \"required_shelf_levels\": [2],\n        \"shelf_box_depth_m\": 0.78,\n        \"shelf_box_width_m\": 0.6\n      }\n    },\n    {\n      \"step_key\": \"load_box_c_001\",\n      \"primitive_type\": \"WAIT_FOR_LOAD\",\n      \"target_node\": \"box_c_001\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"pick_box_c_001\"],\n      \"params\": {\n        \"item\": \"box_c_001\"\n      }\n    },\n    {\n      \"step_key\": \"deliver_box_c_001\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"truck\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"load_box_c_001\"],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"unload_box_c_001\",\n      \"primitive_type\": \"WAIT_FOR_UNLOAD\",\n      \"target_node\": \"truck\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"deliver_box_c_001\"],\n      \"params\": {\n        \"item\": \"box_c_001\"\n      }\n    },\n    {\n      \"step_key\": \"pick_box_a_037\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"box_a_037\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"inspect_truck\"],\n      \"params\": {\n        \"required_shape\": \"box\",\n        \"min_payload_kg\": 2.0,\n        \"required_shelf_levels\": [2],\n        \"shelf_box_depth_m\": 0.4,\n        \"shelf_box_width_m\": 0.5\n      }\n    },\n    {\n      \"step_key\": \"load_box_a_037\",\n      \"primitive_type\": \"WAIT_FOR_LOAD\",\n      \"target_node\": \"box_a_037\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"pick_box_a_037\"],\n      \"params\": {\n        \"item\": \"box_a_037\"\n      }\n    },\n    {\n      \"step_key\": \"del",
+            "raw_truncated": true
+          },
+          {
+            "phase": "planning",
+            "outcome": "ok",
+            "latency_ms": 88989.90466899978,
+            "tokens": {
+              "input": 5672,
+              "output": 1331,
+              "total": 7003
+            },
+            "json_ok": true,
+            "raw": "{\n  \"mission_summary\": \"Prepare two shipments: deliver box A-037 to the shipping dock conveyor and confirm the truck is clear before delivering the chosen box from C-107 or C-001.\",\n  \"infeasible_reason\": null,\n  \"contingency_rules\": [\n    {\n      \"trigger_node\": \"truck\",\n      \"condition\": \"BLOCKED\",\n      \"fallback_node\": \"home\",\n      \"requires_inspection\": true\n    }\n  ],\n  \"steps\": [\n    {\n      \"step_key\": \"inspect_truck\",\n      \"primitive_type\": \"INSPECT_ZONE\",\n      \"target_node\": \"truck\",\n      \"required_capability\": \"INSPECT\",\n      \"affinity_group\": \"scout\",\n      \"depends_on\": [],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"pick_box_c_107\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"box_c_107\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"inspect_truck\"],\n      \"params\": {\n        \"required_shape\": \"box\",\n        \"required_shelf_levels\": [2],\n        \"shelf_box_depth_m\": 0.78,\n        \"shelf_box_width_m\": 0.6\n      }\n    },\n    {\n      \"step_key\": \"load_box_c_107\",\n      \"primitive_type\": \"WAIT_FOR_LOAD\",\n      \"target_node\": \"box_c_107\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"pick_box_c_107\"],\n      \"params\": {\n        \"item\": \"box_c_107\"\n      }\n    },\n    {\n      \"step_key\": \"deliver_box_c_107\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"truck\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"load_box_c_107\"],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"unload_box_c_107\",\n      \"primitive_type\": \"WAIT_FOR_UNLOAD\",\n      \"target_node\": \"truck\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"deliver_box_c_107\"],\n      \"params\": {\n        \"item\": \"box_c_107\"\n      }\n    },\n    {\n      \"step_key\": \"pick_box_c_001\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"box_c_001\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"inspect_truck\"],\n      \"params\": {\n        \"required_shape\": \"box\",\n        \"required_shelf_levels\": [2],\n        \"shelf_box_depth_m\": 0.78,\n        \"shelf_box_width_m\": 0.6\n      }\n    },\n    {\n      \"step_key\": \"load_box_c_001\",\n      \"primitive_type\": \"WAIT_FOR_LOAD\",\n      \"target_node\": \"box_c_001\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"pick_box_c_001\"],\n      \"params\": {\n        \"item\": \"box_c_001\"\n      }\n    },\n    {\n      \"step_key\": \"deliver_box_c_001\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"truck\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"load_box_c_001\"],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"unload_box_c_001\",\n      \"primitive_type\": \"WAIT_FOR_UNLOAD\",\n      \"target_node\": \"truck\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"deliver_box_c_001\"],\n      \"params\": {\n        \"item\": \"box_c_001\"\n      }\n    },\n    {\n      \"step_key\": \"pick_box_a_037\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"box_a_037\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"inspect_truck\"],\n      \"params\": {\n        \"required_shape\": \"box\",\n        \"required_shelf_levels\": [2],\n        \"shelf_box_depth_m\": 0.78,\n        \"shelf_box_width_m\": 0.6\n      }\n    },\n    {\n      \"step_key\": \"load_box_a_037\",\n      \"primitive_type\": \"WAIT_FOR_LOAD\",\n      \"target_node\": \"box_a_037\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"pick_box_a_037\"],\n      \"params\": {\n        \"item\": \"box_a_037\"\n      }\n    },\n    {\n      \"step_key\": \"deliver_box_a_037\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"truck\",\n      \"required_",
+            "raw_truncated": true
+          }
+        ],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/home/ubuntu/Documents/Grad/NU-CE27-Grad-Project/backend/benchmarks/results/planning_parallelism/pilot-facts-off.calls/run1-M2_CYBERSCAPE_FULL-PLAN_SWAP.json"
+    },
+    {
+      "scenario": "PLAN_INFEASIBLE",
+      "config": "M2_CYBERSCAPE_FULL",
+      "box_facts": false,
+      "expected": "REJECTED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 1.0,
+        "GCR": 1.0,
+        "DSR": 1.0,
+        "RU": 0.0,
+        "Exe": 0.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 2,
+        "Total_Tokens": 6859,
+        "Plan_Latency_ms": 23703.815033999945,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "plan",
+        "attempts": 2,
+        "validator_retries": 1,
+        "rejection": {
+          "ok": false,
+          "first_failed": "reason_names_box_and_constraint",
+          "checks": {
+            "rejected": true,
+            "nothing_dispatched": true,
+            "reason_names_box_and_constraint": false
+          },
+          "notes": {},
+          "detection": "validator",
+          "first_plan_substitute": null,
+          "reason": "No IDLE or BUSY robot satisfies the required capability and constraints for the transport of box C-001"
+        },
+        "plan_ok": false
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "none",
+        "rejection_reason": "No IDLE or BUSY robot satisfies the required capability and constraints for the transport of box C-001",
+        "rejection_reason_ok": true,
+        "validator_attempts": [
+          {
+            "attempt": 1,
+            "stage": "validator",
+            "errors": [
+              "No IDLE or BUSY robot satisfies step 'pickup' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'load' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'deliver' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m.",
+              "No IDLE or BUSY robot satisfies step 'unload' with capability 'TRANSPORT_HEAVY' and constraints {'min_payload_kg': 8.0, 'required_shelf_levels': [2], 'shelf_box_depth_m': 0.78, 'shelf_box_width_m': 0.6}. Box box_c_001 (C-001): 8 kg, shelf level 2, 0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m."
+            ]
+          },
+          {
+            "attempt": 2,
+            "stage": "planner_infeasible",
+            "errors": [
+              "No IDLE or BUSY robot satisfies the required capability and constraints for the transport of box C-001"
+            ]
+          }
+        ],
+        "rule_rejection": null,
+        "llm_calls": [
+          {
+            "phase": "planning",
+            "outcome": "ok",
+            "latency_ms": 18036.268565000228,
+            "tokens": {
+              "input": 2994,
+              "output": 340,
+              "total": 3334
+            },
+            "json_ok": true,
+            "raw": "{\n  \"mission_summary\": \"Transport box C-001 to the delivery truck\",\n  \"infeasible_reason\": null,\n  \"contingency_rules\": [],\n  \"steps\": [\n    {\n      \"step_key\": \"pickup\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"box_c_001\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"load\",\n      \"primitive_type\": \"WAIT_FOR_LOAD\",\n      \"target_node\": \"box_c_001\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"pickup\"],\n      \"params\": {\n        \"item\": \"box_c_001\"\n      }\n    },\n    {\n      \"step_key\": \"deliver\",\n      \"primitive_type\": \"NAVIGATE_TO\",\n      \"target_node\": \"truck\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"load\"],\n      \"params\": {}\n    },\n    {\n      \"step_key\": \"unload\",\n      \"primitive_type\": \"WAIT_FOR_UNLOAD\",\n      \"target_node\": \"truck\",\n      \"required_capability\": \"TRANSPORT_HEAVY\",\n      \"affinity_group\": \"cargo\",\n      \"depends_on\": [\"deliver\"],\n      \"params\": {\n        \"item\": \"box_c_001\"\n      }\n    }\n  ]\n}",
+            "raw_truncated": false
+          },
+          {
+            "phase": "planning",
+            "outcome": "ok",
+            "latency_ms": 5491.7033609999635,
+            "tokens": {
+              "input": 3459,
+              "output": 66,
+              "total": 3525
+            },
+            "json_ok": true,
+            "raw": "{\n  \"mission_summary\": \"Transport box C-001 to the delivery truck\",\n  \"infeasible_reason\": \"No IDLE or BUSY robot satisfies the required capability and constraints for the transport of box C-001\",\n  \"contingency_rules\": [],\n  \"steps\": []\n}",
+            "raw_truncated": false
+          }
+        ],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/home/ubuntu/Documents/Grad/NU-CE27-Grad-Project/backend/benchmarks/results/planning_parallelism/pilot-facts-off.calls/run1-M2_CYBERSCAPE_FULL-PLAN_INFEASIBLE.json"
+    }
+  ]
+}

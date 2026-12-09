@@ -1,0 +1,2 @@
+name, memory.used [MiB], memory.total [MiB], utilization.gpu [%]
+NVIDIA GeForce GTX 1060, 4844 MiB, 6144 MiB, 0 %

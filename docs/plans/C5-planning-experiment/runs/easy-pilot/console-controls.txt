@@ -1,0 +1,5 @@
+1 CONTROL_PARALLEL EASY_SIMPLE COMPLETED first=plan plan_first=True runtime=True three_way=None
+1 CONTROL_PARALLEL EASY_PARALLEL COMPLETED first=plan plan_first=True runtime=True three_way=0.0
+1 CONTROL_PARALLEL EASY_SWAP COMPLETED first=plan plan_first=True runtime=True three_way=0.027
+1 CONTROL_PARALLEL EASY_SEQUENTIAL COMPLETED first=plan plan_first=True runtime=True three_way=None
+exit 0 2026-12-09T16:41:54+02:00

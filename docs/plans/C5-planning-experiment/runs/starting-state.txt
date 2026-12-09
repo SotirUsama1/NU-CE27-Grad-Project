@@ -1,0 +1,6 @@
+# Starting state (recorded 2026-12-09 before any change)
+branch: devvv2
+HEAD: 93cfa53 C2b follow-up: one box per load step, keep planner payload and patched requirements, find fleet catalog in image
+uncommitted tracked changes: 0
+untracked (not ours): ?? .serena/ ?? .vscode/ 
+GPU: kernel module 580.178.04, libnvidia-ml 580.196.07; docker --gpus: nvml driver/library version mismatch (reboot needed)

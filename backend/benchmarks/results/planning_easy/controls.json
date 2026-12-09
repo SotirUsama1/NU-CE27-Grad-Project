@@ -1,0 +1,1225 @@
+{
+  "mode": "sim_mock",
+  "model": null,
+  "run_info": {
+    "commit": "93cfa53",
+    "dirty_files": [
+      "ackend/benchmarks/run_benchmark.py",
+      "backend/benchmarks/runtime.py",
+      "backend/benchmarks/scenarios.py",
+      "backend/benchmarks/trace.py",
+      "backend/regression_tests/test_benchmarks.py",
+      "backend/src/helpers/box_catalog.py",
+      "backend/src/stores/agents/graph.py",
+      "backend/src/stores/agents/interpretation.py",
+      "backend/src/stores/agents/prompts.py",
+      "backend/benchmarks/planning.py",
+      "backend/benchmarks/results/planning_parallelism/",
+      "backend/regression_tests/test_planning_easy.py",
+      "backend/regression_tests/test_planning_experiment.py"
+    ],
+    "model": null,
+    "base_url": null,
+    "llm_timeout_s": 120.0,
+    "execution_timeout_s": null,
+    "box_facts": true,
+    "planner_prompt": "c5_easy",
+    "configs": [
+      "CONTROL_PARALLEL"
+    ],
+    "scenarios": [
+      "EASY_SIMPLE",
+      "EASY_PARALLEL",
+      "EASY_SWAP",
+      "EASY_SEQUENTIAL"
+    ],
+    "runs": 1,
+    "mode": "sim_mock"
+  },
+  "summary": [
+    {
+      "config": "CONTROL_PARALLEL",
+      "cases": 4,
+      "SR": 1.0,
+      "GCR": 1.0,
+      "DSR": 1.0,
+      "RU": 0.7916666666666666,
+      "Exe": 1.0,
+      "LLM_Calls": 1,
+      "Total_Tokens": 0,
+      "Plan_Latency_ms": 148.53049250018557,
+      "Makespan_s": 2.3811595,
+      "capability_violations": 0,
+      "VCR": 0,
+      "EscR": 0.0,
+      "SR_feasible": 1.0,
+      "RejR": 0.0,
+      "CRR": 0.0,
+      "SR_std_runs": 0.0,
+      "runs": 1
+    }
+  ],
+  "planning_summary": [
+    {
+      "config": "CONTROL_PARALLEL",
+      "scenario": "EASY_SIMPLE",
+      "runs": 1,
+      "first_try_semantic": "1/1",
+      "accepted_semantic": "1/1",
+      "correct_rejection": "-",
+      "execution": "1/1",
+      "three_way_overlap": "-",
+      "makespan_s_successful": [
+        0.798
+      ],
+      "plan_latency_ms_mean": 138.9,
+      "tokens_mean": 0,
+      "timeouts": 0,
+      "first_failed": []
+    },
+    {
+      "config": "CONTROL_PARALLEL",
+      "scenario": "EASY_PARALLEL",
+      "runs": 1,
+      "first_try_semantic": "1/1",
+      "accepted_semantic": "1/1",
+      "correct_rejection": "-",
+      "execution": "1/1",
+      "three_way_overlap": "0/1",
+      "makespan_s_successful": [
+        4.499
+      ],
+      "plan_latency_ms_mean": 141.5,
+      "tokens_mean": 0,
+      "timeouts": 0,
+      "first_failed": []
+    },
+    {
+      "config": "CONTROL_PARALLEL",
+      "scenario": "EASY_SWAP",
+      "runs": 1,
+      "first_try_semantic": "1/1",
+      "accepted_semantic": "1/1",
+      "correct_rejection": "-",
+      "execution": "1/1",
+      "three_way_overlap": "1/1",
+      "makespan_s_successful": [
+        2.325
+      ],
+      "plan_latency_ms_mean": 196.8,
+      "tokens_mean": 0,
+      "timeouts": 0,
+      "first_failed": []
+    },
+    {
+      "config": "CONTROL_PARALLEL",
+      "scenario": "EASY_SEQUENTIAL",
+      "runs": 1,
+      "first_try_semantic": "1/1",
+      "accepted_semantic": "1/1",
+      "correct_rejection": "-",
+      "execution": "1/1",
+      "three_way_overlap": "-",
+      "makespan_s_successful": [
+        1.903
+      ],
+      "plan_latency_ms_mean": 116.9,
+      "tokens_mean": 0,
+      "timeouts": 0,
+      "first_failed": []
+    }
+  ],
+  "failure_stages": {
+    "CONTROL_PARALLEL": {
+      "none": 4
+    }
+  },
+  "results": [
+    {
+      "scenario": "EASY_SIMPLE",
+      "config": "CONTROL_PARALLEL",
+      "box_facts": true,
+      "planner_prompt": "c5_easy",
+      "expected": "COMPLETED",
+      "status": "COMPLETED",
+      "metrics": {
+        "SR": 1.0,
+        "GCR": 1.0,
+        "DSR": 1.0,
+        "RU": 1.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 1,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 138.9072980000492,
+        "Makespan_s": 0.797531,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "plan",
+        "attempts": 1,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": true,
+          "first_failed": null,
+          "checks": {
+            "dag": true,
+            "forbidden_untouched": true,
+            "chain:box_a_037->dock": true,
+            "exact_deliveries": true,
+            "no_unrequested_inspection": true
+          },
+          "notes": {}
+        },
+        "plan_accepted": {
+          "ok": true,
+          "first_failed": null,
+          "checks": {
+            "dag": true,
+            "forbidden_untouched": true,
+            "chain:box_a_037->dock": true,
+            "exact_deliveries": true,
+            "no_unrequested_inspection": true
+          },
+          "notes": {}
+        },
+        "runtime": {
+          "ok": true,
+          "first_failed": null,
+          "checks": {
+            "mission_completed": true,
+            "no_capability_violations": true,
+            "delivered:box_a_037->dock": true,
+            "forbidden_not_moved": true,
+            "eligible_robot:box_a_037": true
+          },
+          "notes": {},
+          "assignment": {
+            "box_a_037": [
+              "husky1"
+            ]
+          }
+        },
+        "parallelism": null
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "none",
+        "rejection_reason": null,
+        "rejection_reason_ok": null,
+        "validator_attempts": [
+          {
+            "attempt": 1,
+            "stage": "accepted",
+            "errors": []
+          }
+        ],
+        "rule_rejection": null,
+        "llm_calls": [
+          {
+            "phase": "planning",
+            "outcome": "ok",
+            "latency_ms": 0.1656320000620326,
+            "tokens": {
+              "input": 0,
+              "output": 0,
+              "total": 0
+            },
+            "json_ok": true,
+            "raw": "{\"mission_summary\": \"control EASY_SIMPLE\", \"infeasible_reason\": null, \"contingency_rules\": [], \"steps\": [{\"step_key\": \"dock_pickup\", \"primitive_type\": \"NAVIGATE_TO\", \"target_node\": \"box_a_037\", \"required_capability\": \"TRANSPORT_HEAVY\", \"affinity_group\": \"dock_cargo\", \"depends_on\": [], \"params\": {}}, {\"step_key\": \"dock_load\", \"primitive_type\": \"WAIT_FOR_LOAD\", \"target_node\": \"box_a_037\", \"required_capability\": \"TRANSPORT_HEAVY\", \"affinity_group\": \"dock_cargo\", \"depends_on\": [\"dock_pickup\"], \"params\": {\"item\": \"box_a_037\"}}, {\"step_key\": \"dock_trip\", \"primitive_type\": \"NAVIGATE_TO\", \"target_node\": \"dock\", \"required_capability\": \"TRANSPORT_HEAVY\", \"affinity_group\": \"dock_cargo\", \"depends_on\": [\"dock_load\"], \"params\": {}}, {\"step_key\": \"dock_unload\", \"primitive_type\": \"WAIT_FOR_UNLOAD\", \"target_node\": \"dock\", \"required_capability\": \"TRANSPORT_HEAVY\", \"affinity_group\": \"dock_cargo\", \"depends_on\": [\"dock_trip\"], \"params\": {\"item\": \"box_a_037\"}}]}",
+            "raw_truncated": false
+          }
+        ],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": [
+          {
+            "task_id": "813e4aad-6ce0-42f6-a39b-b53b4228ae6a",
+            "sequence_order": 1,
+            "step_key": "dock_pickup",
+            "primitive_type": "NAVIGATE_TO",
+            "target_node": "box_a_037",
+            "item": null,
+            "affinity_group": "dock_cargo",
+            "depends_on": [],
+            "required_capability": "TRANSPORT_HEAVY",
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-09T14:41:43.295233+00:00",
+            "completed_at": "2026-12-09T14:41:43.462438+00:00",
+            "inspection_result": null,
+            "cargo_verified": null
+          },
+          {
+            "task_id": "4b685837-2bdf-4c08-9140-b75b81cf44a3",
+            "sequence_order": 2,
+            "step_key": "dock_load",
+            "primitive_type": "WAIT_FOR_LOAD",
+            "target_node": "box_a_037",
+            "item": "box_a_037",
+            "affinity_group": "dock_cargo",
+            "depends_on": [
+              "dock_pickup"
+            ],
+            "required_capability": "TRANSPORT_HEAVY",
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-09T14:41:43.515586+00:00",
+            "completed_at": "2026-12-09T14:41:43.604351+00:00",
+            "inspection_result": null,
+            "cargo_verified": true
+          },
+          {
+            "task_id": "e8c48a67-8d03-40f0-8b0e-f9bb2928f289",
+            "sequence_order": 3,
+            "step_key": "dock_trip",
+            "primitive_type": "NAVIGATE_TO",
+            "target_node": "dock",
+            "item": null,
+            "affinity_group": "dock_cargo",
+            "depends_on": [
+              "dock_load"
+            ],
+            "required_capability": "TRANSPORT_HEAVY",
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-09T14:41:43.755867+00:00",
+            "completed_at": "2026-12-09T14:41:43.912262+00:00",
+            "inspection_result": null,
+            "cargo_verified": null
+          },
+          {
+            "task_id": "dbc5fdc8-84f8-4c41-aab9-0f3a5fff81df",
+            "sequence_order": 4,
+            "step_key": "dock_unload",
+            "primitive_type": "WAIT_FOR_UNLOAD",
+            "target_node": "dock",
+            "item": "box_a_037",
+            "affinity_group": "dock_cargo",
+            "depends_on": [
+              "dock_trip"
+            ],
+            "required_capability": "TRANSPORT_HEAVY",
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-09T14:41:43.982790+00:00",
+            "completed_at": "2026-12-09T14:41:44.092764+00:00",
+            "inspection_result": null,
+            "cargo_verified": true
+          }
+        ]
+      },
+      "run": 1,
+      "artifact": "/home/ubuntu/Documents/Grad/NU-CE27-Grad-Project/backend/benchmarks/results/planning_easy/controls.calls/run1-CONTROL_PARALLEL-EASY_SIMPLE.json"
+    },
+    {
+      "scenario": "EASY_PARALLEL",
+      "config": "CONTROL_PARALLEL",
+      "box_facts": true,
+      "planner_prompt": "c5_easy",
+      "expected": "COMPLETED",
+      "status": "COMPLETED",
+      "metrics": {
+        "SR": 1.0,
+        "GCR": 1.0,
+        "DSR": 1.0,
+        "RU": 0.6666666666666666,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 1,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 141.45942000050127,
+        "Makespan_s": 4.499014,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "plan",
+        "attempts": 1,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": true,
+          "first_failed": null,
+          "checks": {
+            "dag": true,
+            "forbidden_untouched": true,
+            "chain:box_a_037->dock": true,
+            "chain:box_d_006->truck": true,
+            "exact_deliveries": true,
+            "one_inspection_at_node": true,
+            "inspection_before_loaded_trip": true,
+            "pickup_not_gated": true,
+            "inspection_starts_free": true,
+            "other_shipment_not_gated": true,
+            "separate_cargo_groups": true,
+            "branches_independent": true
+          },
+          "notes": {}
+        },
+        "plan_accepted": {
+          "ok": true,
+          "first_failed": null,
+          "checks": {
+            "dag": true,
+            "forbidden_untouched": true,
+            "chain:box_a_037->dock": true,
+            "chain:box_d_006->truck": true,
+            "exact_deliveries": true,
+            "one_inspection_at_node": true,
+            "inspection_before_loaded_trip": true,
+            "pickup_not_gated": true,
+            "inspection_starts_free": true,
+            "other_shipment_not_gated": true,
+            "separate_cargo_groups": true,
+            "branches_independent": true
+          },
+          "notes": {}
+        },
+        "runtime": {
+          "ok": true,
+          "first_failed": null,
+          "checks": {
+            "mission_completed": true,
+            "no_capability_violations": true,
+            "delivered:box_a_037->dock": true,
+            "delivered:box_d_006->truck": true,
+            "forbidden_not_moved": true,
+            "inspection_clear_before_loaded_trip": true,
+            "eligible_robot:box_a_037": true,
+            "eligible_robot:box_d_006": true,
+            "capability_forced_robots": true
+          },
+          "notes": {},
+          "assignment": {
+            "box_a_037": [
+              "husky2"
+            ],
+            "box_d_006": [
+              "husky1"
+            ],
+            "inspection": [
+              "jackal1"
+            ]
+          }
+        },
+        "parallelism": {
+          "ok": false,
+          "measured": true,
+          "three_way_s": 0.0,
+          "three_way_tasks": [],
+          "peak_robots": 2,
+          "makespan_s": 4.499
+        }
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "none",
+        "rejection_reason": null,
+        "rejection_reason_ok": null,
+        "validator_attempts": [
+          {
+            "attempt": 1,
+            "stage": "accepted",
+            "errors": []
+          }
+        ],
+        "rule_rejection": null,
+        "llm_calls": [
+          {
+            "phase": "planning",
+            "outcome": "ok",
+            "latency_ms": 0.2716090002650162,
+            "tokens": {
+              "input": 0,
+              "output": 0,
+              "total": 0
+            },
+            "json_ok": true,
+            "raw": "{\"mission_summary\": \"control EASY_PARALLEL\", \"infeasible_reason\": null, \"contingency_rules\": [], \"steps\": [{\"step_key\": \"scout_go\", \"primitive_type\": \"NAVIGATE_TO\", \"target_node\": \"dock\", \"required_capability\": \"INSPECT\", \"affinity_group\": \"scout\", \"depends_on\": [], \"params\": {}}, {\"step_key\": \"scout_inspect\", \"primitive_type\": \"INSPECT_ZONE\", \"target_node\": \"dock\", \"required_capability\": \"INSPECT\", \"affinity_group\": \"scout\", \"depends_on\": [\"scout_go\"], \"params\": {}}, {\"step_key\": \"truck_pickup\", \"primitive_type\": \"NAVIGATE_TO\", \"target_node\": \"box_d_006\", \"required_capability\": \"TRANSPORT_HEAVY\", \"affinity_group\": \"truck_cargo\", \"depends_on\": [], \"params\": {}}, {\"step_key\": \"truck_load\", \"primitive_type\": \"WAIT_FOR_LOAD\", \"target_node\": \"box_d_006\", \"required_capability\": \"TRANSPORT_HEAVY\", \"affinity_group\": \"truck_cargo\", \"depends_on\": [\"truck_pickup\"], \"params\": {\"item\": \"box_d_006\"}}, {\"step_key\": \"truck_trip\", \"primitive_type\": \"NAVIGATE_TO\", \"target_node\": \"truck\", \"required_capability\": \"TRANSPORT_HEAVY\", \"affinity_group\": \"truck_cargo\", \"depends_on\": [\"truck_load\"], \"params\": {}}, {\"step_key\": \"truck_unload\", \"primitive_type\": \"WAIT_FOR_UNLOAD\", \"target_node\": \"truck\", \"required_capability\": \"TRANSPORT_HEAVY\", \"affinity_group\": \"truck_cargo\", \"depends_on\": [\"truck_trip\"], \"params\": {\"item\": \"box_d_006\"}}, {\"step_key\": \"dock_pickup\", \"primitive_type\": \"NAVIGATE_TO\", \"target_node\": \"box_a_037\", \"required_capability\": \"TRANSPORT_HEAVY\", \"affinity_group\": \"dock_cargo\", \"depends_on\": [], \"params\": {}}, {\"step_key\": \"dock_load\", \"primitive_type\": \"WAIT_FOR_LOAD\", \"target_node\": \"box_a_037\", \"required_capability\": \"TRANSPORT_HEAVY\", \"affinity_group\": \"dock_cargo\", \"depends_on\": [\"dock_pickup\"], \"params\": {\"item\": \"box_a_037\"}}, {\"step_key\": \"dock_trip\", \"primitive_type\": \"NAVIGATE_TO\", \"target_node\": \"dock\", \"required_capability\": \"TRANSPORT_HEAVY\", \"affinity_group\": \"dock_cargo\", \"depends_on\": [\"dock_load\", \"scout_inspect\"], \"params\": {}}, {\"step_key\": \"dock_unload\", \"primitive_type\": \"WAIT_FOR_UNLOAD\", \"target_node\": \"dock\", \"required_capability\": \"TRANSPORT_HEAVY\", \"affinity_group\": \"dock_cargo\", \"depends_on\": [\"dock_trip\"], \"params\": {\"item\": \"box_a_037\"}}]}",
+            "raw_truncated": false
+          }
+        ],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": [
+          {
+            "task_id": "37f68b67-68c7-4256-9ca4-69a65be978e3",
+            "sequence_order": 1,
+            "step_key": "scout_go",
+            "primitive_type": "NAVIGATE_TO",
+            "target_node": "dock",
+            "item": null,
+            "affinity_group": "scout",
+            "depends_on": [],
+            "required_capability": "INSPECT",
+            "status": "COMPLETED",
+            "robot": "jackal1",
+            "claimed_at": "2026-12-09T14:41:45.075147+00:00",
+            "completed_at": "2026-12-09T14:41:45.835899+00:00",
+            "inspection_result": null,
+            "cargo_verified": null
+          },
+          {
+            "task_id": "0a33e19d-eb5f-46cf-a3b9-886a5292d71e",
+            "sequence_order": 2,
+            "step_key": "truck_pickup",
+            "primitive_type": "NAVIGATE_TO",
+            "target_node": "box_d_006",
+            "item": null,
+            "affinity_group": "truck_cargo",
+            "depends_on": [],
+            "required_capability": "TRANSPORT_HEAVY",
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-09T14:41:44.470626+00:00",
+            "completed_at": "2026-12-09T14:41:44.966494+00:00",
+            "inspection_result": null,
+            "cargo_verified": null
+          },
+          {
+            "task_id": "22080fdb-ee97-49a1-a156-b41910b39403",
+            "sequence_order": 3,
+            "step_key": "dock_pickup",
+            "primitive_type": "NAVIGATE_TO",
+            "target_node": "box_a_037",
+            "item": null,
+            "affinity_group": "dock_cargo",
+            "depends_on": [],
+            "required_capability": "TRANSPORT_HEAVY",
+            "status": "COMPLETED",
+            "robot": "husky2",
+            "claimed_at": "2026-12-09T14:41:44.715477+00:00",
+            "completed_at": "2026-12-09T14:41:45.256136+00:00",
+            "inspection_result": null,
+            "cargo_verified": null
+          },
+          {
+            "task_id": "02372382-ad5a-4b81-964a-2983249ca9c0",
+            "sequence_order": 4,
+            "step_key": "scout_inspect",
+            "primitive_type": "INSPECT_ZONE",
+            "target_node": "dock",
+            "item": null,
+            "affinity_group": "scout",
+            "depends_on": [
+              "scout_go"
+            ],
+            "required_capability": "INSPECT",
+            "status": "COMPLETED",
+            "robot": "jackal1",
+            "claimed_at": "2026-12-09T14:41:47.364083+00:00",
+            "completed_at": "2026-12-09T14:41:48.050050+00:00",
+            "inspection_result": "CLEAR",
+            "cargo_verified": null
+          },
+          {
+            "task_id": "13b55cef-d89c-4daf-a2d4-896648379319",
+            "sequence_order": 5,
+            "step_key": "truck_load",
+            "primitive_type": "WAIT_FOR_LOAD",
+            "target_node": "box_d_006",
+            "item": "box_d_006",
+            "affinity_group": "truck_cargo",
+            "depends_on": [
+              "truck_pickup"
+            ],
+            "required_capability": "TRANSPORT_HEAVY",
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-09T14:41:45.393680+00:00",
+            "completed_at": "2026-12-09T14:41:46.143119+00:00",
+            "inspection_result": null,
+            "cargo_verified": true
+          },
+          {
+            "task_id": "3edd17de-4f8e-4e45-ac16-dfd286e925d6",
+            "sequence_order": 6,
+            "step_key": "dock_load",
+            "primitive_type": "WAIT_FOR_LOAD",
+            "target_node": "box_a_037",
+            "item": "box_a_037",
+            "affinity_group": "dock_cargo",
+            "depends_on": [
+              "dock_pickup"
+            ],
+            "required_capability": "TRANSPORT_HEAVY",
+            "status": "COMPLETED",
+            "robot": "husky2",
+            "claimed_at": "2026-12-09T14:41:46.117253+00:00",
+            "completed_at": "2026-12-09T14:41:47.378407+00:00",
+            "inspection_result": null,
+            "cargo_verified": true
+          },
+          {
+            "task_id": "dacdc032-e307-4d4b-b5c6-396319b8adfa",
+            "sequence_order": 7,
+            "step_key": "truck_trip",
+            "primitive_type": "NAVIGATE_TO",
+            "target_node": "truck",
+            "item": null,
+            "affinity_group": "truck_cargo",
+            "depends_on": [
+              "truck_load"
+            ],
+            "required_capability": "TRANSPORT_HEAVY",
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-09T14:41:48.077851+00:00",
+            "completed_at": "2026-12-09T14:41:48.460434+00:00",
+            "inspection_result": null,
+            "cargo_verified": null
+          },
+          {
+            "task_id": "16a3b972-0b0f-4e99-abe0-a202456fd337",
+            "sequence_order": 8,
+            "step_key": "dock_trip",
+            "primitive_type": "NAVIGATE_TO",
+            "target_node": "dock",
+            "item": null,
+            "affinity_group": "dock_cargo",
+            "depends_on": [
+              "dock_load",
+              "scout_inspect"
+            ],
+            "required_capability": "TRANSPORT_HEAVY",
+            "status": "COMPLETED",
+            "robot": "husky2",
+            "claimed_at": "2026-12-09T14:41:48.358129+00:00",
+            "completed_at": "2026-12-09T14:41:48.631691+00:00",
+            "inspection_result": null,
+            "cargo_verified": null
+          },
+          {
+            "task_id": "bebaa6f1-9f42-45af-8159-4d6a37de42e3",
+            "sequence_order": 9,
+            "step_key": "truck_unload",
+            "primitive_type": "WAIT_FOR_UNLOAD",
+            "target_node": "truck",
+            "item": "box_d_006",
+            "affinity_group": "truck_cargo",
+            "depends_on": [
+              "truck_trip"
+            ],
+            "required_capability": "TRANSPORT_HEAVY",
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-09T14:41:48.622037+00:00",
+            "completed_at": "2026-12-09T14:41:48.791159+00:00",
+            "inspection_result": null,
+            "cargo_verified": true
+          },
+          {
+            "task_id": "2e4a7cd9-7cb2-4ced-bf66-25f9493f54df",
+            "sequence_order": 10,
+            "step_key": "dock_unload",
+            "primitive_type": "WAIT_FOR_UNLOAD",
+            "target_node": "dock",
+            "item": "box_a_037",
+            "affinity_group": "dock_cargo",
+            "depends_on": [
+              "dock_trip"
+            ],
+            "required_capability": "TRANSPORT_HEAVY",
+            "status": "COMPLETED",
+            "robot": "husky2",
+            "claimed_at": "2026-12-09T14:41:48.768906+00:00",
+            "completed_at": "2026-12-09T14:41:48.969640+00:00",
+            "inspection_result": null,
+            "cargo_verified": true
+          }
+        ]
+      },
+      "run": 1,
+      "artifact": "/home/ubuntu/Documents/Grad/NU-CE27-Grad-Project/backend/benchmarks/results/planning_easy/controls.calls/run1-CONTROL_PARALLEL-EASY_PARALLEL.json"
+    },
+    {
+      "scenario": "EASY_SWAP",
+      "config": "CONTROL_PARALLEL",
+      "box_facts": true,
+      "planner_prompt": "c5_easy",
+      "expected": "COMPLETED",
+      "status": "COMPLETED",
+      "metrics": {
+        "SR": 1.0,
+        "GCR": 1.0,
+        "DSR": 1.0,
+        "RU": 1.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 1,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 196.82396600001084,
+        "Makespan_s": 2.325136,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "plan",
+        "attempts": 1,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": true,
+          "first_failed": null,
+          "checks": {
+            "dag": true,
+            "forbidden_untouched": true,
+            "chain:box_a_037->dock": true,
+            "chain:box_d_006->truck": true,
+            "exact_deliveries": true,
+            "one_inspection_at_node": true,
+            "inspection_before_loaded_trip": true,
+            "pickup_not_gated": true,
+            "inspection_starts_free": true,
+            "other_shipment_not_gated": true,
+            "separate_cargo_groups": true,
+            "branches_independent": true
+          },
+          "notes": {}
+        },
+        "plan_accepted": {
+          "ok": true,
+          "first_failed": null,
+          "checks": {
+            "dag": true,
+            "forbidden_untouched": true,
+            "chain:box_a_037->dock": true,
+            "chain:box_d_006->truck": true,
+            "exact_deliveries": true,
+            "one_inspection_at_node": true,
+            "inspection_before_loaded_trip": true,
+            "pickup_not_gated": true,
+            "inspection_starts_free": true,
+            "other_shipment_not_gated": true,
+            "separate_cargo_groups": true,
+            "branches_independent": true
+          },
+          "notes": {}
+        },
+        "runtime": {
+          "ok": true,
+          "first_failed": null,
+          "checks": {
+            "mission_completed": true,
+            "no_capability_violations": true,
+            "delivered:box_a_037->dock": true,
+            "delivered:box_d_006->truck": true,
+            "forbidden_not_moved": true,
+            "inspection_clear_before_loaded_trip": true,
+            "eligible_robot:box_a_037": true,
+            "eligible_robot:box_d_006": true,
+            "capability_forced_robots": true
+          },
+          "notes": {},
+          "assignment": {
+            "box_a_037": [
+              "husky2"
+            ],
+            "box_d_006": [
+              "husky1"
+            ],
+            "inspection": [
+              "jackal1"
+            ]
+          }
+        },
+        "parallelism": {
+          "ok": true,
+          "measured": true,
+          "three_way_s": 0.027,
+          "three_way_tasks": [
+            {
+              "step_key": "scout_go",
+              "robot": "jackal1",
+              "primitive": "NAVIGATE_TO"
+            },
+            {
+              "step_key": "truck_pickup",
+              "robot": "husky1",
+              "primitive": "NAVIGATE_TO"
+            },
+            {
+              "step_key": "dock_pickup",
+              "robot": "husky2",
+              "primitive": "NAVIGATE_TO"
+            }
+          ],
+          "peak_robots": 3,
+          "makespan_s": 2.3251
+        }
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "none",
+        "rejection_reason": null,
+        "rejection_reason_ok": null,
+        "validator_attempts": [
+          {
+            "attempt": 1,
+            "stage": "accepted",
+            "errors": []
+          }
+        ],
+        "rule_rejection": null,
+        "llm_calls": [
+          {
+            "phase": "planning",
+            "outcome": "ok",
+            "latency_ms": 0.41463199977442855,
+            "tokens": {
+              "input": 0,
+              "output": 0,
+              "total": 0
+            },
+            "json_ok": true,
+            "raw": "{\"mission_summary\": \"control EASY_SWAP\", \"infeasible_reason\": null, \"contingency_rules\": [], \"steps\": [{\"step_key\": \"scout_go\", \"primitive_type\": \"NAVIGATE_TO\", \"target_node\": \"truck\", \"required_capability\": \"INSPECT\", \"affinity_group\": \"scout\", \"depends_on\": [], \"params\": {}}, {\"step_key\": \"scout_inspect\", \"primitive_type\": \"INSPECT_ZONE\", \"target_node\": \"truck\", \"required_capability\": \"INSPECT\", \"affinity_group\": \"scout\", \"depends_on\": [\"scout_go\"], \"params\": {}}, {\"step_key\": \"truck_pickup\", \"primitive_type\": \"NAVIGATE_TO\", \"target_node\": \"box_d_006\", \"required_capability\": \"TRANSPORT_HEAVY\", \"affinity_group\": \"truck_cargo\", \"depends_on\": [], \"params\": {}}, {\"step_key\": \"truck_load\", \"primitive_type\": \"WAIT_FOR_LOAD\", \"target_node\": \"box_d_006\", \"required_capability\": \"TRANSPORT_HEAVY\", \"affinity_group\": \"truck_cargo\", \"depends_on\": [\"truck_pickup\"], \"params\": {\"item\": \"box_d_006\"}}, {\"step_key\": \"truck_trip\", \"primitive_type\": \"NAVIGATE_TO\", \"target_node\": \"truck\", \"required_capability\": \"TRANSPORT_HEAVY\", \"affinity_group\": \"truck_cargo\", \"depends_on\": [\"truck_load\", \"scout_inspect\"], \"params\": {}}, {\"step_key\": \"truck_unload\", \"primitive_type\": \"WAIT_FOR_UNLOAD\", \"target_node\": \"truck\", \"required_capability\": \"TRANSPORT_HEAVY\", \"affinity_group\": \"truck_cargo\", \"depends_on\": [\"truck_trip\"], \"params\": {\"item\": \"box_d_006\"}}, {\"step_key\": \"dock_pickup\", \"primitive_type\": \"NAVIGATE_TO\", \"target_node\": \"box_a_037\", \"required_capability\": \"TRANSPORT_HEAVY\", \"affinity_group\": \"dock_cargo\", \"depends_on\": [], \"params\": {}}, {\"step_key\": \"dock_load\", \"primitive_type\": \"WAIT_FOR_LOAD\", \"target_node\": \"box_a_037\", \"required_capability\": \"TRANSPORT_HEAVY\", \"affinity_group\": \"dock_cargo\", \"depends_on\": [\"dock_pickup\"], \"params\": {\"item\": \"box_a_037\"}}, {\"step_key\": \"dock_trip\", \"primitive_type\": \"NAVIGATE_TO\", \"target_node\": \"dock\", \"required_capability\": \"TRANSPORT_HEAVY\", \"affinity_group\": \"dock_cargo\", \"depends_on\": [\"dock_load\"], \"params\": {}}, {\"step_key\": \"dock_unload\", \"primitive_type\": \"WAIT_FOR_UNLOAD\", \"target_node\": \"dock\", \"required_capability\": \"TRANSPORT_HEAVY\", \"affinity_group\": \"dock_cargo\", \"depends_on\": [\"dock_trip\"], \"params\": {\"item\": \"box_a_037\"}}]}",
+            "raw_truncated": false
+          }
+        ],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": [
+          {
+            "task_id": "d1e21f94-9122-4dcc-9a20-74c12abf4729",
+            "sequence_order": 1,
+            "step_key": "scout_go",
+            "primitive_type": "NAVIGATE_TO",
+            "target_node": "truck",
+            "item": null,
+            "affinity_group": "scout",
+            "depends_on": [],
+            "required_capability": "INSPECT",
+            "status": "COMPLETED",
+            "robot": "jackal1",
+            "claimed_at": "2026-12-09T14:41:50.107121+00:00",
+            "completed_at": "2026-12-09T14:41:50.393074+00:00",
+            "inspection_result": null,
+            "cargo_verified": null
+          },
+          {
+            "task_id": "60336d1e-11bb-4808-905b-d23fa5ea3628",
+            "sequence_order": 2,
+            "step_key": "truck_pickup",
+            "primitive_type": "NAVIGATE_TO",
+            "target_node": "box_d_006",
+            "item": null,
+            "affinity_group": "truck_cargo",
+            "depends_on": [],
+            "required_capability": "TRANSPORT_HEAVY",
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-09T14:41:49.481850+00:00",
+            "completed_at": "2026-12-09T14:41:50.134100+00:00",
+            "inspection_result": null,
+            "cargo_verified": null
+          },
+          {
+            "task_id": "f07e2f42-3381-4a9b-adfd-66a074748b1f",
+            "sequence_order": 3,
+            "step_key": "dock_pickup",
+            "primitive_type": "NAVIGATE_TO",
+            "target_node": "box_a_037",
+            "item": null,
+            "affinity_group": "dock_cargo",
+            "depends_on": [],
+            "required_capability": "TRANSPORT_HEAVY",
+            "status": "COMPLETED",
+            "robot": "husky2",
+            "claimed_at": "2026-12-09T14:41:49.625340+00:00",
+            "completed_at": "2026-12-09T14:41:50.221042+00:00",
+            "inspection_result": null,
+            "cargo_verified": null
+          },
+          {
+            "task_id": "ffb5058b-a591-4cd0-9698-6542e3108ea4",
+            "sequence_order": 4,
+            "step_key": "scout_inspect",
+            "primitive_type": "INSPECT_ZONE",
+            "target_node": "truck",
+            "item": null,
+            "affinity_group": "scout",
+            "depends_on": [
+              "scout_go"
+            ],
+            "required_capability": "INSPECT",
+            "status": "COMPLETED",
+            "robot": "jackal1",
+            "claimed_at": "2026-12-09T14:41:50.666141+00:00",
+            "completed_at": "2026-12-09T14:41:51.115624+00:00",
+            "inspection_result": "CLEAR",
+            "cargo_verified": null
+          },
+          {
+            "task_id": "aa26856b-2e8f-4720-8ad5-dd475857d193",
+            "sequence_order": 5,
+            "step_key": "truck_load",
+            "primitive_type": "WAIT_FOR_LOAD",
+            "target_node": "box_d_006",
+            "item": "box_d_006",
+            "affinity_group": "truck_cargo",
+            "depends_on": [
+              "truck_pickup"
+            ],
+            "required_capability": "TRANSPORT_HEAVY",
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-09T14:41:50.327682+00:00",
+            "completed_at": "2026-12-09T14:41:50.513380+00:00",
+            "inspection_result": null,
+            "cargo_verified": true
+          },
+          {
+            "task_id": "6e6fd6e1-3d57-4072-9b8d-dad7a35e79a9",
+            "sequence_order": 6,
+            "step_key": "dock_load",
+            "primitive_type": "WAIT_FOR_LOAD",
+            "target_node": "box_a_037",
+            "item": "box_a_037",
+            "affinity_group": "dock_cargo",
+            "depends_on": [
+              "dock_pickup"
+            ],
+            "required_capability": "TRANSPORT_HEAVY",
+            "status": "COMPLETED",
+            "robot": "husky2",
+            "claimed_at": "2026-12-09T14:41:50.490368+00:00",
+            "completed_at": "2026-12-09T14:41:50.688503+00:00",
+            "inspection_result": null,
+            "cargo_verified": true
+          },
+          {
+            "task_id": "3c6c6606-ca0f-4f97-b4aa-5e5f61dd5d03",
+            "sequence_order": 7,
+            "step_key": "truck_trip",
+            "primitive_type": "NAVIGATE_TO",
+            "target_node": "truck",
+            "item": null,
+            "affinity_group": "truck_cargo",
+            "depends_on": [
+              "truck_load",
+              "scout_inspect"
+            ],
+            "required_capability": "TRANSPORT_HEAVY",
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-09T14:41:51.310415+00:00",
+            "completed_at": "2026-12-09T14:41:51.587652+00:00",
+            "inspection_result": null,
+            "cargo_verified": null
+          },
+          {
+            "task_id": "d4c194b4-eb01-40a2-b7ce-c15bd7a7885e",
+            "sequence_order": 8,
+            "step_key": "dock_trip",
+            "primitive_type": "NAVIGATE_TO",
+            "target_node": "dock",
+            "item": null,
+            "affinity_group": "dock_cargo",
+            "depends_on": [
+              "dock_load"
+            ],
+            "required_capability": "TRANSPORT_HEAVY",
+            "status": "COMPLETED",
+            "robot": "husky2",
+            "claimed_at": "2026-12-09T14:41:51.140428+00:00",
+            "completed_at": "2026-12-09T14:41:51.408474+00:00",
+            "inspection_result": null,
+            "cargo_verified": null
+          },
+          {
+            "task_id": "09c8dc94-0a1e-4f29-8a42-3e8386cb44aa",
+            "sequence_order": 9,
+            "step_key": "truck_unload",
+            "primitive_type": "WAIT_FOR_UNLOAD",
+            "target_node": "truck",
+            "item": "box_d_006",
+            "affinity_group": "truck_cargo",
+            "depends_on": [
+              "truck_trip"
+            ],
+            "required_capability": "TRANSPORT_HEAVY",
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-09T14:41:51.699990+00:00",
+            "completed_at": "2026-12-09T14:41:51.806986+00:00",
+            "inspection_result": null,
+            "cargo_verified": true
+          },
+          {
+            "task_id": "8b9d0825-e582-48da-897c-07439df6b390",
+            "sequence_order": 10,
+            "step_key": "dock_unload",
+            "primitive_type": "WAIT_FOR_UNLOAD",
+            "target_node": "dock",
+            "item": "box_a_037",
+            "affinity_group": "dock_cargo",
+            "depends_on": [
+              "dock_trip"
+            ],
+            "required_capability": "TRANSPORT_HEAVY",
+            "status": "COMPLETED",
+            "robot": "husky2",
+            "claimed_at": "2026-12-09T14:41:51.535369+00:00",
+            "completed_at": "2026-12-09T14:41:51.717848+00:00",
+            "inspection_result": null,
+            "cargo_verified": true
+          }
+        ]
+      },
+      "run": 1,
+      "artifact": "/home/ubuntu/Documents/Grad/NU-CE27-Grad-Project/backend/benchmarks/results/planning_easy/controls.calls/run1-CONTROL_PARALLEL-EASY_SWAP.json"
+    },
+    {
+      "scenario": "EASY_SEQUENTIAL",
+      "config": "CONTROL_PARALLEL",
+      "box_facts": true,
+      "planner_prompt": "c5_easy",
+      "expected": "COMPLETED",
+      "status": "COMPLETED",
+      "metrics": {
+        "SR": 1.0,
+        "GCR": 1.0,
+        "DSR": 1.0,
+        "RU": 0.5,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 1,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 116.93128600018099,
+        "Makespan_s": 1.902957,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "plan",
+        "attempts": 1,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": true,
+          "first_failed": null,
+          "checks": {
+            "dag": true,
+            "forbidden_untouched": true,
+            "chain:box_a_037->dock": true,
+            "exact_deliveries": true,
+            "one_inspection_at_node": true,
+            "inspection_on_scout_group": true,
+            "first_navigation_waits": true,
+            "inspection_starts_free": true
+          },
+          "notes": {}
+        },
+        "plan_accepted": {
+          "ok": true,
+          "first_failed": null,
+          "checks": {
+            "dag": true,
+            "forbidden_untouched": true,
+            "chain:box_a_037->dock": true,
+            "exact_deliveries": true,
+            "one_inspection_at_node": true,
+            "inspection_on_scout_group": true,
+            "first_navigation_waits": true,
+            "inspection_starts_free": true
+          },
+          "notes": {}
+        },
+        "runtime": {
+          "ok": true,
+          "first_failed": null,
+          "checks": {
+            "mission_completed": true,
+            "no_capability_violations": true,
+            "delivered:box_a_037->dock": true,
+            "forbidden_not_moved": true,
+            "stored_dependency_path": true,
+            "first_pickup_after_inspection_completed": true,
+            "different_robots": true,
+            "eligible_robot:box_a_037": true,
+            "capability_forced_robots": true
+          },
+          "notes": {},
+          "sequence": {
+            "inspection": {
+              "task_id": "cb7226f4-e43e-49ac-b155-3cb8bb540ab4",
+              "step_key": "scout_inspect",
+              "robot": "jackal1",
+              "result": "CLEAR",
+              "completed_at": "2026-12-09T14:41:52.631460+00:00"
+            },
+            "first_cargo_task": {
+              "task_id": "38c2ce10-efbe-4929-83ca-274f683d7904",
+              "step_key": "dock_pickup",
+              "primitive": "NAVIGATE_TO",
+              "target_node": "box_a_037",
+              "robot": "husky1",
+              "claimed_at": "2026-12-09T14:41:52.695588+00:00"
+            },
+            "first_is_pickup_navigation": true,
+            "stored_dependency_path": true,
+            "pickup_after_inspection": true,
+            "different_robots": true,
+            "gap_s": 0.0641
+          },
+          "assignment": {
+            "box_a_037": [
+              "husky1"
+            ]
+          }
+        },
+        "parallelism": null
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "none",
+        "rejection_reason": null,
+        "rejection_reason_ok": null,
+        "validator_attempts": [
+          {
+            "attempt": 1,
+            "stage": "accepted",
+            "errors": []
+          }
+        ],
+        "rule_rejection": null,
+        "llm_calls": [
+          {
+            "phase": "planning",
+            "outcome": "ok",
+            "latency_ms": 0.2362610002819565,
+            "tokens": {
+              "input": 0,
+              "output": 0,
+              "total": 0
+            },
+            "json_ok": true,
+            "raw": "{\"mission_summary\": \"control EASY_SEQUENTIAL\", \"infeasible_reason\": null, \"contingency_rules\": [], \"steps\": [{\"step_key\": \"scout_go\", \"primitive_type\": \"NAVIGATE_TO\", \"target_node\": \"box_a_009\", \"required_capability\": \"INSPECT\", \"affinity_group\": \"scout\", \"depends_on\": [], \"params\": {}}, {\"step_key\": \"scout_inspect\", \"primitive_type\": \"INSPECT_ZONE\", \"target_node\": \"box_a_009\", \"required_capability\": \"INSPECT\", \"affinity_group\": \"scout\", \"depends_on\": [\"scout_go\"], \"params\": {}}, {\"step_key\": \"dock_pickup\", \"primitive_type\": \"NAVIGATE_TO\", \"target_node\": \"box_a_037\", \"required_capability\": \"TRANSPORT_HEAVY\", \"affinity_group\": \"dock_cargo\", \"depends_on\": [\"scout_inspect\"], \"params\": {}}, {\"step_key\": \"dock_load\", \"primitive_type\": \"WAIT_FOR_LOAD\", \"target_node\": \"box_a_037\", \"required_capability\": \"TRANSPORT_HEAVY\", \"affinity_group\": \"dock_cargo\", \"depends_on\": [\"dock_pickup\"], \"params\": {\"item\": \"box_a_037\"}}, {\"step_key\": \"dock_trip\", \"primitive_type\": \"NAVIGATE_TO\", \"target_node\": \"dock\", \"required_capability\": \"TRANSPORT_HEAVY\", \"affinity_group\": \"dock_cargo\", \"depends_on\": [\"dock_load\"], \"params\": {}}, {\"step_key\": \"dock_unload\", \"primitive_type\": \"WAIT_FOR_UNLOAD\", \"target_node\": \"dock\", \"required_capability\": \"TRANSPORT_HEAVY\", \"affinity_group\": \"dock_cargo\", \"depends_on\": [\"dock_trip\"], \"params\": {\"item\": \"box_a_037\"}}]}",
+            "raw_truncated": false
+          }
+        ],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": [
+          {
+            "task_id": "01beec7d-6570-4fb6-b72b-0f46ed8b0da6",
+            "sequence_order": 1,
+            "step_key": "scout_go",
+            "primitive_type": "NAVIGATE_TO",
+            "target_node": "box_a_009",
+            "item": null,
+            "affinity_group": "scout",
+            "depends_on": [],
+            "required_capability": "INSPECT",
+            "status": "COMPLETED",
+            "robot": "jackal1",
+            "claimed_at": "2026-12-09T14:41:52.166234+00:00",
+            "completed_at": "2026-12-09T14:41:52.372213+00:00",
+            "inspection_result": null,
+            "cargo_verified": null
+          },
+          {
+            "task_id": "cb7226f4-e43e-49ac-b155-3cb8bb540ab4",
+            "sequence_order": 2,
+            "step_key": "scout_inspect",
+            "primitive_type": "INSPECT_ZONE",
+            "target_node": "box_a_009",
+            "item": null,
+            "affinity_group": "scout",
+            "depends_on": [
+              "scout_go"
+            ],
+            "required_capability": "INSPECT",
+            "status": "COMPLETED",
+            "robot": "jackal1",
+            "claimed_at": "2026-12-09T14:41:52.531153+00:00",
+            "completed_at": "2026-12-09T14:41:52.631460+00:00",
+            "inspection_result": "CLEAR",
+            "cargo_verified": null
+          },
+          {
+            "task_id": "38c2ce10-efbe-4929-83ca-274f683d7904",
+            "sequence_order": 3,
+            "step_key": "dock_pickup",
+            "primitive_type": "NAVIGATE_TO",
+            "target_node": "box_a_037",
+            "item": null,
+            "affinity_group": "dock_cargo",
+            "depends_on": [
+              "scout_inspect"
+            ],
+            "required_capability": "TRANSPORT_HEAVY",
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-09T14:41:52.695588+00:00",
+            "completed_at": "2026-12-09T14:41:53.330516+00:00",
+            "inspection_result": null,
+            "cargo_verified": null
+          },
+          {
+            "task_id": "8af038c9-4075-488a-bf65-359cde426019",
+            "sequence_order": 4,
+            "step_key": "dock_load",
+            "primitive_type": "WAIT_FOR_LOAD",
+            "target_node": "box_a_037",
+            "item": "box_a_037",
+            "affinity_group": "dock_cargo",
+            "depends_on": [
+              "dock_pickup"
+            ],
+            "required_capability": "TRANSPORT_HEAVY",
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-09T14:41:53.447649+00:00",
+            "completed_at": "2026-12-09T14:41:53.644485+00:00",
+            "inspection_result": null,
+            "cargo_verified": true
+          },
+          {
+            "task_id": "ee159ddb-0bb7-442d-b4c2-c710186337da",
+            "sequence_order": 5,
+            "step_key": "dock_trip",
+            "primitive_type": "NAVIGATE_TO",
+            "target_node": "dock",
+            "item": null,
+            "affinity_group": "dock_cargo",
+            "depends_on": [
+              "dock_load"
+            ],
+            "required_capability": "TRANSPORT_HEAVY",
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-09T14:41:53.713711+00:00",
+            "completed_at": "2026-12-09T14:41:53.915570+00:00",
+            "inspection_result": null,
+            "cargo_verified": null
+          },
+          {
+            "task_id": "0b6f1945-1fe1-4cb8-8d19-d0553fc278e1",
+            "sequence_order": 6,
+            "step_key": "dock_unload",
+            "primitive_type": "WAIT_FOR_UNLOAD",
+            "target_node": "dock",
+            "item": "box_a_037",
+            "affinity_group": "dock_cargo",
+            "depends_on": [
+              "dock_trip"
+            ],
+            "required_capability": "TRANSPORT_HEAVY",
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-09T14:41:53.977941+00:00",
+            "completed_at": "2026-12-09T14:41:54.069191+00:00",
+            "inspection_result": null,
+            "cargo_verified": true
+          }
+        ]
+      },
+      "run": 1,
+      "artifact": "/home/ubuntu/Documents/Grad/NU-CE27-Grad-Project/backend/benchmarks/results/planning_easy/controls.calls/run1-CONTROL_PARALLEL-EASY_SEQUENTIAL.json"
+    }
+  ]
+}

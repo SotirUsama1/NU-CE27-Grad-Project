@@ -1,0 +1,5 @@
+........................                                                 [100%]
+=========================== short test summary info ============================
+SKIPPED [1] regression_tests/test_fleet_catalog.py:56: pick.py has no SHELF_MAX_WIDTH yet (origin/devvv c7f1f5a adds 0.6 m)
+SKIPPED [1] tests/test_rosbridge_client.py:301: could not import 'action_msgs.msg': No module named 'action_msgs'
+454 passed, 2 skipped in 217.38s (0:03:37)

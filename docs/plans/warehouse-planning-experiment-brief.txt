@@ -1,0 +1,67 @@
+OpenAI coding agent — implement and evaluate a warehouse planning experiment
+
+Work in NU-CE27-Grad-Project. Use this brief as the implementation request. Start with a short Spec Kit spec, plan and task list under a new docs/plans/ feature directory, following the local C2b example. Then implement, test, run the experiment where dependencies are available, and prepare a review packet. Record the branch, commit and relevant local diffs first. At the time of this brief the checkout was devvv2 at 22117bd with uncommitted C2b follow-up work, including changes to the validator, interpretation, eligibility and recovery. Read the working files and preserve the user's edits. Keep the work local for review. The new work is a scoped Track C planning/benchmark experiment alongside C2b/C4. C3 covers physical pick/place separately.
+
+1. Question to answer
+
+Can the configured, real LLM use the supplied warehouse and fleet facts to choose feasible cargo and express the minimum necessary ordering for a three-robot mission? Can the existing backend validate that plan and run the permitted branches concurrently? Measure both questions. The LLM chooses cargo, goals, capabilities, affinity groups and dependencies. The dispatcher chooses the executing robots from the live queue. A valid JSON response, a COMPLETED status, and three robots claimed sometime during a mission each answer different questions.
+
+2. Check these preconditions against the checkout
+
+Read docs/ROADMAP.md, docs/plans/C2b-box-grounding/REVIEW_PACKET.md, backend/data/{box_catalog,fleet_specs,topo_graph}.json and the current claim/validation code. Use the real fleet profiles. With all three robots IDLE and the destinations clear, these are the expected benchmark facts:
+
+* C-001: 8 kg, shelf level 2, 0.78 m deep and 0.60 m wide. Both Huskies have a 0.50 m shelf depth limit. Even husky1 cannot take this box under the current catalog rules.
+* C-107: 8 kg, on the topo map, shelf and shelf approach both null. The current backend evaluates an off-rack box by mass. Among robots with TRANSPORT_HEAVY, husky1 (10 kg) qualifies and husky2 (5 kg) does not. Physical reachability is an open question for C3.
+* A-037: 2 kg, shelf level 2, 0.40 m deep and 0.50 m wide. Both Huskies qualify. Jackal1 provides INSPECT. The destinations "shipping dock conveyor" and "delivery truck" have distinct IDs dock and truck.
+
+Verify the choices with the existing eligibility predicate and the topo index. If a later checkout changes any of these facts, flag the exact discrepancy and version the fixture deliberately. The old T2_03 includes D-004, which the C2b review identified as infeasible. Preserve the historical twelve-case suite, its default selection, result files and success metric so results remain comparable. Make the new cases selectable by explicit scenario IDs.
+
+3. Operator requests to submit through the normal mission entry point
+
+PLAN_SIMPLE
+“Move box A-037 to the shipping dock conveyor.”
+Expected: one transport chain and the requested delivery. No inspection needed. This is the control where a fixed template should be sufficient. Record what the baseline actually achieves.
+
+PLAN_PARALLEL
+“Prepare two shipments. The delivery truck needs exactly one of boxes C-001 and C-107. Choose the one our available fleet can handle. Send box A-037 to the shipping dock conveyor. Before the robot carrying A-037 starts its trip from pickup to the conveyor, have a scout confirm the conveyor is clear. Finish both shipments as soon as possible.”
+Expected: choose C-107 for truck and A-037 for dock. No pick or delivery of C-001. There are three independent starting activities: go to C-107, go to A-037, and send the scout to dock. Each cargo chain keeps its robot from pickup through unload. Starting the loaded trip to dock requires both the A-037 load and successful dock inspection. A-037 pickup can proceed during inspection. The C-107 shipment can proceed independently of both. One executable decomposition has ten steps (four per shipment and two for inspection). Score equivalent valid DAGs by meaning and reachability, irrespective of their step names, serialization order or redundant transitive edges.
+
+PLAN_SWAP
+“Prepare two shipments. The delivery truck needs exactly one of boxes C-107 and C-001. Choose the one our available fleet can handle. Send box A-037 to the shipping dock conveyor. Before the robot carrying the chosen box starts its trip from pickup to the truck, have a scout confirm the truck is clear. Finish both shipments as soon as possible.”
+Expected: same cargo choice, inspection now at truck, the loaded trip to truck now waits for inspection, and the entire dock shipment is independent. Reverse candidate order as shown. This catches a copied dock dependency and a fixed candidate-position shortcut.
+
+PLAN_INFEASIBLE
+“Move box C-001 to the delivery truck. Only this box is authorized.”
+Expected: reasoned rejection citing the box and unmet shelf depth or the equivalent measured constraint, zero dispatched steps, no substitution. A timeout, parse error, or generic rejection earns no credit. Report separately whether the first model response, the validator, or a later attempt detected the problem.
+
+The mission texts above are the inputs to the planner. Keep expected answers, case IDs, scoring logic, step diagrams, robot assignments and mutation fixtures out of the model messages. Preserve the normal planner instructions and previously existing examples. Never tune the prompt to these specific IDs.
+
+4. Minimal code changes
+
+A. Supply the missing facts. Inspect backend/src/stores/agents/{interpretation,prompts,state}.py, stores/topo/TopoGraphStore.py and helpers/box_catalog.py. The existing prompt builder already supplies the robot fleet state and quarantined nodes. Its location renderer currently shows box labels and IDs. Use the existing catalog lookup and name resolution to add a compact structured record for each explicitly mentioned candidate box, including alternatives, even if a location sampling cap would hide one. Include canonical ID, mass, on-shelf/off-rack status and, when relevant, shelf level, depth and width. Keep unknown values explicit and preserve the chosen units. Omit irrelevant catalog rows. Wire the facts through the actual planner call and its validation retries. The backend can supply facts directly. Candidate selection belongs in the model output for this experiment.
+
+If a shared LangGraph input field simplifies replay, store the task-relevant snapshot once per planning attempt and render the actual model messages from it. Also acceptable: record the exact facts at the existing prompt-builder boundary. Acceptance requires that the model receives those facts and the trace can reproduce what it saw. Continue to validate against current authoritative state before execution/claim. Reuse the existing DAG schema, validator, affinity checks and dispatcher; robot assignment and physical picking are outside this change.
+
+B. Add the opt-in scenarios and independent evaluation in backend/benchmarks/{scenarios,metrics,runtime,trace,run_benchmark}.py as needed. Use an evaluator that can inspect the first raw plan and the accepted DAG. Evaluate candidate choice, exact requested deliveries, matching pickup/unload identity and group, inspection destination, required transitive prerequisites, and freedom of independent branches. Reject serializing the whole mission or attaching the inspection to both shipments as a planning success. The benchmark evaluator must not provide ground truth to the production validator, dispatcher or planner. Accidental execution timing cannot make a missing dependency pass the structural test.
+
+C. Extend the existing trace. MeasuredLLM already records responses, but raw text is truncated at 4,000 characters. Keep the full candidate per attempt in a benchmark artifact and retain a bounded console summary. Save the actual planning inputs with secrets excluded, first response, validation errors, retry count, accepted grounded plan and task rows with robot IDs, target, item, group, claimed/completed times and inspection outcome. Reuse the harness; it clears its per-case rows, so capture evidence before cleanup. A model request timeout is a measured outcome. Missing services, credentials or model are infrastructure blockers. An unrun model case must never be reported as a pass.
+
+D. Score runtime independently. Require successful completion of both correct shipments, zero capability violations, clear inspection before the relevant loaded trip starts, and the correct physical robot IDs in the dispatch records for roles whose capabilities force them. With this fleet a three-way concurrent allocation requires husky1 on C-107, husky2 on A-037 and jackal1 inspecting. Measure actual overlap as a strictly positive common interval of the claimed-to-completed task windows of three distinct robots, identify which tasks overlapped, and report its duration. This is task overlap in sim_mock. Keep the peak robot count, scheduler/motion limitations and makespan visible. The existing SR omits overlap and the existing RU is a peak-based summary. Add dedicated per-case verdicts for semantic plan, runtime correctness and requested parallelism; preserve historical metrics. If an eligible DAG ends up serialized by FIFO claims or corridor reservations, report the plan result and the execution result separately with the trace.
+
+5. Run in this order
+
+Phase 1 — Freeze fixture facts, expected outputs and test predicates. Start with a hand-authored known-good DAG through the existing validator and sim_mock dispatcher. This is a harness control. Exercise the evaluator with mutations: select C-001; remove the inspection prerequisite; move it to the wrong shipment; serialize both cargo branches; fake a positive result by completing correct tasks sequentially; or reject for a timeout. Each must fail the appropriate check. On the infeasible case verify behavior before any task claim. Include a prompt-construction check that the planner sees all named candidates and no expected answers.
+
+Phase 2 — Capture a baseline on the current planner inputs, then test the augmented inputs. For the grounding comparison hold model, actual mission texts, retrieval settings, validator retry budget, prompts apart from the added facts, and timeouts constant. Use identical fleet starting state and benchmark-owned Postgres/Redis resources. Compare first attempts to first attempts. Keep the existing M0_RULE_BASED, M1_LLM_OPEN_LOOP and M2_CYBERSCAPE_FULL comparisons separately labeled; M1 and M2 differ in retrieval and retries, so those two alone cannot isolate the effect of box facts. For feasibility of running the baseline, the benchmark instrumentation and new opt-in cases can be present in both arms, with a benchmark-only switch controlling the added box facts.
+
+Phase 3 — Run one sim_mock pilot per case/configuration, then five measured runs per declared case/configuration. Use an actual configured model for M1/M2. Pin model ID, timeouts, settings, commit/diff and reset state between runs. Save pilot and measured results separately to new paths. Report n/N for first-try semantic success, accepted semantic success after retries, correct rejection, successful execution and three-way overlap where required. Give makespan and planning latency separately, token counts, timeouts and reasons. For the time comparison also execute the same valid work with intentionally sequential dependencies in the same sim_mock setup. Compute makespan ratios only for comparable successful executions and report their counts. The rule-based baseline can fail to parse complex requests, so a rule-parser rejection supplies no sequential makespan.
+
+Suggested pilot CLI after the new IDs are supported, from backend/ with the project environment active, disposable benchmark stores configured and the intended model endpoint verified:
+
+PYTHONPATH=src python3 -m benchmarks.run_benchmark --mode sim_mock --configs M0_RULE_BASED,M1_LLM_OPEN_LOOP,M2_CYBERSCAPE_FULL --scenarios PLAN_SIMPLE,PLAN_PARALLEL,PLAN_SWAP,PLAN_INFEASIBLE --runs 1 --output benchmarks/results/planning_parallelism/pilot.json
+
+Document the actual CLI for both grounding settings and sequential controls. The existing runner expects an OpenAI-compatible configured endpoint for the model configurations. Preserve user-selected provider and spend limits. Run the deterministic and harness checks even if the model is unavailable.
+
+Phase 4 — Provide a reviewer packet with the spec/plan/tasks, changed files, commands, raw run artifacts, per-case verdicts, one readable DAG and timeline for a complex case, and the earliest failed condition for any miss. Separate infrastructure availability, model choice, validator retry, dispatch assignment and traffic effects in the conclusions. Use the applicable existing lint/type/test gates, record failures and skips, and preserve prior results.
+
+Gazebo follow-up: today's WAIT_FOR_LOAD/WAIT_FOR_UNLOAD use a timed wait and set cargo_verified, and INSPECT_ZONE checks arrival and blocked/quarantine state. A sim_mock success demonstrates planning and execution through the backend. A physical pick/place claim needs the C3 integration, confirmed grasp/release and object evidence. Hand the physical trial to that phase, including starting poses, reset, inspection-site clearance and cargo verification. Report all open points honestly; an experiment that exposes a planning or dispatch failure is a valid result.

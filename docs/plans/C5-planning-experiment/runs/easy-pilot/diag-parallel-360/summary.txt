@@ -1,0 +1,17 @@
+call planning ok 270.7s tokens {'input': 3876, 'output': 1073, 'total': 4949} truncated=None
+plan_first: ok=True failed=None checks={'dag': True, 'forbidden_untouched': True, 'chain:box_a_037->dock': True, 'chain:box_d_006->truck': True, 'exact_deliveries': True, 'one_inspection_at_node': True, 'inspection_before_loaded_trip': True, 'pickup_not_gated': True, 'inspection_starts_free': True, 'other_shipment_not_gated': True, 'separate_cargo_groups': True, 'branches_independent': True}
+plan_accepted: ok=True failed=None checks={'dag': True, 'forbidden_untouched': True, 'chain:box_a_037->dock': True, 'chain:box_d_006->truck': True, 'exact_deliveries': True, 'one_inspection_at_node': True, 'inspection_before_loaded_trip': True, 'pickup_not_gated': True, 'inspection_starts_free': True, 'other_shipment_not_gated': True, 'separate_cargo_groups': True, 'branches_independent': True}
+runtime: ok=True failed=None checks={'mission_completed': True, 'no_capability_violations': True, 'delivered:box_a_037->dock': True, 'delivered:box_d_006->truck': True, 'forbidden_not_moved': True, 'inspection_clear_before_loaded_trip': True, 'eligible_robot:box_a_037': True, 'eligible_robot:box_d_006': True, 'capability_forced_robots': True}
+assignment {'box_a_037': ['husky1'], 'box_d_006': ['husky2'], 'inspection': ['jackal1']}
+validator history [{'attempt': 1, 'stage': 'accepted', 'errors': []}]
+parallelism {"ok": true, "measured": true, "three_way_s": 0.1253, "three_way_tasks": [{"step_key": "scout_go", "robot": "jackal1", "primitive": "NAVIGATE_TO"}, {"step_key": "a037_pickup", "robot": "husky1", "primitive": "NAVIGATE_TO"}, {"step_key": "d006_pickup", "robot": "husky2", "primitive": "NAVIGATE_TO"}], "peak_robots": 3, "makespan_s": 1.0226}
+  cb888986 a037_pickup    NAVIGATE_TO      box_a_037  cargo_1  husky1   [0.000, 0.231] deps=[]
+  afbbfbb4 d006_pickup    NAVIGATE_TO      box_d_006  cargo_2  husky2   [0.061, 0.273] deps=[]
+  e3e606db scout_go       NAVIGATE_TO      dock       scout    jackal1  [0.105, 0.317] deps=[]
+  a4b07f03 a037_load      WAIT_FOR_LOAD    box_a_037  cargo_1  husky1   [0.324, 0.435] deps=['a037_pickup']
+  c0781e77 d006_load      WAIT_FOR_LOAD    box_d_006  cargo_2  husky2   [0.412, 0.531] deps=['d006_pickup']
+  8ca67a75 scout_check    INSPECT_ZONE     dock       scout    jackal1  [0.480, 0.533] deps=['scout_go']
+  08de9231 a037_trip      NAVIGATE_TO      dock       cargo_1  husky1   [0.559, 0.720] deps=['a037_load', 'scout_check']
+  f1a6fdf1 d006_trip      NAVIGATE_TO      truck      cargo_2  husky2   [0.651, 0.792] deps=['d006_load']
+  9402cd58 a037_unload    WAIT_FOR_UNLOAD  dock       cargo_1  husky1   [0.780, 0.895] deps=['a037_trip']
+  a4eabffa d006_unload    WAIT_FOR_UNLOAD  truck      cargo_2  husky2   [0.883, 1.023] deps=['d006_trip']

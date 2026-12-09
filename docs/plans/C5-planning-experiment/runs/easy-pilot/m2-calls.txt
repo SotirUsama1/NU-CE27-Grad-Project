@@ -1,0 +1,4 @@
+EASY_SIMPLE [('ok', 117.0, 3759, 424)]
+EASY_PARALLEL [('TimeoutError', 0.0, None, None), ('TimeoutError', 0.0, None, None), ('TimeoutError', 0.0, None, None)]
+EASY_SWAP [('TimeoutError', 0.0, None, None), ('TimeoutError', 0.0, None, None), ('TimeoutError', 0.0, None, None)]
+EASY_SEQUENTIAL [('TimeoutError', 0.0, None, None), ('ok', 110.7, 3919, 476), ('TimeoutError', 0.0, None, None)]
