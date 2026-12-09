@@ -49,6 +49,9 @@ CATEGORIES = [
     ('tall box', r'tall box'),
     ('unknown name', r'unknown (robot|location|item)'),
     ('missing skill', r'robot cannot'),
+    ('box left in gripper', r'at the end of the plan'),
+    ('resume on a failed/new task', r'"resume": true only'),
+    ('missing resume', r'must continue that task'),
     ('offline robot', r'offline'),
 ]
 
