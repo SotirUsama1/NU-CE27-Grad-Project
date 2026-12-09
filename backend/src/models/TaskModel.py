@@ -48,6 +48,10 @@ ROBOT_ELIGIBLE_SQL = """
 """
 
 
+class _StalePatch(Exception):
+    """A row the validated patch re-derived changed before the patch could commit."""
+
+
 class TaskModel(BaseDataModel):
     async def claim_next_task(
         self,
@@ -429,9 +433,40 @@ class TaskModel(BaseDataModel):
         retire_robot: bool = False,
         *,
         expected_tasks: dict[str, str] | None = None,
+        update_params: list[dict[str, Any]] | None = None,
         reason: str = "",
     ) -> list[dict[str, Any]]:
-        """Commit a validated replacement for the current failure event exactly once."""
+        """Commit a validated replacement for the current failure event exactly once.
+
+        ``update_params`` ({task_id, status, robot_id, expected, params}) are the PENDING or CLAIMED rows whose
+        requirements the validated DAG re-derived (dag_recovery.validate_patch). Each is rewritten in this
+        transaction only while its status, assigned robot and params are still the validated ones; otherwise
+        nothing of the patch is committed."""
+        try:
+            return await self._apply_dag_patch(
+                mission_id,
+                failure,
+                cancel_step_keys,
+                new_steps,
+                retire_robot,
+                expected_tasks,
+                update_params or [],
+                reason,
+            )
+        except _StalePatch:
+            return []
+
+    async def _apply_dag_patch(
+        self,
+        mission_id: str,
+        failure: dict[str, Any],
+        cancel_step_keys: list[str],
+        new_steps: list[dict[str, Any]],
+        retire_robot: bool,
+        expected_tasks: dict[str, str] | None,
+        update_params: list[dict[str, Any]],
+        reason: str,
+    ) -> list[dict[str, Any]]:
         async with self._require_pool().acquire() as conn, conn.transaction():
             mission = await conn.fetchrow(
                 "SELECT status, plan FROM missions WHERE id = $1 FOR NO KEY UPDATE", mission_id
@@ -463,6 +498,25 @@ class TaskModel(BaseDataModel):
             pending_keys = {row["step_key"] for row in locked if row["status"] == "PENDING"}
             if not set(cancel_step_keys) <= pending_keys or not new_steps:
                 return []
+
+            # The rows are locked (FOR UPDATE above), so no claim can take them before this commits.
+            for change in update_params:
+                updated = await conn.fetchval(
+                    """
+                    UPDATE tasks SET params = $3::jsonb, updated_at = NOW()
+                    WHERE id = $1 AND mission_id = $4 AND status = $5
+                      AND assigned_robot_id IS NOT DISTINCT FROM $6 AND params = $2::jsonb
+                    RETURNING TRUE
+                    """,
+                    change["task_id"],
+                    change["expected"],
+                    change["params"],
+                    mission_id,
+                    change.get("status", "PENDING"),
+                    change.get("robot_id"),
+                )
+                if not updated:
+                    raise _StalePatch  # rolls back the whole patch
 
             await conn.execute(
                 "UPDATE tasks SET params = params - 'navigation_failure', updated_at = NOW() "
@@ -497,6 +551,7 @@ class TaskModel(BaseDataModel):
                 "decision_reason": reason,
                 "cancel_step_keys": cancel_step_keys,
                 "add_step_keys": [step["step_key"] for step in new_steps],
+                "updated_task_ids": [change["task_id"] for change in update_params],
                 "retire_robot_to_maintenance": retire_robot,
             }
             plan = dict(mission["plan"] or {})

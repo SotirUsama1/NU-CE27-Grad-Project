@@ -10,7 +10,13 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from helpers.box_catalog import derive_requirements, describe, group_boxes
+from helpers.box_catalog import (
+    box_conflicts,
+    derive_requirements,
+    describe,
+    group_boxes,
+    planner_authored,
+)
 from helpers.config import get_settings
 from stores.agents.interpretation import (
     DAGStepSpec,
@@ -267,13 +273,17 @@ def validate_dag(
         )
         for step in plan.steps
     ]
+    settled = settled or {}
+    # A load step naming two different boxes (target and item) is ambiguous; settled steps are history.
+    errors.extend(
+        box_conflicts([step.model_dump() for step in steps if step.step_key not in settled])
+    )
     # The boxes decide what a cargo group's robot must do (payload, shelf level, box depth and width).
     derived = derive_requirements([step.model_dump() for step in steps], cargo_group)
     steps = [DAGStepSpec.model_validate(step) for step in derived]
     boxes = group_boxes(derived, cargo_group)
 
     blocked = set(quarantined_nodes)
-    settled = settled or {}
     alternative_requested = bool(_DESTINATION_CHOICE.search(text))
     contingency_triggers = {rule.trigger_node for rule in contingencies}
     for step in steps:
@@ -374,6 +384,15 @@ def validate_dag(
     return grounded, []
 
 
+def planner_steps(steps: list[DAGStepSpec]) -> list[DAGStepSpec]:
+    """Planner-written steps without the reserved key that only derivation writes (box_catalog.PLANNER_PAYLOAD)."""
+    return [DAGStepSpec.model_validate(planner_authored(step.model_dump())) for step in steps]
+
+
+def planner_plan(plan: PlannedMissionDAG) -> PlannedMissionDAG:
+    return plan.model_copy(update={"steps": planner_steps(plan.steps)})
+
+
 def make_validator_node(
     topo: TopoGraphStore, db=None, redis_client=None, max_retries: int | None = None
 ):
@@ -392,7 +411,7 @@ def make_validator_node(
             stage = failure.pop("stage", "llm_request")
         else:
             try:
-                plan = PlannedMissionDAG.model_validate(state.get("dag_candidate"))
+                plan = planner_plan(PlannedMissionDAG.model_validate(state.get("dag_candidate")))
             except ValidationError as exc:
                 errors = [
                     f"{'.'.join(map(str, error['loc'])) or 'DAG'}: {error['msg']}"

@@ -16,7 +16,9 @@ BACKEND = Path(__file__).resolve().parents[2]
 @cache
 def _load(path: str) -> dict[str, dict[str, Any]]:
     file = Path(path)
-    if not file.is_absolute():
+    if not file.is_absolute() and not file.exists():
+        # relative to the working directory first (the image runs from /app, where data/ is, with the package in
+        # site-packages), else to the source tree's backend/ (host runs and tests from anywhere); as box_catalog
         file = BACKEND / file
     robots = json.loads(file.read_text())["robots"]
     for robot_id, profile in robots.items():

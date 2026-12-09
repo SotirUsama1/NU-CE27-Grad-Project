@@ -52,8 +52,10 @@ class RobotController(BaseController):
                 detail="robot_id must not be empty.",
             )
 
-        profile = fleet_profile(robot_id)
-        if robot_type is None and capabilities is None and specs is None and profile is not None:
+        explicit = robot_type is not None or capabilities is not None or specs is not None
+        # The fleet catalog is read only when the caller gave no profile of its own.
+        profile = None if explicit else fleet_profile(robot_id)
+        if profile is not None:
             # A robot of the simulated fleet registers with its real arm, payload and shelf reach.
             await db.register_robot(
                 robot_id,
@@ -62,7 +64,7 @@ class RobotController(BaseController):
                 profile["capabilities"],
                 profile["specs"],
             )
-        elif robot_type is None and capabilities is None and specs is None:
+        elif not explicit:
             await db.register_robot(robot_id, current_node=current_node)
         else:
             await db.register_robot(robot_id, current_node, robot_type, capabilities, specs)

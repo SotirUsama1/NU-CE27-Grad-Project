@@ -15,6 +15,10 @@ from helpers.config import get_settings
 BACKEND = Path(__file__).resolve().parents[2]
 LOAD = "WAIT_FOR_LOAD"
 SHELF_KEYS = ("required_shelf_levels", "shelf_box_depth_m", "shelf_box_width_m")
+# What the planner itself asked of a derived step's payload (None: nothing), kept beside the effective
+# min_payload_kg so recovery can tell the step's own constraint from its group's. Written only by
+# derive_requirements: a planner-authored step loses it (planner_authored).
+PLANNER_PAYLOAD = "planner_min_payload_kg"
 
 Box = tuple[str, dict[str, Any]]
 
@@ -56,7 +60,8 @@ def load_box(step: dict[str, Any]) -> Box | None:
 
 def load_boxes(step: dict[str, Any]) -> list[Box]:
     """Every catalog box a WAIT_FOR_LOAD step may load: its target node and, when its params.item names exactly
-    a different box (a source grounded by a partial label), that box too, so the stricter one rules."""
+    a different box, that box too, so the stricter one rules. New plans with two such boxes are rejected
+    (box_conflicts); the union stays for rows stored before that check."""
     if step.get("primitive_type") != LOAD:
         return []
     boxes = _load(get_settings().BOX_CATALOG_PATH)[0]
@@ -68,6 +73,25 @@ def load_boxes(step: dict[str, Any]) -> list[Box]:
     if named is not None and named[0] not in {box_id for box_id, _ in found}:
         found.append(named)
     return found
+
+
+def box_conflicts(steps: list[dict[str, Any]]) -> list[str]:
+    """One diagnostic per load step whose target node and params.item name two different catalog boxes (which
+    box is meant is unknown, so the mission must not run). An alias of the same box, or an item or target that
+    names no catalog box, is no conflict."""
+    errors = []
+    for step in steps:
+        boxes = load_boxes(step)
+        if len(boxes) < 2:
+            continue
+        (target, target_entry), (named, named_entry) = boxes[:2]
+        where = f"Step {step['step_key']!r}" if step.get("step_key") else "The load step"
+        errors.append(
+            f"{where} (WAIT_FOR_LOAD) targets box {target} ({target_entry['label']}) but its item "
+            f"{(step.get('params') or {}).get('item')!r} names box {named} ({named_entry['label']}); "
+            "a load step must name one box."
+        )
+    return errors
 
 
 def box_requirements(boxes: list[Box]) -> dict[str, Any]:
@@ -139,13 +163,32 @@ def _payload(value: object) -> float | None:
     return None
 
 
+def planner_payload(params: dict[str, Any]) -> tuple[bool, float | None]:
+    """(known, value): the payload the planner itself wrote on a step. Known for a step derived since the
+    planner's value is recorded (PLANNER_PAYLOAD); otherwise the step's min_payload_kg, which for a step
+    derived before that (22117bd) may be its group's and so is treated as the planner's (never lower)."""
+    if PLANNER_PAYLOAD in params:
+        return True, _payload(params[PLANNER_PAYLOAD])
+    return False, _payload(params.get("min_payload_kg"))
+
+
+def planner_authored(step: dict[str, Any]) -> dict[str, Any]:
+    """A step written by a planner (a fresh plan or a recovery patch), without the reserved PLANNER_PAYLOAD key:
+    only derivation may say what the planner asked."""
+    params = step.get("params") or {}
+    if PLANNER_PAYLOAD not in params:
+        return step
+    return {**step, "params": {k: v for k, v in params.items() if k != PLANNER_PAYLOAD}}
+
+
 def derive_requirements(
     steps: list[dict[str, Any]], group_of: Callable[[dict[str, Any]], Hashable | None]
 ) -> list[dict[str, Any]]:
     """Copies of the steps in which every step of a cargo group carries its boxes' requirements.
 
     A group is what ``group_of`` returns for a step (None: the step is in no group). The catalog replaces any
-    planner-written shelf keys; a planner-written payload is kept only when it is larger than the box mass.
+    planner-written shelf keys; a planner-written payload is kept only when it is larger than the box mass,
+    and is recorded as PLANNER_PAYLOAD (deriving again reads it from there, so it never grows into the group's).
     Each load step of a catalog box also gets ``params.box``, the box's grounding."""
     boxes = group_boxes(steps, group_of)
     derived_steps = []
@@ -157,7 +200,8 @@ def derive_requirements(
             continue
         params = dict(step.get("params") or {})
         derived = box_requirements(loaded)
-        planned = _payload(params.get("min_payload_kg"))
+        _, planned = planner_payload(params)
+        derived[PLANNER_PAYLOAD] = planned
         if planned is not None and planned > derived["min_payload_kg"]:
             derived["min_payload_kg"] = planned
         for key in SHELF_KEYS:

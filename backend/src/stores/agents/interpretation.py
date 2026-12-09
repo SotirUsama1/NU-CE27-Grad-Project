@@ -9,7 +9,9 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
+from helpers.box_catalog import box_conflicts
 from helpers.config import get_settings
+from stores.agents.execution import plan_steps
 from stores.agents.prompts import build_interpretation_messages
 from stores.agents.state import WorkflowState
 from stores.topo.TopoGraphStore import TopoGraphStore, extract_relevant_location_summary
@@ -344,6 +346,10 @@ def make_interpretation_node(
             "destination_node": destination[0] if destination else None,
             "destination_kind": destination[1] if destination else None,
         }
+        # The same check as the LLM path's validator, over the steps the rule path would persist.
+        conflicts = box_conflicts(plan_steps(grounded))
+        if conflicts:
+            return await reject(state, " ".join(conflicts))
         mission_id = state.get("mission_id")
         if (
             db is not None

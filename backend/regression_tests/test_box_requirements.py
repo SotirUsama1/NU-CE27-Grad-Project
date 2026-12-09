@@ -12,7 +12,13 @@ from benchmarks.metrics import score
 from benchmarks.runtime import run_case
 from benchmarks.scenarios import SCENARIOS, Scenario, load, unload
 from helpers import box_catalog as catalog_module
-from helpers.box_catalog import box_catalog, box_requirements, derive_requirements, find_box
+from helpers.box_catalog import (
+    box_catalog,
+    box_conflicts,
+    box_requirements,
+    derive_requirements,
+    find_box,
+)
 from helpers.config import get_settings
 from helpers.fleet import fleet_catalog
 from models.TaskModel import ROBOT_ELIGIBLE_SQL
@@ -552,7 +558,9 @@ def test_rule_path_cargo_needs_a_carrier_even_for_an_off_rack_box():
 
 
 def test_a_source_grounded_by_partial_label_cannot_weaken_the_named_box():
-    """The rule path grounds "A-03" to box_a_030 by containment; the item names box A-037: both count."""
+    """The rule path grounds "A-03" to box_a_030 by containment while the item names box A-037: two different
+    boxes, so the mission is rejected before any task exists (follow-up finding 1; end to end in
+    test_c2b_followup.py). A row stored before that check still needs what both boxes need."""
     rule = plan_steps(
         {
             "item": "box A-037",
@@ -561,9 +569,10 @@ def test_a_source_grounded_by_partial_label_cannot_weaken_the_named_box():
             "mission_type": "TRANSPORT",
         }
     )
+    [conflict] = box_conflicts(rule)
+    assert "box_a_030" in conflict and "box_a_037" in conflict
     levels = {box_catalog()[b]["shelf"]["level"] for b in ("box_a_030", "box_a_037")}
     assert rule[1]["params"]["required_shelf_levels"] == sorted(levels)
-    assert rule[1]["params"]["box"]["id"] == "box_a_030"
 
 
 def test_recovery_may_split_a_group_into_one_robot_per_box():

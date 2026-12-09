@@ -6,9 +6,9 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from helpers.box_catalog import LOAD, SHELF_KEYS, box_requirements, load_boxes
+from helpers.box_catalog import LOAD, SHELF_KEYS, box_requirements, load_boxes, planner_payload
 from stores.agents.interpretation import DAGStepSpec, NonEmptyString, PlannedMissionDAG
-from stores.agents.validator import validate_dag
+from stores.agents.validator import planner_steps, validate_dag
 from stores.topo.TopoGraphStore import TopoGraphStore
 
 _SETTLED = {"COMPLETED", "CLAIMED"}
@@ -56,8 +56,12 @@ def _preserves_constraints(old: dict, new: dict) -> bool:
 def _own_constraints(old: dict, rows: list[dict]) -> dict:
     """What a removed cargo step's replacement must keep. Planner-written constraints stay as stored. The
     catalog-derived ones (C2b) were derived for the old step's whole group; a replacement in another group is
-    re-derived from its own box, so it must keep only what that box needs: its shelf keys, and the payload
-    unless the stored one is above every box mass of the old group (then the planner wrote it)."""
+    re-derived from its own box, so it must keep only what that box needs (its shelf keys) and the payload of
+    that box or of the planner's own request for this step (PLANNER_PAYLOAD), whichever is larger.
+
+    A step stored before PLANNER_PAYLOAD was recorded (22117bd) cannot tell the planner's payload from its
+    group's: its replacement keeps the stored payload (conservative; a light box split from a heavy group then
+    still needs the group's payload)."""
     own = load_boxes({**old, "primitive_type": LOAD})
     group = old.get("affinity_group")
     if not own and group is not None:
@@ -73,24 +77,13 @@ def _own_constraints(old: dict, rows: list[dict]) -> dict:
         ]
     if not own:
         return old
-    masses = [
-        float(entry["mass_kg"])
-        for row in rows
-        if row is old or (group is not None and row.get("affinity_group") == group)
-        for _, entry in load_boxes(row)
-    ] + [float(entry["mass_kg"]) for _, entry in own]
+    stored = old.get("params") or {}
     needed = box_requirements(own)
-    params = {
-        key: value for key, value in (old.get("params") or {}).items() if key not in SHELF_KEYS
-    }
+    params = {key: value for key, value in stored.items() if key not in SHELF_KEYS}
     params.update({key: needed[key] for key in SHELF_KEYS if key in needed})
-    payload = params.get("min_payload_kg")
-    if (
-        isinstance(payload, (int, float))
-        and not isinstance(payload, bool)
-        and payload <= max(masses)
-    ):
-        params["min_payload_kg"] = needed["min_payload_kg"]
+    known, planned = planner_payload(stored)
+    if known:
+        params["min_payload_kg"] = max(needed["min_payload_kg"], planned or 0)
     return {**old, "params": params}
 
 
@@ -229,7 +222,7 @@ def validate_patch(
             "mission_summary": saved["mission_summary"],
             "contingency_rules": saved.get("contingency_rules", []),
             "steps": [{field: row[field] for field in _STEP_FIELDS} for row in kept]
-            + [step.model_dump() for step in patch.add_steps],
+            + [step.model_dump() for step in planner_steps(patch.add_steps)],
         }
     )
     reason = str((failure.get("reason"), failure.get("values"))).lower()
@@ -268,9 +261,28 @@ def validate_patch(
     )
     if errors:
         return None, errors
+    # The validated DAG re-derives the box requirements of every kept step (a box added to a group raises the
+    # whole group's needs); a PENDING or CLAIMED row whose stored params differ is rewritten with the patch, in
+    # its transaction, only if its status, robot and params are still the ones validated here (apply_dag_patch).
+    # A CLAIMED row counts too: released to PENDING later (unclaim, retry), it must not reopen at the old needs.
+    update_params = []
+    for step in grounded_kept:
+        row = by_key[step["step_key"]]
+        stored = row["params"] or {}
+        if row["status"] in ("PENDING", "CLAIMED") and step["params"] != stored:
+            update_params.append(
+                {
+                    "task_id": row["id"],
+                    "status": row["status"],
+                    "robot_id": row.get("assigned_robot_id"),
+                    "expected": stored,
+                    "params": step["params"],
+                }
+            )
     return {
         "cancel_step_keys": patch.cancel_step_keys,
         "new_steps": added,
         "retire_robot": patch.retire_robot_to_maintenance,
         "expected_tasks": {row["id"]: row["status"] for row in tasks},
+        "update_params": update_params,
     }, []
