@@ -165,3 +165,38 @@ def test_mission_record():
     rec = json.loads(json.dumps(out.record('S5C-x-r1', scenario='S5C', source='fake', faults=sc.faults)))
     assert rec['status'] == 'COMPLETED' and rec['replans'] == 1 and rec['offline'] == ['husky2']
     assert rec['replan_triggers'][0].startswith('event: step 3 (husky2): robot offline')
+
+
+def test_failed_robot_gets_resume_false():
+    """Groq S5B 2/3 first answers: resume true on the failed robot's own task (2026-12-08)."""
+    snap = [Row(2, 'husky1', 'carry box one', 'independent', status='INTERRUPTED'),
+            Row(3, 'husky2', 'pick box two', 'independent', status='IN_PROGRESS')]
+    step = lambda i, robot, resume: {'id': i, 'mode': 'independent', 'robot': robot, 'task': 'do something',
+                                     'skills': ['navigate'], 'location': 'home_' + robot, 'resume': resume}
+    plan = MissionPlan(task_type='independent', singlerobot_list=['husky1', 'husky2'],
+                       steps=[step(1, 'husky1', True), step(2, 'husky2', True)])
+    errors = check_replan(plan, snap, trigger_row=2, offline=[], trigger_kind='event')
+    assert len(errors) == 1 and 'task failed (INTERRUPTED)' in errors[0] and '"resume": false' in errors[0]
+
+
+def test_robot_left_holding_a_box_is_caught():
+    """Groq S6 run 3: the cancel command made it drop husky1's delivery; husky1 kept box_a_004 (2026-12-08)."""
+    sc = load_scenario('S6')
+    fleet = sc.fleet_config()
+    items = {k: dict(v) for k, v in sc.items.items()}
+    items['box_a_004']['on'] = 'husky1'
+    home = {'id': 1, 'mode': 'independent', 'robot': 'husky2', 'task': 'Go to home_husky2.',
+            'skills': ['navigate'], 'location': 'home_husky2', 'resume': False}
+    plan = MissionPlan(task_type='independent', singlerobot_list=['husky2'], steps=[home])
+    errors = check_plan(plan, fleet, items=items, states=sc.states(fleet))
+    assert any('husky1 still holds box_a_004 at the end of the plan' in e for e in errors), errors
+    deliver = {'id': 1, 'mode': 'independent', 'robot': 'husky1', 'task': 'Carry box_a_004 to the station.',
+               'skills': ['navigate', 'carry', 'place'], 'location': 'packing_station_1', 'item': 'box_a_004',
+               'resume': True}
+    plan = MissionPlan(task_type='independent', singlerobot_list=['husky1', 'husky2'],
+                       steps=[deliver, {**home, 'id': 2}])
+    assert check_plan(plan, fleet, items=items, states=sc.states(fleet)) == []
+    states = sc.states(fleet)                       # an offline robot cannot put it down: no error for it
+    states['husky1'] = {**states['husky1'], 'online': False}
+    plan = MissionPlan(task_type='independent', singlerobot_list=['husky2'], steps=[home])
+    assert not any('still holds' in e for e in check_plan(plan, fleet, items=items, states=states))

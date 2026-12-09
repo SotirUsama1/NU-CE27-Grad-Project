@@ -97,12 +97,17 @@ REPLANNING_RULES = [
     "    - COMPLETED: never give this task again (unless the human explicitly asks).\n"
     "    - IN_PROGRESS: the robot was stopped in the middle. Its task MUST be resumed: give it again with "
     "\"resume\": true, before any new tasks for that robot, unless the event makes it impossible.\n"
-    "    - INTERRUPTED: the robot could not finish it. Give the task again, to the same robot if it can "
-    "still do it, otherwise to another capable robot (\"resume\": false, explain in \"note\").\n"
+    "    - INTERRUPTED: the robot could not finish it (its task failed). Give the task again, to the same "
+    "robot if it can still do it, otherwise to another capable robot. Always with \"resume\": false, even "
+    "for the same robot and the same task (explain in \"note\").\n"
     "    - PENDING: not started yet. It still has to be done; include it in the new plan.",
     # [C1]
     "\"resume\": true only for tasks that were IN_PROGRESS at the time of the event. Never for COMPLETED "
-    "tasks. Do not assume a robot is idle because its last task is COMPLETED; check the robot states.",
+        "or INTERRUPTED tasks. Do not assume a robot is idle because its last task is COMPLETED; check the robot "
+    "states.",
+    # [ours] (S6 run 3: a cancel command dropped another robot's delivery)
+    "A human command changes only the work it talks about. Keep every other task, and never leave a robot "
+    "holding a box at the end of the plan: it must put the box down at a drop place, station or dock.",
 ]
 
 OUTPUT_FORMAT = """Answer with ONE JSON object and nothing else (no text before or after, no markdown):

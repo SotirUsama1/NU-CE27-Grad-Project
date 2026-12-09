@@ -161,8 +161,9 @@ def test_check_plan_pick_rules():
     fleet = sc.fleet_config()
     items = {**sc.items, 'box_c_012': fleet.items['box_c_012'], 'box_a_147': fleet.items['box_a_147']}
 
-    def errs(*steps):
-        return check_plan(_seq(list(steps)), fleet, items=items, states=sc.states(fleet))
+    def errs(*steps):      # pick-only plans: ignore the end-of-plan "still holds" rule (tested in step 7)
+        return [e for e in check_plan(_seq(list(steps)), fleet, items=items, states=sc.states(fleet))
+                if 'at the end of the plan' not in e]
 
     pick = lambda robot, item, loc: {'robot': robot, 'task': 'pick', 'skills': ['navigate', 'pick'],
                                      'location': loc, 'item': item}

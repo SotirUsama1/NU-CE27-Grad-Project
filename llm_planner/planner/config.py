@@ -136,7 +136,8 @@ def check_plan(plan: MissionPlan, fleet: FleetConfig, items: dict[str, dict] | N
       - no robot drives to a place where an OFFLINE robot stands (it never moves away)
       - in a sequential plan, a robot does not drive to a place where another robot still stands
         (two robots on one pose collide: Gazebo test 2026-11-30, jackal1 into husky1 at receiving_dock)
-    Not checked here yet (added with the replanner, step 7): the resume rule.
+      - at the end of the plan no online robot still holds a box
+    The resume rule is checked by check_replan (step 7).
     """
     items = fleet.items if items is None else items
     states = fleet.robot_states if states is None else states
@@ -254,6 +255,12 @@ def check_plan(plan: MissionPlan, fleet: FleetConfig, items: dict[str, dict] | N
                 holding[s.robot] = None
                 item_at[s.item] = robot_at.get(s.robot)
                 on_floor.add(s.item)
+    # 3. end of plan: no online robot is left with a box in its gripper (S6 run 3, Groq 2026-12-08)
+    if plan.task_type in ('independent', 'sequential'):
+        for r, held in holding.items():
+            if held and states.get(r, {}).get('online', True):
+                errors.append(f'{r} still holds {held} at the end of the plan; add steps that carry it to a drop '
+                              f'place, station or dock and put it down')
     return errors
 
 
@@ -282,9 +289,14 @@ def check_replan(plan: MissionPlan, snapshot: list, trigger_row: Optional[int], 
             if first is None or not first.resume:
                 errors.append(f'{robot} was IN_PROGRESS on "{row.task}" when the event happened; its first step '
                               f'must continue that task with "resume": true')
+    failed = next((r.robot for r in snapshot if r.step_id == trigger_row), None)
     for s in steps:
         if s.resume and s.robot not in in_progress:
-            errors.append(f'step {s.id} ({s.robot}): "resume": true only for a task that was IN_PROGRESS')
+            if s.robot == failed:
+                errors.append(f'step {s.id} ({s.robot}): {s.robot}\'s task failed (INTERRUPTED); give it again '
+                              f'with "resume": false. "resume": true only for a task that was IN_PROGRESS')
+            else:
+                errors.append(f'step {s.id} ({s.robot}): "resume": true only for a task that was IN_PROGRESS')
     return errors
 
 
