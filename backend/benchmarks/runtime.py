@@ -20,8 +20,27 @@ from stores.topo.path_reservations import PathReservations
 from tasks.dispatcher import Dispatcher
 
 from .metrics import as_metrics, score
+from .planning import (
+    EXPECTATIONS,
+    ScriptedPlanner,
+    control_dag,
+    evaluate_parallelism,
+    evaluate_plan,
+    evaluate_rejection,
+    evaluate_runtime,
+    first_plan,
+    ground_steps,
+    rows_as_steps,
+)
 from .scenarios import Fault, Scenario
-from .trace import RAW_LIMIT, build_trace, planning_outcome, rejection_reason_ok
+from .trace import (
+    RAW_LIMIT,
+    build_trace,
+    planning_outcome,
+    rejection_reason,
+    rejection_reason_ok,
+    task_rows,
+)
 
 FLEET = ("husky1", "husky2", "jackal1")
 TERMINAL = {"COMPLETED", "REJECTED", "ESCALATED", "CANCELED"}
@@ -33,12 +52,17 @@ class Ablation:
     retries: int = 0
     closed_loop: bool = False
     targeted_retrieval: bool = False
+    # C5 harness controls: a scripted planner answers with the case's hand-authored DAG ("parallel" or
+    # "sequential"), through the real validator, graph and dispatcher.
+    scripted: str | None = None
 
 
 CONFIGS = {
     "M0_RULE_BASED": Ablation(False),
     "M1_LLM_OPEN_LOOP": Ablation(True),
     "M2_CYBERSCAPE_FULL": Ablation(True, retries=2, closed_loop=True, targeted_retrieval=True),
+    "CONTROL_PARALLEL": Ablation(True, targeted_retrieval=True, scripted="parallel"),
+    "CONTROL_SEQUENTIAL": Ablation(True, targeted_retrieval=True, scripted="sequential"),
 }
 
 
@@ -52,6 +76,8 @@ class MeasuredLLM:
         self.proposed_steps = 0
         self.errors: list[str] = []
         self.call_log: list[dict] = []
+        # every call in full: the exact messages the model received and its whole answer (benchmark artifact)
+        self.full_calls: list[dict] = []
 
     async def ainvoke(self, messages):
         self.calls += 1
@@ -67,6 +93,9 @@ class MeasuredLLM:
                     "outcome": type(exc).__name__,
                     "latency_ms": (time.perf_counter() - start) * 1000,
                 }
+            )
+            self.full_calls.append(
+                {"phase": phase, "outcome": type(exc).__name__, "messages": _messages(messages)}
             )
             if self.planning:
                 self.proposed_steps += 1
@@ -97,10 +126,33 @@ class MeasuredLLM:
                 "raw_truncated": len(raw) > RAW_LIMIT,
             }
         )
+        self.full_calls.append(
+            {
+                "phase": phase,
+                "outcome": "ok",
+                "latency_ms": latency_ms,
+                "tokens": tokens,
+                "messages": _messages(messages),
+                "raw": raw,
+            }
+        )
         if self.planning:
             steps = parsed.get("steps", []) if parsed is not None else None
             self.proposed_steps += len(steps) if isinstance(steps, list) else 1
         return response
+
+
+def _messages(messages: Any) -> list[list[str]]:
+    """Chat messages as [role, content] pairs (tuples or LangChain message objects)."""
+    out = []
+    for message in messages or []:
+        if isinstance(message, (tuple, list)) and len(message) == 2:
+            out.append([str(message[0]), str(message[1])])
+        else:
+            out.append(
+                [str(getattr(message, "type", "")), str(getattr(message, "content", message))]
+            )
+    return out
 
 
 def capture_states(worker: MissionWorker) -> list[dict]:
@@ -274,9 +326,16 @@ async def run_case(
     execution_timeout_s: float = 30.0,
     fleet_specs: bool = True,
     reservations: PathReservations | None = None,
+    box_facts: bool = True,
+    planner_prompt: str = "default",
 ) -> dict:
-    """Run one case in a benchmark-owned database schema with a clean fleet."""
+    """Run one case in a benchmark-owned database schema with a clean fleet.
+
+    ``box_facts``: give the planner the catalog facts of the boxes the mission names (C5 grounding arm).
+    ``planner_prompt``: planner prompt variant ("c5_easy": the C5 easy-box iteration)."""
     config = CONFIGS[config_id]
+    if config.scripted:
+        llm = ScriptedPlanner(control_dag(scenario.id, sequential=config.scripted == "sequential"))
     if config.use_llm and llm is None:
         raise ValueError(f"{config_id} requires an LLM")
     pool = db.pool
@@ -310,6 +369,8 @@ async def run_case(
         enable_closed_loop_patch=config.closed_loop,
         validator_max_retries=config.retries,
         targeted_retrieval=config.targeted_retrieval,
+        box_facts=box_facts,
+        planner_prompt=planner_prompt,
     )
     worker = MissionWorker(db=db, topo=topo, redis_client=redis, graph=graph)
     states = capture_states(worker)
@@ -357,12 +418,37 @@ async def run_case(
                 scenario.rejection_terms, mission["status"], attempts, rule_rejection
             ),
         )
+        full_calls = measured.full_calls if measured else []
+        planning = (
+            evaluate_case(
+                scenario.id,
+                topo=topo,
+                status=mission["status"],
+                mission=mission,
+                tasks=tasks,
+                violations=metrics.capability_violations,
+                attempts=attempts,
+                rule_rejection=rule_rejection,
+                full_calls=full_calls,
+            )
+            if scenario.id in EXPECTATIONS
+            else None
+        )
         return {
             "scenario": scenario.id,
             "config": config_id,
+            "box_facts": box_facts,
+            "planner_prompt": planner_prompt,
             "expected": scenario.expected,
             "status": mission["status"],
             "metrics": as_metrics(metrics),
+            **({"planning": planning} if planning is not None else {}),
+            # written to a side file by run_benchmark (full model messages and answers, all task rows)
+            "artifact": {
+                "llm_calls": full_calls,
+                "task_rows": task_rows(tasks),
+                "plan": mission.get("plan"),
+            },
             "llm_errors": measured.errors if measured else [],
             "trace": build_trace(
                 expected=scenario.expected,
@@ -391,3 +477,63 @@ async def run_case(
             await redis.clear_quarantine(fault.node, sorted(excluded))
         if fault and fault.kind == "block_inspection":
             await client.delete(f"sim:zone_blocked:{fault.node}")
+
+
+def evaluate_case(
+    case: str,
+    *,
+    topo: TopoGraphStore,
+    status: str,
+    mission: dict,
+    tasks: list[dict],
+    violations: int,
+    attempts: list[dict],
+    rule_rejection: str | None,
+    full_calls: list[dict],
+) -> dict:
+    """The C5 verdicts of one planning case (benchmarks/planning.py); never fed back to the system."""
+    expectation = EXPECTATIONS[case]
+    first = first_plan(full_calls)
+    first_steps = first.get("steps") if first else None
+    timed_out = bool(attempts) and attempts[0].get("exception") == "TimeoutError"
+    result: dict = {
+        "first_response": (
+            "timeout"
+            if timed_out
+            else "none"
+            if first is None
+            else "infeasible"
+            if first.get("infeasible_reason") and not first_steps
+            else "plan"
+        ),
+        "attempts": len(attempts),
+        "validator_retries": max(0, len(attempts) - 1),
+    }
+    if expectation.reject_box:
+        result["rejection"] = evaluate_rejection(
+            expectation,
+            status=status,
+            task_count=len(tasks),
+            reason=rejection_reason(attempts, rule_rejection) if status == "REJECTED" else None,
+            attempts=attempts,
+            first=first,
+            rule_rejection=rule_rejection,
+        )
+        result["plan_ok"] = result["rejection"]["ok"]
+        return result
+    result["plan_first"] = (
+        evaluate_plan(ground_steps(first_steps, topo), expectation)
+        if isinstance(first_steps, list) and first_steps
+        else {"ok": False, "first_failed": f"first_response_{result['first_response']}"}
+    )
+    accepted = (mission.get("plan") or {}).get("steps")
+    if status != "REJECTED" and (accepted or tasks):
+        result["plan_accepted"] = evaluate_plan(accepted or rows_as_steps(tasks), expectation)
+    else:
+        result["plan_accepted"] = {
+            "ok": False,
+            "first_failed": "rejected" if status == "REJECTED" else "no_plan",
+        }
+    result["runtime"] = evaluate_runtime(tasks, expectation, status=status, violations=violations)
+    result["parallelism"] = evaluate_parallelism(tasks, expectation)
+    return result

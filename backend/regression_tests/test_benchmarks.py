@@ -93,6 +93,7 @@ async def test_scripted_model_pipeline_and_metrics(services, warehouse, monkeypa
         llm=llm,
         reservations=reservations,
         fleet_specs=False,  # Track B fleet: the scripted cargo steps need 18 kg
+        box_facts=False,  # the last assert is about retrieval; C5 box facts would name the box too
     )
     metrics = result["metrics"]
     assert result["status"] == "COMPLETED"

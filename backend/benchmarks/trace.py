@@ -93,6 +93,35 @@ def rejection_reason_ok(
     return any(term.casefold() in reason for term in terms)
 
 
+def task_rows(tasks: list[dict]) -> list[dict]:
+    """Every task as a JSON-safe record: robot, target, item, group, dependencies, claimed/completed times,
+    inspection result and cargo verification (captured before the harness clears its rows)."""
+
+    def iso(value: Any) -> str | None:
+        return value.isoformat() if value is not None and hasattr(value, "isoformat") else value
+
+    return [
+        {
+            "task_id": task.get("id"),
+            "sequence_order": task.get("sequence_order"),
+            "step_key": task.get("step_key"),
+            "primitive_type": task["primitive_type"],
+            "target_node": task.get("target_node"),
+            "item": (task.get("params") or {}).get("item"),
+            "affinity_group": task.get("affinity_group"),
+            "depends_on": task.get("depends_on"),
+            "required_capability": task.get("required_capability"),
+            "status": task.get("status"),
+            "robot": task.get("assigned_robot_id"),
+            "claimed_at": iso(task.get("claimed_at")),
+            "completed_at": iso(task.get("completed_at")),
+            "inspection_result": (task.get("params") or {}).get("inspection_result"),
+            "cargo_verified": (task.get("params") or {}).get("cargo_verified"),
+        }
+        for task in tasks
+    ]
+
+
 def build_trace(
     *,
     expected: str,
@@ -133,6 +162,7 @@ def build_trace(
             if state.get("decision")
         ],
         "supervisory_history": plan.get("supervisory_history", []),
+        "task_rows": task_rows(tasks),
     }
 
 
