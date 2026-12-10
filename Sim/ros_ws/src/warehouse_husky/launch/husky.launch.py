@@ -42,6 +42,13 @@ from launch_ros.parameter_descriptions import ParameterValue
 TF_REMAPS = [('/tf', 'tf'), ('/tf_static', 'tf_static')]
 
 
+# every model's pose on /gazebo/model_states, 10 times per simulated second (see world_at_rate)
+STATE_PLUGIN = ('    <plugin name="gazebo_ros_state" filename="libgazebo_ros_state.so">\n'
+                '      <ros><namespace>/gazebo</namespace></ros>\n'
+                '      <update_rate>10.0</update_rate>\n'
+                '    </plugin>\n  ')
+
+
 def world_at_rate(world, hz):
     """The world file to start Gazebo with, its physics running at `hz` steps per simulated second.
 
@@ -49,7 +56,9 @@ def world_at_rate(world, hz):
     second (max_step_size 0.001). At 500 (0.002 s steps) each simulated second costs about half as much, so the
     simulation runs up to twice as fast. Arms, suction and wheels were tested at 500.
     How: a copy of the world (in /tmp) with max_step_size 1/hz and real_time_update_rate hz; the world file
-    itself is not changed. The world as it is for hz 0 or empty, or if the file is not found."""
+    itself is not changed. The world as it is for hz 0 or empty, or if the file is not found.
+    The copy also publishes every model's pose on /gazebo/model_states (STATE_PLUGIN): warehouse_gripper pick.py
+    reads box and robot poses there instead of starting the `gz` tool for each (~0.6 s each, 50 per pick)."""
     try:
         hz = float(hz)
     except ValueError:
@@ -64,6 +73,10 @@ def world_at_rate(world, hz):
     text = re.sub(r'<max_step_size>[^<]*</max_step_size>', f'<max_step_size>{1.0 / hz:g}</max_step_size>', text, count=1)
     text = re.sub(r'<real_time_update_rate>[^<]*</real_time_update_rate>',
                   f'<real_time_update_rate>{hz:g}</real_time_update_rate>', text, count=1)
+    if 'libgazebo_ros_state.so' not in text:
+        i = text.rfind('</world>')
+        if i >= 0:
+            text = text[:i] + STATE_PLUGIN + text[i:]
     out = os.path.join(tempfile.gettempdir(), f'{os.path.splitext(os.path.basename(path))[0]}_{hz:g}hz.world')
     with open(out, 'w') as f:
         f.write(text)

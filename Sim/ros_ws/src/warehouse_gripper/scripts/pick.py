@@ -38,6 +38,7 @@ and "time": where the time went (real seconds in all, deciding, asking Gazebo; s
 arm motion).
 """
 import argparse
+import contextlib
 import copy
 import json
 import math
@@ -57,7 +58,7 @@ from rclpy.action import ActionClient
 from sensor_msgs.msg import JointState
 from geometry_msgs.msg import Twist
 from nav_msgs.msg import Odometry
-from std_msgs.msg import Bool, Float64
+from std_msgs.msg import Bool, Float64, String
 from std_srvs.srv import SetBool
 from trajectory_msgs.msg import JointTrajectoryPoint
 
@@ -81,7 +82,7 @@ JOINT_SPEED = 1.0       # rad/s for the slowest-planned joint of a move (0.6 bef
 BIG_STEP, LINE_STEP, LAST_STEPS = 1.0, 0.25, 0.4
 VACUUM_S = 0.6          # s to wait after the valve opens: the cups reach 95 % in 0.45 s (evacuation_time 0.15)
 RELEASE_S = 0.8         # s after it closes: the vacuum is 95 % gone in 0.75 s (release_time 0.25)
-TIMES = {'gz_s': 0.0, 'gz_calls': 0, 'plan_s': 0.0, 'arm_sim_s': 0.0}   # where the time goes (in the result)
+TIMES = {'gz_s': 0.0, 'gz_calls': 0, 'state_reads': 0, 'plan_s': 0.0, 'arm_sim_s': 0.0}   # where the time goes (in the result)
 # Payload limit of each arm (kg), and how to tell the arms apart: the length of the upper arm (m)
 PAYLOAD_KG = {'ur10e': 10.0, 'ur5e': 5.0, 'ur3e': 3.0}
 UPPER_ARM = {'ur10e': 0.6127, 'ur5e': 0.425, 'ur3e': 0.24355}
@@ -107,11 +108,21 @@ CARRY_LOW = 0.08        # with its bottom this high above the floor
 # (worked out offline for the three arms), boxes up to SHELF_MAX_DEPTH deep; others are refused (NOT_REACHABLE).
 SHELF_LEVELS = {'ur10e': (2,), 'ur5e': (2,), 'ur3e': (1,)}
 SHELF_MAX_DEPTH = 0.5   # m, front to back (the 0.78 m deep 8 kg boxes are not easy: refused)
+# One robot at a time at a rack: two Huskies 1.9 m apart both lining up (turning, driving along the rack) blocked
+# each other's turns until both picks failed. Before the close-in moves at a shelf (line up, grip, pull out, or
+# put a box onto it) a robot claims its spot on /rack_busy; it waits while a robot closer than LOCK_DIST claimed
+# earlier. Giving it up is announced (also after an error); a claim not heard for LOCK_STALE_S (its pick.py was
+# killed) no longer counts. Long: pick.py sends nothing while it plans (up to ~70 s of inverse kinematics).
+LOCK_DIST = 3.0         # m between robot centres
+LOCK_STALE_S = 180.0    # s (real time) without a heartbeat
+LOCK_WAIT_S = 900.0     # s (simulated) at most to wait for the rack, then NOT_REACHABLE
+HELD_MAX_S = 120.0      # s a move may wait on top of its own time while the traffic guard holds the robot
+SHELF_MAX_WIDTH = 0.6   # m, along the shelf (the arm's approach pushed the 0.85 m wide boxes deeper: refused)
 # m between the robot's rear and the rack face while gripping: as close as each arm grips well (worked out
 # offline: UR10e 0.35-0.55, UR5e 0.25-0.45, UR3e 0.30-0.50), so there is aisle left to drive forward (aisles are
 # 2 m wide; Nav2 stops a Husky about 0.2 m before the boxes across it)
 SHELF_GAP = {'ur10e': 0.34, 'ur5e': 0.30, 'ur3e': 0.40}
-PLACE_GAP = {'ur10e': 0.44, 'ur5e': 0.30, 'ur3e': 0.40}   # m, the same for putting a box onto a shelf: the long
+SHELF_PLACE_GAP = {'ur10e': 0.44, 'ur5e': 0.30, 'ur3e': 0.40}   # m, the same for putting a box onto a shelf: the long
                         # UR10e reached no spot straight behind it from 0.34 (its picks always were 0.3 m to the side)
 GAP_TOL = {'husky': 0.03, 'jackal': 0.05}   # m: the Jackal stops a few cm past where it is told
 SHELF_YAW_TOL = 0.05    # rad: the robot turns to face straight out of the rack first (it pulls along its heading)
@@ -136,6 +147,11 @@ FRONT_PAN = 0.0         # rad: the folded arm points forward, over the robot (fo
 CREEP = (0.005, 4)      # m, steps: if the cups do not seal, the plate moves in this much at a time (arm sag)
 SHELF_LIFT = 0.02       # m: the plate rises this much before the box is pulled out (the box less: the cup
                         # lips give; 3 mm of a 1 cm lift measured)
+# The swing from the tuck to PRE_OUT in front of the box: kept APPROACH_MARGIN in front of the rack face,
+# checked at APPROACH_CHECKS points. 3 cm at 21 points let the UR10e's plate (0.2 m between checked points on a
+# big swing, and the arm lagging its plan) brush the box: the box was pushed 2.5-13 cm before the grip (NOT_HELD).
+APPROACH_MARGIN = 0.06
+APPROACH_CHECKS = 61
 PRE_OUT = 0.10          # m: the plate first stops this far in front of the box, then goes straight in
 PULL_EXTRA = 0.08       # m: pulled this much further than the box is deep (room to swing it away)
 BOARD_MARGIN = 0.015    # m between the plate's edges and the shelf boards below and above it
@@ -303,7 +319,53 @@ def _floats(text, n):
     return v if len(v) == n else None
 
 
+# Poses from /gazebo/model_states (the world copy warehouse_husky husky.launch.py starts publishes it): a fresh
+# message answers in under 0.1 simulated s, where `gz model -p` starts a program (~0.6 s, 50 calls a pick).
+# Without the topic (another world or launch) gz_pose asks `gz` as before.
+STATES = {'node': None, 'msg': None, 'count': 0, 'absent': False}
+
+
+def on_model_states(msg):
+    STATES['msg'] = msg
+    STATES['count'] += 1
+
+
+def pose_matrix(p):
+    """4x4 transform of a geometry_msgs Pose"""
+    x, y, z, w = p.orientation.x, p.orientation.y, p.orientation.z, p.orientation.w
+    t = np.eye(4)
+    t[:3, :3] = [[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                 [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                 [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]]
+    t[:3, 3] = [p.position.x, p.position.y, p.position.z]
+    return t
+
+
+def state_pose(model):
+    """pose of `model` from the next /gazebo/model_states message (so it is newer than this call), or None"""
+    node = STATES['node']
+    if node is None or STATES['absent']:
+        return None
+    n0, end = STATES['count'], time.time() + 2.0
+    while STATES['count'] == n0 and time.time() < end:
+        rclpy.spin_once(node, timeout_sec=0.05)
+    if STATES['count'] == n0:
+        if STATES['msg'] is None:
+            STATES['absent'] = True              # never heard: no such topic here, use `gz` from now on
+        return None
+    m = STATES['msg']
+    try:
+        i = m.name.index(model)
+    except ValueError:
+        return None
+    TIMES['state_reads'] += 1
+    return pose_matrix(m.pose[i])
+
+
 def gz_pose(model):
+    t = state_pose(model)
+    if t is not None:
+        return t
     v = gz_read(('model', '-m', model, '-p'), lambda out: _floats(out, 6), f'pose of {model} (is it a model?)')
     return transform(v[:3], v[3:])
 
@@ -349,10 +411,59 @@ class Arm:
         self.cmd = self.node.create_publisher(Twist, 'cmd_vel_nav', 10)
         self.moves = []
         self.node.create_subscription(Odometry, 'ground_truth/odom', lambda m: self.state.__setitem__('odom', m), 5)
+        # the traffic guard's decision (STOP / YIELD / AWAY / RETURN lock the wheels): time held by it does not count against a move
+        self.node.create_subscription(String, 'traffic_state', lambda m: self.state.__setitem__('traffic', m.data), 10)
+        # every model's pose (see gz_pose)
+        from gazebo_msgs.msg import ModelStates
+        self.node.create_subscription(ModelStates, '/gazebo/model_states', on_model_states, 1)
+        STATES['node'] = self.node
+        # one robot at a time at a rack (see LOCK_DIST): claims of all robots, mine sent every 0.5 s while I hold one
+        self.claims, self.claim = {}, None
+        self.lock_pub = self.node.create_publisher(String, '/rack_busy', 10)
+        self.node.create_subscription(String, '/rack_busy', self.on_claim, 10)
+        self.node.create_timer(0.5, self.send_claim)
         urdf = self.description()
         self.kin = Kinematics(urdf)
         self.urdf = urdf
         self.robot_name = ET.fromstring(urdf).get('name', '')       # husky or jackal
+
+    def on_claim(self, msg):
+        c = json.loads(msg.data)
+        if c['robot'] != self.robot:
+            self.claims[c['robot']] = (c, time.time())
+
+    def send_claim(self):
+        if self.claim is not None:
+            self.lock_pub.publish(String(data=json.dumps(self.claim)))
+
+    @contextlib.contextmanager
+    def rack_lock(self, result):
+        """Hold the rack around me for the close-in moves: wait while a robot closer than LOCK_DIST claimed it
+        earlier (the same moment: by name), then do them; give it up afterwards, also on an error."""
+        x, y, _ = self.where()
+        self.claim = {'robot': self.robot, 'x': x, 'y': y, 'since': self.fresh_now()}
+        self.send_claim()
+        self.spin(1.5)                                     # hear the others' claims
+        start = self.now()
+        mine = (self.claim['since'], self.robot)
+        try:
+            while True:
+                first = [c['robot'] for c, heard in self.claims.values()
+                         if time.time() - heard < LOCK_STALE_S and c.get('since') is not None
+                         and math.hypot(c['x'] - x, c['y'] - y) < LOCK_DIST and (c['since'], c['robot']) < mine]
+                if not first:
+                    break
+                if self.now() - start > LOCK_WAIT_S:
+                    raise NotReachable(f'{", ".join(first)} kept working at this rack for {LOCK_WAIT_S:.0f} s: '
+                                       f'try again later')
+                result['waited_for'] = first
+                self.spin(0.5)
+            if self.now() - start > 1.0:
+                result['waited_for_rack_s'] = round(self.now() - start, 1)
+            yield
+        finally:
+            self.claim = None
+            self.lock_pub.publish(String(data=json.dumps({'robot': self.robot, 'since': None, 'x': x, 'y': y})))
 
     def description(self):
         cli = self.node.create_client(GetParameters, 'robot_state_publisher/get_parameters')
@@ -485,8 +596,14 @@ class Arm:
         Raise if the robot does not get there in sim_s simulated seconds (blocked, or held by another robot's
         traffic guard). Every move is listed in self.moves."""
         end = self.fresh_now() + sim_s
+        held, last = 0.0, self.now()                  # s held by the traffic guard (another robot in the way)
         try:
             while True:
+                now = self.now()
+                if self.state.get('traffic', 'GO').split(' ')[0] in ('STOP', 'YIELD', 'AWAY', 'RETURN') and held < HELD_MAX_S:
+                    held += now - last
+                    end += now - last                 # waiting for another robot: not this move's fault
+                last = now
                 x, y, yaw = self.where()
                 out = step(x, y, yaw)
                 if out is None:
@@ -495,7 +612,8 @@ class Arm:
                 left, v, w = out
                 if self.now() > end:
                     self.moves.append(f'{what}: {left:.3f} left (at {x:.2f} {y:.2f} {yaw:.2f})')
-                    raise RuntimeError(f'{what} did not get there in {sim_s:.0f} s ({left:.3f} left; blocked?)')
+                    raise RuntimeError(f'{what} did not get there in {sim_s:.0f} s ({left:.3f} left; blocked?'
+                                       f'{f" held {held:.0f} s by traffic" if held else ""})')
                 t = Twist()
                 t.linear.x, t.angular.z = float(v), float(w)
                 self.cmd.publish(t)
@@ -1022,7 +1140,8 @@ def plan_shelf_grip(kin, task, shelf):
                 start = np.array([q[0]] + TUCK)
                 for via in ([], [np.concatenate([q[:3], start[3:]])], [np.concatenate([start[:3], q[3:]])]):
                     points = [start] + via + [q]
-                    if all(task.path_clear(a, b, lambda qq: shelf.clear(qq, body=False))
+                    if all(task.path_clear(a, b, lambda qq: shelf.clear(qq, body=False, margin=APPROACH_MARGIN),
+                                           n=APPROACH_CHECKS)
                            for a, b in zip(points, points[1:])):
                         return target, [list(p) for p in points[1:]], way_in, lift
     return None
@@ -1091,6 +1210,8 @@ def pick_shelf(arm, task, args, result, trace):
                            f'{" or ".join(map(str, SHELF_LEVELS[kin.arm_type()]))}')
     if shelf.depth > SHELF_MAX_DEPTH:
         raise NotReachable(f'{task.box} is {shelf.depth:.2f} m deep: too deep to pull off the shelf by its front')
+    if shelf.width > SHELF_MAX_WIDTH:
+        raise NotReachable(f'{task.box} is {shelf.width:.2f} m wide: too wide to grip from the shelf')
     if abs(shelf.yaw_error()) > 0.6 or shelf.out(task.frame[:3, 3]) > 0 or task.frame[0, 3] > 0:
         raise NotReachable(f'the robot is not standing in front of {task.box} with its rear to the rack '
                            f'(drive to its shelf_ place first)')
@@ -1128,8 +1249,10 @@ def pick_shelf(arm, task, args, result, trace):
     # Turning drifts the robot (see above): a 90 degree turn moved a Jackal ~0.22 m backwards (along its heading
     # before the turn), which undid the drive along the rack. So measure the first turn's backward shift and
     # drive that much further (the turn back shifts it back along the rack about as much); then measure again
-    # and repeat. The side limit below still holds.
-    for _ in range(2):
+    # and repeat. The turn back can lose more (a UR5e Husky lost 0.37-0.6 m each time): measure it, and the next
+    # try drives that much further. The side limit below still holds.
+    lost = None                                               # m the last turn back lost along the rack
+    for _ in range(3):
         e = shelf.side_error()
         if abs(e) <= SHELF_SIDE_FIX:
             break
@@ -1141,14 +1264,18 @@ def pick_shelf(arm, task, args, result, trace):
         refresh()
         x1, y1, _ = arm.where()
         shift = -((x1 - x0) * math.cos(out) + (y1 - y0) * math.sin(out))     # backwards from facing out
-        shift = min(max(shift, 0.0), 0.4)
+        shift = min(max(shift if lost is None else lost, 0.0), 0.6)
         try:
             arm.creep(sign * shelf.side_error() + shift, speed=0.15)
         except RuntimeError as err:                           # blocked (another robot): measure where it got to
             result['line_up_note'] = str(err)
         refresh()
+        x2, y2, h = arm.where()
         arm.turn_to(shelf.out_yaw())
         refresh()
+        x3, y3, _ = arm.where()
+        lost = -((x3 - x2) * math.cos(h) + (y3 - y2) * math.sin(h))      # backwards along the drive
+        result.setdefault('line_up_lost_m', []).append(round(lost, 3))
     for _ in range(3):                                            # (the Jackal stopped 11 cm off once)
         move = SHELF_GAP[kin.arm_type()] - shelf.gap()
         if abs(move) <= GAP_TOL.get(task.robot_name, 0.03):
@@ -1307,7 +1434,11 @@ def pick_shelf(arm, task, args, result, trace):
     # into it (it may drive backwards to get out of tight spots); along the aisle it drives off either way.
     task.relocate()
     shelf.update()
-    if shelf.out(np.zeros(3)) >= sweep + 0.15:          # room to turn, its centre drifting a little
+    # room to turn, its centre drifting a little. Backing off above stops a few mm short of sweep + 0.15, so allow
+    # 4 cm: compared exactly, the Jackal with a box behind never turned, and once Nav2 could not get it going
+    # towards a goal behind the rack (STALLED, "Optimizer fail to compute path")
+    room = shelf.out(np.zeros(3))
+    if room >= sweep + 0.15 - 0.04:
         arm.brake(False)
         try:
             arm.turn_to(shelf.out_yaw() + math.pi / 2)
@@ -1316,6 +1447,8 @@ def pick_shelf(arm, task, args, result, trace):
             result['turn_note'] = str(e)
         arm.brake(True)
         arm.clear_costmaps()
+    else:
+        result['turn_note'] = f'no room to turn along the aisle ({room:.2f} m from the rack, needs {sweep + 0.11:.2f})'
     result['vacuum_kpa_carrying'] = round(arm.state.get('vacuum', 0.0), 1)
     result['status'] = 'CARRYING' if arm.holding() else 'DROPPED'
 
@@ -1607,8 +1740,8 @@ def place_on_shelf(arm, task, args, result, trace, q_now):
     posts = rack['posts_y']
     m = rack['post_size'] / 2 + 0.01
     depth = placed_box(task, shelf, 0.0)[2]
-    # stand out by the box's depth + PUSH_OUT (and clear of a box carried behind), then plan as from PLACE_GAP
-    gap = PLACE_GAP[kin.arm_type()]
+    # stand out by the box's depth + PUSH_OUT (and clear of a box carried behind), then plan as from SHELF_PLACE_GAP
+    gap = SHELF_PLACE_GAP[kin.arm_type()]
     behind = max(0.0, -min(x for x, _ in corners) - task.hx)
     stand = max(gap + depth + PUSH_OUT, behind + 0.05)
     for _ in range(3):
@@ -1702,7 +1835,8 @@ def pick(arm, task, args, result, trace):
     if task.frame[2, 3] - task.height / 2 > task.floor + 0.05:     # standing on a shelf, not on the floor
         if args.test:
             raise RuntimeError('--test is for boxes on the floor')
-        return pick_shelf(arm, task, args, result, trace)
+        with arm.rack_lock(result):
+            return pick_shelf(arm, task, args, result, trace)
     move = stand_off_move(task)
     if abs(move) > 0.02:
         # at the wrong distance: drive to a good one (slowly; Nav2 checks for obstacles)
@@ -1803,7 +1937,8 @@ def place(arm, task, args, result, trace):
     if args.onto_shelf:
         if not task.side_grip(q_now):
             raise NotReachable('the box is not held by a side face: only a box taken from a shelf goes onto one')
-        return place_on_shelf(arm, task, args, result, trace, q_now)
+        with arm.rack_lock(result):
+            return place_on_shelf(arm, task, args, result, trace, q_now)
     if task.side_grip(q_now):              # held by its front face (taken from a shelf)
         return place_side(arm, task, args, result, trace, q_now)
     best = planning(plan_place, kin, task, q_now)
@@ -1930,6 +2065,7 @@ def main():
     # Gazebo (gz), and simulated seconds in all and of planned arm motion
     result['time'] = {'real_s': round(time.time() - wall0, 1), 'deciding_s': round(TIMES['plan_s'], 1),
                       'gz_s': round(TIMES['gz_s'], 1), 'gz_calls': TIMES['gz_calls'],
+                      'state_reads': TIMES['state_reads'],
                       'sim_s': round(arm.now() - sim0, 1), 'arm_moving_sim_s': round(TIMES['arm_sim_s'], 1)}
     print(json.dumps(result))
     arm.node.destroy_node()
