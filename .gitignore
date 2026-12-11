@@ -4,3 +4,6 @@ Sim/ros_ws/install/
 Sim/ros_ws/log/
 __pycache__/
 Sim/gzScripts/cyclonedds-local.xml
+Sim/ros2_ws/build/
+Sim/ros2_ws/install/
+Sim/ros2_ws/log/

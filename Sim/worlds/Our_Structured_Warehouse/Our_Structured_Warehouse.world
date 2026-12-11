@@ -7,7 +7,7 @@
 <sdf version='1.6'>
   <world name='default'>
     <light name='sun' type='directional'>
-      <cast_shadows>1</cast_shadows>
+      <cast_shadows>0</cast_shadows>
       <pose frame=''>0 0 10 0 -0 0</pose>
       <diffuse>0.8 0.8 0.8 1</diffuse>
       <specular>0.2 0.2 0.2 1</specular>
@@ -12967,7 +12967,7 @@
         <visual name='visual'>
           <geometry>
             <mesh>
-              <uri>model://our_workcell/meshes/mesh.dae</uri>
+              <uri>model://our_workcell/meshes/mesh_no_stairs_pillar.dae</uri>
             </mesh>
           </geometry>
         </visual>
@@ -13163,29 +13163,6 @@
             </friction>
           </surface>
         </collision>
-        <!-- 这里是中间传送带 -->
-        <collision name='pole3'>
-          <pose frame=''>-3.93786 -2.39478 3.02208 0 -0 0</pose>
-          <geometry>
-            <box>
-              <size>0.49161 0.49161 6.04415</size>
-            </box>
-          </geometry>
-          <max_contacts>10</max_contacts>
-          <surface>
-            <contact>
-              <ode/>
-            </contact>
-            <bounce/>
-            <friction>
-              <torsional>
-                <ode/>
-              </torsional>
-              <ode/>
-            </friction>
-          </surface>
-        </collision>
-
         <self_collide>0</self_collide>
         <enable_wind>0</enable_wind>
         <kinematic>0</kinematic>
@@ -13199,7 +13176,7 @@
         <visual name='visual'>
           <geometry>
             <mesh>
-              <uri>model://our_workcell/meshes/mesh.dae</uri>
+              <uri>model://our_workcell/meshes/mesh_no_stairs_pillar.dae</uri>
             </mesh>
           </geometry>
         </visual>
@@ -13395,29 +13372,6 @@
             </friction>
           </surface>
         </collision>
-        <!-- 这里是中间传送带 -->
-        <collision name='pole3'>
-          <pose frame=''>-3.93786 -2.39478 3.02208 0 -0 0</pose>
-          <geometry>
-            <box>
-              <size>0.49161 0.49161 6.04415</size>
-            </box>
-          </geometry>
-          <max_contacts>10</max_contacts>
-          <surface>
-            <contact>
-              <ode/>
-            </contact>
-            <bounce/>
-            <friction>
-              <torsional>
-                <ode/>
-              </torsional>
-              <ode/>
-            </friction>
-          </surface>
-        </collision>
-
         <self_collide>0</self_collide>
         <enable_wind>0</enable_wind>
         <kinematic>0</kinematic>
@@ -13431,7 +13385,7 @@
         <visual name='visual'>
           <geometry>
             <mesh>
-              <uri>model://our_workcell/meshes/mesh.dae</uri>
+              <uri>model://our_workcell/meshes/mesh_no_stairs_pillar.dae</uri>
             </mesh>
           </geometry>
         </visual>
@@ -13627,29 +13581,6 @@
             </friction>
           </surface>
         </collision>
-        <!-- 这里是中间传送带 -->
-        <collision name='pole3'>
-          <pose frame=''>-3.93786 -2.39478 3.02208 0 -0 0</pose>
-          <geometry>
-            <box>
-              <size>0.49161 0.49161 6.04415</size>
-            </box>
-          </geometry>
-          <max_contacts>10</max_contacts>
-          <surface>
-            <contact>
-              <ode/>
-            </contact>
-            <bounce/>
-            <friction>
-              <torsional>
-                <ode/>
-              </torsional>
-              <ode/>
-            </friction>
-          </surface>
-        </collision>
-
         <self_collide>0</self_collide>
         <enable_wind>0</enable_wind>
         <kinematic>0</kinematic>
@@ -13663,7 +13594,7 @@
         <visual name='visual'>
           <geometry>
             <mesh>
-              <uri>model://our_workcell/meshes/mesh_dock.dae</uri>
+              <uri>model://our_workcell/meshes/mesh_dock_no_stairs.dae</uri>
             </mesh>
           </geometry>
         </visual>
@@ -13856,6 +13787,9 @@
       </link>
     </model>
     <gui fullscreen='0'>
+      <plugin name='set_render_rate' filename='libwarehouse_gui_fps.so'>
+        <render_rate>400</render_rate>
+      </plugin>
       <camera name='user_camera'>
         <pose frame=''>-19.9888 -19.8964 45 0 0.85 0.785</pose>
         <view_controller>orbit</view_controller>

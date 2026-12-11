@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>warehouse_gui_fps</name>
+  <version>0.1.0</version>
+  <description>Gazebo Classic GUI plugin to set UserCamera render rate on startup.</description>
+  <maintainer email="peter@example.com">peter</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>
