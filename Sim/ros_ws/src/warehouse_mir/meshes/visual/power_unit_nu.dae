@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1">
+  <asset>
+    <unit name="meter" meter="1"/>
+    <up_axis>Z_UP</up_axis>
+  </asset>
+  <library_images>
+    <image id="nu_tex_img" name="nu_tex_img">
+      <init_from>nu_power_unit.png</init_from>
+    </image>
+  </library_images>
+  <library_effects>
+    <effect id="nu_box_effect">
+      <profile_COMMON>
+        <newparam sid="nu_tex_surface">
+          <surface type="2D">
+            <init_from>nu_tex_img</init_from>
+          </surface>
+        </newparam>
+        <newparam sid="nu_tex_sampler">
+          <sampler2D>
+            <source>nu_tex_surface</source>
+          </sampler2D>
+        </newparam>
+        <technique sid="common">
+          <phong>
+            <emission><color sid="emission">0.05 0.05 0.05 1</color></emission>
+            <ambient><color sid="ambient">0.85 0.85 0.85 1</color></ambient>
+            <diffuse><texture texture="nu_tex_sampler" texcoord="UVMap"/></diffuse>
+            <specular><color sid="specular">0.15 0.15 0.15 1</color></specular>
+            <shininess><float sid="shininess">20</float></shininess>
+          </phong>
+        </technique>
+      </profile_COMMON>
+    </effect>
+  </library_effects>
+  <library_materials>
+    <material id="nu_box_mat" name="nu_box_mat">
+      <instance_effect url="#nu_box_effect"/>
+    </material>
+  </library_materials>
+  <library_geometries>
+    <geometry id="power_unit_mesh" name="power_unit_mesh">
+      <mesh>
+        <source id="pos_src">
+          <float_array id="pos_arr" count="72">0.36500 -0.28000 -0.24500 0.36500 0.28000 -0.24500 0.36500 0.28000 0.24500 0.36500 -0.28000 0.24500 -0.36500 0.28000 -0.24500 -0.36500 -0.28000 -0.24500 -0.36500 -0.28000 0.24500 -0.36500 0.28000 0.24500 0.36500 0.28000 -0.24500 -0.36500 0.28000 -0.24500 -0.36500 0.28000 0.24500 0.36500 0.28000 0.24500 -0.36500 -0.28000 -0.24500 0.36500 -0.28000 -0.24500 0.36500 -0.28000 0.24500 -0.36500 -0.28000 0.24500 -0.36500 -0.28000 0.24500 0.36500 -0.28000 0.24500 0.36500 0.28000 0.24500 -0.36500 0.28000 0.24500 -0.36500 0.28000 -0.24500 0.36500 0.28000 -0.24500 0.36500 -0.28000 -0.24500 -0.36500 -0.28000 -0.24500</float_array>
+          <technique_common>
+            <accessor source="#pos_arr" count="24" stride="3">
+              <param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="norm_src">
+          <float_array id="norm_arr" count="18">1.00000 0.00000 0.00000 -1.00000 0.00000 0.00000 0.00000 1.00000 0.00000 0.00000 -1.00000 0.00000 0.00000 0.00000 1.00000 0.00000 0.00000 -1.00000</float_array>
+          <technique_common>
+            <accessor source="#norm_arr" count="6" stride="3">
+              <param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <source id="uv_src">
+          <float_array id="uv_arr" count="48">0.11800 0.16500 0.88200 0.16500 0.88200 0.83500 0.11800 0.83500 0.11800 0.16500 0.88200 0.16500 0.88200 0.83500 0.11800 0.83500 0.00000 0.16500 1.00000 0.16500 1.00000 0.83500 0.00000 0.83500 0.00000 0.16500 1.00000 0.16500 1.00000 0.83500 0.00000 0.83500 0.01000 0.01000 0.02000 0.01000 0.02000 0.02000 0.01000 0.02000 0.01000 0.01000 0.02000 0.01000 0.02000 0.02000 0.01000 0.02000</float_array>
+          <technique_common>
+            <accessor source="#uv_arr" count="24" stride="2">
+              <param name="S" type="float"/><param name="T" type="float"/>
+            </accessor>
+          </technique_common>
+        </source>
+        <vertices id="verts">
+          <input semantic="POSITION" source="#pos_src"/>
+        </vertices>
+        <triangles material="nu_box_mat" count="12">
+          <input semantic="VERTEX" source="#verts" offset="0"/>
+          <input semantic="NORMAL" source="#norm_src" offset="1"/>
+          <input semantic="TEXCOORD" source="#uv_src" offset="2" set="0"/>
+          <p>0 0 0 1 0 1 2 0 2 0 0 0 2 0 2 3 0 3 4 1 4 5 1 5 6 1 6 4 1 4 6 1 6 7 1 7 8 2 8 9 2 9 10 2 10 8 2 8 10 2 10 11 2 11 12 3 12 13 3 13 14 3 14 12 3 12 14 3 14 15 3 15 16 4 16 17 4 17 18 4 18 16 4 16 18 4 18 19 4 19 20 5 20 21 5 21 22 5 22 20 5 20 22 5 22 23 5 23</p>
+        </triangles>
+      </mesh>
+    </geometry>
+  </library_geometries>
+  <library_visual_scenes>
+    <visual_scene id="Scene" name="Scene">
+      <node id="power_unit_node" name="power_unit_node" type="NODE">
+        <instance_geometry url="#power_unit_mesh">
+          <bind_material>
+            <technique_common>
+              <instance_material symbol="nu_box_mat" target="#nu_box_mat">
+                <bind_vertex_input semantic="UVMap" input_semantic="TEXCOORD" input_set="0"/>
+              </instance_material>
+            </technique_common>
+          </bind_material>
+        </instance_geometry>
+      </node>
+    </visual_scene>
+  </library_visual_scenes>
+  <scene>
+    <instance_visual_scene url="#Scene"/>
+  </scene>
+</COLLADA>

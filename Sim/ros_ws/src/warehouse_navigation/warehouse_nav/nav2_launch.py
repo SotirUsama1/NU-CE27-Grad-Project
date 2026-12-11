@@ -12,9 +12,11 @@ TF_REMAPS = [('/tf', 'tf'), ('/tf_static', 'tf_static')]
 # Outline of each robot type around its base_link, for both costmaps (nav2_params.yaml has the Husky's).
 #   husky   body 0.99 m long, wheels 0.69 m wide
 #   jackal  0.52 x 0.44 m over the wheels and fenders (jackal_description)
+#   mir     MiR-250 0.80 x 0.58 m chassis (warehouse_mir)
 FOOTPRINTS = {
     'husky': '[[0.50, 0.345], [0.50, -0.345], [-0.50, -0.345], [-0.50, 0.345]]',
     'jackal': '[[0.26, 0.22], [0.26, -0.22], [-0.26, -0.22], [-0.26, 0.22]]',
+    'mir': '[[0.40, 0.29], [0.40, -0.29], [-0.40, -0.29], [-0.40, 0.29]]',
 }
 
 
@@ -45,6 +47,7 @@ def nav2_params(pkg_share, namespace, robot_type='husky'):
             'local_costmap.local_costmap.ros__parameters.footprint': footprint,
             'collision_monitor.ros__parameters.slowdown_husky.enabled': zone_on('husky'),
             'collision_monitor.ros__parameters.slowdown_jackal.enabled': zone_on('jackal'),
+            'collision_monitor.ros__parameters.slowdown_mir.enabled': zone_on('mir'),
             'bt_navigator.ros__parameters.default_nav_to_pose_bt_xml':
                 os.path.join(pkg_share, 'config', 'navigate_wait_recovery.xml'),
         })

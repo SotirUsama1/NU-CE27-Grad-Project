@@ -9,6 +9,7 @@ Needs the simulation and navigation.launch.py running. Then:
 """
 import argparse
 import json
+import os
 import sys
 
 from warehouse_nav.navigator import RobotNavigator
@@ -41,8 +42,9 @@ def main():
         nav.cancel()
         nav.stop()
         code = 130
-    nav.shutdown()
-    return code
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(code)
 
 
 if __name__ == '__main__':

@@ -12,7 +12,7 @@ class SetRenderRatePlugin : public GUIPlugin
   Q_OBJECT
 
 public:
-  SetRenderRatePlugin() : GUIPlugin(), targetRate_(400.0)
+  SetRenderRatePlugin() : GUIPlugin(), targetRate_(60.0)
   {
     this->setFixedSize(0, 0);
     this->move(-1000, -1000);

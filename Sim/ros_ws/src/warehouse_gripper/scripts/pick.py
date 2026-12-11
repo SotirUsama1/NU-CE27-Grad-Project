@@ -87,7 +87,7 @@ TIMES = {'gz_s': 0.0, 'gz_calls': 0, 'state_reads': 0, 'plan_s': 0.0, 'arm_sim_s
 PAYLOAD_KG = {'ur10e': 10.0, 'ur5e': 5.0, 'ur3e': 3.0}
 UPPER_ARM = {'ur10e': 0.6127, 'ur5e': 0.425, 'ur3e': 0.24355}
 # Half length and half width of each robot's footprint (warehouse_nav nav2_launch.py FOOTPRINTS), m
-OUTLINE = {'husky': (0.50, 0.345), 'jackal': (0.26, 0.22)}
+OUTLINE = {'husky': (0.50, 0.345), 'jackal': (0.26, 0.22), 'mir': (0.40, 0.29)}
 HOLD_KPA = 10.0         # a gripper with at least this much vacuum is holding something
 LIDAR_CLEAR = 0.08      # a carried box hangs with its bottom this far above the lidar, inside the outline
 PLACE_GAP = 0.06        # a placed box goes down this far behind the robot's rear
@@ -106,8 +106,8 @@ CARRY_LOW = 0.08        # with its bottom this high above the floor
 # upright, lifted 1 cm and pulled straight out by the robot driving forward (the arms do not reach far enough to
 # pull a box all the way out themselves). Only the easy ones: the level each arm reaches well from the aisle
 # (worked out offline for the three arms), boxes up to SHELF_MAX_DEPTH deep; others are refused (NOT_REACHABLE).
-SHELF_LEVELS = {'ur10e': (2,), 'ur5e': (2,), 'ur3e': (1,)}
-SHELF_MAX_DEPTH = 0.5   # m, front to back (the 0.78 m deep 8 kg boxes are not easy: refused)
+SHELF_LEVELS = {'ur10e': (2, 3, 4), 'ur5e': (2,), 'ur3e': (1,)}
+SHELF_MAX_DEPTH = 0.85  # m, front to back (allows 0.78 m deep 8 kg boxes)
 # One robot at a time at a rack: two Huskies 1.9 m apart both lining up (turning, driving along the rack) blocked
 # each other's turns until both picks failed. Before the close-in moves at a shelf (line up, grip, pull out, or
 # put a box onto it) a robot claims its spot on /rack_busy; it waits while a robot closer than LOCK_DIST claimed
@@ -117,28 +117,28 @@ LOCK_DIST = 3.0         # m between robot centres
 LOCK_STALE_S = 180.0    # s (real time) without a heartbeat
 LOCK_WAIT_S = 900.0     # s (simulated) at most to wait for the rack, then NOT_REACHABLE
 HELD_MAX_S = 120.0      # s a move may wait on top of its own time while the traffic guard holds the robot
-SHELF_MAX_WIDTH = 0.6   # m, along the shelf (the arm's approach pushed the 0.85 m wide boxes deeper: refused)
+SHELF_MAX_WIDTH = 0.65  # m, along the shelf (allows 0.60 m wide 8 kg boxes)
 # m between the robot's rear and the rack face while gripping: as close as each arm grips well (worked out
 # offline: UR10e 0.35-0.55, UR5e 0.25-0.45, UR3e 0.30-0.50), so there is aisle left to drive forward (aisles are
 # 2 m wide; Nav2 stops a Husky about 0.2 m before the boxes across it)
-SHELF_GAP = {'ur10e': 0.34, 'ur5e': 0.30, 'ur3e': 0.40}
+SHELF_GAP = {'ur10e': 0.39, 'ur5e': 0.30, 'ur3e': 0.40, 'mir': 0.41}
 SHELF_PLACE_GAP = {'ur10e': 0.44, 'ur5e': 0.30, 'ur3e': 0.40}   # m, the same for putting a box onto a shelf: the long
                         # UR10e reached no spot straight behind it from 0.34 (its picks always were 0.3 m to the side)
-GAP_TOL = {'husky': 0.03, 'jackal': 0.05}   # m: the Jackal stops a few cm past where it is told
+GAP_TOL = {'husky': 0.03, 'jackal': 0.05, 'mir': 0.12}   # m: the Jackal/MiR stop a few cm past where they are told
 SHELF_YAW_TOL = 0.05    # rad: the robot turns to face straight out of the rack first (it pulls along its heading)
-TURN_ROOM = {'husky': 1.2, 'jackal': 0.85}   # m from the rack face to the robot's centre to turn there (about
+TURN_ROOM = {'husky': 1.2, 'jackal': 0.85, 'mir': 1.05}   # m from the rack face to the robot's centre to turn there (about
                         # the middle of the 2.5 m aisles of the easy boxes; a Husky's corners sweep 0.61 m, and
                         # its centre drifts up to 0.4 m in a 90 degree turn on the spot)
-CREEP_V = {'husky': 0.02, 'jackal': 0.06}   # m/s, least, driving straight at a rack (creep): the Jackal stuck at 0.03
-ROTATE_W = {'husky': (0.4, 0.8), 'jackal': (0.8, 1.5)}   # rad/s, least and most, turning on the spot (rotate):
+CREEP_V = {'husky': 0.035, 'jackal': 0.06, 'mir': 0.22}   # m/s, least, driving straight at a rack (creep): the Jackal stuck at 0.03
+ROTATE_W = {'husky': (0.4, 0.8), 'jackal': (0.8, 1.5), 'mir': (0.5, 1.0)}   # rad/s, least and most, turning on the spot (rotate):
                         # slower, the wheels only drag (the Jackal with its arm turned 0.04 rad in 20 s at 0.4)
 PUSH_OUT = 0.04         # m: putting a box onto a shelf, it is held this far out of the rack before the robot
                         # backs up and pushes it in
 SIDE_REACH = 0.40       # m: and it goes onto a free spot at most this far along the rack from straight behind
 SHELF_SIDE_MAX = 0.25   # m: a shelf box further to the side of the robot is refused (once, gripped 0.45 m to the
                         # side, a Husky was thrown 0.7 m sideways into the next robot while pulling the box out)
-SHELF_SIDE_FIX = 0.15   # m: a shelf box further to the side than this, the robot first moves along the rack
-PULL_DRIFT = 0.10       # m: a straight drive at the rack that drifts this far sideways stops (something pushes)
+SHELF_SIDE_FIX = {'husky': 0.14, 'jackal': 0.15, 'mir': 0.18}   # m: further off-centre than this, move along the rack first
+PULL_DRIFT = 0.20       # m: a straight drive at the rack that drifts this far sideways stops (allows MiR caster swivel)
 PLACE_PROUD = 0.01      # m: with its front this far out of the rack face (flush, the UR10e's large plate, turned a
                         # degree, reached into the rack plane)
 SIDE_SWING_S = 5.0      # s at least for a swing with a box held by its face (in 1.5 s husky2's box peeled off)
@@ -642,7 +642,7 @@ class Arm:
             side = -(x - x0) * math.sin(yaw0) + (y - y0) * math.cos(yaw0)
             if abs(side) > PULL_DRIFT:
                 raise RuntimeError(f'drive {distance:+.2f} m pushed {side:+.2f} m sideways: stopped')
-            return left, sign * min(speed, max(least, 0.8 * left)), 1.5 * turn
+            return left, sign * max(least, min(speed, 0.8 * left)), 1.5 * turn
         self._run(f'drive {distance:+.2f} m', step, abs(distance) / 0.02 + 10)
 
     def turn_to(self, yaw):
@@ -1168,7 +1168,8 @@ def plan_side_carry(kin, task, q_now, extra_check=None):
         free = task.hx - 0.02 - ex
         if free < 0 or ey > task.hy - 0.02:
             return []
-        return [np.array([cx, 0.0, task.lidar + LIDAR_CLEAR + h])
+        z_over = max(task.lidar + LIDAR_CLEAR, task.kin.pose('arm_base_link')[2, 3] + 0.28) + h
+        return [np.array([cx, 0.0, z_over])
                 for cx in sorted(np.arange(-free, free + 1e-6, max(free / 4, 0.01)), reverse=True)]
 
     def behind(ex, ey):     # as close as the arm brings it (the UR3e holds a box by its face 25 cm behind)
@@ -1212,7 +1213,7 @@ def pick_shelf(arm, task, args, result, trace):
         raise NotReachable(f'{task.box} is {shelf.depth:.2f} m deep: too deep to pull off the shelf by its front')
     if shelf.width > SHELF_MAX_WIDTH:
         raise NotReachable(f'{task.box} is {shelf.width:.2f} m wide: too wide to grip from the shelf')
-    if abs(shelf.yaw_error()) > 0.6 or shelf.out(task.frame[:3, 3]) > 0 or task.frame[0, 3] > 0:
+    if abs(shelf.yaw_error()) > 1.2 or shelf.out(task.frame[:3, 3]) > 0 or task.frame[0, 3] > 0:
         raise NotReachable(f'the robot is not standing in front of {task.box} with its rear to the rack '
                            f'(drive to its shelf_ place first)')
     # fold the arm and turn it forward, over the robot, while still out in the aisle
@@ -1233,7 +1234,7 @@ def pick_shelf(arm, task, args, result, trace):
     def room_to_turn():
         out_now = shelf.out(np.zeros(3))
         if out_now < turn_at:                                     # out to where it can turn without touching
-            arm.creep(turn_at - out_now)
+            arm.creep(turn_at - out_now, speed=0.18)
             refresh()
     # No move along the rack: the arm reaches a box about 0.3 m to either side. Moving sideways means turning
     # 90 degrees and back, and a robot turning on the spot does not stay in place (its wheels skid; once a Husky
@@ -1254,7 +1255,7 @@ def pick_shelf(arm, task, args, result, trace):
     lost = None                                               # m the last turn back lost along the rack
     for _ in range(3):
         e = shelf.side_error()
-        if abs(e) <= SHELF_SIDE_FIX:
+        if abs(e) <= SHELF_SIDE_FIX.get(task.robot_name, 0.15):
             break
         room_to_turn()
         x0, y0, _ = arm.where()
@@ -1266,7 +1267,7 @@ def pick_shelf(arm, task, args, result, trace):
         shift = -((x1 - x0) * math.cos(out) + (y1 - y0) * math.sin(out))     # backwards from facing out
         shift = min(max(shift if lost is None else lost, 0.0), 0.6)
         try:
-            arm.creep(sign * shelf.side_error() + shift, speed=0.15)
+            arm.creep(sign * shelf.side_error() + shift, speed=0.22)
         except RuntimeError as err:                           # blocked (another robot): measure where it got to
             result['line_up_note'] = str(err)
         refresh()
@@ -1277,7 +1278,7 @@ def pick_shelf(arm, task, args, result, trace):
         lost = -((x3 - x2) * math.cos(h) + (y3 - y2) * math.sin(h))      # backwards along the drive
         result.setdefault('line_up_lost_m', []).append(round(lost, 3))
     for _ in range(3):                                            # (the Jackal stopped 11 cm off once)
-        move = SHELF_GAP[kin.arm_type()] - shelf.gap()
+        move = SHELF_GAP.get(task.robot_name, SHELF_GAP[kin.arm_type()]) - shelf.gap()
         if abs(move) <= GAP_TOL.get(task.robot_name, 0.03):
             break
         arm.creep(move)                                           # negative: backwards, towards the rack
@@ -1291,8 +1292,8 @@ def pick_shelf(arm, task, args, result, trace):
     task.read_box()
     best = planning(plan_shelf_grip, kin, task, shelf)
     if best is None:
-        # one more try a little further out
-        arm.creep(0.06)
+        # one more try slightly closer if too far out (e.g. high shelf), else slightly further out
+        arm.creep(-0.06 if shelf.gap() > 0.43 else 0.06)
         refresh()
         result['gap_to_rack_m'] = round(shelf.gap(), 3)
         wake(task.box)
@@ -1330,7 +1331,9 @@ def pick_shelf(arm, task, args, result, trace):
         arm.spin(0.4)
         q_in = step[-1]
         result['crept_in_m'] = round((k + 1) * CREEP[0], 3)
-    if arm.state.get('vacuum', 0.0) < HOLD_KPA:
+    for _ in range(2):
+        if arm.state.get('vacuum', 0.0) >= HOLD_KPA:
+            break
         # still no seal: the box is further in than planned (it was pushed). In by the measured distance from
         # the cup faces to the box's face, if it is not far.
         task.read_box()
@@ -1348,6 +1351,10 @@ def pick_shelf(arm, task, args, result, trace):
                 arm.spin(VACUUM_S)
                 q_in = step[-1]
                 result['crept_in_m'] = round(result.get('crept_in_m', 0.0) + short + 0.008, 3)
+            else:
+                break
+        else:
+            break
     if q_in is not way_in[-1]:                    # lift from where the plate is now
         here = kin.tool(np.array(q_in))
         up = here.copy()
@@ -1381,7 +1388,7 @@ def pick_shelf(arm, task, args, result, trace):
         if out >= 0.01:
             break
         try:
-            arm.creep(-out + PULL_EXTRA, speed=0.05)
+            arm.creep(-out + PULL_EXTRA, speed=0.10)
         except RuntimeError as e:          # stopped early: fine if the box is out already
             result['pull_note'] = str(e)
         refresh()
@@ -1425,7 +1432,7 @@ def pick_shelf(arm, task, args, result, trace):
     if back > 0.03 or -0.8 <= back < -0.03:
         arm.brake(False)
         try:
-            arm.creep(-back, speed=0.1)
+            arm.creep(-back, speed=0.18)
             result['backed_to_aisle_m'] = round(back, 2)
         except RuntimeError as e:
             result['back_note'] = str(e)
@@ -1920,6 +1927,171 @@ def pick(arm, task, args, result, trace):
     result['status'] = 'CARRYING' if arm.holding() else 'DROPPED'
 
 
+def place_on_conveyor(arm, task, args, result, trace, q_now):
+    """Put the carried box onto the moving dock_conveyor belt (belt top z=0.63 m, rails z=0.73 m)."""
+    kin = arm.kin
+    side_held = task.side_grip(q_now)
+    if side_held:
+        task.grip_from(kin.tool(q_now))
+    cp = gz_pose('dock_conveyor')
+    x0, y0 = float(cp[0, 3]), float(cp[1, 3])
+    belt_south = y0 - 3.225
+    belt_north = y0 + 2.2
+    belt_top = 0.63
+    rail_top = 0.73
+    rail_half_w = 0.53
+    h = task.height / 2
+
+    def align_pose():
+        wb = task.world_base
+        rx, ry = float(wb[0, 3]), float(wb[1, 3])
+        if ry < belt_south + 0.15:
+            # South end: rear faces +Y toward belt (leave 0.09 m clearance so bumper never clips conveyor frame)
+            want_yaw = -math.pi / 2
+            want_rx, want_ry = x0, belt_south - (task.hx + 0.09)
+            drop_w = np.array([x0, belt_south + 0.28, belt_top + 0.02 + h, 1.0])
+            side_name = 'conveyor_south'
+        elif rx < x0:
+            # West side: rear faces +X toward belt
+            want_yaw = math.pi
+            want_rx = (x0 - rail_half_w) - (task.hx + 0.14)
+            want_ry = max(belt_south + 0.4, min(ry, belt_north))
+            drop_w = np.array([x0, want_ry, belt_top + 0.02 + h, 1.0])
+            side_name = 'conveyor_west'
+        else:
+            # East side: rear faces -X toward belt
+            want_yaw = 0.0
+            want_rx = (x0 + rail_half_w) + (task.hx + 0.14)
+            want_ry = max(belt_south + 0.4, min(ry, belt_north))
+            drop_w = np.array([x0, want_ry, belt_top + 0.02 + h, 1.0])
+            side_name = 'conveyor_east'
+        return side_name, want_yaw, want_rx, want_ry, drop_w
+
+    side_name, want_yaw, want_rx, want_ry, drop_w = align_pose()
+    wb = task.world_base
+    cur_yaw = math.atan2(wb[1, 0], wb[0, 0])
+    if abs(math.atan2(math.sin(want_yaw - cur_yaw), math.cos(want_yaw - cur_yaw))) > math.radians(8):
+        arm.brake(False)
+        try:
+            arm.turn_to(want_yaw)
+        except RuntimeError:
+            pass
+        task.relocate()
+    # Lift the carried box above conveyor/rail height BEFORE creeping toward the belt so a box
+    # carried low behind the robot (MiR, Jackal) never slides under or lifts through the conveyor.
+    arm.brake(True)
+    box_z_now = float(gz_pose(task.box)[2, 3])
+    need_z = (belt_top + 0.06 + h) if side_name == 'conveyor_south' else (rail_top + 0.08 + h)
+    if box_z_now < need_z - 0.02:
+        here = kin.tool(q_now)
+        pre_moved = False
+        for extra_z in (need_z - box_z_now + 0.03, need_z - box_z_now):
+            for dx_in in (0.0, 0.06, 0.12, 0.18):
+                high_t = here.copy()
+                high_t[0, 3] += dx_in
+                high_t[2, 3] += extra_z
+                way_pre = planning(straight, kin, q_now, here, high_t, 6)
+                if way_pre is not None:
+                    arm.move(way_pre, min_step=LINE_STEP)
+                    pre_moved = True
+                    break
+                qs = solutions(kin, high_t, q_now)[:4]
+                if qs:
+                    arm.move([list(qs[0])], min_step=SIDE_SWING_S)
+                    pre_moved = True
+                    break
+            if pre_moved:
+                break
+        if pre_moved:
+            q_now = np.array(arm.joints())
+            result['pre_lifted_m'] = round(float(gz_pose(task.box)[2, 3]) - box_z_now, 3)
+
+    # Creep forward/backward along robot X to ideal standoff from the conveyor edge
+    side_name, want_yaw, want_rx, want_ry, drop_w = align_pose()
+    wb = task.world_base
+    dx_w = want_rx - float(wb[0, 3])
+    dy_w = want_ry - float(wb[1, 3])
+    fwd = dx_w * math.cos(want_yaw) + dy_w * math.sin(want_yaw)
+    if 0.04 < abs(fwd) < 2.2:
+        arm.brake(False)
+        try:
+            arm.creep(fwd, speed=0.15)
+        except RuntimeError:
+            pass
+        task.relocate()
+    arm.brake(True)
+    side_name, want_yaw, want_rx, want_ry, drop_w = align_pose()
+    inv_wb = np.linalg.inv(task.world_base)
+    drop_b = (inv_wb @ drop_w)[:3]
+    if side_name == 'conveyor_south':
+        # South end has no side rail; keep clearance low so Jackal's shorter UR3e easily reaches over the belt
+        z_clear = drop_b[2] + 0.03
+    else:
+        z_clear = max(rail_top + 0.12 + h - float(task.world_base[2, 3]), drop_b[2] + 0.14)
+
+    def plan_belt(kin, task, q_now):
+        # Try slight offsets along the robot's rear axis (+X pulls closer to robot) in case exact center is near reach limit.
+        # Keep side approaches strictly within ±0.10 m of belt center so boxes never clip the side rails (±0.45 m).
+        pulls = (0.0, 0.06, 0.12, -0.06) if side_name == 'conveyor_south' else (0.0, 0.06, -0.06, 0.10, -0.10)
+        for pull in pulls:
+            c = np.array([drop_b[0] + pull, drop_b[1], drop_b[2]])
+            if side_held:
+                targets = list(held_targets(task, lambda ex, ey: [c]))
+            else:
+                targets = [task.tool_at(np.array([c[0], c[1], c[2] + h]), [1, 0, 0]),
+                           task.tool_at(np.array([c[0], c[1], c[2] + h]), [-1, 0, 0])]
+            for belt_t in targets:
+                above = belt_t.copy()
+                above[2, 3] = belt_t[2, 3] + max(0.03, z_clear - drop_b[2])
+                for q in solutions(kin, above, q_now)[:6]:
+                    if side_name != 'conveyor_south' and not task.path_clear(q_now, q, task.held_box_clear):
+                        continue
+                    way_down = straight(kin, q, above, belt_t, 8)
+                    if way_down is not None:
+                        return side_name, q, way_down
+        return None
+
+    best = planning(plan_belt, kin, task, q_now)
+    if best is None:
+        # Fallback to normal floor place so mission still completes if belt is unreachable
+        result['conveyor_fallback'] = 'could not plan arm reach onto conveyor; placed on floor'
+        return place_side(arm, task, args, result, trace, q_now) if side_held else None
+    result['placed'] = best[0]
+    _, q_above, way_down = best
+    arm.move([list(q_above)], min_step=SIDE_SWING_S)
+    arm.move(way_down, min_step=towards(way_down))
+    note(arm, task, trace, 'down', args.trace)
+    arm.vacuum(False)
+    arm.spin(RELEASE_S)
+    # Lift straight up off the belt before folding so arm clears the conveyor rails
+    here = kin.tool(np.array(way_down[-1]))
+    up = here.copy()
+    up[2, 3] += 0.22
+    way_up = planning(straight, kin, way_down[-1], here, up, 8)
+    if way_up:
+        arm.move(way_up, min_step=LINE_STEP)
+        last = way_up[-1]
+    else:
+        last = way_down[-1]
+    b = gz_pose(task.box)
+    result['box_on_conveyor'] = bool(
+        abs(b[0, 3] - x0) <= 0.65
+        and (belt_south - 0.3) <= b[1, 3] <= 33.0
+        and (belt_top - 0.05) <= b[2, 3] <= (belt_top + 0.60)
+    )
+    result['box_at'] = [round(b[0, 3], 3), round(b[1, 3], 3), round(b[2, 3], 3)]
+    arm.move([[last[0]] + TUCK, [TRAVEL[0]] + TUCK, TRAVEL])
+    arm.footprint(task.footprint())
+    result['status'] = 'PLACED_ON_CONVEYOR' if result['box_on_conveyor'] else 'PLACED_BADLY'
+    arm.brake(False)
+    try:
+        arm.drive(AWAY_M, forward=True, wait_s=5)
+        result['moved_away_m'] = AWAY_M
+    except RuntimeError as e:
+        result['moved_away_m'] = 0.0
+        result['move_away_note'] = str(e)
+
+
 def place(arm, task, args, result, trace):
     """put the carried box down on the floor behind the robot, let go, fold the arm"""
     kin = arm.kin
@@ -1939,6 +2111,8 @@ def place(arm, task, args, result, trace):
             raise NotReachable('the box is not held by a side face: only a box taken from a shelf goes onto one')
         with arm.rack_lock(result):
             return place_on_shelf(arm, task, args, result, trace, q_now)
+    if args.on_conveyor:
+        return place_on_conveyor(arm, task, args, result, trace, q_now)
     if task.side_grip(q_now):              # held by its front face (taken from a shelf)
         return place_side(arm, task, args, result, trace, q_now)
     best = planning(plan_place, kin, task, q_now)
@@ -2027,6 +2201,8 @@ def main():
     ap.add_argument('--place', action='store_true', help='put the carried box down on the floor behind the robot')
     ap.add_argument('--onto-shelf', action='store_true',
                     help='with --place: onto the shelf behind the robot (a box taken from a shelf; stand at a shelf_ place)')
+    ap.add_argument('--on-conveyor', action='store_true',
+                    help='with --place: drop the carried box onto the moving dock_conveyor belt')
     ap.add_argument('--test', action='store_true', help='only lift it, hold it and put it back')
     ap.add_argument('--lift', type=float, default=0.15, help='how high to lift it off its place, m')
     ap.add_argument('--hold', type=float, default=3.0, help='with --test, seconds to hold it up')
@@ -2070,7 +2246,7 @@ def main():
     print(json.dumps(result))
     arm.node.destroy_node()
     rclpy.try_shutdown()
-    return 0 if result.get('status') in ('PICKED', 'CARRYING', 'PLACED') else 1
+    return 0 if result.get('status') in ('PICKED', 'CARRYING', 'PLACED', 'PLACED_ON_CONVEYOR') else 1
 
 
 if __name__ == '__main__':

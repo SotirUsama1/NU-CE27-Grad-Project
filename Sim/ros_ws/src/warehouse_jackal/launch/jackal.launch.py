@@ -73,13 +73,13 @@ def generate_launch_description():
         'FASTRTPS_DEFAULT_PROFILES_FILE',
         os.path.join(get_package_share_directory('warehouse_husky'), 'config', 'fastdds_profile.xml'))
 
-    # Lets Gazebo resolve model://jackal_description/... and model://husky_description/... meshes (Huskies may join
-    # this Gazebo later); without it, Gazebo tries to download them and stalls for about 100 s.
+    # Lets Gazebo resolve model://jackal_description/..., husky_description/..., and warehouse_mir/... meshes
     gz_model_path = SetEnvironmentVariable('GAZEBO_MODEL_PATH', [
         EnvironmentVariable('GAZEBO_MODEL_PATH', default_value=''),
         ':/usr/share/gazebo-11/models/:',
         os.path.dirname(description_share), ':',
-        os.path.dirname(get_package_share_directory('husky_description')),
+        os.path.dirname(get_package_share_directory('husky_description')), ':',
+        os.path.dirname(get_package_share_directory('warehouse_mir')),
     ])
 
     gzserver = OpaqueFunction(function=start_gzserver, condition=IfCondition(LaunchConfiguration('gazebo')))

@@ -1,0 +1,32 @@
+# Velocity command sources for the MiR-250. Higher priority wins while it is publishing.
+# Identical to warehouse_husky and warehouse_jackal so traffic_guard.py coordinates MiR automatically.
+/**/twist_mux:
+  ros__parameters:
+    topics:
+      joy:
+        topic   : joy_teleop/cmd_vel
+        timeout : 0.5
+        priority: 10
+      interactive_marker:
+        topic   : twist_marker_server/cmd_vel
+        timeout : 0.5
+        priority: 8
+      keyboard:
+        topic   : cmd_vel
+        timeout : 0.5
+        priority: 7
+      navigation:
+        topic   : cmd_vel_nav
+        timeout : 0.5
+        priority: 5
+    locks:
+      e_stop:
+        topic   : e_stop
+        timeout : 0.0
+        priority: 255
+      # warehouse_navigation scripts/traffic_guard.py: true while this robot must wait for another one.
+      # Blocks Nav2 (priority 5), not the keyboard (7).
+      traffic:
+        topic   : traffic_stop
+        timeout : 0.0
+        priority: 6
