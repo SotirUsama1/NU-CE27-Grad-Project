@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from helpers.config import get_settings
+from helpers.fleet_parts import profile
 
 BACKEND = Path(__file__).resolve().parents[2]
 
@@ -21,15 +22,16 @@ def _load(path: str) -> dict[str, dict[str, Any]]:
         # site-packages), else to the source tree's backend/ (host runs and tests from anywhere); as box_catalog
         file = BACKEND / file
     robots = json.loads(file.read_text())["robots"]
-    for robot_id, profile in robots.items():
-        missing = {"robot_type", "capabilities", "specs"} - profile.keys()
+    for robot_id, parts in robots.items():
+        missing = {"robot_type", "platform", "arm", "sensors"} - parts.keys()
         if missing:
             raise ValueError(f"{file}: {robot_id} lacks {sorted(missing)}")
-    return robots
+    return {robot_id: profile(parts) for robot_id, parts in robots.items()}
 
 
 def fleet_catalog() -> dict[str, dict[str, Any]]:
-    """robot_id -> {robot_type, capabilities, specs}; a copy, safe to change."""
+    """robot_id -> {robot_type, capabilities, specs, parts}, derived from the parts (helpers.fleet_parts); a copy,
+    safe to change."""
     return deepcopy(_load(get_settings().FLEET_SPECS_PATH))
 
 

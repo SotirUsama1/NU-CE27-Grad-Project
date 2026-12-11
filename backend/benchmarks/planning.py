@@ -85,7 +85,7 @@ EASY_FIXTURE_FACTS = {
         "mass_kg": 2.0,
         "depth_m": 0.4,
         "width_m": 0.5,
-        "eligible": [],
+        "eligible": ["jackal1"],  # its UR3e reaches level 1 (C6 D12: the arm counts)
         "role": "inspection location for jackal1 (EASY_SEQUENTIAL); not picked",
     },
     "box_a_004": {
@@ -793,14 +793,14 @@ def _step(key, kind, node, parents=(), *, group, capability, **params):
 def _cargo(prefix, box, destination, *, after_load=(), before=()):
     group = f"{prefix}_cargo"
     return [
-        _step(f"{prefix}_pickup", NAV, box, before, group=group, capability="TRANSPORT_HEAVY"),
+        _step(f"{prefix}_pickup", NAV, box, before, group=group, capability="CARRY"),
         _step(
             f"{prefix}_load",
             LOAD,
             box,
             [f"{prefix}_pickup"],
             group=group,
-            capability="TRANSPORT_HEAVY",
+            capability="CARRY",
             item=box,
         ),
         _step(
@@ -809,7 +809,7 @@ def _cargo(prefix, box, destination, *, after_load=(), before=()):
             destination,
             [f"{prefix}_load", *after_load],
             group=group,
-            capability="TRANSPORT_HEAVY",
+            capability="CARRY",
         ),
         _step(
             f"{prefix}_unload",
@@ -817,7 +817,7 @@ def _cargo(prefix, box, destination, *, after_load=(), before=()):
             destination,
             [f"{prefix}_trip"],
             group=group,
-            capability="TRANSPORT_HEAVY",
+            capability="CARRY",
             item=box,
         ),
     ]

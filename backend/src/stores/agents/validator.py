@@ -192,8 +192,8 @@ def _validate_domain_step(
     primitive = step.primitive_type
     capabilities = {
         "INSPECT_ZONE": "INSPECT",
-        "WAIT_FOR_LOAD": "TRANSPORT_HEAVY",
-        "WAIT_FOR_UNLOAD": "TRANSPORT_HEAVY",
+        "WAIT_FOR_LOAD": "CARRY",
+        "WAIT_FOR_UNLOAD": "CARRY",
     }
     required = capabilities.get(primitive)
     if required is None:

@@ -69,10 +69,10 @@ ALTER TABLE robots ADD COLUMN IF NOT EXISTS capabilities JSONB;
 UPDATE robots SET robot_type = CASE WHEN lower(id) LIKE 'jackal%' THEN 'jackal' ELSE 'husky' END
     WHERE robot_type IS NULL;
 UPDATE robots SET capabilities = CASE WHEN robot_type = 'jackal'
-    THEN '["NAVIGATE", "INSPECT", "SCOUT"]'::jsonb ELSE '["NAVIGATE", "TRANSPORT_HEAVY"]'::jsonb END
+    THEN '["NAVIGATE", "INSPECT", "SCOUT"]'::jsonb ELSE '["NAVIGATE", "CARRY"]'::jsonb END
     WHERE capabilities IS NULL;
 ALTER TABLE robots ALTER COLUMN robot_type SET DEFAULT 'husky', ALTER COLUMN robot_type SET NOT NULL;
-ALTER TABLE robots ALTER COLUMN capabilities SET DEFAULT '["NAVIGATE", "TRANSPORT_HEAVY"]'::jsonb,
+ALTER TABLE robots ALTER COLUMN capabilities SET DEFAULT '["NAVIGATE", "CARRY"]'::jsonb,
     ALTER COLUMN capabilities SET NOT NULL;
 ALTER TABLE robots ADD COLUMN IF NOT EXISTS specs JSONB NOT NULL DEFAULT '{}'::jsonb;
 
@@ -84,3 +84,9 @@ ALTER TABLE tasks ADD COLUMN IF NOT EXISTS affinity_group TEXT;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_tasks_mission_step_key
     ON tasks (mission_id, step_key)
     WHERE step_key IS NOT NULL;
+
+-- C6 D12: the carry capability is CARRY (was TRANSPORT_HEAVY); rename it in rows stored before.
+UPDATE robots SET capabilities = (capabilities - 'TRANSPORT_HEAVY') || '["CARRY"]'::jsonb
+    WHERE capabilities ? 'TRANSPORT_HEAVY' AND NOT capabilities ? 'CARRY';
+UPDATE robots SET capabilities = capabilities - 'TRANSPORT_HEAVY' WHERE capabilities ? 'TRANSPORT_HEAVY';
+UPDATE tasks SET required_capability = 'CARRY' WHERE required_capability = 'TRANSPORT_HEAVY';

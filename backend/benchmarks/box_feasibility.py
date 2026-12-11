@@ -19,7 +19,7 @@ from stores.agents.validator import robot_meets_requirements
 
 from .scenarios import SCENARIOS
 
-CARRY = "TRANSPORT_HEAVY"
+CARRY = "CARRY"
 _LABEL = re.compile(r"\b([A-D]-\d{3})\b")
 
 
@@ -42,7 +42,7 @@ def limits(box_id: str, fleet: dict[str, dict]) -> dict[str, list[str]]:
     failing: dict[str, list[str]] = {}
     for robot_id, profile in sorted(fleet.items()):
         robot = {"id": robot_id, **profile}
-        keys = [] if CARRY in profile["capabilities"] else ["capability TRANSPORT_HEAVY"]
+        keys = [] if CARRY in profile["capabilities"] else ["capability CARRY"]
         keys += [
             key
             for key, value in derived.items()

@@ -57,7 +57,7 @@ def step(key, primitive, node, parents=(), *, group="cargo", params=None):
         "step_key": key,
         "primitive_type": primitive,
         "target_node": node,
-        "required_capability": "TRANSPORT_HEAVY",
+        "required_capability": "CARRY",
         "affinity_group": group,
         "depends_on": list(parents),
         "params": dict(params or {}),
@@ -115,9 +115,9 @@ def plan(*steps):
     ],
 )
 def test_shelf_predicate(specs, need, eligible):
-    robot = {"capabilities": ["TRANSPORT_HEAVY"], "specs": specs}
+    robot = {"capabilities": ["CARRY"], "specs": specs}
     requirements = TaskRequirements.model_validate(need)
-    assert robot_meets_requirements(robot, "TRANSPORT_HEAVY", requirements) is eligible
+    assert robot_meets_requirements(robot, "CARRY", requirements) is eligible
 
 
 @pytest.mark.parametrize(
@@ -212,9 +212,7 @@ def test_validator_grounds_a_pickable_box_for_the_huskies_only(topo):
     for row in grounded["steps"]:
         assert {key: row["params"][key] for key in A037} == A037
     need = TaskRequirements.model_validate(grounded["steps"][1]["params"])
-    assert [
-        r["id"] for r in real_fleet() if robot_meets_requirements(r, "TRANSPORT_HEAVY", need)
-    ] == [
+    assert [r["id"] for r in real_fleet() if robot_meets_requirements(r, "CARRY", need)] == [
         "husky1",
         "husky2",
     ]
@@ -225,7 +223,7 @@ def test_validator_grounds_a_pickable_box_for_the_huskies_only(topo):
     [
         ("box_d_004", "shelf level 3", "required_shelf_levels, shelf_box_width_m"),
         ("box_c_012", "0.78 m deep", "shelf_box_depth_m."),
-        ("box_b_001", "0.85 m wide", "required_shelf_levels, shelf_box_width_m"),
+        ("box_b_001", "0.85 m wide", "shelf_box_width_m"),  # the jackal reaches level 1
         ("box_b_042", "shelf level 5", "required_shelf_levels, shelf_box_width_m"),
     ],
 )
@@ -242,7 +240,7 @@ def test_validator_keeps_generic_profiles_unconstrained_by_shelf_keys(topo):
         {
             "id": "husky",
             "status": "IDLE",
-            "capabilities": ["NAVIGATE", "TRANSPORT_HEAVY"],
+            "capabilities": ["NAVIGATE", "CARRY"],
             "specs": {"max_payload_kg": 50, "supported_shapes": ["box"]},
         }
     ]
@@ -276,19 +274,17 @@ def test_rule_path_derives_what_the_llm_path_derives(topo):
 
 
 def test_recovery_may_not_weaken_shelf_requirements():
-    old = {"required_capability": "TRANSPORT_HEAVY", "params": dict(A037)}
-    assert _preserves_constraints(old, {"required_capability": "TRANSPORT_HEAVY", "params": A037})
+    old = {"required_capability": "CARRY", "params": dict(A037)}
+    assert _preserves_constraints(old, {"required_capability": "CARRY", "params": A037})
     for weaker in (
         {"required_shelf_levels": []},
         {"shelf_box_depth_m": 0.3},
         {"shelf_box_width_m": 0.0},
     ):
-        new = {"required_capability": "TRANSPORT_HEAVY", "params": {**A037, **weaker}}
+        new = {"required_capability": "CARRY", "params": {**A037, **weaker}}
         assert not _preserves_constraints(old, new), weaker
     stricter = {**A037, "required_shelf_levels": [2, 3], "shelf_box_width_m": 0.6}
-    assert _preserves_constraints(
-        old, {"required_capability": "TRANSPORT_HEAVY", "params": stricter}
-    )
+    assert _preserves_constraints(old, {"required_capability": "CARRY", "params": stricter})
 
 
 # --- US3: metrics and the impact report -----------------------------------------------------------------
@@ -299,7 +295,7 @@ def _row(key, primitive, node, robot, params, at):
         "step_key": key,
         "primitive_type": primitive,
         "target_node": node,
-        "required_capability": "TRANSPORT_HEAVY",
+        "required_capability": "CARRY",
         "affinity_group": "cargo",
         "assigned_robot_id": robot,
         "params": params,
@@ -364,7 +360,7 @@ def test_impact_report_names_the_boxes_the_real_fleet_cannot_pick():
 # --- the claim (database) -------------------------------------------------------------------------------
 
 
-async def _claimable(db, robot_id, params, *, capability="TRANSPORT_HEAVY"):
+async def _claimable(db, robot_id, params, *, capability="CARRY"):
     await db.pool.execute("DELETE FROM missions")
     mission = await db.create_mission("move a box", status="PLANNED")
     await db.create_tasks_batch(
@@ -400,14 +396,14 @@ async def test_claim_refuses_a_robot_that_cannot_pick_the_box(services):
     assert not await _claimable(db, "husky1", {**A037, "shelf_box_width_m": 0.85})
     assert not await _claimable(db, "jackal1", A037, capability="NAVIGATE")
     await db.register_robot(
-        "generic", "home", "husky", ["NAVIGATE", "TRANSPORT_HEAVY"], {"max_payload_kg": 50}
+        "generic", "home", "husky", ["NAVIGATE", "CARRY"], {"max_payload_kg": 50}
     )
     assert await _claimable(db, "generic", {**A037, "required_shelf_levels": [5]})
     await db.register_robot(
         "broken",
         "home",
         "husky",
-        ["NAVIGATE", "TRANSPORT_HEAVY"],
+        ["NAVIGATE", "CARRY"],
         {"max_payload_kg": 50, "shelf_levels": "2", "max_shelf_box_m": [0.6]},
     )
     assert not await _claimable(db, "broken", {"required_shelf_levels": [2]})
@@ -434,18 +430,17 @@ async def test_validator_claim_and_metrics_agree_on_every_box(services, topo):
         CROSS JOIN robots r
         """,
         [
-            {**task, "required_capability": "TRANSPORT_HEAVY", "primitive_type": "WAIT_FOR_LOAD"}
+            {**task, "required_capability": "CARRY", "primitive_type": "WAIT_FOR_LOAD"}
             for task in tasks
         ],
     )
     claim = {(row["box"], row["id"]): row["ok"] for row in rows}
     assert len(claim) == 575 * 3
-    fleet = real_fleet()
-    at = datetime(2026, 12, 8)
+    fleet, at = real_fleet(), datetime(2026, 12, 8)
     pickable, disagreements = [], []
     for task in tasks:
         need = TaskRequirements.model_validate(task["params"])
-        python = {r["id"]: robot_meets_requirements(r, "TRANSPORT_HEAVY", need) for r in fleet}
+        python = {r["id"]: robot_meets_requirements(r, "CARRY", need) for r in fleet}
         for robot in fleet:
             stored_free = [
                 _row("load", "WAIT_FOR_LOAD", task["box"], robot["id"], {"item": task["box"]}, at)
@@ -465,11 +460,13 @@ async def test_validator_claim_and_metrics_agree_on_every_box(services, topo):
                 disagreements.append((task["box"], robot["id"]))
         if any(python.values()):
             pickable.append(task["box"])
-            assert [k for k, ok in python.items() if ok] in (["husky1", "husky2"], ["husky1"])
+            huskies = [k for k, ok in python.items() if ok and k != "jackal1"]  # jackal: up to 3 kg
+            assert huskies in (["husky1", "husky2"], ["husky1"], [])
     assert disagreements == []
-    # 43 shelf boxes at level 2 within 0.5 x 0.6 m, and the 42 off-rack boxes (picked top-down: mass only)
-    assert len(pickable) == 85
-    assert sum(boxes[b]["shelf"] is not None for b in pickable) == 43
+    # 43 shelf boxes at level 2 and 44 at level 1 (jackal, up to 3 kg) within 0.5 x 0.6 m, and the 42 off-rack
+    # boxes (picked top-down: mass only)
+    assert len(pickable) == 129
+    assert sum(boxes[b]["shelf"] is not None for b in pickable) == 87
     # the validator: a plan validates exactly when some robot can pick the box (spot-checked per class)
     samples = {pickable[0], pickable[-1]} | {
         next(b for b in pickable if boxes[b]["shelf"] is None and boxes[b]["mass_kg"] == 8),
@@ -539,12 +536,14 @@ def test_rule_path_cargo_needs_a_carrier_even_for_an_off_rack_box():
             "mission_type": "TRANSPORT",
         }
     )
-    assert [row.get("required_capability") for row in rule] == ["TRANSPORT_HEAVY"] * 4 + [None]
+    assert [row.get("required_capability") for row in rule] == ["CARRY"] * 4 + [None]
     need = TaskRequirements.model_validate(rule[1]["params"])
-    eligible = [
-        r["id"] for r in real_fleet() if robot_meets_requirements(r, "TRANSPORT_HEAVY", need)
-    ]
-    assert eligible == ["husky1", "husky2"]
+    eligible = [r["id"] for r in real_fleet() if robot_meets_requirements(r, "CARRY", need)]
+    assert eligible == [
+        "husky1",
+        "husky2",
+        "jackal1",
+    ]  # a 2 kg box off the racks: every robot that carries
     # a mission without a catalog box keeps the rule path's old, capability-free tasks
     plain = plan_steps(
         {

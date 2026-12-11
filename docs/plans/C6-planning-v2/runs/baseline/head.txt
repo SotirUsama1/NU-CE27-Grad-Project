@@ -1,0 +1,45 @@
+18bc8d6f43ef6c1794d6d1783860b3328526f2e6
+ M backend/benchmarks/box_feasibility.py
+ M backend/benchmarks/planning.py
+ M backend/data/fleet_specs.json
+ M backend/regression_tests/test_box_requirements.py
+ M backend/regression_tests/test_c2b_followup.py
+ M backend/regression_tests/test_dag_planner.py
+ M backend/regression_tests/test_dag_queue.py
+ M backend/regression_tests/test_dag_recovery.py
+ M backend/regression_tests/test_fleet_catalog.py
+ M backend/regression_tests/test_planning_easy.py
+ M backend/regression_tests/test_planning_experiment.py
+ M backend/sql/schema.sql
+ M backend/src/helpers/fleet.py
+ M backend/src/models/RobotModel.py
+ M backend/src/models/__init__.py
+ M backend/src/stores/agents/execution.py
+ D backend/src/stores/agents/interpretation.py
+ D backend/src/stores/agents/prompts.py
+ M backend/src/stores/agents/state.py
+ M backend/src/stores/agents/validator.py
+?? backend/regression_tests/c6_layer_allowlist.txt
+?? backend/regression_tests/c6_size_allowlist.txt
+?? backend/regression_tests/compact_plans.py
+?? backend/regression_tests/test_capability_cards.py
+?? backend/regression_tests/test_compact_expand.py
+?? backend/regression_tests/test_compact_planner_node.py
+?? backend/regression_tests/test_compact_prompt.py
+?? backend/regression_tests/test_compact_rules.py
+?? backend/regression_tests/test_file_size.py
+?? backend/regression_tests/test_fleet_parts.py
+?? backend/regression_tests/test_layers.py
+?? backend/regression_tests/test_live_prompt.py
+?? backend/regression_tests/test_live_state.py
+?? backend/regression_tests/test_rack_lookup.py
+?? backend/scripts/baseline_digest.py
+?? backend/src/helpers/fleet_parts.py
+?? backend/src/helpers/live_state.py
+?? backend/src/helpers/rack_lookup.py
+?? backend/src/models/box_moves.py
+?? backend/src/models/robot_work.py
+?? backend/src/stores/agents/compact/
+?? backend/src/stores/agents/interpretation/
+?? backend/src/stores/agents/prompts/
+?? tests/

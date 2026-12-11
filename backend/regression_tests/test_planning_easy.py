@@ -100,13 +100,11 @@ def test_easy_boxes_agree_with_the_sim_list_catalog_fleet_and_map(topo):
             cargo_group,
         )[0]
         need = TaskRequirements.model_validate(load["params"])
-        eligible = [
-            r["id"] for r in fleet() if robot_meets_requirements(r, "TRANSPORT_HEAVY", need)
-        ]
+        eligible = [r["id"] for r in fleet() if robot_meets_requirements(r, "CARRY", need)]
         assert eligible == fact["eligible"], box
         assert ground_location(index, box)[0] == box  # type: ignore[index]
     jackal = fleet_catalog()["jackal1"]
-    assert {"INSPECT", "SCOUT"} <= set(jackal["capabilities"]) and jackal["specs"][
+    assert {"INSPECT", "CARRY", "ARM"} <= set(jackal["capabilities"]) and jackal["specs"][
         "shelf_levels"
     ] == [1]
 

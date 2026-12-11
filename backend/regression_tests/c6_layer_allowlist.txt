@@ -1,0 +1,5 @@
+# Imports against the layer rules when C6 started (2026-12-11): <file> <layer it imports>. Only shrink.
+controllers/MissionController.py tasks
+controllers/OverrideController.py tasks
+tasks/dispatcher.py models
+tasks/heartbeat.py models

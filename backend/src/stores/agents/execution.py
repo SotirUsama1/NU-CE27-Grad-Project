@@ -70,7 +70,7 @@ def plan_steps(intent: dict) -> list[dict]:
         }
     )
     # One robot runs the whole chain; its cargo needs what the loaded box needs, and (as the validator demands
-    # on the LLM path) a robot that carries cargo: TRANSPORT_HEAVY, when the chain loads a catalog box.
+    # on the LLM path) a robot that carries cargo: CARRY, when the chain loads a catalog box.
     derived = derive_requirements(
         steps, lambda step: None if step["primitive_type"] == "REPORT_STATUS" else "cargo"
     )
@@ -78,7 +78,7 @@ def plan_steps(intent: dict) -> list[dict]:
         derived = [
             step
             if step["primitive_type"] == "REPORT_STATUS"
-            else {**step, "required_capability": "TRANSPORT_HEAVY"}
+            else {**step, "required_capability": "CARRY"}
             for step in derived
         ]
     return derived

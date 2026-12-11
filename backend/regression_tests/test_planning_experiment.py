@@ -86,9 +86,7 @@ def test_fixture_facts_match_the_checkout(topo):
             cargo_group,
         )
         need = TaskRequirements.model_validate(cargo[0]["params"])
-        eligible = [
-            r["id"] for r in fleet() if robot_meets_requirements(r, "TRANSPORT_HEAVY", need)
-        ]
+        eligible = [r["id"] for r in fleet() if robot_meets_requirements(r, "CARRY", need)]
         assert eligible == fact["eligible"], box
     assert [r["id"] for r in fleet() if "INSPECT" in r["capabilities"]] == ["jackal1"]
     summary = topo.location_summary()

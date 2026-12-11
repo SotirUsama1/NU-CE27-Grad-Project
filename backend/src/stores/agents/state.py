@@ -58,6 +58,7 @@ class WorkflowState(TypedDict, total=False):
     failure_context: dict[str, Any]
     intent: dict[str, Any]
     dag_candidate: dict[str, Any] | None
+    compact_candidate: dict[str, Any] | None  # the raw answer of the "compact" prompt variant (C6)
     planning_error: str | None
     planning_failure: dict[str, Any] | None
     validation_history: list[dict[str, Any]]

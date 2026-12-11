@@ -51,7 +51,7 @@ async def test_robot_profiles_upgrade_and_round_trip_through_api(services, monke
         assert listing.status_code == 200
         robots = {robot["id"]: robot for robot in listing.json()}
         assert robots["Jackal-old"]["capabilities"] == ["NAVIGATE", "INSPECT", "SCOUT"]
-        assert robots["legacy"]["capabilities"] == ["NAVIGATE", "TRANSPORT_HEAVY"]
+        assert robots["legacy"]["capabilities"] == ["NAVIGATE", "CARRY"]
         assert robots["custom"]["current_node"] == "dock"
 
 
@@ -64,7 +64,7 @@ async def test_heterogeneous_branches_unlock_join_after_both_predecessors(servic
     await db.register_robot("jackal1", "dock")
     fleet = {robot["id"]: robot for robot in await db.list_all_robots()}
     assert fleet["husky1"]["robot_type"] == "husky"
-    assert fleet["husky1"]["capabilities"] == ["NAVIGATE", "TRANSPORT_HEAVY"]
+    assert fleet["husky1"]["capabilities"] == ["NAVIGATE", "CARRY"]
     assert fleet["jackal1"]["robot_type"] == "jackal"
     assert fleet["jackal1"]["capabilities"] == ["NAVIGATE", "INSPECT", "SCOUT"]
     mission_id = (await db.create_mission("Inspect while loading", status="PLANNED"))["id"]
@@ -86,7 +86,7 @@ async def test_heterogeneous_branches_unlock_join_after_both_predecessors(servic
                 "target_node": "box_a_037",
                 "params": {"item": "box_a_037"},
                 "step_key": "load_box",
-                "required_capability": "TRANSPORT_HEAVY",
+                "required_capability": "CARRY",
                 "affinity_group": "cargo",
             },
             {

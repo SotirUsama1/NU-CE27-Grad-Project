@@ -18,9 +18,7 @@ class RobotModel(BaseDataModel):
         inferred_type = "jackal" if robot_id.lower().startswith("jackal") else "husky"
         profile_type = robot_type if robot_type is not None else inferred_type
         defaults = (
-            ["NAVIGATE", "INSPECT", "SCOUT"]
-            if profile_type == "jackal"
-            else ["NAVIGATE", "TRANSPORT_HEAVY"]
+            ["NAVIGATE", "INSPECT", "SCOUT"] if profile_type == "jackal" else ["NAVIGATE", "CARRY"]
         )
         profile_specs = {
             "max_payload_kg": 10 if profile_type == "jackal" else 50,

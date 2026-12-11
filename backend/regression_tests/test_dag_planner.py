@@ -24,7 +24,7 @@ FLEET = [
         "robot_type": "husky",
         "status": "BUSY",
         "current_node": "home",
-        "capabilities": ["NAVIGATE", "TRANSPORT_HEAVY"],
+        "capabilities": ["NAVIGATE", "CARRY"],
         "specs": {"max_payload_kg": 50, "arm": "none", "supported_shapes": ["box"]},
     },
     {
@@ -80,18 +80,14 @@ def delivery_plan():
                 "inspect", "INSPECT_ZONE", "shipping dock conveyor", "INSPECT", "scout", ["scout"]
             ),
             step("scout", "NAVIGATE_TO", "dock", "INSPECT", "scout"),
-            step("pickup", "NAVIGATE_TO", "box A-037", "TRANSPORT_HEAVY", "cargo"),
+            step("pickup", "NAVIGATE_TO", "box A-037", "CARRY", "cargo"),
             {
-                **step(
-                    "load", "WAIT_FOR_LOAD", "box_a_037", "TRANSPORT_HEAVY", "cargo", ["pickup"]
-                ),
+                **step("load", "WAIT_FOR_LOAD", "box_a_037", "CARRY", "cargo", ["pickup"]),
                 "params": {"item": "box_a_037"},
             },
-            step("deliver", "NAVIGATE_TO", "dock", "TRANSPORT_HEAVY", "cargo", ["inspect", "load"]),
+            step("deliver", "NAVIGATE_TO", "dock", "CARRY", "cargo", ["inspect", "load"]),
             {
-                **step(
-                    "unload", "WAIT_FOR_UNLOAD", "dock", "TRANSPORT_HEAVY", "cargo", ["deliver"]
-                ),
+                **step("unload", "WAIT_FOR_UNLOAD", "dock", "CARRY", "cargo", ["deliver"]),
                 "params": {"item": "box_a_037"},
             },
         ],
@@ -163,7 +159,7 @@ async def test_corrects_dag_using_exact_validator_feedback(topo, invalid_case, f
     elif invalid_case == "unknown-node":
         bad["steps"][0]["target_node"] = "dock 99"
     elif invalid_case == "primitive-capability":
-        bad["steps"][0]["required_capability"] = "TRANSPORT_HEAVY"
+        bad["steps"][0]["required_capability"] = "CARRY"
     elif invalid_case == "fleet-capability":
         fleet[1]["status"] = "MAINTENANCE"
         corrected = navigate_plan("centre of zone A")
@@ -280,7 +276,7 @@ def test_validator_rejects_broken_dependencies_and_domain_semantics(topo, mistak
         tasks[3]["target_node"] = "box_a_001"
         expected = (
             "Step 'load' (WAIT_FOR_LOAD) must follow NAVIGATE_TO 'box_a_001' with "
-            "TRANSPORT_HEAVY in the same affinity_group."
+            "CARRY in the same affinity_group."
         )
     else:
         tasks.pop(3)

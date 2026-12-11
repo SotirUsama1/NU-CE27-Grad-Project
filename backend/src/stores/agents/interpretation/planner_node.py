@@ -1,0 +1,77 @@
+"""The LLM planner node: render the prompt, call the model, read its JSON answer."""
+
+from __future__ import annotations
+
+from helpers.box_catalog import mentioned_box_facts
+from helpers.rack_lookup import mission_box_facts
+from stores.agents.compact.read import COMPACT, read_compact
+from stores.agents.interpretation.llm_json import extract_json
+from stores.agents.interpretation.world_state import (
+    get_live_state,
+    get_planning_world_state,
+    get_robot_work,
+)
+from stores.agents.prompts import build_interpretation_messages
+from stores.agents.state import WorkflowState
+from stores.topo.TopoGraphStore import TopoGraphStore, extract_relevant_location_summary
+
+
+def make_planner_node(
+    topo: TopoGraphStore,
+    db,
+    llm,
+    box_cap: int,
+    redis_client,
+    targeted_retrieval: bool,
+    box_facts: bool,
+    planner_prompt: str,
+):
+    async def plan_dag(state: WorkflowState) -> dict:
+        text = state.get("text") or ""
+        fleet, quarantined_nodes = await get_planning_world_state(db, redis_client)
+        live, work = (
+            (await get_live_state(db), await get_robot_work(db)) if compact else (None, None)
+        )
+        # the compact prompt always has its facts section, with the boxes on the racks the mission names
+        facts = (
+            mission_box_facts(text) if compact else mentioned_box_facts(text) if box_facts else None
+        )
+        messages = build_interpretation_messages(
+            text,
+            extract_relevant_location_summary(topo, text, box_cap)
+            if targeted_retrieval
+            else topo.location_summary(max_boxes_per_zone=box_cap),
+            fleet,
+            quarantined_nodes,
+            validation_feedback=state.get("validation_errors"),
+            box_facts=facts,
+            variant=planner_prompt,
+            previous_candidate=state.get("compact_candidate" if compact else "dag_candidate"),
+            live=live,
+            robot_work=work,
+        )
+        try:
+            response = await llm.ainvoke(messages)
+        except Exception as exc:  # noqa: BLE001
+            return {
+                "dag_candidate": None,
+                "planning_error": f"Planner request failed ({type(exc).__name__}).",
+                "planning_failure": {
+                    "stage": "llm_request",
+                    "exception": type(exc).__name__,
+                },
+            }
+        try:
+            data = extract_json(response.content)
+        except (TypeError, ValueError) as exc:
+            return {
+                "dag_candidate": None,
+                "planning_error": f"Could not read DAG JSON: {exc}",
+                "planning_failure": {"stage": "json_parse"},
+            }
+        if compact:  # PICK / PLACE / INSPECT, expanded into the DAG the validator checks
+            return read_compact(data, frozenset(live.free_spots if live else ()))
+        return {"dag_candidate": data, "planning_error": None, "planning_failure": None}
+
+    compact = planner_prompt == COMPACT
+    return plan_dag

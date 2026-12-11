@@ -17,9 +17,7 @@ from tasks.dispatcher import Dispatcher
 services = postgres_redis_services
 
 
-def step(
-    key, primitive, node, previous=(), *, group="cargo", capability="TRANSPORT_HEAVY", item=None
-):
+def step(key, primitive, node, previous=(), *, group="cargo", capability="CARRY", item=None):
     params = {"min_payload_kg": 18, "required_shape": "box"} if group.startswith("cargo") else {}
     if item:
         params["item"] = item

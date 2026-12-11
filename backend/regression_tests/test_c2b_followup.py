@@ -50,7 +50,7 @@ def real_fleet():
     ]
 
 
-def step(key, primitive, node, parents=(), *, group="g1", capability="TRANSPORT_HEAVY", **params):
+def step(key, primitive, node, parents=(), *, group="g1", capability="CARRY", **params):
     return {
         "step_key": key,
         "primitive_type": primitive,
@@ -86,7 +86,7 @@ def plan(*steps):
     return PlannedMissionDAG.model_validate({"mission_summary": "Move boxes", "steps": list(steps)})
 
 
-def eligible(params, capability="TRANSPORT_HEAVY"):
+def eligible(params, capability="CARRY"):
     need = TaskRequirements.model_validate(params)
     return [r["id"] for r in real_fleet() if robot_meets_requirements(r, capability, need)]
 
@@ -379,7 +379,7 @@ async def test_split_through_the_database_keeps_7_kg_and_husky2_cannot_claim(ser
 def scout_then_a037():
     """jackal1 scouts the dock (it will fail); group g1 carries A-037 (2 kg), still all PENDING."""
     return [
-        step("scout", "NAVIGATE_TO", "dock", group="scout", capability="SCOUT"),
+        step("scout", "NAVIGATE_TO", "dock", group="scout", capability="INSPECT"),
         *cargo("box_a_037", prefix="a_"),
     ]
 
@@ -387,7 +387,7 @@ def scout_then_a037():
 def add_c107():
     """The patch: a fresh scout target and C-107 (8 kg) added to the pending group g1."""
     return [
-        step("scout2", "NAVIGATE_TO", "zone_b", group="scout2", capability="SCOUT"),
+        step("scout2", "NAVIGATE_TO", "zone_b", group="scout2", capability="INSPECT"),
         *cargo("box_c_107", prefix="c_", after=["a_unload"]),
     ]
 
@@ -512,7 +512,7 @@ async def test_a_claimed_group_entry_is_raised_too_and_stays_raised_when_release
 def test_fleet_catalog_resolves_from_the_working_directory_first(tmp_path, monkeypatch):
     """The image runs from /app with data/ there and the package in site-packages."""
     (tmp_path / "data").mkdir()
-    only = {"robots": {"husky7": REAL["husky1"]}}
+    only = {"robots": {"husky7": REAL["husky1"]["parts"]}}
     (tmp_path / "data/fleet_specs.json").write_text(json.dumps(only))
     monkeypatch.chdir(tmp_path)
     fleet_module._load.cache_clear()
@@ -526,7 +526,7 @@ def test_fleet_catalog_resolves_from_the_working_directory_first(tmp_path, monke
 
 def test_fleet_specs_path_override_is_kept(tmp_path, monkeypatch):
     custom = tmp_path / "elsewhere.json"
-    custom.write_text(json.dumps({"robots": {"lifter": REAL["husky2"]}}))
+    custom.write_text(json.dumps({"robots": {"lifter": REAL["husky2"]["parts"]}}))
     monkeypatch.setattr(get_settings(), "FLEET_SPECS_PATH", str(custom))
     fleet_module._load.cache_clear()
     try:

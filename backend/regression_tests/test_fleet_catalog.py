@@ -23,7 +23,11 @@ def constants(path: Path) -> dict:
         pytest.skip(f"{path} is not available (backend-only checkout)")
     values = {}
     for node in ast.parse(path.read_text()).body:
-        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+        if (
+            isinstance(node, ast.Assign)
+            and len(node.targets) == 1
+            and isinstance(node.targets[0], ast.Name)
+        ):
             try:
                 values[node.targets[0].id] = ast.literal_eval(node.value)
             except ValueError:
@@ -39,6 +43,9 @@ def arms_by_robot() -> dict[str, str]:
 def test_catalog_arms_are_the_ones_the_fleet_launch_mounts():
     catalog = fleet_catalog()
     assert {robot: profile["specs"]["arm"] for robot, profile in catalog.items()} == arms_by_robot()
+    assert {
+        robot: profile["parts"]["arm"]["model"] for robot, profile in catalog.items()
+    } == arms_by_robot()
 
 
 def test_catalog_payload_and_shelf_reach_match_pick():
@@ -58,10 +65,13 @@ def test_catalog_shelf_box_width_matches_pick():
         assert profile["specs"]["max_shelf_box_m"]["width"] == pick["SHELF_MAX_WIDTH"], robot
 
 
-def test_jackal_profile_keeps_scout_role_and_huskies_carry():
+def test_capabilities_come_from_the_parts():
     catalog = fleet_catalog()
-    assert "INSPECT" in catalog["jackal1"]["capabilities"]
-    assert all("TRANSPORT_HEAVY" in catalog[robot]["capabilities"] for robot in ("husky1", "husky2"))
+    assert catalog["jackal1"]["capabilities"] == ["NAVIGATE", "CARRY", "ARM", "INSPECT"]
+    assert all(
+        catalog[robot]["capabilities"] == ["NAVIGATE", "CARRY", "ARM"]
+        for robot in ("husky1", "husky2")
+    )
 
 
 @pytest.mark.asyncio
