@@ -1,0 +1,14 @@
+# Image for the backend test suite (tests/run_backend.sh). Only the dependencies: the code is mounted at run time
+# (backend/pyproject.toml sets pytest's pythonpath to src). Build context: backend/.
+FROM python:3.11-slim
+# git: the acceptance tests record the commit; jsonschema: the C1b review tool (docs/plans/C1b-live-navigation/review)
+RUN apt-get update && apt-get install -y --no-install-recommends git \
+ && rm -rf /var/lib/apt/lists/* \
+ && git config --system --add safe.directory '*'
+COPY pyproject.toml /tmp/pyproject.toml
+RUN python -c "import tomllib; d = tomllib.load(open('/tmp/pyproject.toml', 'rb'))['project']; \
+print('\n'.join(d['dependencies'] + d['optional-dependencies']['dev'] + ['jsonschema']))" > /tmp/requirements.txt \
+ && pip install --no-cache-dir -r /tmp/requirements.txt
+# pyright: the C6 type-check gate (docs/plans/C6-planning-v2/constitution.md §3); the nodejs extra ships Node, so
+# runs need no network.
+RUN pip install --no-cache-dir "pyright[nodejs]" && pyright --version
