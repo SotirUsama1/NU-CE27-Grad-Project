@@ -4,7 +4,6 @@ Exposes the compiled workflow builder, entry routing functions and the
 shared state vocabulary:
 
 * :func:`build_graph` - compile the mission/failure ``StateGraph``
-* :func:`build_llm`   - chat model when an OpenAI key is set, else ``None``
 * :func:`route_entry` / :func:`route_after_supervisory` - edge routing
 * :class:`WorkflowState` / :class:`Decision` - state and triage vocabulary
 * :class:`~stores.agents.worker.MissionWorker` - standalone process
@@ -12,12 +11,8 @@ shared state vocabulary:
 
 from typing import TYPE_CHECKING
 
-from stores.agents.graph import (
-    build_graph,
-    build_llm,
-    route_after_supervisory,
-    route_entry,
-)
+from stores.agents.graph import build_graph
+from stores.agents.routes import route_after_supervisory, route_entry
 from stores.agents.state import (
     DECISION,
     EXECUTION,
@@ -52,7 +47,6 @@ __all__ = [
     "MissionWorker",
     "WorkflowState",
     "build_graph",
-    "build_llm",
     "route_after_supervisory",
     "route_entry",
 ]

@@ -1,0 +1,254 @@
+<?xml version="1.0"?>
+<!-- MiR-250 mobile robot for the warehouse simulation, used by launch/mir.launch.py.
+     Matches warehouse_husky and warehouse_jackal conventions so Nav2, ground_truth_localization,
+     other_robots, traffic_guard, and warehouse_gripper work identically across all three robot types.
+     Comments must not contain a colon followed by a space or a line end. -->
+<robot name="mir" xmlns:xacro="http://ros.org/wiki/xacro">
+  <xacro:arg name="namespace" default="mir1" />
+  <xacro:arg name="gazebo_controllers" default="$(find warehouse_mir)/config/control.yaml" />
+  <xacro:arg name="arm" default="none" />
+
+  <xacro:property name="deg_to_rad" value="0.017453293" />
+
+  <xacro:property name="mir_base_inertial_x" value="-0.05" />
+  <xacro:property name="mir_base_inertial_y" value="0.0" />
+  <xacro:property name="mir_base_inertial_z" value="0.15" />
+  <xacro:property name="mir_base_inertial_x_length" value="0.50" />
+  <xacro:property name="mir_base_inertial_y_length" value="0.30" />
+  <xacro:property name="mir_base_inertial_z_length" value="0.20" />
+  <xacro:property name="mir_250_base_mass" value="97.0" />
+
+  <xacro:property name="mir_250_act_wheel_radius" value="0.100" />
+  <xacro:property name="mir_250_act_wheel_width" value="0.038" />
+  <xacro:property name="mir_250_act_wheel_mass" value="1.0" />
+  <xacro:property name="mir_250_act_wheel_dx" value="-0.004485" />
+  <xacro:property name="mir_250_act_wheel_dy" value="0.2015" />
+
+  <xacro:property name="mir_250_caster_wheel_radius" value="0.0625" />
+  <xacro:property name="mir_250_caster_wheel_width" value="0.032" />
+  <xacro:property name="mir_250_caster_wheel_mass" value="1.0" />
+  <xacro:property name="mir_250_caster_wheel_dx" value="-0.0382" />
+  <xacro:property name="mir_250_caster_wheel_dz" value="-0.094" />
+  <xacro:property name="mir_250_front_caster_wheel_base_dx" value="0.3037" />
+  <xacro:property name="mir_250_back_caster_wheel_base_dx" value="-0.296" />
+  <xacro:property name="mir_250_caster_wheel_base_dy" value="0.188" />
+  <xacro:property name="mir_250_caster_wheel_base_dz" value="${mir_250_caster_wheel_radius - mir_250_caster_wheel_dz}" />
+
+  <material name="mir_light_grey"><color rgba="0.7 0.7 0.7 1.0" /></material>
+  <material name="mir_dark_grey"><color rgba="0.3 0.3 0.3 1.0" /></material>
+  <material name="mir_silver"><color rgba="0.79 0.82 0.93 1.0" /></material>
+  <material name="mir_black"><color rgba="0.1 0.1 0.1 1.0" /></material>
+
+  <xacro:macro name="box_inertial" params="x y z mass *origin">
+    <inertial>
+      <mass value="${mass}" />
+      <xacro:insert_block name="origin" />
+      <inertia ixx="${0.0833333 * mass * (y*y + z*z)}" ixy="0.0" ixz="0.0"
+               iyy="${0.0833333 * mass * (x*x + z*z)}" iyz="0.0"
+               izz="${0.0833333 * mass * (x*x + y*y)}" />
+    </inertial>
+  </xacro:macro>
+
+  <xacro:macro name="cylinder_inertial" params="radius length mass *origin">
+    <inertial>
+      <mass value="${mass}" />
+      <xacro:insert_block name="origin" />
+      <inertia ixx="${0.0833333 * mass * (3 * radius * radius + length * length)}" ixy="0.0" ixz="0.0"
+               iyy="${0.0833333 * mass * (3 * radius * radius + length * length)}" iyz="0.0"
+               izz="${0.5 * mass * radius * radius}" />
+    </inertial>
+  </xacro:macro>
+
+  <!-- Root link base_link (same root frame as Husky and Jackal) -->
+  <link name="base_link">
+    <xacro:box_inertial mass="${mir_250_base_mass}" x="${mir_base_inertial_x_length}"
+                        y="${mir_base_inertial_y_length}" z="${mir_base_inertial_z_length}">
+      <origin xyz="${mir_base_inertial_x + mir_250_act_wheel_dx} ${mir_base_inertial_y} ${mir_base_inertial_z}" rpy="0 0 0" />
+    </xacro:box_inertial>
+    <visual>
+      <origin xyz="${mir_250_act_wheel_dx} 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://warehouse_mir/meshes/visual/mir_250_base.stl" />
+      </geometry>
+      <material name="mir_light_grey" />
+    </visual>
+    <collision>
+      <origin xyz="${mir_250_act_wheel_dx} 0 0" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://warehouse_mir/meshes/collision/mir_250_base.stl" />
+      </geometry>
+    </collision>
+  </link>
+  <gazebo reference="base_link">
+    <material>Gazebo/Grey</material>
+  </gazebo>
+
+  <!-- IMU -->
+  <link name="imu_link" />
+  <joint name="base_link_to_imu_joint" type="fixed">
+    <parent link="base_link" />
+    <child link="imu_link" />
+    <origin xyz="0.0 0.0 0.25" rpy="0 0 0" />
+  </joint>
+
+  <!-- Actuated drive wheels -->
+  <xacro:macro name="mir_actuated_wheel" params="locationprefix locationright">
+    <joint name="${locationprefix}_wheel_joint" type="continuous">
+      <origin xyz="0.0 ${-mir_250_act_wheel_dy * locationright} ${mir_250_act_wheel_radius}" rpy="0 0 0" />
+      <parent link="base_link" />
+      <child link="${locationprefix}_wheel_link" />
+      <axis xyz="0 1 0" />
+      <limit effort="250" velocity="20.0" />
+    </joint>
+    <link name="${locationprefix}_wheel_link">
+      <xacro:cylinder_inertial mass="${mir_250_act_wheel_mass}" radius="${mir_250_act_wheel_radius}" length="${mir_250_act_wheel_width}">
+        <origin xyz="0 0 0" rpy="${0.5 * pi} 0 0" />
+      </xacro:cylinder_inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="${pi/2} 0 0" />
+        <geometry>
+          <cylinder radius="${mir_250_act_wheel_radius}" length="${mir_250_act_wheel_width}" />
+        </geometry>
+        <material name="mir_dark_grey" />
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="${pi/2} 0 0" />
+        <geometry>
+          <cylinder radius="${mir_250_act_wheel_radius}" length="${mir_250_act_wheel_width}" />
+        </geometry>
+      </collision>
+    </link>
+    <gazebo reference="${locationprefix}_wheel_link">
+      <material>Gazebo/DarkGrey</material>
+      <mu1>1.5</mu1>
+      <mu2>1.5</mu2>
+    </gazebo>
+  </xacro:macro>
+
+  <xacro:mir_actuated_wheel locationprefix="left" locationright="-1" />
+  <xacro:mir_actuated_wheel locationprefix="right" locationright="1" />
+
+  <!-- Passive caster wheels -->
+  <xacro:macro name="mir_caster_wheel" params="locationprefix locationright wheel_base_dx">
+    <joint name="${locationprefix}_caster_rotation_joint" type="continuous">
+      <origin xyz="${wheel_base_dx} ${-mir_250_caster_wheel_base_dy * locationright} ${mir_250_caster_wheel_base_dz}" rpy="0 0 0" />
+      <parent link="base_link" />
+      <child link="${locationprefix}_caster_rotation_link" />
+      <axis xyz="0 0 1" />
+      <dynamics damping="0.0" friction="0.0" />
+    </joint>
+    <link name="${locationprefix}_caster_rotation_link">
+      <inertial>
+        <origin xyz="0 0 -0.0425" rpy="${24 * deg_to_rad} 0 ${0.5 * pi}" />
+        <mass value="0.3097539" />
+        <inertia ixx="0.000584" ixy="0" ixz="0" iyy="0.000529" iyz="0" izz="0.000179" />
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <geometry>
+          <mesh filename="package://warehouse_mir/meshes/visual/caster_wheel_base.stl" />
+        </geometry>
+        <material name="mir_silver" />
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <geometry>
+          <mesh filename="package://warehouse_mir/meshes/collision/caster_wheel_base.stl" />
+        </geometry>
+      </collision>
+    </link>
+    <gazebo reference="${locationprefix}_caster_rotation_link">
+      <material>Gazebo/Grey</material>
+    </gazebo>
+
+    <joint name="${locationprefix}_caster_wheel_joint" type="continuous">
+      <origin xyz="${mir_250_caster_wheel_dx} 0 ${mir_250_caster_wheel_dz}" rpy="0 0 0" />
+      <parent link="${locationprefix}_caster_rotation_link" />
+      <child link="${locationprefix}_caster_wheel_link" />
+      <axis xyz="0 1 0" />
+    </joint>
+    <link name="${locationprefix}_caster_wheel_link">
+      <xacro:cylinder_inertial mass="${mir_250_caster_wheel_mass}" radius="${mir_250_caster_wheel_radius}" length="${mir_250_caster_wheel_width}">
+        <origin xyz="0 0 0" rpy="${0.5 * pi} 0 0" />
+      </xacro:cylinder_inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <geometry>
+          <mesh filename="package://warehouse_mir/meshes/visual/wheel.stl" />
+        </geometry>
+        <material name="mir_dark_grey" />
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="${pi/2} 0 0" />
+        <geometry>
+          <cylinder radius="${mir_250_caster_wheel_radius - 0.005}" length="0.02" />
+        </geometry>
+      </collision>
+    </link>
+    <gazebo reference="${locationprefix}_caster_wheel_link">
+      <material>Gazebo/DarkGrey</material>
+      <mu1>0.01</mu1>
+      <mu2>0.01</mu2>
+    </gazebo>
+  </xacro:macro>
+
+  <xacro:mir_caster_wheel locationprefix="fl" locationright="-1" wheel_base_dx="${mir_250_front_caster_wheel_base_dx}" />
+  <xacro:mir_caster_wheel locationprefix="fr" locationright="1" wheel_base_dx="${mir_250_front_caster_wheel_base_dx}" />
+  <xacro:mir_caster_wheel locationprefix="bl" locationright="-1" wheel_base_dx="${mir_250_back_caster_wheel_base_dx}" />
+  <xacro:mir_caster_wheel locationprefix="br" locationright="1" wheel_base_dx="${mir_250_back_caster_wheel_base_dx}" />
+
+  <!-- ros2_control hardware interface for the two drive wheels -->
+  <ros2_control name="mir_hardware" type="system">
+    <hardware>
+      <plugin>gazebo_ros2_control/GazeboSystem</plugin>
+    </hardware>
+    <joint name="left_wheel_joint">
+      <command_interface name="velocity">
+        <param name="min">-20</param>
+        <param name="max">20</param>
+      </command_interface>
+      <state_interface name="position" />
+      <state_interface name="velocity" />
+    </joint>
+    <joint name="right_wheel_joint">
+      <command_interface name="velocity">
+        <param name="min">-20</param>
+        <param name="max">20</param>
+      </command_interface>
+      <state_interface name="position" />
+      <state_interface name="velocity" />
+    </joint>
+  </ros2_control>
+
+  <!-- Power unit pedestal on top of the MiR-250 base (matches mir_250_v1.urdf.xacro from Feature/Warehouse_World) -->
+  <link name="power_unit">
+    <xacro:box_inertial mass="15.0" x="${mir_base_inertial_x_length}"
+                        y="${mir_base_inertial_y_length}" z="${mir_base_inertial_z_length}">
+      <origin xyz="0 0 0.245" rpy="0 0 0" />
+    </xacro:box_inertial>
+    <visual>
+      <origin xyz="0 0 0.245" rpy="0 0 0" />
+      <geometry>
+        <mesh filename="package://warehouse_mir/meshes/visual/power_unit_nu.dae" />
+      </geometry>
+    </visual>
+  </link>
+  <joint name="power_unit_joint" type="fixed">
+    <parent link="base_link" />
+    <child link="power_unit" />
+    <origin xyz="0 0 0.30" rpy="0 0 0" />
+  </joint>
+
+  <!-- Gazebo plugins, lidar, contact sensors, and ground truth -->
+  <xacro:include filename="$(find warehouse_mir)/urdf/mir_gazebo.urdf.xacro" />
+
+  <!-- Optional UR arm + suction gripper + parking brake (shared with Husky and Jackal) -->
+  <xacro:if value="${'$(arg arm)' != 'none'}">
+    <xacro:include filename="$(find warehouse_husky)/urdf/ur_arm.urdf.xacro" />
+    <xacro:ur_arm arm_type="$(arg arm)" parent="base_link"
+                  drive_topic="mir_velocity_controller/cmd_vel_unstamped">
+      <origin xyz="0.0 0 0.79" rpy="0 0 0" />
+    </xacro:ur_arm>
+  </xacro:if>
+
+</robot>

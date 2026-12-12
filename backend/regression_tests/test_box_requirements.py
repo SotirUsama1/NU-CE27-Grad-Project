@@ -21,10 +21,10 @@ from helpers.box_catalog import (
 )
 from helpers.config import get_settings
 from helpers.fleet import fleet_catalog
-from models.TaskModel import ROBOT_ELIGIBLE_SQL
+from models.eligible_sql import ROBOT_ELIGIBLE_SQL
 from stores.agents.dag_recovery import _cargo_patch_errors, _preserves_constraints
-from stores.agents.execution import plan_steps
 from stores.agents.interpretation import PlannedMissionDAG, TaskRequirements
+from stores.agents.steps import plan_steps
 from stores.agents.validator import cargo_group, robot_meets_requirements, validate_dag
 from stores.topo import TopoGraphStore
 from stores.topo.path_reservations import PathReservations

@@ -1,0 +1,494 @@
+{
+  "mode": "gazebo",
+  "model": null,
+  "run_info": {
+    "commit": "a23c5a7",
+    "dirty_files": [
+      "backend/benchmarks/C5_RUN_PROMPT.md",
+      "backend/benchmarks/box_feasibility.py",
+      "backend/benchmarks/c5_reproduce.sh",
+      "backend/benchmarks/evaluate/__init__.py",
+      "backend/benchmarks/evaluate/exchange.py",
+      "backend/benchmarks/evaluate/first_plan.py",
+      "backend/benchmarks/evaluate/plan_checks.py",
+      "backend/benchmarks/evaluate/verdicts.py",
+      "backend/benchmarks/expectations/__init__.py",
+      "backend/benchmarks/expectations/c5.py",
+      "backend/benchmarks/expectations/heldout_claude.py",
+      "backend/benchmarks/expectations/ladder.py",
+      "backend/benchmarks/expectations/model.py",
+      "backend/benchmarks/faults.py",
+      "backend/benchmarks/metrics.py",
+      "backend/benchmarks/planning.py",
+      "backend/benchmarks/rules/__init__.py",
+      "backend/benchmarks/rules/items.py",
+      "backend/benchmarks/rules/message.py",
+      "backend/benchmarks/rules/plan.py",
+      "backend/benchmarks/rules/planner.py",
+      "backend/benchmarks/rules/words.py",
+      "backend/benchmarks/run_benchmark.py",
+      "backend/benchmarks/runtime.py",
+      "backend/benchmarks/scenarios.py",
+      "backend/benchmarks/scenarios/__init__.py",
+      "backend/benchmarks/scenarios/easy.py",
+      "backend/benchmarks/scenarios/gazebo_l.py",
+      "backend/benchmarks/scenarios/heldout_claude.py",
+      "backend/benchmarks/scenarios/heldout_claude_texts.py",
+      "backend/benchmarks/scenarios/ladder.py",
+      "backend/benchmarks/scenarios/ladder_f5.py",
+      "backend/benchmarks/scenarios/model.py",
+      "backend/benchmarks/scenarios/planning.py",
+      "backend/benchmarks/scenarios/stall.py",
+      "backend/benchmarks/scenarios/tier1_2.py",
+      "backend/benchmarks/scenarios/tier3_4.py",
+      "backend/benchmarks/scripted.py",
+      "backend/benchmarks/sim_picker.py",
+      "backend/data/topo_graph.json",
+      "backend/regression_tests/c6_layer_allowlist.txt",
+      "backend/regression_tests/c6_size_allowlist.txt",
+      "backend/regression_tests/cargo_trips.py",
+      "backend/regression_tests/compact_plans.py",
+      "backend/regression_tests/test_box_requirements.py",
+      "backend/regression_tests/test_c2b_followup.py",
+      "backend/regression_tests/test_cargo_claim.py",
+      "backend/regression_tests/test_cargo_claim_release.py",
+      "backend/regression_tests/test_cargo_claim_swap.py",
+      "backend/regression_tests/test_cargo_holding.py",
+      "backend/regression_tests/test_carriers.py",
+      "backend/regression_tests/test_compact_expand.py",
+      "backend/regression_tests/test_compact_planner_node.py",
+      "backend/regression_tests/test_dag_planner.py",
+      "backend/regression_tests/test_dag_recovery.py",
+      "backend/regression_tests/test_drive_recovery.py",
+      "backend/regression_tests/test_f3_summary.py",
+      "backend/regression_tests/test_gazebo_cases.py",
+      "backend/regression_tests/test_heldout_claude.py",
+      "backend/regression_tests/test_ladder.py",
+      "backend/regression_tests/test_live_pick.py",
+      "backend/regression_tests/test_llm_client.py",
+      "backend/regression_tests/test_m0_plus.py",
+      "backend/regression_tests/test_partial_plans.py",
+      "backend/regression_tests/test_pick_fail.py",
+      "backend/regression_tests/test_planning_easy.py",
+      "backend/regression_tests/test_planning_experiment.py",
+      "backend/regression_tests/test_robot_cargo.py",
+      "backend/regression_tests/test_truck_alias.py",
+      "backend/scripts/f3_summary.py",
+      "backend/src/controllers/MissionController.py",
+      "backend/src/controllers/OverrideController.py",
+      "backend/src/controllers/RobotController.py",
+      "backend/src/fleet_services.py",
+      "backend/src/helpers/config.py",
+      "backend/src/lifespan.py",
+      "backend/src/main.py",
+      "backend/src/models/MissionModel.py",
+      "backend/src/models/RobotModel.py",
+      "backend/src/models/TaskModel.py",
+      "backend/src/models/__init__.py",
+      "backend/src/models/cargo_busy_sql.py",
+      "backend/src/models/claim_sql.py",
+      "backend/src/models/eligible_sql.py",
+      "backend/src/models/mission_cancellation.py",
+      "backend/src/models/mission_completion.py",
+      "backend/src/models/mission_plan.py",
+      "backend/src/models/robot_status.py",
+      "backend/src/models/robot_telemetry.py",
+      "backend/src/models/task_failures.py",
+      "backend/src/models/task_queries.py",
+      "backend/src/stores/agents/__init__.py",
+      "backend/src/stores/agents/cargo_holding.py",
+      "backend/src/stores/agents/cargo_segments.py",
+      "backend/src/stores/agents/compact/carriers.py",
+      "backend/src/stores/agents/compact/expand.py",
+      "backend/src/stores/agents/compact/read.py",
+      "backend/src/stores/agents/compact/rejections.py",
+      "backend/src/stores/agents/compact/rules.py",
+      "backend/src/stores/agents/compact/schema.py",
+      "backend/src/stores/agents/execution.py",
+      "backend/src/stores/agents/failure_event.py",
+      "backend/src/stores/agents/graph.py",
+      "backend/src/stores/agents/interpretation/grounding.py",
+      "backend/src/stores/agents/interpretation/planner_node.py",
+      "backend/src/stores/agents/interpretation/rule_node.py",
+      "backend/src/stores/agents/interpretation/schema.py",
+      "backend/src/stores/agents/prompts/compact.py",
+      "backend/src/stores/agents/prompts/compact_template.py",
+      "backend/src/stores/agents/prompts/locations.py",
+      "backend/src/stores/agents/replan.py",
+      "backend/src/stores/agents/robot_match.py",
+      "backend/src/stores/agents/routes.py",
+      "backend/src/stores/agents/side_effects.py",
+      "backend/src/stores/agents/steps.py",
+      "backend/src/stores/agents/supervisory.py",
+      "backend/src/stores/agents/triage_dag.py",
+      "backend/src/stores/agents/triage_simple.py",
+      "backend/src/stores/agents/validator.py",
+      "backend/src/stores/agents/worker.py",
+      "backend/src/stores/agents/worker_events.py",
+      "backend/src/stores/agents/worker_loops.py",
+      "backend/src/stores/agents/worker_main.py",
+      "backend/src/stores/agents/worker_sweeps.py",
+      "backend/src/stores/llm/__init__.py",
+      "backend/src/stores/llm/client.py",
+      "backend/src/stores/redis/RedisStore.py",
+      "backend/src/stores/redis/base.py",
+      "backend/src/stores/redis/lua.py",
+      "backend/src/stores/redis/segments.py",
+      "backend/src/stores/ros/pick_store.py",
+      "backend/src/stores/topo/TopoGraphStore.py",
+      "backend/src/stores/topo/base.py",
+      "backend/src/stores/topo/locations.py",
+      "backend/src/stores/topo/routing.py",
+      "backend/src/stores/topo/segments.py",
+      "backend/src/tasks/cargo.py",
+      "backend/src/tasks/dispatcher.py",
+      "backend/src/tasks/drive_failure.py",
+      "backend/src/tasks/heartbeat.py",
+      "backend/src/tasks/periodic.py",
+      "backend/src/tasks/quarantine.py"
+    ],
+    "model": null,
+    "base_url": null,
+    "llm_timeout_s": 240.0,
+    "execution_timeout_s": 900.0,
+    "box_facts": true,
+    "planner_prompt": "compact",
+    "configs": [
+      "M0_PLUS"
+    ],
+    "scenarios": [
+      "L_EASY_SEQUENTIAL"
+    ],
+    "runs": 1,
+    "mode": "gazebo"
+  },
+  "summary": [
+    {
+      "config": "M0_PLUS",
+      "cases": 1,
+      "SR": 0.0,
+      "GCR": 0.6666666666666666,
+      "DSR": 1.0,
+      "RU": 0.5,
+      "Exe": 1.0,
+      "LLM_Calls": 2,
+      "Total_Tokens": 0,
+      "Plan_Latency_ms": 51.958117000026505,
+      "Makespan_s": 748.750239,
+      "capability_violations": 0,
+      "VCR": 0,
+      "EscR": 1.0,
+      "SR_feasible": 0.0,
+      "RejR": 0.0,
+      "CRR": 0.0,
+      "SR_std_runs": 0.0,
+      "runs": 1
+    }
+  ],
+  "planning_summary": [
+    {
+      "config": "M0_PLUS",
+      "scenario": "L_EASY_SEQUENTIAL",
+      "runs": 1,
+      "first_try_semantic": "1/1",
+      "accepted_semantic": "1/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "-",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 52.0,
+      "tokens_mean": 0,
+      "timeouts": 0,
+      "first_failed": []
+    }
+  ],
+  "failure_stages": {
+    "M0_PLUS": {
+      "escalated": 1
+    }
+  },
+  "results": [
+    {
+      "scenario": "L_EASY_SEQUENTIAL",
+      "config": "M0_PLUS",
+      "box_facts": true,
+      "planner_prompt": "compact",
+      "expected": "COMPLETED",
+      "status": "ESCALATED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.6666666666666666,
+        "DSR": 1.0,
+        "RU": 0.5,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 1.0,
+        "LLM_Calls": 2,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 51.958117000026505,
+        "Makespan_s": 748.750239,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "plan",
+        "attempts": 1,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": true,
+          "first_failed": null,
+          "checks": {
+            "dag": true,
+            "forbidden_untouched": true,
+            "chain:box_a_037->dock": true,
+            "exact_deliveries": true,
+            "one_inspection_at_node": true,
+            "inspection_on_scout_group": true,
+            "first_navigation_waits": true,
+            "inspection_starts_free": true
+          },
+          "notes": {}
+        },
+        "plan_accepted": {
+          "ok": true,
+          "first_failed": null,
+          "checks": {
+            "dag": true,
+            "forbidden_untouched": true,
+            "chain:box_a_037->dock": true,
+            "exact_deliveries": true,
+            "one_inspection_at_node": true,
+            "inspection_on_scout_group": true,
+            "first_navigation_waits": true,
+            "inspection_starts_free": true
+          },
+          "notes": {}
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "mission_completed",
+          "checks": {
+            "mission_completed": false,
+            "no_capability_violations": true,
+            "delivered:box_a_037->dock": false,
+            "forbidden_not_moved": true,
+            "stored_dependency_path": true,
+            "first_pickup_after_inspection_completed": true,
+            "different_robots": true,
+            "eligible_robot:box_a_037": false,
+            "capability_forced_robots": true
+          },
+          "notes": {
+            "delivered:box_a_037->dock": "robots ['None', 'husky2']",
+            "eligible_robot:box_a_037": "robots ['None', 'husky2'], allowed ['husky1', 'husky2']"
+          },
+          "sequence": {
+            "inspection": {
+              "task_id": "a44c2999-b796-45b6-9170-c6d6b0b41c22",
+              "step_key": "check_1_check",
+              "robot": "jackal1",
+              "result": "CLEAR",
+              "completed_at": "2026-12-11T13:46:25.108037+00:00"
+            },
+            "first_cargo_task": {
+              "task_id": "78096d7a-02e6-414a-910d-6305cdd54572",
+              "step_key": "box_a_037_pick_go",
+              "primitive": "NAVIGATE_TO",
+              "target_node": "box_a_037",
+              "robot": "husky2",
+              "claimed_at": "2026-12-11T13:46:25.129832+00:00"
+            },
+            "first_is_pickup_navigation": true,
+            "stored_dependency_path": true,
+            "pickup_after_inspection": true,
+            "different_robots": true,
+            "gap_s": 0.0218
+          },
+          "assignment": {
+            "box_a_037": [
+              "None",
+              "husky2"
+            ]
+          }
+        },
+        "parallelism": null
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "escalated",
+        "rejection_reason": null,
+        "rejection_reason_ok": null,
+        "validator_attempts": [
+          {
+            "attempt": 1,
+            "stage": "accepted",
+            "errors": []
+          }
+        ],
+        "rule_rejection": null,
+        "llm_calls": [
+          {
+            "phase": "planning",
+            "outcome": "ok",
+            "latency_ms": 0.6465369999659742,
+            "tokens": {
+              "input": 0,
+              "output": 0,
+              "total": 0
+            },
+            "json_ok": true,
+            "raw": "{\"summary\": \"M0+ 1 deliveries, 1 checks\", \"infeasible_reason\": null, \"rejected\": [], \"steps\": [{\"id\": \"check_1\", \"do\": \"INSPECT\", \"at\": \"box_a_009\"}, {\"id\": \"box_a_037_pick\", \"do\": \"PICK\", \"box\": \"box_a_037\", \"after\": [\"check_1\"]}, {\"id\": \"box_a_037_put\", \"do\": \"PLACE\", \"box\": \"box_a_037\", \"at\": \"dock\"}]}",
+            "raw_truncated": false
+          },
+          {
+            "phase": "execution",
+            "outcome": "ok",
+            "latency_ms": 0.11007500006599003,
+            "tokens": {
+              "input": 0,
+              "output": 0,
+              "total": 0
+            },
+            "json_ok": true,
+            "raw": "{\"decision\": \"RETRY\", \"reason\": \"M0+ rule: retry the failed step\"}",
+            "raw_truncated": false
+          }
+        ],
+        "failed_tasks": [
+          {
+            "step_key": "box_a_037_put_go",
+            "primitive_type": "NAVIGATE_TO",
+            "target_node": "dock",
+            "robot": null
+          }
+        ],
+        "supervisory": [
+          {
+            "decision": "RETRY",
+            "reason": "M0+ rule: retry the failed step"
+          },
+          {
+            "decision": "ESCALATE",
+            "reason": "Navigation timed out"
+          }
+        ],
+        "supervisory_history": [],
+        "task_rows": [
+          {
+            "task_id": "3aa2f0e4-5b7e-48ef-8a74-eb708a55bf0d",
+            "sequence_order": 1,
+            "step_key": "check_1_go",
+            "primitive_type": "NAVIGATE_TO",
+            "target_node": "box_a_009",
+            "item": null,
+            "affinity_group": "inspect_check_1",
+            "depends_on": [],
+            "required_capability": "INSPECT",
+            "status": "COMPLETED",
+            "robot": "jackal1",
+            "claimed_at": "2026-12-11T13:46:20.664992+00:00",
+            "completed_at": "2026-12-11T13:46:25.085536+00:00",
+            "inspection_result": null,
+            "cargo_verified": null
+          },
+          {
+            "task_id": "a44c2999-b796-45b6-9170-c6d6b0b41c22",
+            "sequence_order": 2,
+            "step_key": "check_1_check",
+            "primitive_type": "INSPECT_ZONE",
+            "target_node": "box_a_009",
+            "item": null,
+            "affinity_group": "inspect_check_1",
+            "depends_on": [
+              "check_1_go"
+            ],
+            "required_capability": "INSPECT",
+            "status": "COMPLETED",
+            "robot": "jackal1",
+            "claimed_at": "2026-12-11T13:46:25.103490+00:00",
+            "completed_at": "2026-12-11T13:46:25.108037+00:00",
+            "inspection_result": "CLEAR",
+            "cargo_verified": null
+          },
+          {
+            "task_id": "78096d7a-02e6-414a-910d-6305cdd54572",
+            "sequence_order": 3,
+            "step_key": "box_a_037_pick_go",
+            "primitive_type": "NAVIGATE_TO",
+            "target_node": "box_a_037",
+            "item": null,
+            "affinity_group": "cargo_box_a_037",
+            "depends_on": [
+              "check_1_check"
+            ],
+            "required_capability": "CARRY",
+            "status": "COMPLETED",
+            "robot": "husky2",
+            "claimed_at": "2026-12-11T13:46:25.129832+00:00",
+            "completed_at": "2026-12-11T13:46:37.171597+00:00",
+            "inspection_result": null,
+            "cargo_verified": null
+          },
+          {
+            "task_id": "fa069813-8a6d-4af9-b0bc-fd690079eae2",
+            "sequence_order": 4,
+            "step_key": "box_a_037_pick_load",
+            "primitive_type": "WAIT_FOR_LOAD",
+            "target_node": "box_a_037",
+            "item": "box_a_037",
+            "affinity_group": "cargo_box_a_037",
+            "depends_on": [
+              "box_a_037_pick_go"
+            ],
+            "required_capability": "CARRY",
+            "status": "COMPLETED",
+            "robot": "husky2",
+            "claimed_at": "2026-12-11T13:46:37.183421+00:00",
+            "completed_at": "2026-12-11T13:48:49.345532+00:00",
+            "inspection_result": null,
+            "cargo_verified": true
+          },
+          {
+            "task_id": "bb6b2f0e-5ffa-48a1-af9d-668fa8fb00b2",
+            "sequence_order": 5,
+            "step_key": "box_a_037_put_go",
+            "primitive_type": "NAVIGATE_TO",
+            "target_node": "dock",
+            "item": null,
+            "affinity_group": "cargo_box_a_037",
+            "depends_on": [
+              "box_a_037_pick_load"
+            ],
+            "required_capability": "CARRY",
+            "status": "FAILED",
+            "robot": null,
+            "claimed_at": null,
+            "completed_at": null,
+            "inspection_result": null,
+            "cargo_verified": null
+          },
+          {
+            "task_id": "ddaeb46a-4615-43b2-acf8-33d05d9b205d",
+            "sequence_order": 6,
+            "step_key": "box_a_037_put_unload",
+            "primitive_type": "WAIT_FOR_UNLOAD",
+            "target_node": "dock",
+            "item": "box_a_037",
+            "affinity_group": "cargo_box_a_037",
+            "depends_on": [
+              "box_a_037_put_go"
+            ],
+            "required_capability": "CARRY",
+            "status": "CANCELED",
+            "robot": null,
+            "claimed_at": null,
+            "completed_at": null,
+            "inspection_result": null,
+            "cargo_verified": null
+          }
+        ]
+      },
+      "run": 1,
+      "artifact": "/mnt/docker-extra/work/devvv2/docs/plans/C7-cargo-dispatch/runs/gazebo/seq-1/L_EASY_SEQUENTIAL-M0_PLUS.calls/run1-M0_PLUS-L_EASY_SEQUENTIAL.json"
+    }
+  ]
+}

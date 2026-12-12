@@ -1,0 +1,6 @@
+{"status": "RECOVERED", "cleared": ["global_costmap", "local_costmap"], "escaped": null, "moved_m": 0.0, "error": ""}
+data: '{"id": "t014", "robot": "jackal1", "box": "", "mode": "unstick", "status": "STARTED", "error": ""}'
+{"status": "RECOVERED", "cleared": ["global_costmap", "local_costmap"], "escaped": null, "moved_m": 0.0, "error": ""}
+real	0m4.303s
+data: '{"id": "t014b", "robot": "jackal1", "box": "", "mode": "unstick", "status": "STARTED", "error": ""}'
+data: '{"id": "t014b", "robot": "jackal1", "box": "", "mode": "unstick", "status": "RECOVERED", "error": ""}'

@@ -25,14 +25,14 @@ EASY = {
     "EASY_PARALLEL": plan(
         inspect("check", "dock"),
         pick("d", "box_d_006"),
-        place("dp", "box_d_006", "truck"),
+        place("dp", "box_d_006", "dock"),
         pick("a", "box_a_037"),
         place("ap", "box_a_037", "dock", "check"),
     ),
-    "EASY_SWAP": plan(
-        inspect("check", "truck"),
+    "EASY_PARALLEL_TRUCK_GATE": plan(
+        inspect("check", "dock"),
         pick("d", "box_d_006"),
-        place("dp", "box_d_006", "truck", "check"),
+        place("dp", "box_d_006", "dock", "check"),
         pick("a", "box_a_037"),
         place("ap", "box_a_037", "dock"),
     ),

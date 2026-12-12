@@ -133,7 +133,7 @@ suite)  # the whole backend suite (reference: 480 passed, 2 skipped); run alone,
   ;;
 controls)  # hand-authored plans through the real validator and sim_mock, and M0; no model involved
   svc_env; llm_env; head_info controls
-  bench controls --configs CONTROL_PARALLEL --scenarios EASY_SIMPLE,EASY_PARALLEL,EASY_SWAP,EASY_SEQUENTIAL
+  bench controls --configs CONTROL_PARALLEL --scenarios EASY_SIMPLE,EASY_PARALLEL,EASY_PARALLEL_TRUCK_GATE,EASY_SEQUENTIAL
   bench control-serialized --configs CONTROL_SEQUENTIAL --scenarios EASY_PARALLEL
   bench m0 --configs M0_RULE_BASED --scenarios EASY_SIMPLE
   ;;
@@ -141,7 +141,7 @@ pilot)  # the easy-box pilot: M2 + facts + c5_easy on the four EASY cases, 120 s
   svc_env; llm_env; head_info pilot
   nvidia-smi -q -d PERFORMANCE,POWER > "$EV/gpu-before-pilot.txt"
   warm before-m2
-  bench m2 --configs M2_CYBERSCAPE_FULL --scenarios EASY_SIMPLE,EASY_PARALLEL,EASY_SWAP,EASY_SEQUENTIAL
+  bench m2 --configs M2_CYBERSCAPE_FULL --scenarios EASY_SIMPLE,EASY_PARALLEL,EASY_PARALLEL_TRUCK_GATE,EASY_SEQUENTIAL
   nvidia-smi -q -d PERFORMANCE,POWER > "$EV/gpu-after-pilot.txt"
   docker exec $OLLAMA ollama ps >> "$EV/ollama-ps-log.txt"
   docker logs $OLLAMA 2>&1 | grep -E "GIN|n_tokens" | tail -40 > "$EV/ollama-log-pilot.txt"

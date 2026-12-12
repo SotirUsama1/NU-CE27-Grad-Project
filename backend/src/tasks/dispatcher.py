@@ -22,10 +22,10 @@ import contextlib
 import logging
 import time
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from helpers.config import get_settings
-from models import Database
 from stores.redis.RedisStore import (
     CHANNEL_MISSION_NEW,
     CHANNEL_ROBOT_IDLE,
@@ -34,6 +34,11 @@ from stores.redis.RedisStore import (
 )
 from stores.ros.RosBridgeStore import GoalStatus, NavigationResult, SegmentLease, build_goal_pose
 from stores.topo.path_reservations import PathReservations
+from tasks.cargo import handle_cargo
+from tasks.drive_failure import failure_from_result, recover_stalled_drive
+
+if TYPE_CHECKING:  # the type only: C6 constitution §1
+    from models import Database
 
 logger = logging.getLogger(__name__)
 
@@ -69,16 +74,15 @@ class Dispatcher:
         sweep_interval: float | None = None,
         excluded_edges: set[str] | None = None,
         rosbridge_client=None,
+        picker=None,  # stores.ros.pick_store.PickStore: pick.py on robots; None: a pause (C6 T021)
     ) -> None:
         self.db = db
+        self.picker = picker
         self.redis = redis_client
         self.topo_graph = topo_graph
         self.rosbridge_client = rosbridge_client
-        self.sweep_interval = (
-            sweep_interval
-            if sweep_interval is not None
-            else get_settings().DISPATCH_SWEEP_INTERVAL_S
-        )
+        default = get_settings().DISPATCH_SWEEP_INTERVAL_S
+        self.sweep_interval = default if sweep_interval is None else sweep_interval
         self.retry_cooldown_s = get_settings().DISPATCH_RETRY_COOLDOWN_S
         # Edge lock keys excluded from routing (wired to the heartbeat
         # monitor's quarantine set by the application in main.py).
@@ -415,20 +419,9 @@ class Dispatcher:
                 source_node,
                 execution,
             )
-            if result is not None and not result.success:
-                reason = "Navigation timed out" if result.timed_out else "Navigation failed"
-                if result.action == "inspect_zone":
-                    reason = result.values["reason"]
-                failure = {
-                    "status": result.status
-                    if result.status is not None
-                    else GoalStatus.STATUS_UNKNOWN,
-                    "timed_out": result.timed_out,
-                    "goal_id": result.goal_id,
-                    "node_id": task.get("target_node"),
-                    "values": result.values,
-                    "reason": reason,
-                }
+            failure = failure_from_result(result, task)
+            if failure is not None and not cancel.is_set():
+                await recover_stalled_drive(self.picker, robot_id, task, result, failure)
         except CorridorBusy:
             if cancel.is_set():
                 return
@@ -518,14 +511,9 @@ class Dispatcher:
                 await self._release_stopped_execution(execution)
             await self.db.update_robot_telemetry(robot_id, current_node=target_node)
         elif primitive in ("WAIT_FOR_LOAD", "WAIT_FOR_UNLOAD"):
-            await asyncio.sleep(get_settings().LOAD_UNLOAD_DELAY_S)
-            extra_params = {
-                "cargo_verified": True,
-                "action": primitive,
-                "handled_by": robot_id,
-                "node": target_node,
-                "item": (task.get("params") or {}).get("item"),
-            }
+            failed, extra_params = await handle_cargo(self.picker, robot_id, task)
+            if failed is not None:
+                return failed
         elif primitive == "INSPECT_ZONE":
             reason = await self._inspection_failure(target_node, source_node)
             if reason is not None:

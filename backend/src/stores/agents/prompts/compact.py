@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 from helpers.live_state import LiveState, replay
+from stores.agents.compact.carriers import with_carriers
 from stores.agents.prompts.cards import capability_cards
 from stores.agents.prompts.compact_template import COMPACT_CONTEXT, COMPACT_RETRY, COMPACT_SYSTEM
 from stores.agents.prompts.live import render_live
@@ -35,7 +36,9 @@ def build_compact_messages(
     )
     user = COMPACT_CONTEXT.format(
         location_index=render_location_summary(location_summary),
-        box_facts="\n".join(json.dumps(fact, sort_keys=True) for fact in box_facts or [])
+        box_facts="\n".join(
+            json.dumps(with_carriers(fact), sort_keys=True) for fact in box_facts or []
+        )
         or "(none)",
         live=now,
         text=text,

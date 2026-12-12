@@ -5,11 +5,11 @@ from __future__ import annotations
 import logging
 
 from helpers.box_catalog import box_conflicts
-from stores.agents.execution import plan_steps
 from stores.agents.interpretation.grounding import build_grounding_index, ground_location
 from stores.agents.interpretation.regex_intent import regex_intent
 from stores.agents.interpretation.schema import MissionIntent
 from stores.agents.state import WorkflowState
+from stores.agents.steps import plan_steps
 from stores.topo.TopoGraphStore import TopoGraphStore
 
 logger = logging.getLogger("stores.agents.interpretation")  # the name it had before the split

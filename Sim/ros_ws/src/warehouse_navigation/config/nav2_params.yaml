@@ -207,7 +207,7 @@ planner_server:
 controller_server:
   ros__parameters:
     use_sim_time: true
-    controller_frequency: 20.0          # Hz
+    controller_frequency: 10.0          # Hz
     odom_topic: odometry/filtered    # the robot's measured speed (EKF: wheels + gyroscope), /husky1/odometry/filtered
     min_x_velocity_threshold: 0.001     # m/s, smaller odometry speeds count as standing still
     min_y_velocity_threshold: 0.5       # the Husky cannot move sideways
@@ -238,9 +238,9 @@ controller_server:
       # route, keep the whole footprint clear of obstacles, head for the goal...) and drives the
       # weighted best. Unlike a pure path follower it steers around tight corners instead of stopping.
       plugin: "nav2_mppi_controller::MPPIController"
-      time_steps: 56              # 56 x 0.05 s = 2.8 s ahead
-      model_dt: 0.05              # s, same as 1 / controller_frequency
-      batch_size: 2000            # motions tried per cycle
+      time_steps: 28              # 28 x 0.1 s = 2.8 s ahead
+      model_dt: 0.1               # s, same as 1 / controller_frequency
+      batch_size: 1000            # motions tried per cycle
       vx_std: 0.2                 # spread of the tried speeds (m/s, m/s, rad/s)
       vy_std: 0.2
       wz_std: 0.4
@@ -350,7 +350,7 @@ collision_monitor:
     source_timeout: 5.0
     base_shift_correction: true    # move the points by how far the robot drove since the scan
     stop_pub_timeout: 2.0
-    polygons: [slowdown_husky, slowdown_jackal]
+    polygons: [slowdown_husky, slowdown_jackal, slowdown_mir]
     slowdown_husky:                # Husky footprint (+-0.50 x +-0.345) + 0.25 m
       type: polygon
       points: [0.75, 0.595, 0.75, -0.595, -0.75, -0.595, -0.75, 0.595]
@@ -363,6 +363,15 @@ collision_monitor:
     slowdown_jackal:               # Jackal footprint (+-0.26 x +-0.22) + 0.25 m
       type: polygon
       points: [0.51, 0.47, 0.51, -0.47, -0.51, -0.47, -0.51, 0.47]
+      action_type: slowdown
+      slowdown_ratio: 0.625
+      max_points: 3
+      visualize: true
+      polygon_pub_topic: slowdown_zone
+      enabled: false
+    slowdown_mir:                  # MiR-250 footprint (+-0.40 x +-0.29) + 0.25 m
+      type: polygon
+      points: [0.65, 0.54, 0.65, -0.54, -0.65, -0.54, -0.65, 0.54]
       action_type: slowdown
       slowdown_ratio: 0.625
       max_points: 3

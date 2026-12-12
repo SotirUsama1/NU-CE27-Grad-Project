@@ -1,0 +1,3 @@
+[gazebo-l] L_S7_1 LLM_COMPACT 20:17:30
+  the fleet did not come up (fleet-L_S7_1-LLM_COMPACT.txt)
+[gazebo-l] done 20:26:08: /mnt/docker-extra/work/devvv2/docs/plans/C7-cargo-dispatch/runs/gazebo/gui-s1-s9

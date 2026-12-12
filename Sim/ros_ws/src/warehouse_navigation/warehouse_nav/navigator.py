@@ -42,7 +42,7 @@ GOAL_CLEARANCE = 0.75         # room a goal needs all round
 ESCAPE_MARGIN = 0.15         # m beyond the planner's keep-out distance that unstick drives to
 CLOSE_ENOUGH_M = 0.5          # a trip that stalls or is given up this close to its goal counts as arrived: Nav2's
                               # controller sometimes cannot make the last small correction into its 0.25 m tolerance
-MAX_CARRY_BEHIND_M = 8.0      # a robot carrying a box hanging behind it (the Jackal) only drives this far
+MAX_CARRY_BEHIND_M = 45.0     # max trip distance when carrying a box hanging behind the robot (Zone A -> dock)
                               # (straight line): on long trips through traffic the box can be shaken off
 NEAR_STALL_S = 2.0            # simulated s: standing still (under 3 cm, 0.05 rad) within CLOSE_ENOUGH_M of the goal
                               # this long ends the trip as arrived. Else it stood ~10 s until Nav2's progress check

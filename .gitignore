@@ -20,3 +20,6 @@ backend/tests/
 /*.md
 /docs/
 Sim/**/README.md
+Sim/ros2_ws/build/
+Sim/ros2_ws/install/
+Sim/ros2_ws/log/

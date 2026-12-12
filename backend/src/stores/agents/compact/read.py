@@ -24,9 +24,12 @@ def schema_errors(exc: ValidationError) -> list[str]:
     ]
 
 
-def read_compact(data: dict, free_spots: frozenset[str] = frozenset()) -> dict[str, Any]:
+def read_compact(
+    data: dict, free_spots: frozenset[str] = frozenset(), moved: dict[str, str] | None = None
+) -> dict[str, Any]:
     """State update for a compact answer: the expanded DAG, or the errors and their stage. ``free_spots``: box
-    spots no box stands on now (helpers.live_state), where a PLACE may go without a PICK from them."""
+    spots no box stands on now, where a PLACE may go without a PICK from them; ``moved``: box -> where an earlier
+    mission put it (both helpers.live_state)."""
     try:
         plan = CompactPlan.model_validate(data)
     except ValidationError as exc:
@@ -35,7 +38,7 @@ def read_compact(data: dict, free_spots: frozenset[str] = frozenset()) -> dict[s
         errors, stage = compact_errors(plan, free_spots), "validator"
         if not errors:
             return {
-                "dag_candidate": expand_plan(plan),
+                "dag_candidate": expand_plan(plan, moved),
                 "compact_candidate": data,
                 "planning_error": None,
                 "planning_failure": None,

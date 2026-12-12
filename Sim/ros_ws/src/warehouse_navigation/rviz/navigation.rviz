@@ -134,6 +134,31 @@ Visualization Manager:
       Color: 170; 60; 255
       Line Style: Billboards
       Line Width: 0.06
+    - Class: rviz_default_plugins/RobotModel
+      Name: Other robot model
+      Enabled: true
+      Description Source: Topic
+      Description Topic:
+        Value: <other_namespace>/robot_description
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+      TF Prefix: <other_name>
+    - Class: rviz_default_plugins/RobotModel
+      Name: Third robot model
+      Enabled: true
+      Description Source: Topic
+      Description Topic:
+        Value: <third_namespace>/robot_description
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+      TF Prefix: <third_name>
+    - Class: rviz_default_plugins/MarkerArray
+      Name: Other robot labels
+      Enabled: true
+      Topic:
+        Value: <robot_namespace>/other_robots_markers
+        Durability Policy: Volatile
+        Reliability Policy: Reliable
     - Class: rviz_default_plugins/TF
       Name: TF
       Enabled: false

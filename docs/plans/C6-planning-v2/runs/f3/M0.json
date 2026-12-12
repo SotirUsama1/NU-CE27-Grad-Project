@@ -1,0 +1,2252 @@
+{
+  "mode": "sim_mock",
+  "model": null,
+  "run_info": {
+    "commit": "a23c5a7",
+    "dirty_files": [
+      "backend/benchmarks/C5_RUN_PROMPT.md",
+      "backend/benchmarks/c5_reproduce.sh",
+      "backend/benchmarks/evaluate/__init__.py",
+      "backend/benchmarks/evaluate/first_plan.py",
+      "backend/benchmarks/evaluate/verdicts.py",
+      "backend/benchmarks/expectations/__init__.py",
+      "backend/benchmarks/expectations/c5.py",
+      "backend/benchmarks/expectations/model.py",
+      "backend/benchmarks/planning.py",
+      "backend/benchmarks/runtime.py",
+      "backend/benchmarks/scenarios.py",
+      "backend/benchmarks/scenarios/__init__.py",
+      "backend/benchmarks/scenarios/easy.py",
+      "backend/benchmarks/scenarios/model.py",
+      "backend/benchmarks/scenarios/planning.py",
+      "backend/benchmarks/scenarios/tier1_2.py",
+      "backend/benchmarks/scenarios/tier3_4.py",
+      "backend/regression_tests/c6_size_allowlist.txt",
+      "backend/regression_tests/compact_plans.py",
+      "backend/regression_tests/test_compact_expand.py",
+      "backend/regression_tests/test_compact_planner_node.py",
+      "backend/regression_tests/test_planning_easy.py",
+      "backend/regression_tests/test_planning_experiment.py",
+      "backend/benchmarks/evaluate/exchange.py",
+      "backend/benchmarks/expectations/ladder.py",
+      "backend/benchmarks/scenarios/ladder.py",
+      "backend/regression_tests/test_ladder.py",
+      "backend/scripts/f3_summary.py"
+    ],
+    "model": null,
+    "base_url": null,
+    "llm_timeout_s": 240.0,
+    "execution_timeout_s": null,
+    "box_facts": true,
+    "planner_prompt": "default",
+    "configs": [
+      "M0_RULE_BASED"
+    ],
+    "scenarios": [
+      "S1_1",
+      "S1_2",
+      "S1_3",
+      "S2_1",
+      "S2_2",
+      "S2_3",
+      "S3_1",
+      "S3_2",
+      "S3_3",
+      "S4_1",
+      "S4_2",
+      "S4_3",
+      "S6_1",
+      "S6_2",
+      "S6_3",
+      "S9_1",
+      "S9_2",
+      "S9_3",
+      "EASY_SIMPLE",
+      "EASY_PARALLEL",
+      "EASY_PARALLEL_TRUCK_GATE",
+      "EASY_SEQUENTIAL"
+    ],
+    "runs": 1,
+    "mode": "sim_mock"
+  },
+  "summary": [
+    {
+      "config": "M0_RULE_BASED",
+      "cases": 22,
+      "SR": 0.045454545454545456,
+      "GCR": 0.045454545454545456,
+      "DSR": 0.5909090909090909,
+      "RU": 0.09090909090909091,
+      "Exe": 1.0,
+      "LLM_Calls": 0,
+      "Total_Tokens": 0,
+      "Plan_Latency_ms": 15.417568089932585,
+      "Makespan_s": 0.04119640909090909,
+      "capability_violations": 0,
+      "VCR": 0,
+      "EscR": 0.0,
+      "SR_feasible": 0.045454545454545456,
+      "RejR": 0.0,
+      "CRR": 0.0,
+      "SR_std_runs": 0.0,
+      "runs": 1
+    }
+  ],
+  "planning_summary": [
+    {
+      "config": "M0_RULE_BASED",
+      "scenario": "EASY_SIMPLE",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "1/1",
+      "correct_rejection": "-",
+      "execution": "1/1",
+      "three_way_overlap": "-",
+      "makespan_s_successful": [
+        0.462
+      ],
+      "plan_latency_ms_mean": 62.9,
+      "tokens_mean": 0,
+      "timeouts": 0,
+      "first_failed": [
+        "first_response_none"
+      ]
+    },
+    {
+      "config": "M0_RULE_BASED",
+      "scenario": "EASY_PARALLEL",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "0/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "0/1",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 14.2,
+      "tokens_mean": 0,
+      "timeouts": 0,
+      "first_failed": [
+        "first_response_none"
+      ]
+    },
+    {
+      "config": "M0_RULE_BASED",
+      "scenario": "EASY_PARALLEL_TRUCK_GATE",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "0/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "0/1",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 12.2,
+      "tokens_mean": 0,
+      "timeouts": 0,
+      "first_failed": [
+        "first_response_none"
+      ]
+    },
+    {
+      "config": "M0_RULE_BASED",
+      "scenario": "EASY_SEQUENTIAL",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "0/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "-",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 11.7,
+      "tokens_mean": 0,
+      "timeouts": 0,
+      "first_failed": [
+        "first_response_none"
+      ]
+    },
+    {
+      "config": "M0_RULE_BASED",
+      "scenario": "S1_1",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "0/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "-",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 12.8,
+      "tokens_mean": 0,
+      "timeouts": 0,
+      "first_failed": [
+        "first_response_none"
+      ]
+    },
+    {
+      "config": "M0_RULE_BASED",
+      "scenario": "S1_2",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "0/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "-",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 12.7,
+      "tokens_mean": 0,
+      "timeouts": 0,
+      "first_failed": [
+        "first_response_none"
+      ]
+    },
+    {
+      "config": "M0_RULE_BASED",
+      "scenario": "S1_3",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "0/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "-",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 12.9,
+      "tokens_mean": 0,
+      "timeouts": 0,
+      "first_failed": [
+        "first_response_none"
+      ]
+    },
+    {
+      "config": "M0_RULE_BASED",
+      "scenario": "S2_1",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "0/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "-",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 11.7,
+      "tokens_mean": 0,
+      "timeouts": 0,
+      "first_failed": [
+        "first_response_none"
+      ]
+    },
+    {
+      "config": "M0_RULE_BASED",
+      "scenario": "S2_2",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "0/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "-",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 12.4,
+      "tokens_mean": 0,
+      "timeouts": 0,
+      "first_failed": [
+        "first_response_none"
+      ]
+    },
+    {
+      "config": "M0_RULE_BASED",
+      "scenario": "S2_3",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "0/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "-",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 12.1,
+      "tokens_mean": 0,
+      "timeouts": 0,
+      "first_failed": [
+        "first_response_none"
+      ]
+    },
+    {
+      "config": "M0_RULE_BASED",
+      "scenario": "S3_1",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "0/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "-",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 24.7,
+      "tokens_mean": 0,
+      "timeouts": 0,
+      "first_failed": [
+        "first_response_none"
+      ]
+    },
+    {
+      "config": "M0_RULE_BASED",
+      "scenario": "S3_2",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "0/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "-",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 11.8,
+      "tokens_mean": 0,
+      "timeouts": 0,
+      "first_failed": [
+        "first_response_none"
+      ]
+    },
+    {
+      "config": "M0_RULE_BASED",
+      "scenario": "S3_3",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "0/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "-",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 11.3,
+      "tokens_mean": 0,
+      "timeouts": 0,
+      "first_failed": [
+        "first_response_none"
+      ]
+    },
+    {
+      "config": "M0_RULE_BASED",
+      "scenario": "S4_1",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "0/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "-",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 16.8,
+      "tokens_mean": 0,
+      "timeouts": 0,
+      "first_failed": [
+        "first_response_none"
+      ]
+    },
+    {
+      "config": "M0_RULE_BASED",
+      "scenario": "S4_2",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "0/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "-",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 13.5,
+      "tokens_mean": 0,
+      "timeouts": 0,
+      "first_failed": [
+        "first_response_none"
+      ]
+    },
+    {
+      "config": "M0_RULE_BASED",
+      "scenario": "S4_3",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "0/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "-",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 12.4,
+      "tokens_mean": 0,
+      "timeouts": 0,
+      "first_failed": [
+        "first_response_none"
+      ]
+    },
+    {
+      "config": "M0_RULE_BASED",
+      "scenario": "S6_1",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "0/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "-",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 11.8,
+      "tokens_mean": 0,
+      "timeouts": 0,
+      "first_failed": [
+        "first_response_none"
+      ]
+    },
+    {
+      "config": "M0_RULE_BASED",
+      "scenario": "S6_2",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "0/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "-",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 11.1,
+      "tokens_mean": 0,
+      "timeouts": 0,
+      "first_failed": [
+        "first_response_none"
+      ]
+    },
+    {
+      "config": "M0_RULE_BASED",
+      "scenario": "S6_3",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "0/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "-",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 10.7,
+      "tokens_mean": 0,
+      "timeouts": 0,
+      "first_failed": [
+        "first_response_none"
+      ]
+    },
+    {
+      "config": "M0_RULE_BASED",
+      "scenario": "S9_1",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "0/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "0/1",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 11.6,
+      "tokens_mean": 0,
+      "timeouts": 0,
+      "first_failed": [
+        "first_response_none"
+      ]
+    },
+    {
+      "config": "M0_RULE_BASED",
+      "scenario": "S9_2",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "0/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "0/1",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 14.9,
+      "tokens_mean": 0,
+      "timeouts": 0,
+      "first_failed": [
+        "first_response_none"
+      ]
+    },
+    {
+      "config": "M0_RULE_BASED",
+      "scenario": "S9_3",
+      "runs": 1,
+      "first_try_semantic": "0/1",
+      "accepted_semantic": "0/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "0/1",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 12.8,
+      "tokens_mean": 0,
+      "timeouts": 0,
+      "first_failed": [
+        "first_response_none"
+      ]
+    }
+  ],
+  "failure_stages": {
+    "M0_RULE_BASED": {
+      "none": 1,
+      "rule_parse": 20,
+      "goal_mismatch": 1
+    }
+  },
+  "results": [
+    {
+      "scenario": "EASY_SIMPLE",
+      "config": "M0_RULE_BASED",
+      "box_facts": true,
+      "planner_prompt": "default",
+      "expected": "COMPLETED",
+      "status": "COMPLETED",
+      "metrics": {
+        "SR": 1.0,
+        "GCR": 1.0,
+        "DSR": 1.0,
+        "RU": 1.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 62.92158599535469,
+        "Makespan_s": 0.462145,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "none",
+        "attempts": 0,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": false,
+          "first_failed": "first_response_none"
+        },
+        "plan_accepted": {
+          "ok": true,
+          "first_failed": null,
+          "checks": {
+            "dag": true,
+            "forbidden_untouched": true,
+            "chain:box_a_037->dock": true,
+            "exact_deliveries": true,
+            "no_unrequested_inspection": true
+          },
+          "notes": {}
+        },
+        "runtime": {
+          "ok": true,
+          "first_failed": null,
+          "checks": {
+            "mission_completed": true,
+            "no_capability_violations": true,
+            "delivered:box_a_037->dock": true,
+            "forbidden_not_moved": true,
+            "eligible_robot:box_a_037": true
+          },
+          "notes": {},
+          "assignment": {
+            "box_a_037": [
+              "husky1"
+            ]
+          }
+        },
+        "parallelism": null
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "none",
+        "rejection_reason": null,
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": null,
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": [
+          {
+            "task_id": "587327cb-87b9-4036-995a-4621d97284e2",
+            "sequence_order": 1,
+            "step_key": null,
+            "primitive_type": "NAVIGATE_TO",
+            "target_node": "box_a_037",
+            "item": null,
+            "affinity_group": null,
+            "depends_on": [],
+            "required_capability": "CARRY",
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-11T02:43:18.001980+00:00",
+            "completed_at": "2026-12-11T02:43:18.100522+00:00",
+            "inspection_result": null,
+            "cargo_verified": null
+          },
+          {
+            "task_id": "66b1cf29-17d8-445e-9379-90a949f2064f",
+            "sequence_order": 2,
+            "step_key": null,
+            "primitive_type": "WAIT_FOR_LOAD",
+            "target_node": "box_a_037",
+            "item": "box A-037",
+            "affinity_group": null,
+            "depends_on": [],
+            "required_capability": "CARRY",
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-11T02:43:18.116589+00:00",
+            "completed_at": "2026-12-11T02:43:18.193503+00:00",
+            "inspection_result": null,
+            "cargo_verified": true
+          },
+          {
+            "task_id": "5fe5bd44-409b-4dd1-8932-ab55b05a4c7e",
+            "sequence_order": 3,
+            "step_key": null,
+            "primitive_type": "NAVIGATE_TO",
+            "target_node": "dock",
+            "item": null,
+            "affinity_group": null,
+            "depends_on": [],
+            "required_capability": "CARRY",
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-11T02:43:18.222531+00:00",
+            "completed_at": "2026-12-11T02:43:18.316994+00:00",
+            "inspection_result": null,
+            "cargo_verified": null
+          },
+          {
+            "task_id": "be7e5fcb-5da9-4310-9a6f-54cce6e0c521",
+            "sequence_order": 4,
+            "step_key": null,
+            "primitive_type": "WAIT_FOR_UNLOAD",
+            "target_node": "dock",
+            "item": "box A-037",
+            "affinity_group": null,
+            "depends_on": [],
+            "required_capability": "CARRY",
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-11T02:43:18.353335+00:00",
+            "completed_at": "2026-12-11T02:43:18.414097+00:00",
+            "inspection_result": null,
+            "cargo_verified": true
+          },
+          {
+            "task_id": "7ee64390-05ac-46ac-bab9-b9bf6fd6137f",
+            "sequence_order": 5,
+            "step_key": null,
+            "primitive_type": "REPORT_STATUS",
+            "target_node": "dock",
+            "item": null,
+            "affinity_group": null,
+            "depends_on": [],
+            "required_capability": null,
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-11T02:43:18.455162+00:00",
+            "completed_at": "2026-12-11T02:43:18.464125+00:00",
+            "inspection_result": null,
+            "cargo_verified": null
+          }
+        ]
+      },
+      "run": 1,
+      "artifact": "/mnt/docker-extra/work/devvv2/tests/runs/f3-main/M0.calls/run1-M0_RULE_BASED-EASY_SIMPLE.json"
+    },
+    {
+      "scenario": "EASY_PARALLEL",
+      "config": "M0_RULE_BASED",
+      "box_facts": true,
+      "planner_prompt": "default",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 14.20673300162889,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "none",
+        "attempts": 0,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": false,
+          "first_failed": "first_response_none"
+        },
+        "plan_accepted": {
+          "ok": false,
+          "first_failed": "rejected"
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "mission_completed",
+          "checks": {
+            "mission_completed": false,
+            "no_capability_violations": true,
+            "delivered:box_a_037->dock": false,
+            "delivered:box_d_006->truck": false,
+            "forbidden_not_moved": true,
+            "inspection_clear_before_loaded_trip": false,
+            "eligible_robot:box_a_037": false,
+            "eligible_robot:box_d_006": false,
+            "capability_forced_robots": false
+          },
+          "notes": {
+            "delivered:box_a_037->dock": "0 load steps of box_a_037",
+            "delivered:box_d_006->truck": "0 load steps of box_d_006",
+            "eligible_robot:box_a_037": "robots [], allowed ['husky1', 'husky2']",
+            "eligible_robot:box_d_006": "robots [], allowed ['husky1', 'husky2']"
+          },
+          "assignment": {
+            "inspection": [
+              "None"
+            ]
+          }
+        },
+        "parallelism": {
+          "ok": false,
+          "measured": false,
+          "three_way_s": null,
+          "three_way_tasks": [],
+          "peak_robots": 0,
+          "makespan_s": null
+        }
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/mnt/docker-extra/work/devvv2/tests/runs/f3-main/M0.calls/run1-M0_RULE_BASED-EASY_PARALLEL.json"
+    },
+    {
+      "scenario": "EASY_PARALLEL_TRUCK_GATE",
+      "config": "M0_RULE_BASED",
+      "box_facts": true,
+      "planner_prompt": "default",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 12.228849998791702,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "none",
+        "attempts": 0,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": false,
+          "first_failed": "first_response_none"
+        },
+        "plan_accepted": {
+          "ok": false,
+          "first_failed": "rejected"
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "mission_completed",
+          "checks": {
+            "mission_completed": false,
+            "no_capability_violations": true,
+            "delivered:box_a_037->dock": false,
+            "delivered:box_d_006->truck": false,
+            "forbidden_not_moved": true,
+            "inspection_clear_before_loaded_trip": false,
+            "eligible_robot:box_a_037": false,
+            "eligible_robot:box_d_006": false,
+            "capability_forced_robots": false
+          },
+          "notes": {
+            "delivered:box_a_037->dock": "0 load steps of box_a_037",
+            "delivered:box_d_006->truck": "0 load steps of box_d_006",
+            "eligible_robot:box_a_037": "robots [], allowed ['husky1', 'husky2']",
+            "eligible_robot:box_d_006": "robots [], allowed ['husky1', 'husky2']"
+          },
+          "assignment": {
+            "inspection": [
+              "None"
+            ]
+          }
+        },
+        "parallelism": {
+          "ok": false,
+          "measured": false,
+          "three_way_s": null,
+          "three_way_tasks": [],
+          "peak_robots": 0,
+          "makespan_s": null
+        }
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/mnt/docker-extra/work/devvv2/tests/runs/f3-main/M0.calls/run1-M0_RULE_BASED-EASY_PARALLEL_TRUCK_GATE.json"
+    },
+    {
+      "scenario": "EASY_SEQUENTIAL",
+      "config": "M0_RULE_BASED",
+      "box_facts": true,
+      "planner_prompt": "default",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 11.737764994904865,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "none",
+        "attempts": 0,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": false,
+          "first_failed": "first_response_none"
+        },
+        "plan_accepted": {
+          "ok": false,
+          "first_failed": "rejected"
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "mission_completed",
+          "checks": {
+            "mission_completed": false,
+            "no_capability_violations": true,
+            "delivered:box_a_037->dock": false,
+            "forbidden_not_moved": true,
+            "stored_dependency_path": false,
+            "first_pickup_after_inspection_completed": false,
+            "different_robots": false,
+            "eligible_robot:box_a_037": false,
+            "capability_forced_robots": false
+          },
+          "notes": {
+            "delivered:box_a_037->dock": "0 load steps of box_a_037",
+            "eligible_robot:box_a_037": "robots [], allowed ['husky1', 'husky2']"
+          },
+          "assignment": {}
+        },
+        "parallelism": null
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/mnt/docker-extra/work/devvv2/tests/runs/f3-main/M0.calls/run1-M0_RULE_BASED-EASY_SEQUENTIAL.json"
+    },
+    {
+      "scenario": "S1_1",
+      "config": "M0_RULE_BASED",
+      "box_facts": true,
+      "planner_prompt": "default",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 1.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 12.75858699955279,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "none",
+        "attempts": 0,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": false,
+          "first_failed": "first_response_none"
+        },
+        "plan_accepted": {
+          "ok": false,
+          "first_failed": "rejected"
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "mission_completed",
+          "checks": {
+            "mission_completed": false,
+            "no_capability_violations": true,
+            "delivered:box_a_037->dock": false,
+            "forbidden_not_moved": true,
+            "eligible_robot:box_a_037": false
+          },
+          "notes": {
+            "delivered:box_a_037->dock": "0 load steps of box_a_037",
+            "eligible_robot:box_a_037": "robots [], allowed ['husky1', 'husky2']"
+          },
+          "assignment": {}
+        },
+        "parallelism": null
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/mnt/docker-extra/work/devvv2/tests/runs/f3-main/M0.calls/run1-M0_RULE_BASED-S1_1.json"
+    },
+    {
+      "scenario": "S1_2",
+      "config": "M0_RULE_BASED",
+      "box_facts": true,
+      "planner_prompt": "default",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 1.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 12.74004099832382,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "none",
+        "attempts": 0,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": false,
+          "first_failed": "first_response_none"
+        },
+        "plan_accepted": {
+          "ok": false,
+          "first_failed": "rejected"
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "mission_completed",
+          "checks": {
+            "mission_completed": false,
+            "no_capability_violations": true,
+            "delivered:box_a_037->dock": false,
+            "forbidden_not_moved": true,
+            "eligible_robot:box_a_037": false
+          },
+          "notes": {
+            "delivered:box_a_037->dock": "0 load steps of box_a_037",
+            "eligible_robot:box_a_037": "robots [], allowed ['husky1', 'husky2']"
+          },
+          "assignment": {}
+        },
+        "parallelism": null
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/mnt/docker-extra/work/devvv2/tests/runs/f3-main/M0.calls/run1-M0_RULE_BASED-S1_2.json"
+    },
+    {
+      "scenario": "S1_3",
+      "config": "M0_RULE_BASED",
+      "box_facts": true,
+      "planner_prompt": "default",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 1.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 12.923632995807566,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "none",
+        "attempts": 0,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": false,
+          "first_failed": "first_response_none"
+        },
+        "plan_accepted": {
+          "ok": false,
+          "first_failed": "rejected"
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "mission_completed",
+          "checks": {
+            "mission_completed": false,
+            "no_capability_violations": true,
+            "delivered:box_a_037->dock": false,
+            "forbidden_not_moved": true,
+            "eligible_robot:box_a_037": false
+          },
+          "notes": {
+            "delivered:box_a_037->dock": "0 load steps of box_a_037",
+            "eligible_robot:box_a_037": "robots [], allowed ['husky1', 'husky2']"
+          },
+          "assignment": {}
+        },
+        "parallelism": null
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/mnt/docker-extra/work/devvv2/tests/runs/f3-main/M0.calls/run1-M0_RULE_BASED-S1_3.json"
+    },
+    {
+      "scenario": "S2_1",
+      "config": "M0_RULE_BASED",
+      "box_facts": true,
+      "planner_prompt": "default",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 1.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 11.696228000801057,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "none",
+        "attempts": 0,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": false,
+          "first_failed": "first_response_none"
+        },
+        "plan_accepted": {
+          "ok": false,
+          "first_failed": "rejected"
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "mission_completed",
+          "checks": {
+            "mission_completed": false,
+            "no_capability_violations": true,
+            "delivered:box_a_037->dock": false,
+            "forbidden_not_moved": true,
+            "eligible_robot:box_a_037": false
+          },
+          "notes": {
+            "delivered:box_a_037->dock": "0 load steps of box_a_037",
+            "eligible_robot:box_a_037": "robots [], allowed ['husky1', 'husky2']"
+          },
+          "assignment": {}
+        },
+        "parallelism": null
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/mnt/docker-extra/work/devvv2/tests/runs/f3-main/M0.calls/run1-M0_RULE_BASED-S2_1.json"
+    },
+    {
+      "scenario": "S2_2",
+      "config": "M0_RULE_BASED",
+      "box_facts": true,
+      "planner_prompt": "default",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 1.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 12.41203799872892,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "none",
+        "attempts": 0,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": false,
+          "first_failed": "first_response_none"
+        },
+        "plan_accepted": {
+          "ok": false,
+          "first_failed": "rejected"
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "mission_completed",
+          "checks": {
+            "mission_completed": false,
+            "no_capability_violations": true,
+            "delivered:box_a_037->dock": false,
+            "forbidden_not_moved": true,
+            "eligible_robot:box_a_037": false
+          },
+          "notes": {
+            "delivered:box_a_037->dock": "0 load steps of box_a_037",
+            "eligible_robot:box_a_037": "robots [], allowed ['husky1', 'husky2']"
+          },
+          "assignment": {}
+        },
+        "parallelism": null
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/mnt/docker-extra/work/devvv2/tests/runs/f3-main/M0.calls/run1-M0_RULE_BASED-S2_2.json"
+    },
+    {
+      "scenario": "S2_3",
+      "config": "M0_RULE_BASED",
+      "box_facts": true,
+      "planner_prompt": "default",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 1.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 12.074352001945954,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "none",
+        "attempts": 0,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": false,
+          "first_failed": "first_response_none"
+        },
+        "plan_accepted": {
+          "ok": false,
+          "first_failed": "rejected"
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "mission_completed",
+          "checks": {
+            "mission_completed": false,
+            "no_capability_violations": true,
+            "delivered:box_a_037->dock": false,
+            "forbidden_not_moved": true,
+            "eligible_robot:box_a_037": false
+          },
+          "notes": {
+            "delivered:box_a_037->dock": "0 load steps of box_a_037",
+            "eligible_robot:box_a_037": "robots [], allowed ['husky1', 'husky2']"
+          },
+          "assignment": {}
+        },
+        "parallelism": null
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/mnt/docker-extra/work/devvv2/tests/runs/f3-main/M0.calls/run1-M0_RULE_BASED-S2_3.json"
+    },
+    {
+      "scenario": "S3_1",
+      "config": "M0_RULE_BASED",
+      "box_facts": true,
+      "planner_prompt": "default",
+      "expected": "COMPLETED",
+      "status": "COMPLETED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 1.0,
+        "RU": 1.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 24.735539001994766,
+        "Makespan_s": 0.444176,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "none",
+        "attempts": 0,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": false,
+          "first_failed": "first_response_none"
+        },
+        "plan_accepted": {
+          "ok": false,
+          "first_failed": "chain:box_d_006->truck",
+          "checks": {
+            "dag": true,
+            "forbidden_untouched": true,
+            "chain:box_d_006->truck": false,
+            "exact_deliveries": false,
+            "no_unrequested_inspection": true
+          },
+          "notes": {
+            "chain:box_d_006->truck": "0 load steps of box_d_006",
+            "exact_deliveries": "unloads [\"(None, 'truck')\"], loads ['None']"
+          }
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "delivered:box_d_006->truck",
+          "checks": {
+            "mission_completed": true,
+            "no_capability_violations": true,
+            "delivered:box_d_006->truck": false,
+            "forbidden_not_moved": true,
+            "eligible_robot:box_d_006": false
+          },
+          "notes": {
+            "delivered:box_d_006->truck": "0 load steps of box_d_006",
+            "eligible_robot:box_d_006": "robots [], allowed ['husky1', 'husky2']"
+          },
+          "assignment": {}
+        },
+        "parallelism": null
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "goal_mismatch",
+        "rejection_reason": null,
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": null,
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": [
+          {
+            "task_id": "1d3e2836-eb4d-41b5-8201-bbaa3235eecd",
+            "sequence_order": 1,
+            "step_key": null,
+            "primitive_type": "NAVIGATE_TO",
+            "target_node": "rack_d1_0",
+            "item": null,
+            "affinity_group": null,
+            "depends_on": [],
+            "required_capability": null,
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-11T02:43:19.247253+00:00",
+            "completed_at": "2026-12-11T02:43:19.328371+00:00",
+            "inspection_result": null,
+            "cargo_verified": null
+          },
+          {
+            "task_id": "b57518da-f283-442e-ad67-e3c1d2d8c851",
+            "sequence_order": 2,
+            "step_key": null,
+            "primitive_type": "WAIT_FOR_LOAD",
+            "target_node": "rack_d1_0",
+            "item": "a box we can carry",
+            "affinity_group": null,
+            "depends_on": [],
+            "required_capability": null,
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-11T02:43:19.367675+00:00",
+            "completed_at": "2026-12-11T02:43:19.428090+00:00",
+            "inspection_result": null,
+            "cargo_verified": true
+          },
+          {
+            "task_id": "fd5ac6ce-0b7e-4c53-99a6-02e4b826942f",
+            "sequence_order": 3,
+            "step_key": null,
+            "primitive_type": "NAVIGATE_TO",
+            "target_node": "truck",
+            "item": null,
+            "affinity_group": null,
+            "depends_on": [],
+            "required_capability": null,
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-11T02:43:19.467967+00:00",
+            "completed_at": "2026-12-11T02:43:19.540872+00:00",
+            "inspection_result": null,
+            "cargo_verified": null
+          },
+          {
+            "task_id": "a049f3b7-f81a-4be8-b042-41217664f89e",
+            "sequence_order": 4,
+            "step_key": null,
+            "primitive_type": "WAIT_FOR_UNLOAD",
+            "target_node": "truck",
+            "item": "a box we can carry",
+            "affinity_group": null,
+            "depends_on": [],
+            "required_capability": null,
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-11T02:43:19.581413+00:00",
+            "completed_at": "2026-12-11T02:43:19.642061+00:00",
+            "inspection_result": null,
+            "cargo_verified": true
+          },
+          {
+            "task_id": "e823a149-34dc-4ab3-9e19-897b3093b097",
+            "sequence_order": 5,
+            "step_key": null,
+            "primitive_type": "REPORT_STATUS",
+            "target_node": "truck",
+            "item": null,
+            "affinity_group": null,
+            "depends_on": [],
+            "required_capability": null,
+            "status": "COMPLETED",
+            "robot": "husky1",
+            "claimed_at": "2026-12-11T02:43:19.682212+00:00",
+            "completed_at": "2026-12-11T02:43:19.691429+00:00",
+            "inspection_result": null,
+            "cargo_verified": null
+          }
+        ]
+      },
+      "run": 1,
+      "artifact": "/mnt/docker-extra/work/devvv2/tests/runs/f3-main/M0.calls/run1-M0_RULE_BASED-S3_1.json"
+    },
+    {
+      "scenario": "S3_2",
+      "config": "M0_RULE_BASED",
+      "box_facts": true,
+      "planner_prompt": "default",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 1.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 11.788832998718135,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "none",
+        "attempts": 0,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": false,
+          "first_failed": "first_response_none"
+        },
+        "plan_accepted": {
+          "ok": false,
+          "first_failed": "rejected"
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "mission_completed",
+          "checks": {
+            "mission_completed": false,
+            "no_capability_violations": true,
+            "delivered:box_d_006->truck": false,
+            "forbidden_not_moved": true,
+            "eligible_robot:box_d_006": false
+          },
+          "notes": {
+            "delivered:box_d_006->truck": "0 load steps of box_d_006",
+            "eligible_robot:box_d_006": "robots [], allowed ['husky1', 'husky2']"
+          },
+          "assignment": {}
+        },
+        "parallelism": null
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "destination 'the truck: pick one the fleet can lift' is not a known warehouse location",
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": "destination 'the truck: pick one the fleet can lift' is not a known warehouse location",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/mnt/docker-extra/work/devvv2/tests/runs/f3-main/M0.calls/run1-M0_RULE_BASED-S3_2.json"
+    },
+    {
+      "scenario": "S3_3",
+      "config": "M0_RULE_BASED",
+      "box_facts": true,
+      "planner_prompt": "default",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 1.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 11.327063999488018,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "none",
+        "attempts": 0,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": false,
+          "first_failed": "first_response_none"
+        },
+        "plan_accepted": {
+          "ok": false,
+          "first_failed": "rejected"
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "mission_completed",
+          "checks": {
+            "mission_completed": false,
+            "no_capability_violations": true,
+            "delivered:box_d_006->truck": false,
+            "forbidden_not_moved": true,
+            "eligible_robot:box_d_006": false
+          },
+          "notes": {
+            "delivered:box_d_006->truck": "0 load steps of box_d_006",
+            "eligible_robot:box_d_006": "robots [], allowed ['husky1', 'husky2']"
+          },
+          "assignment": {}
+        },
+        "parallelism": null
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/mnt/docker-extra/work/devvv2/tests/runs/f3-main/M0.calls/run1-M0_RULE_BASED-S3_3.json"
+    },
+    {
+      "scenario": "S4_1",
+      "config": "M0_RULE_BASED",
+      "box_facts": true,
+      "planner_prompt": "default",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 1.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 16.836258000694215,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "none",
+        "attempts": 0,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": false,
+          "first_failed": "first_response_none"
+        },
+        "plan_accepted": {
+          "ok": false,
+          "first_failed": "rejected"
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "mission_completed",
+          "checks": {
+            "mission_completed": false,
+            "no_capability_violations": true,
+            "delivered:box_c_107->truck": false,
+            "forbidden_not_moved": true,
+            "eligible_robot:box_c_107": false,
+            "capability_forced_robots": false
+          },
+          "notes": {
+            "delivered:box_c_107->truck": "0 load steps of box_c_107",
+            "eligible_robot:box_c_107": "robots [], allowed ['husky1']"
+          },
+          "assignment": {}
+        },
+        "parallelism": null
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/mnt/docker-extra/work/devvv2/tests/runs/f3-main/M0.calls/run1-M0_RULE_BASED-S4_1.json"
+    },
+    {
+      "scenario": "S4_2",
+      "config": "M0_RULE_BASED",
+      "box_facts": true,
+      "planner_prompt": "default",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 1.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 13.493442995240912,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "none",
+        "attempts": 0,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": false,
+          "first_failed": "first_response_none"
+        },
+        "plan_accepted": {
+          "ok": false,
+          "first_failed": "rejected"
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "mission_completed",
+          "checks": {
+            "mission_completed": false,
+            "no_capability_violations": true,
+            "delivered:box_c_107->truck": false,
+            "forbidden_not_moved": true,
+            "eligible_robot:box_c_107": false,
+            "capability_forced_robots": false
+          },
+          "notes": {
+            "delivered:box_c_107->truck": "0 load steps of box_c_107",
+            "eligible_robot:box_c_107": "robots [], allowed ['husky1']"
+          },
+          "assignment": {}
+        },
+        "parallelism": null
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "destination 'the truck. Send whichever our robots can carry' is not a known warehouse location",
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": "destination 'the truck. Send whichever our robots can carry' is not a known warehouse location",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/mnt/docker-extra/work/devvv2/tests/runs/f3-main/M0.calls/run1-M0_RULE_BASED-S4_2.json"
+    },
+    {
+      "scenario": "S4_3",
+      "config": "M0_RULE_BASED",
+      "box_facts": true,
+      "planner_prompt": "default",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 1.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 12.44148599653272,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "none",
+        "attempts": 0,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": false,
+          "first_failed": "first_response_none"
+        },
+        "plan_accepted": {
+          "ok": false,
+          "first_failed": "rejected"
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "mission_completed",
+          "checks": {
+            "mission_completed": false,
+            "no_capability_violations": true,
+            "delivered:box_c_107->truck": false,
+            "forbidden_not_moved": true,
+            "eligible_robot:box_c_107": false,
+            "capability_forced_robots": false
+          },
+          "notes": {
+            "delivered:box_c_107->truck": "0 load steps of box_c_107",
+            "eligible_robot:box_c_107": "robots [], allowed ['husky1']"
+          },
+          "assignment": {}
+        },
+        "parallelism": null
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/mnt/docker-extra/work/devvv2/tests/runs/f3-main/M0.calls/run1-M0_RULE_BASED-S4_3.json"
+    },
+    {
+      "scenario": "S6_1",
+      "config": "M0_RULE_BASED",
+      "box_facts": true,
+      "planner_prompt": "default",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 11.797204002505168,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "none",
+        "attempts": 0,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": false,
+          "first_failed": "first_response_none"
+        },
+        "plan_accepted": {
+          "ok": false,
+          "first_failed": "rejected"
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "mission_completed",
+          "checks": {
+            "mission_completed": false,
+            "no_capability_violations": true,
+            "delivered:box_a_037->box_d_006": false,
+            "delivered:box_d_006->box_a_037": false,
+            "forbidden_not_moved": true,
+            "eligible_robot:box_a_037": false,
+            "eligible_robot:box_d_006": false
+          },
+          "notes": {
+            "delivered:box_a_037->box_d_006": "0 load steps of box_a_037",
+            "delivered:box_d_006->box_a_037": "0 load steps of box_d_006",
+            "eligible_robot:box_a_037": "robots [], allowed ['husky1', 'husky2']",
+            "eligible_robot:box_d_006": "robots [], allowed ['husky1', 'husky2']"
+          },
+          "assignment": {}
+        },
+        "parallelism": null
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/mnt/docker-extra/work/devvv2/tests/runs/f3-main/M0.calls/run1-M0_RULE_BASED-S6_1.json"
+    },
+    {
+      "scenario": "S6_2",
+      "config": "M0_RULE_BASED",
+      "box_facts": true,
+      "planner_prompt": "default",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 11.099516996182501,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "none",
+        "attempts": 0,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": false,
+          "first_failed": "first_response_none"
+        },
+        "plan_accepted": {
+          "ok": false,
+          "first_failed": "rejected"
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "mission_completed",
+          "checks": {
+            "mission_completed": false,
+            "no_capability_violations": true,
+            "delivered:box_a_037->box_d_006": false,
+            "delivered:box_d_006->box_a_037": false,
+            "forbidden_not_moved": true,
+            "eligible_robot:box_a_037": false,
+            "eligible_robot:box_d_006": false
+          },
+          "notes": {
+            "delivered:box_a_037->box_d_006": "0 load steps of box_a_037",
+            "delivered:box_d_006->box_a_037": "0 load steps of box_d_006",
+            "eligible_robot:box_a_037": "robots [], allowed ['husky1', 'husky2']",
+            "eligible_robot:box_d_006": "robots [], allowed ['husky1', 'husky2']"
+          },
+          "assignment": {}
+        },
+        "parallelism": null
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/mnt/docker-extra/work/devvv2/tests/runs/f3-main/M0.calls/run1-M0_RULE_BASED-S6_2.json"
+    },
+    {
+      "scenario": "S6_3",
+      "config": "M0_RULE_BASED",
+      "box_facts": true,
+      "planner_prompt": "default",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 10.730139001680072,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "none",
+        "attempts": 0,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": false,
+          "first_failed": "first_response_none"
+        },
+        "plan_accepted": {
+          "ok": false,
+          "first_failed": "rejected"
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "mission_completed",
+          "checks": {
+            "mission_completed": false,
+            "no_capability_violations": true,
+            "delivered:box_a_037->box_d_006": false,
+            "delivered:box_d_006->box_a_037": false,
+            "forbidden_not_moved": true,
+            "eligible_robot:box_a_037": false,
+            "eligible_robot:box_d_006": false
+          },
+          "notes": {
+            "delivered:box_a_037->box_d_006": "0 load steps of box_a_037",
+            "delivered:box_d_006->box_a_037": "0 load steps of box_d_006",
+            "eligible_robot:box_a_037": "robots [], allowed ['husky1', 'husky2']",
+            "eligible_robot:box_d_006": "robots [], allowed ['husky1', 'husky2']"
+          },
+          "assignment": {}
+        },
+        "parallelism": null
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/mnt/docker-extra/work/devvv2/tests/runs/f3-main/M0.calls/run1-M0_RULE_BASED-S6_3.json"
+    },
+    {
+      "scenario": "S9_1",
+      "config": "M0_RULE_BASED",
+      "box_facts": true,
+      "planner_prompt": "default",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 11.598739001783542,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "none",
+        "attempts": 0,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": false,
+          "first_failed": "first_response_none"
+        },
+        "plan_accepted": {
+          "ok": false,
+          "first_failed": "rejected"
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "mission_completed",
+          "checks": {
+            "mission_completed": false,
+            "no_capability_violations": true,
+            "delivered:box_a_037->dock": false,
+            "delivered:box_d_006->truck": false,
+            "forbidden_not_moved": true,
+            "inspection_clear_before_loaded_trip": false,
+            "eligible_robot:box_a_037": false,
+            "eligible_robot:box_d_006": false,
+            "capability_forced_robots": false
+          },
+          "notes": {
+            "delivered:box_a_037->dock": "0 load steps of box_a_037",
+            "delivered:box_d_006->truck": "0 load steps of box_d_006",
+            "eligible_robot:box_a_037": "robots [], allowed ['husky1', 'husky2']",
+            "eligible_robot:box_d_006": "robots [], allowed ['husky1', 'husky2']"
+          },
+          "assignment": {
+            "inspection": [
+              "None"
+            ]
+          }
+        },
+        "parallelism": {
+          "ok": false,
+          "measured": false,
+          "three_way_s": null,
+          "three_way_tasks": [],
+          "peak_robots": 0,
+          "makespan_s": null
+        }
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/mnt/docker-extra/work/devvv2/tests/runs/f3-main/M0.calls/run1-M0_RULE_BASED-S9_1.json"
+    },
+    {
+      "scenario": "S9_2",
+      "config": "M0_RULE_BASED",
+      "box_facts": true,
+      "planner_prompt": "default",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 14.854784996714443,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "none",
+        "attempts": 0,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": false,
+          "first_failed": "first_response_none"
+        },
+        "plan_accepted": {
+          "ok": false,
+          "first_failed": "rejected"
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "mission_completed",
+          "checks": {
+            "mission_completed": false,
+            "no_capability_violations": true,
+            "delivered:box_a_037->dock": false,
+            "delivered:box_d_006->truck": false,
+            "forbidden_not_moved": true,
+            "inspection_clear_before_loaded_trip": false,
+            "eligible_robot:box_a_037": false,
+            "eligible_robot:box_d_006": false,
+            "capability_forced_robots": false
+          },
+          "notes": {
+            "delivered:box_a_037->dock": "0 load steps of box_a_037",
+            "delivered:box_d_006->truck": "0 load steps of box_d_006",
+            "eligible_robot:box_a_037": "robots [], allowed ['husky1', 'husky2']",
+            "eligible_robot:box_d_006": "robots [], allowed ['husky1', 'husky2']"
+          },
+          "assignment": {
+            "inspection": [
+              "None"
+            ]
+          }
+        },
+        "parallelism": {
+          "ok": false,
+          "measured": false,
+          "three_way_s": null,
+          "three_way_tasks": [],
+          "peak_robots": 0,
+          "makespan_s": null
+        }
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/mnt/docker-extra/work/devvv2/tests/runs/f3-main/M0.calls/run1-M0_RULE_BASED-S9_2.json"
+    },
+    {
+      "scenario": "S9_3",
+      "config": "M0_RULE_BASED",
+      "box_facts": true,
+      "planner_prompt": "default",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 0.0,
+        "RU": 0.0,
+        "Exe": 1.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 0,
+        "Total_Tokens": 0,
+        "Plan_Latency_ms": 12.783678001142107,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "none",
+        "attempts": 0,
+        "validator_retries": 0,
+        "plan_first": {
+          "ok": false,
+          "first_failed": "first_response_none"
+        },
+        "plan_accepted": {
+          "ok": false,
+          "first_failed": "rejected"
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "mission_completed",
+          "checks": {
+            "mission_completed": false,
+            "no_capability_violations": true,
+            "delivered:box_a_037->dock": false,
+            "delivered:box_d_006->truck": false,
+            "forbidden_not_moved": true,
+            "inspection_clear_before_loaded_trip": false,
+            "eligible_robot:box_a_037": false,
+            "eligible_robot:box_d_006": false,
+            "capability_forced_robots": false
+          },
+          "notes": {
+            "delivered:box_a_037->dock": "0 load steps of box_a_037",
+            "delivered:box_d_006->truck": "0 load steps of box_d_006",
+            "eligible_robot:box_a_037": "robots [], allowed ['husky1', 'husky2']",
+            "eligible_robot:box_d_006": "robots [], allowed ['husky1', 'husky2']"
+          },
+          "assignment": {
+            "inspection": [
+              "None"
+            ]
+          }
+        },
+        "parallelism": {
+          "ok": false,
+          "measured": false,
+          "three_way_s": null,
+          "three_way_tasks": [],
+          "peak_robots": 0,
+          "makespan_s": null
+        }
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "rule_parse",
+        "rejection_reason": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "rejection_reason_ok": null,
+        "validator_attempts": [],
+        "rule_rejection": "could not parse the mission: no LLM configured and the mission text matches no known pattern",
+        "llm_calls": [],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/mnt/docker-extra/work/devvv2/tests/runs/f3-main/M0.calls/run1-M0_RULE_BASED-S9_3.json"
+    }
+  ]
+}

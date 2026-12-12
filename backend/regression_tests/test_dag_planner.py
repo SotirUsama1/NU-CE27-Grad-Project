@@ -31,7 +31,7 @@ FLEET = [
         "id": "jackal1",
         "robot_type": "jackal",
         "status": "IDLE",
-        "current_node": "truck",
+        "current_node": "staging",
         "capabilities": ["NAVIGATE", "INSPECT", "SCOUT"],
         "specs": {"max_payload_kg": 10, "arm": "none", "supported_shapes": ["small_box"]},
     },
@@ -218,14 +218,14 @@ async def test_infeasible_or_empty_plan_rejects_without_correction(topo, plan):
 
 
 @pytest.mark.parametrize(
-    "text", ["Go to an available shipping dock.", "Go to the dock or the truck."]
+    "text", ["Go to an available shipping dock.", "Go to the dock or the staging area."]
 )
 def test_quarantine_feedback_lists_available_same_type_nodes_and_honors_fixed_request(topo, text):
     plan = PlannedMissionDAG.model_validate(navigate_plan("shipping dock conveyor"))
     grounded, errors = validate_dag(plan, topo, FLEET, ["dock"], text=text)
     assert grounded is None
     assert errors == [
-        "Step 'go' targets quarantined or blocked node 'dock'. Available dock nodes: truck."
+        "Step 'go' targets quarantined or blocked node 'dock'. Available dock nodes: staging."
     ]
     grounded, errors = validate_dag(
         plan, topo, FLEET, ["dock"], text="Go to the shipping dock conveyor."
@@ -292,25 +292,25 @@ def test_validator_rejects_broken_dependencies_and_domain_semantics(topo, mistak
 
 
 def test_contingency_labels_are_grounded_and_fallback_is_checked(topo):
-    plan = navigate_plan("truck")
+    plan = navigate_plan("staging")
     rule = {
         "trigger_node": "shipping dock conveyor",
         "condition": "BLOCKED",
-        "fallback_node": "delivery truck",
+        "fallback_node": "dock staging area beside the conveyor",
         "requires_inspection": True,
     }
     plan["contingency_rules"] = [rule]
     grounded, errors = validate_dag(PlannedMissionDAG.model_validate(plan), topo, FLEET, ["dock"])
     assert errors == []
     assert grounded and grounded["contingency_rules"] == [
-        {**rule, "trigger_node": "dock", "fallback_node": "truck"}
+        {**rule, "trigger_node": "dock", "fallback_node": "staging"}
     ]
 
-    rule["fallback_node"] = "truck 99"
+    rule["fallback_node"] = "staging 99"
     grounded, errors = validate_dag(PlannedMissionDAG.model_validate(plan), topo, FLEET, ["dock"])
     assert grounded is None
     assert errors == [
-        "Contingency 1 fallback location 'truck 99' is not a known node ID or exact label."
+        "Contingency 1 fallback location 'staging 99' is not a known node ID or exact label."
     ]
 
 
@@ -329,19 +329,19 @@ async def test_worker_persists_fresh_and_resumes_interrupted_parsed_dag(
     worker = MissionWorker(db=db, topo=topo, redis_client=redis, llm=llm)
     text = "Inspect the shipping dock conveyor while picking up box_a_037, then deliver."
     try:
-        await redis.set_quarantine("truck", [])
+        await redis.set_quarantine("staging", [])
         await redis.redis.set("sim:zone_blocked:zone_b", "1")
         fresh = await worker.handle_message(
             {"channel": CHANNEL_MISSION_NEW, "data": {"text": text}}
         )
     finally:
-        await redis.clear_quarantine("truck", [])
+        await redis.clear_quarantine("staging", [])
         await redis.redis.delete("sim:zone_blocked:zone_b")
 
     assert fresh and fresh["status"] == "PLANNED"
     system_prompt = llm.messages[0][0][1]
     assert json.dumps(FLEET, sort_keys=True) in system_prompt
-    assert '["truck", "zone_b"]' in system_prompt
+    assert '["staging", "zone_b"]' in system_prompt
     assert "box_a_037" in system_prompt
 
     mission_id = fresh["mission_id"]

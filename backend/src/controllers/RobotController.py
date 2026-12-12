@@ -12,27 +12,13 @@ from stores.ros import RosBridgeStore
 from .BaseController import BaseController
 
 logger = logging.getLogger(__name__)
+PROFILE = ("id", "status", "current_node", "robot_type", "capabilities", "specs")
+LISTED = (*PROFILE, "x", "y", "yaw", "assigned_mission_id", "updated_at")
 
 
 class RobotController(BaseController):
     async def list_robots(self, db: Database) -> list[dict[str, Any]]:
-        robots = await db.list_all_robots()
-        return [
-            {
-                "id": r["id"],
-                "status": r["status"],
-                "current_node": r["current_node"],
-                "robot_type": r.get("robot_type"),
-                "capabilities": r.get("capabilities"),
-                "specs": r.get("specs"),
-                "x": r.get("x"),
-                "y": r.get("y"),
-                "yaw": r.get("yaw"),
-                "assigned_mission_id": r.get("assigned_mission_id"),
-                "updated_at": r.get("updated_at"),
-            }
-            for r in robots
-        ]
+        return [{key: r.get(key) for key in LISTED} for r in await db.list_all_robots()]
 
     async def register_robot(
         self,
@@ -47,10 +33,7 @@ class RobotController(BaseController):
     ) -> dict[str, Any]:
         robot_id = robot_id.strip()
         if not robot_id:
-            raise self.error(
-                ResponseSignal.UNPROCESSABLE,
-                detail="robot_id must not be empty.",
-            )
+            raise self.error(ResponseSignal.UNPROCESSABLE, detail="robot_id must not be empty.")
 
         explicit = robot_type is not None or capabilities is not None or specs is not None
         # The fleet catalog is read only when the caller gave no profile of its own.
@@ -75,23 +58,12 @@ class RobotController(BaseController):
         robot = await db.get_robot(robot_id)
         if robot is None:
             raise self.error(ResponseSignal.NOT_FOUND, detail=f"Robot '{robot_id}' not found.")
-        return {
-            "id": robot["id"],
-            "status": robot["status"],
-            "current_node": robot["current_node"],
-            "robot_type": robot.get("robot_type"),
-            "capabilities": robot.get("capabilities"),
-            "specs": robot.get("specs"),
-        }
+        return {key: robot.get(key) for key in PROFILE}
 
     async def resume_robot(self, robot_id: str, db: Database, redis: RedisStore) -> dict[str, Any]:
         robot = await db.get_robot(robot_id)
         if robot is None:
-            raise self.error(
-                ResponseSignal.NOT_FOUND,
-                detail=f"Robot '{robot_id}' not found.",
-            )
-
+            raise self.error(ResponseSignal.NOT_FOUND, detail=f"Robot '{robot_id}' not found.")
         if robot["status"] != "MAINTENANCE":
             raise self.error(
                 ResponseSignal.CONFLICT,

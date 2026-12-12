@@ -5804,8 +5804,8 @@
       "weight": 1.04
     },
     {
-      "from": "truck",
-      "key": "lock:edge:cross_D_v5_n171_truck",
+      "from": "staging",
+      "key": "lock:edge:cross_D_v5_n171_staging",
       "single_lane": true,
       "to": "cross_D_v5_n171",
       "weight": 5.418
@@ -10917,6 +10917,10 @@
       "zone": "D"
     },
     "dock": {
+      "aliases": [
+        "delivery truck",
+        "truck"
+      ],
       "capacity": 1,
       "label": "shipping dock conveyor",
       "type": "dock",
@@ -12172,9 +12176,9 @@
       "y": 20.655,
       "zone": "D"
     },
-    "truck": {
+    "staging": {
       "capacity": 1,
-      "label": "delivery truck",
+      "label": "dock staging area beside the conveyor",
       "type": "dock",
       "x": 0.16,
       "y": 26.4,

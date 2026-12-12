@@ -10,10 +10,10 @@ import yaml
 from test_stress_failures import BACKEND
 from test_stress_failures import services as postgres_redis_services
 
+from benchmarks.expectations import EXPECTATIONS
 from benchmarks.planning import (
     EASY_FIXTURE_FACTS,
     EASY_YAML,
-    EXPECTATIONS,
     control_dag,
     evaluate_parallelism,
     evaluate_plan,
@@ -126,12 +126,12 @@ def test_easy_cases_are_opt_in_and_selected_by_id_only():
     assert [case.id for case in EASY_SCENARIOS] == [
         "EASY_SIMPLE",
         "EASY_PARALLEL",
-        "EASY_SWAP",
+        "EASY_PARALLEL_TRUCK_GATE",
         "EASY_SEQUENTIAL",
     ]
     assert all(case.opt_in for case in EASY_SCENARIOS)
     assert ALL_SCENARIOS[:12] == SCENARIOS and len(SCENARIOS) == 12
-    swap, parallel = TEXT["EASY_SWAP"], TEXT["EASY_PARALLEL"]
+    swap, parallel = TEXT["EASY_PARALLEL_TRUCK_GATE"], TEXT["EASY_PARALLEL"]
     assert swap.split(". ")[0] == parallel.split(". ")[0]  # same cargo and destinations
 
 
@@ -196,14 +196,14 @@ def test_sequential_mutations_fail_their_check(case, change, failed):
 
 
 def test_a_swap_that_still_gates_the_dock_fails():
-    verdict = evaluate_plan(steps("EASY_PARALLEL"), EXPECTATIONS["EASY_SWAP"])
+    verdict = evaluate_plan(steps("EASY_PARALLEL"), EXPECTATIONS["EASY_PARALLEL_TRUCK_GATE"])
     assert not verdict["ok"]
-    assert verdict["first_failed"] == "one_inspection_at_node"
-    moved = steps("EASY_SWAP")  # inspection at the truck, but the dock trip waits for it
+    assert verdict["first_failed"] == "inspection_before_loaded_trip"
+    moved = steps("EASY_PARALLEL_TRUCK_GATE")  # inspected at the truck; the dock trip waits
     rows = by_key(moved)
     rows["truck_trip"]["depends_on"] = ["truck_load"]
     rows["dock_trip"]["depends_on"].append("scout_inspect")
-    verdict = evaluate_plan(moved, EXPECTATIONS["EASY_SWAP"])
+    verdict = evaluate_plan(moved, EXPECTATIONS["EASY_PARALLEL_TRUCK_GATE"])
     assert verdict["first_failed"] == "inspection_before_loaded_trip"
     assert not verdict["checks"]["other_shipment_not_gated"]
 
@@ -414,7 +414,7 @@ async def _control(services, monkeypatch, case, config):
 
 @pytest.mark.asyncio
 async def test_easy_controls_validate_and_execute(services, monkeypatch):
-    for case in ("EASY_SIMPLE", "EASY_PARALLEL", "EASY_SWAP", "EASY_SEQUENTIAL"):
+    for case in ("EASY_SIMPLE", "EASY_PARALLEL", "EASY_PARALLEL_TRUCK_GATE", "EASY_SEQUENTIAL"):
         result = await _control(services, monkeypatch, case, "CONTROL_PARALLEL")
         verdict = result["planning"]
         assert result["status"] == "COMPLETED", (case, result["trace"]["failure_stage"])
@@ -426,7 +426,7 @@ async def test_easy_controls_validate_and_execute(services, monkeypatch):
             assert sequence["inspection"]["robot"] == "jackal1"
             assert sequence["first_cargo_task"]["robot"] in ("husky1", "husky2")
             assert sequence["first_is_pickup_navigation"]
-        if case in ("EASY_PARALLEL", "EASY_SWAP"):
+        if case in ("EASY_PARALLEL", "EASY_PARALLEL_TRUCK_GATE"):
             assert verdict["parallelism"]["measured"]
 
 

@@ -1,0 +1,360 @@
+{
+  "mode": "gazebo",
+  "model": "qwen2.5:7b-instruct",
+  "run_info": {
+    "commit": "a23c5a7",
+    "dirty_files": [
+      "backend/benchmarks/C5_RUN_PROMPT.md",
+      "backend/benchmarks/box_feasibility.py",
+      "backend/benchmarks/c5_reproduce.sh",
+      "backend/benchmarks/evaluate/__init__.py",
+      "backend/benchmarks/evaluate/exchange.py",
+      "backend/benchmarks/evaluate/first_plan.py",
+      "backend/benchmarks/evaluate/plan_checks.py",
+      "backend/benchmarks/evaluate/verdicts.py",
+      "backend/benchmarks/expectations/__init__.py",
+      "backend/benchmarks/expectations/c5.py",
+      "backend/benchmarks/expectations/heldout_claude.py",
+      "backend/benchmarks/expectations/ladder.py",
+      "backend/benchmarks/expectations/model.py",
+      "backend/benchmarks/faults.py",
+      "backend/benchmarks/metrics.py",
+      "backend/benchmarks/planning.py",
+      "backend/benchmarks/rules/__init__.py",
+      "backend/benchmarks/rules/items.py",
+      "backend/benchmarks/rules/message.py",
+      "backend/benchmarks/rules/plan.py",
+      "backend/benchmarks/rules/planner.py",
+      "backend/benchmarks/rules/words.py",
+      "backend/benchmarks/run_benchmark.py",
+      "backend/benchmarks/runtime.py",
+      "backend/benchmarks/scenarios.py",
+      "backend/benchmarks/scenarios/__init__.py",
+      "backend/benchmarks/scenarios/easy.py",
+      "backend/benchmarks/scenarios/gazebo_l.py",
+      "backend/benchmarks/scenarios/heldout_claude.py",
+      "backend/benchmarks/scenarios/heldout_claude_texts.py",
+      "backend/benchmarks/scenarios/ladder.py",
+      "backend/benchmarks/scenarios/ladder_f5.py",
+      "backend/benchmarks/scenarios/model.py",
+      "backend/benchmarks/scenarios/planning.py",
+      "backend/benchmarks/scenarios/stall.py",
+      "backend/benchmarks/scenarios/tier1_2.py",
+      "backend/benchmarks/scenarios/tier3_4.py",
+      "backend/benchmarks/scripted.py",
+      "backend/benchmarks/sim_picker.py",
+      "backend/data/topo_graph.json",
+      "backend/regression_tests/c6_layer_allowlist.txt",
+      "backend/regression_tests/c6_size_allowlist.txt",
+      "backend/regression_tests/cargo_trips.py",
+      "backend/regression_tests/compact_plans.py",
+      "backend/regression_tests/test_box_requirements.py",
+      "backend/regression_tests/test_c2b_followup.py",
+      "backend/regression_tests/test_cargo_claim.py",
+      "backend/regression_tests/test_cargo_claim_release.py",
+      "backend/regression_tests/test_cargo_claim_swap.py",
+      "backend/regression_tests/test_cargo_holding.py",
+      "backend/regression_tests/test_carriers.py",
+      "backend/regression_tests/test_compact_expand.py",
+      "backend/regression_tests/test_compact_planner_node.py",
+      "backend/regression_tests/test_dag_planner.py",
+      "backend/regression_tests/test_dag_recovery.py",
+      "backend/regression_tests/test_drive_recovery.py",
+      "backend/regression_tests/test_f3_summary.py",
+      "backend/regression_tests/test_gazebo_cases.py",
+      "backend/regression_tests/test_heldout_claude.py",
+      "backend/regression_tests/test_ladder.py",
+      "backend/regression_tests/test_live_pick.py",
+      "backend/regression_tests/test_llm_client.py",
+      "backend/regression_tests/test_m0_plus.py",
+      "backend/regression_tests/test_partial_plans.py",
+      "backend/regression_tests/test_pick_fail.py",
+      "backend/regression_tests/test_planning_easy.py",
+      "backend/regression_tests/test_planning_experiment.py",
+      "backend/regression_tests/test_robot_cargo.py",
+      "backend/regression_tests/test_truck_alias.py",
+      "backend/scripts/f3_summary.py",
+      "backend/src/controllers/MissionController.py",
+      "backend/src/controllers/OverrideController.py",
+      "backend/src/controllers/RobotController.py",
+      "backend/src/fleet_services.py",
+      "backend/src/helpers/config.py",
+      "backend/src/lifespan.py",
+      "backend/src/main.py",
+      "backend/src/models/MissionModel.py",
+      "backend/src/models/RobotModel.py",
+      "backend/src/models/TaskModel.py",
+      "backend/src/models/__init__.py",
+      "backend/src/models/cargo_busy_sql.py",
+      "backend/src/models/claim_sql.py",
+      "backend/src/models/eligible_sql.py",
+      "backend/src/models/mission_cancellation.py",
+      "backend/src/models/mission_completion.py",
+      "backend/src/models/mission_plan.py",
+      "backend/src/models/robot_status.py",
+      "backend/src/models/robot_telemetry.py",
+      "backend/src/models/task_failures.py",
+      "backend/src/models/task_queries.py",
+      "backend/src/stores/agents/__init__.py",
+      "backend/src/stores/agents/cargo_holding.py",
+      "backend/src/stores/agents/cargo_segments.py",
+      "backend/src/stores/agents/compact/carriers.py",
+      "backend/src/stores/agents/compact/expand.py",
+      "backend/src/stores/agents/compact/read.py",
+      "backend/src/stores/agents/compact/rejections.py",
+      "backend/src/stores/agents/compact/rules.py",
+      "backend/src/stores/agents/compact/schema.py",
+      "backend/src/stores/agents/execution.py",
+      "backend/src/stores/agents/failure_event.py",
+      "backend/src/stores/agents/graph.py",
+      "backend/src/stores/agents/interpretation/grounding.py",
+      "backend/src/stores/agents/interpretation/planner_node.py",
+      "backend/src/stores/agents/interpretation/rule_node.py",
+      "backend/src/stores/agents/interpretation/schema.py",
+      "backend/src/stores/agents/prompts/compact.py",
+      "backend/src/stores/agents/prompts/compact_template.py",
+      "backend/src/stores/agents/prompts/locations.py",
+      "backend/src/stores/agents/replan.py",
+      "backend/src/stores/agents/robot_match.py",
+      "backend/src/stores/agents/routes.py",
+      "backend/src/stores/agents/side_effects.py",
+      "backend/src/stores/agents/steps.py",
+      "backend/src/stores/agents/supervisory.py",
+      "backend/src/stores/agents/triage_dag.py",
+      "backend/src/stores/agents/triage_simple.py",
+      "backend/src/stores/agents/validator.py",
+      "backend/src/stores/agents/worker.py",
+      "backend/src/stores/agents/worker_events.py",
+      "backend/src/stores/agents/worker_loops.py",
+      "backend/src/stores/agents/worker_main.py",
+      "backend/src/stores/agents/worker_sweeps.py",
+      "backend/src/stores/llm/__init__.py",
+      "backend/src/stores/llm/client.py",
+      "backend/src/stores/redis/RedisStore.py",
+      "backend/src/stores/redis/base.py",
+      "backend/src/stores/redis/lua.py",
+      "backend/src/stores/redis/segments.py",
+      "backend/src/stores/ros/pick_store.py",
+      "backend/src/stores/topo/TopoGraphStore.py",
+      "backend/src/stores/topo/base.py",
+      "backend/src/stores/topo/locations.py",
+      "backend/src/stores/topo/routing.py",
+      "backend/src/stores/topo/segments.py",
+      "backend/src/tasks/cargo.py",
+      "backend/src/tasks/dispatcher.py",
+      "backend/src/tasks/drive_failure.py",
+      "backend/src/tasks/heartbeat.py",
+      "backend/src/tasks/periodic.py",
+      "backend/src/tasks/quarantine.py",
+      "backend/regression_tests/test_drive_recovery_db.py"
+    ],
+    "model": "qwen2.5:7b-instruct",
+    "base_url": "http://127.0.0.1:11434/v1",
+    "llm_timeout_s": 240.0,
+    "execution_timeout_s": 900.0,
+    "box_facts": true,
+    "planner_prompt": "compact",
+    "configs": [
+      "M2_CYBERSCAPE_FULL"
+    ],
+    "scenarios": [
+      "L_S4_1"
+    ],
+    "runs": 1,
+    "mode": "gazebo"
+  },
+  "summary": [
+    {
+      "config": "M2_CYBERSCAPE_FULL",
+      "cases": 1,
+      "SR": 0.0,
+      "GCR": 0.0,
+      "DSR": 1.0,
+      "RU": 0.0,
+      "Exe": 0.0,
+      "LLM_Calls": 3,
+      "Total_Tokens": 10487,
+      "Plan_Latency_ms": 40457.73111999915,
+      "Makespan_s": 0.0,
+      "capability_violations": 0,
+      "VCR": 0,
+      "EscR": 0.0,
+      "SR_feasible": 0.0,
+      "RejR": 0.0,
+      "CRR": 0.0,
+      "SR_std_runs": 0.0,
+      "runs": 1
+    }
+  ],
+  "planning_summary": [
+    {
+      "config": "M2_CYBERSCAPE_FULL",
+      "scenario": "L_S4_1",
+      "runs": 1,
+      "first_try_semantic": "1/1",
+      "accepted_semantic": "0/1",
+      "correct_rejection": "-",
+      "execution": "0/1",
+      "three_way_overlap": "-",
+      "makespan_s_successful": [],
+      "plan_latency_ms_mean": 40457.7,
+      "tokens_mean": 10487,
+      "timeouts": 0,
+      "first_failed": []
+    }
+  ],
+  "failure_stages": {
+    "M2_CYBERSCAPE_FULL": {
+      "validator": 1
+    }
+  },
+  "results": [
+    {
+      "scenario": "L_S4_1",
+      "config": "M2_CYBERSCAPE_FULL",
+      "box_facts": true,
+      "planner_prompt": "compact",
+      "expected": "COMPLETED",
+      "status": "REJECTED",
+      "metrics": {
+        "SR": 0.0,
+        "GCR": 0.0,
+        "DSR": 1.0,
+        "RU": 0.0,
+        "Exe": 0.0,
+        "VCR": 0,
+        "EscR": 0.0,
+        "LLM_Calls": 3,
+        "Total_Tokens": 10487,
+        "Plan_Latency_ms": 40457.73111999915,
+        "Makespan_s": 0.0,
+        "capability_violations": 0
+      },
+      "planning": {
+        "first_response": "plan",
+        "attempts": 3,
+        "validator_retries": 2,
+        "plan_first": {
+          "ok": true,
+          "first_failed": null,
+          "checks": {
+            "dag": true,
+            "forbidden_untouched": true,
+            "chain:box_c_107->dock": true,
+            "exact_deliveries": true,
+            "no_unrequested_inspection": true
+          },
+          "notes": {}
+        },
+        "plan_accepted": {
+          "ok": false,
+          "first_failed": "rejected"
+        },
+        "runtime": {
+          "ok": false,
+          "first_failed": "mission_completed",
+          "checks": {
+            "mission_completed": false,
+            "no_capability_violations": true,
+            "delivered:box_c_107->dock": false,
+            "forbidden_not_moved": true,
+            "eligible_robot:box_c_107": false,
+            "capability_forced_robots": false
+          },
+          "notes": {
+            "delivered:box_c_107->dock": "0 load steps of box_c_107",
+            "eligible_robot:box_c_107": "robots [], allowed ['husky1']"
+          },
+          "assignment": {}
+        },
+        "parallelism": null
+      },
+      "llm_errors": [],
+      "trace": {
+        "failure_stage": "validator",
+        "rejection_reason": "No IDLE or BUSY robot satisfies step 'pick_c107_go' with capability 'CARRY' and constraints {'min_payload_kg': 8.0}. Box box_c_107 (C-107): 8 kg, on no rack shelf; no active robot meets min_payload_kg. No IDLE or BUSY robot satisfies step 'pick_c107_load' with capability 'CARRY' and constraints {'min_payload_kg': 8.0}. Box box_c_107 (C-107): 8 kg, on no rack shelf; no active robot meets min_payload_kg. No IDLE or BUSY robot satisfies step 'c107_to_dock_go' with capability 'CARRY' and constraints {'min_payload_kg': 8.0}. Box box_c_107 (C-107): 8 kg, on no rack shelf; no active robot meets min_payload_kg. No IDLE or BUSY robot satisfies step 'c107_to_dock_unload' with capability 'CARRY' and constraints {'min_payload_kg': 8.0}. Box box_c_107 (C-107): 8 kg, on no rack shelf; no active robot meets min_payload_kg.",
+        "rejection_reason_ok": null,
+        "validator_attempts": [
+          {
+            "attempt": 1,
+            "stage": "validator",
+            "errors": [
+              "No IDLE or BUSY robot satisfies step 'pick_c107_go' with capability 'CARRY' and constraints {'min_payload_kg': 8.0}. Box box_c_107 (C-107): 8 kg, on no rack shelf; no active robot meets min_payload_kg.",
+              "No IDLE or BUSY robot satisfies step 'pick_c107_load' with capability 'CARRY' and constraints {'min_payload_kg': 8.0}. Box box_c_107 (C-107): 8 kg, on no rack shelf; no active robot meets min_payload_kg.",
+              "No IDLE or BUSY robot satisfies step 'c107_to_dock_go' with capability 'CARRY' and constraints {'min_payload_kg': 8.0}. Box box_c_107 (C-107): 8 kg, on no rack shelf; no active robot meets min_payload_kg.",
+              "No IDLE or BUSY robot satisfies step 'c107_to_dock_unload' with capability 'CARRY' and constraints {'min_payload_kg': 8.0}. Box box_c_107 (C-107): 8 kg, on no rack shelf; no active robot meets min_payload_kg."
+            ]
+          },
+          {
+            "attempt": 2,
+            "stage": "validator",
+            "errors": [
+              "No IDLE or BUSY robot satisfies step 'pick_c107_go' with capability 'CARRY' and constraints {'min_payload_kg': 8.0}. Box box_c_107 (C-107): 8 kg, on no rack shelf; no active robot meets min_payload_kg.",
+              "No IDLE or BUSY robot satisfies step 'pick_c107_load' with capability 'CARRY' and constraints {'min_payload_kg': 8.0}. Box box_c_107 (C-107): 8 kg, on no rack shelf; no active robot meets min_payload_kg.",
+              "No IDLE or BUSY robot satisfies step 'c107_to_dock_go' with capability 'CARRY' and constraints {'min_payload_kg': 8.0}. Box box_c_107 (C-107): 8 kg, on no rack shelf; no active robot meets min_payload_kg.",
+              "No IDLE or BUSY robot satisfies step 'c107_to_dock_unload' with capability 'CARRY' and constraints {'min_payload_kg': 8.0}. Box box_c_107 (C-107): 8 kg, on no rack shelf; no active robot meets min_payload_kg."
+            ]
+          },
+          {
+            "attempt": 3,
+            "stage": "validator",
+            "errors": [
+              "No IDLE or BUSY robot satisfies step 'pick_c107_go' with capability 'CARRY' and constraints {'min_payload_kg': 8.0}. Box box_c_107 (C-107): 8 kg, on no rack shelf; no active robot meets min_payload_kg.",
+              "No IDLE or BUSY robot satisfies step 'pick_c107_load' with capability 'CARRY' and constraints {'min_payload_kg': 8.0}. Box box_c_107 (C-107): 8 kg, on no rack shelf; no active robot meets min_payload_kg.",
+              "No IDLE or BUSY robot satisfies step 'c107_to_dock_go' with capability 'CARRY' and constraints {'min_payload_kg': 8.0}. Box box_c_107 (C-107): 8 kg, on no rack shelf; no active robot meets min_payload_kg.",
+              "No IDLE or BUSY robot satisfies step 'c107_to_dock_unload' with capability 'CARRY' and constraints {'min_payload_kg': 8.0}. Box box_c_107 (C-107): 8 kg, on no rack shelf; no active robot meets min_payload_kg."
+            ]
+          }
+        ],
+        "rule_rejection": null,
+        "llm_calls": [
+          {
+            "phase": "planning",
+            "outcome": "ok",
+            "latency_ms": 19095.38268600045,
+            "tokens": {
+              "input": 3061,
+              "output": 171,
+              "total": 3232
+            },
+            "json_ok": true,
+            "raw": "{\n  \"summary\": \"Pick and deliver C-107 to the delivery truck\",\n  \"infeasible_reason\": null,\n  \"rejected\": [\n    {\n      \"item\": \"box_c_001\",\n      \"reason\": \"too deep, too heavy, shelf level out of reach\"\n    }\n  ],\n  \"steps\": [\n    {\n      \"id\": \"pick_c107\",\n      \"do\": \"PICK\",\n      \"box\": \"box_c_107\",\n      \"after\": []\n    },\n    {\n      \"id\": \"c107_to_dock\",\n      \"do\": \"PLACE\",\n      \"box\": \"box_c_107\",\n      \"at\": \"dock\",\n      \"after\": [\"pick_c107\"]\n    }\n  ]\n}",
+            "raw_truncated": false
+          },
+          {
+            "phase": "planning",
+            "outcome": "ok",
+            "latency_ms": 13074.66254099927,
+            "tokens": {
+              "input": 3502,
+              "output": 140,
+              "total": 3642
+            },
+            "json_ok": true,
+            "raw": "{\"summary\": \"Pick and deliver C-107 to the delivery truck\", \"infeasible_reason\": null, \"rejected\": [{\"item\": \"box_c_001\", \"reason\": \"too deep, too heavy, shelf level out of reach\"}], \"steps\": [{\"id\": \"pick_c107\", \"do\": \"PICK\", \"box\": \"box_c_107\", \"after\": []}, {\"id\": \"c107_to_dock\", \"do\": \"PLACE\", \"box\": \"box_c_107\", \"at\": \"dock\", \"after\": [\"pick_c107\"]}] }",
+            "raw_truncated": false
+          },
+          {
+            "phase": "planning",
+            "outcome": "ok",
+            "latency_ms": 8096.732743000757,
+            "tokens": {
+              "input": 3502,
+              "output": 111,
+              "total": 3613
+            },
+            "json_ok": true,
+            "raw": "{\"summary\":\"Pick and deliver C-107 to the delivery truck\",\"infeasible_reason\":null,\"rejected\":[{\"item\":\"box_c_001\",\"reason\":\"too deep, too heavy, shelf level out of reach\"}],\"steps\":[{\"id\":\"pick_c107\",\"do\":\"PICK\",\"box\":\"box_c_107\"},{\"id\":\"c107_to_dock\",\"do\":\"PLACE\",\"box\":\"box_c_107\",\"at\":\"dock\",\"after\":[\"pick_c107\"]}]}",
+            "raw_truncated": false
+          }
+        ],
+        "failed_tasks": [],
+        "supervisory": [],
+        "supervisory_history": [],
+        "task_rows": []
+      },
+      "run": 1,
+      "artifact": "/mnt/docker-extra/work/devvv2/docs/plans/C7-cargo-dispatch/runs/gazebo/gui-s1-s9/L_S4_1-LLM_COMPACT.calls/run1-M2_CYBERSCAPE_FULL-L_S4_1.json"
+    }
+  ]
+}

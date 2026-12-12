@@ -14,36 +14,26 @@ from stores.agents.graph import build_graph
 from stores.agents.interpretation import extract_json
 from stores.agents.worker import MissionWorker
 from stores.redis.RedisStore import CHANNEL_MISSION_NEW, RedisStore
-from stores.ros.RosBridgeStore import GoalStatus, NavigationResult, RosBridgeStore, build_goal_pose
+from stores.ros.RosBridgeStore import GoalStatus, RosBridgeStore, build_goal_pose
 from stores.topo import TopoGraphStore
 from stores.topo.path_reservations import PathReservations
-from tasks.dispatcher import Dispatcher
 
+from .evaluate.verdicts import evaluate_case
+from .expectations import EXPECTATIONS
+from .faults import FaultDispatcher, navigation_fault
 from .metrics import as_metrics, score
-from .planning import (
-    EXPECTATIONS,
-    ScriptedPlanner,
-    control_dag,
-    evaluate_parallelism,
-    evaluate_plan,
-    evaluate_rejection,
-    evaluate_runtime,
-    first_plan,
-    ground_steps,
-    rows_as_steps,
-)
 from .scenarios import Fault, Scenario
+from .scripted import M0_PLUS, scripted_planner
 from .trace import (
     RAW_LIMIT,
     build_trace,
     planning_outcome,
-    rejection_reason,
     rejection_reason_ok,
     task_rows,
 )
 
 FLEET = ("husky1", "husky2", "jackal1")
-TERMINAL = {"COMPLETED", "REJECTED", "ESCALATED", "CANCELED"}
+TERMINAL = {"COMPLETED", "COMPLETED_PARTIAL", "REJECTED", "ESCALATED", "CANCELED"}
 
 
 @dataclass(frozen=True)
@@ -63,6 +53,8 @@ CONFIGS = {
     "M2_CYBERSCAPE_FULL": Ablation(True, retries=2, closed_loop=True, targeted_retrieval=True),
     "CONTROL_PARALLEL": Ablation(True, targeted_retrieval=True, scripted="parallel"),
     "CONTROL_SEQUENTIAL": Ablation(True, targeted_retrieval=True, scripted="sequential"),
+    # C6 M0+: the rule planner, through the compact reader, expansion and validator like the LLM arms
+    "M0_PLUS": Ablation(True, retries=2, closed_loop=True, targeted_retrieval=True, scripted=M0_PLUS),
 }
 
 
@@ -262,43 +254,6 @@ class PathSocket:
         await asyncio.gather(*pending, return_exceptions=True)
 
 
-def navigation_fault(fault: Fault | None, robot: str, target: str) -> str:
-    if (
-        fault
-        and fault.kind == "nav2_abort"
-        and fault.node == target
-        and (fault.robot_id is None or robot == fault.robot_id)
-    ):
-        return fault.reason
-    return ""
-
-
-class FaultDispatcher(Dispatcher):
-    def __init__(self, *args, fault: Fault | None, gazebo: bool, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fault = fault
-        self.gazebo = gazebo
-
-    async def _run_primitive(self, robot_id, task, lease, source_node, execution):
-        fault = self.fault
-        if fault and task["target_node"] == fault.node:
-            if fault.kind == "block_inspection" and task["primitive_type"] == "INSPECT_ZONE":
-                redis = self.redis.redis
-                assert redis is not None
-                await redis.set(f"sim:zone_blocked:{fault.node}", "1")
-            if self.gazebo and task["primitive_type"] == "NAVIGATE_TO":
-                reason = navigation_fault(fault, robot_id, task["target_node"])
-                if reason:
-                    return NavigationResult(
-                        f"benchmark:{task['id']}",
-                        "follow_path",
-                        GoalStatus.STATUS_ABORTED,
-                        False,
-                        {"reason": reason},
-                    )
-        return await super()._run_primitive(robot_id, task, lease, source_node, execution)
-
-
 async def _run_tasks(db, worker, dispatcher, mission_id, timeout_s) -> dict:
     deadline = time.monotonic() + timeout_s
     while True:
@@ -335,7 +290,7 @@ async def run_case(
     ``planner_prompt``: planner prompt variant ("c5_easy": the C5 easy-box iteration)."""
     config = CONFIGS[config_id]
     if config.scripted:
-        llm = ScriptedPlanner(control_dag(scenario.id, sequential=config.scripted == "sequential"))
+        llm = scripted_planner(scenario.id, config.scripted)
     if config.use_llm and llm is None:
         raise ValueError(f"{config_id} requires an LLM")
     pool = db.pool
@@ -477,63 +432,3 @@ async def run_case(
             await redis.clear_quarantine(fault.node, sorted(excluded))
         if fault and fault.kind == "block_inspection":
             await client.delete(f"sim:zone_blocked:{fault.node}")
-
-
-def evaluate_case(
-    case: str,
-    *,
-    topo: TopoGraphStore,
-    status: str,
-    mission: dict,
-    tasks: list[dict],
-    violations: int,
-    attempts: list[dict],
-    rule_rejection: str | None,
-    full_calls: list[dict],
-) -> dict:
-    """The C5 verdicts of one planning case (benchmarks/planning.py); never fed back to the system."""
-    expectation = EXPECTATIONS[case]
-    first = first_plan(full_calls)
-    first_steps = first.get("steps") if first else None
-    timed_out = bool(attempts) and attempts[0].get("exception") == "TimeoutError"
-    result: dict = {
-        "first_response": (
-            "timeout"
-            if timed_out
-            else "none"
-            if first is None
-            else "infeasible"
-            if first.get("infeasible_reason") and not first_steps
-            else "plan"
-        ),
-        "attempts": len(attempts),
-        "validator_retries": max(0, len(attempts) - 1),
-    }
-    if expectation.reject_box:
-        result["rejection"] = evaluate_rejection(
-            expectation,
-            status=status,
-            task_count=len(tasks),
-            reason=rejection_reason(attempts, rule_rejection) if status == "REJECTED" else None,
-            attempts=attempts,
-            first=first,
-            rule_rejection=rule_rejection,
-        )
-        result["plan_ok"] = result["rejection"]["ok"]
-        return result
-    result["plan_first"] = (
-        evaluate_plan(ground_steps(first_steps, topo), expectation)
-        if isinstance(first_steps, list) and first_steps
-        else {"ok": False, "first_failed": f"first_response_{result['first_response']}"}
-    )
-    accepted = (mission.get("plan") or {}).get("steps")
-    if status != "REJECTED" and (accepted or tasks):
-        result["plan_accepted"] = evaluate_plan(accepted or rows_as_steps(tasks), expectation)
-    else:
-        result["plan_accepted"] = {
-            "ok": False,
-            "first_failed": "rejected" if status == "REJECTED" else "no_plan",
-        }
-    result["runtime"] = evaluate_runtime(tasks, expectation, status=status, violations=violations)
-    result["parallelism"] = evaluate_parallelism(tasks, expectation)
-    return result

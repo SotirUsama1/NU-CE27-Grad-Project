@@ -52,7 +52,7 @@
         <geometry><mesh><uri>model://dock_conveyor/meshes/mesh.dae</uri></mesh></geometry>
       </visual>
     </link>
-    <plugin name="conveyor_belt" filename="/workspace/models/dock_conveyor/plugins/libconveyor_belt.so">
+    <plugin name="conveyor_belt" filename="/main/models/dock_conveyor/plugins/libconveyor_belt.so">
       <belt_length>6.45</belt_length>
       <belt_width>0.9</belt_width>
       <belt_top>0.63</belt_top>

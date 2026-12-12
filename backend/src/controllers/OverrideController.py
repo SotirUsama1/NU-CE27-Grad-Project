@@ -1,15 +1,17 @@
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from helpers.config import Settings
 from models.enums import ResponseSignal
 from stores.redis import RedisStore
 from stores.topo import TopoGraphStore
-from tasks.heartbeat import HeartbeatMonitor
 
 from .BaseController import BaseController
+
+if TYPE_CHECKING:  # the type only: C6 constitution §1
+    from tasks.heartbeat import HeartbeatMonitor
 
 logger = logging.getLogger(__name__)
 

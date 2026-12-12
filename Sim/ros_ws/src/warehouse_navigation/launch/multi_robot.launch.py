@@ -179,6 +179,9 @@ def generate_launch_description() -> LaunchDescription:
                      'send_action_goals_in_new_thread': True}],
         output='screen',
     )
+    # C6 T021: the backend's PICK / PLACE reach pick.py through rosbridge (/pick_request, /pick_result)
+    pick_bridge = Node(package='warehouse_gripper', executable='pick_bridge.py', name='pick_bridge',
+                       output='screen')
 
     return LaunchDescription([
         DeclareLaunchArgument('robots', default_value='husky1,husky2,jackal1',
@@ -200,5 +203,6 @@ def generate_launch_description() -> LaunchDescription:
                               description='Absolute path of topo_graph.json for the heartbeat nodes '
                                           '(default: /main/topo_graph.json)'),
         rosbridge,
+        pick_bridge,
         OpaqueFunction(function=_fleet),
     ])

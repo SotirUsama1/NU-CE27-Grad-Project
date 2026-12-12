@@ -37,7 +37,7 @@ async def plan(answer: dict, variant: str = "compact") -> dict:
 
 
 async def test_a_correct_compact_answer_becomes_the_expanded_dag():
-    answer = EASY["EASY_SWAP"].model_dump()
+    answer = EASY["EASY_PARALLEL_TRUCK_GATE"].model_dump()
     state = await plan(answer)
     assert state["planning_error"] is None
     assert state["compact_candidate"] == answer

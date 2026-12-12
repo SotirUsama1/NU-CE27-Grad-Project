@@ -40,8 +40,10 @@ def primitive(key, kind, node, after, group, capability, **params) -> dict:
     }
 
 
-def expand_steps(plan: CompactPlan) -> list[dict]:
+def expand_steps(plan: CompactPlan, moved: dict[str, str] | None = None) -> list[dict]:
+    """``moved``: box -> the node an earlier mission put it down at (helpers.live_state); a PICK goes there."""
     ends = {step.id: end_key(step) for step in plan.steps}
+    where = dict(moved or {})  # box -> where it stands now, off its own spot
     previous: dict[str, str] = {}  # box -> the end of its latest PICK or PLACE
     out: list[dict] = []
     for step in plan.steps:
@@ -54,18 +56,21 @@ def expand_steps(plan: CompactPlan) -> list[dict]:
             out += [primitive(ends[step.id], CHECK, at, [go], group, SCOUT)]
             continue
         group, chain = f"cargo_{box}", [previous[box]] if box in previous else []
-        kind, node = (LOAD, box) if step.do == "PICK" else (UNLOAD, place_node(at))
+        kind, node = (LOAD, where.get(box, box)) if step.do == "PICK" else (UNLOAD, place_node(at))
+        if step.do == "PLACE":
+            where[box] = node
         out += [primitive(go, NAV, node, chain + waits, group, CARRY)]
         out += [primitive(ends[step.id], kind, node, [go], group, CARRY, item=box)]
         previous[box] = ends[step.id]
     return out
 
 
-def expand_plan(plan: CompactPlan) -> dict:
+def expand_plan(plan: CompactPlan, moved: dict[str, str] | None = None) -> dict:
     """PlannedMissionDAG fields; an infeasible plan keeps its reason and gets no steps."""
     return {
         "mission_summary": plan.summary,
         "infeasible_reason": plan.infeasible_reason,
         "contingency_rules": [],
-        "steps": [] if plan.infeasible_reason else expand_steps(plan),
+        "rejected": [rejection.model_dump() for rejection in plan.rejected],
+        "steps": [] if plan.infeasible_reason else expand_steps(plan, moved),
     }

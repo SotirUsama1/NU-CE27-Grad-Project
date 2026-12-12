@@ -21,6 +21,6 @@ install(TARGETS vacuum_gripper parking_brake LIBRARY DESTINATION lib)
 install(DIRECTORY urdf DESTINATION share/${PROJECT_NAME})
 
 # pick.py: pick a box with the arm and the gripper (test of step 2)
-install(PROGRAMS scripts/pick.py DESTINATION lib/${PROJECT_NAME})
+install(PROGRAMS scripts/pick.py scripts/pick_bridge.py DESTINATION lib/${PROJECT_NAME})
 
 ament_package()

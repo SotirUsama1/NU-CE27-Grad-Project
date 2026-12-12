@@ -6,6 +6,8 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
+from stores.agents.compact.schema import Rejection
+
 
 class MissionIntent(BaseModel):
     """The interpreter's validated output before location grounding."""
@@ -70,4 +72,5 @@ class PlannedMissionDAG(BaseModel):
     mission_summary: NonEmptyString
     infeasible_reason: NonEmptyString | None = None
     contingency_rules: list[ContingencyRule] = Field(default_factory=list)
+    rejected: list[Rejection] = Field(default_factory=list)  # C6 US6: left out, with the reason
     steps: list[DAGStepSpec] = Field(default_factory=list)

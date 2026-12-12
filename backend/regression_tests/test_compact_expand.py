@@ -49,7 +49,7 @@ def test_each_command_expands_to_a_move_and_an_action():
 
 
 def test_after_on_a_place_gates_only_the_loaded_trip():
-    steps = {s["step_key"]: s for s in expand_plan(EASY["EASY_SWAP"])["steps"]}
+    steps = {s["step_key"]: s for s in expand_plan(EASY["EASY_PARALLEL_TRUCK_GATE"])["steps"]}
     assert steps["d_go"]["depends_on"] == []
     assert steps["dp_go"]["depends_on"] == ["d_load", "check_check"]
 

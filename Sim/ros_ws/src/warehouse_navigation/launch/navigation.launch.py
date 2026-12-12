@@ -140,7 +140,7 @@ def generate_launch_description():
         DeclareLaunchArgument('localization', default_value='ground_truth',
                               description='ground_truth (exact position from Gazebo) or amcl'),
         DeclareLaunchArgument('robot_type', default_value='husky',
-                              description='husky or jackal: sets the robot outline in the costmaps'),
+                              description='husky, jackal, or mir: sets the robot outline in the costmaps'),
         DeclareLaunchArgument('namespace', default_value='husky1', description='Robot to navigate (its namespace)'),
         DeclareLaunchArgument('other_namespace', default_value='husky2',
                               description='Other robot whose pose and route RViz also shows'),

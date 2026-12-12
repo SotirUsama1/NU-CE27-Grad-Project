@@ -113,7 +113,9 @@ def generate_launch_description():
         source_file=os.path.join(pkg_share, 'rviz', 'navigation.rviz'),
         replacements={'<robot_namespace>': ['/', namespace],
                       '<other_namespace>': ['/', LaunchConfiguration('other_namespace')],
-                      '<third_namespace>': ['/', LaunchConfiguration('third_namespace')]})
+                      '<other_name>': LaunchConfiguration('other_namespace'),
+                      '<third_namespace>': ['/', LaunchConfiguration('third_namespace')],
+                      '<third_name>': LaunchConfiguration('third_namespace')})
     rviz = Node(
         package='rviz2',
         executable='rviz2',
@@ -137,7 +139,7 @@ def generate_launch_description():
         DeclareLaunchArgument('yaw', default_value='0.0', description='Robot spawn yaw (rad)'),
         DeclareLaunchArgument('rviz', default_value='true', description='Open RViz'),
         DeclareLaunchArgument('robot_type', default_value='husky',
-                              description='husky or jackal: sets the robot outline in the costmaps'),
+                              description='husky, jackal, or mir: sets the robot outline in the costmaps'),
         DeclareLaunchArgument('namespace', default_value='husky1', description='Robot to localize (its namespace)'),
         DeclareLaunchArgument('other_namespace', default_value='husky2',
                               description='Other robot whose pose and route RViz also shows'),

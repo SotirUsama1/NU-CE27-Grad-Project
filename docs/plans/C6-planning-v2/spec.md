@@ -175,9 +175,13 @@ robot is a later change); the husky1 navigation failures; new hardware behaviour
 
 ## Open questions
 
-- O1: Mahmoud agrees to moving `stores/agents` into `controllers/planning`, `stores/llm` and `tasks/`
+- ~~O1~~ Decided 2026-12-11 (Mahmoud agreed, via the user): move `stores/agents` into `controllers/planning`, `stores/llm` and `tasks/`
   (US1 AC4). Without it, the refactor splits files in place.
-- O2: Who writes the held-out set (US5 AC2).
+- ~~O2~~ Decided 2026-12-11: two held-out sets, reported apart: one by Claude (written after the prompt and M0+
+  are frozen, so less independent), one by the user and classmates by hand.
+- O5: What "to the truck" means. In the Sim the truck is loaded by the dock conveyor: robots put boxes on the
+  conveyor's LOAD point and never reach the truck. The backend has `dock` and `truck` as two drop-off nodes
+  (C5). Decided 2026-12-11: fix it first in F4 (T015a), then test it in F6 and phase L.
 - O3: `evidence.schema.json` is committed by Mahmoud, or the test that reads it is marked as needing it.
 - ~~O4~~ Decided 2026-12-11: capabilities come from a robot's parts, not from its name (D12). Adding a robot
   model means describing its parts in `data/fleet_specs.json`; nothing else changes.

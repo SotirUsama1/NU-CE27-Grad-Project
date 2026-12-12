@@ -1,0 +1,115 @@
+<?xml version="1.0"?>
+<!-- Simulation plugins for the warehouse MiR-250, included by mir.urdf.xacro.
+     Every Gazebo plugin gets the robot's namespace twice (namespace + __ns remapping),
+     matching warehouse_husky and warehouse_jackal so multi-robot fleet discovery works automatically.
+     Comments must not contain a colon followed by a space or a line end. -->
+<robot xmlns:xacro="http://ros.org/wiki/xacro">
+
+  <!-- MiR-250 top deck is ~0.30 m above floor; lidar sits at 0.417 m (same scan plane as Husky and Jackal) -->
+  <xacro:property name="deck_z" value="0.30" />
+  <xacro:property name="laser_z" value="0.417" />
+  <xacro:property name="tower_height" value="${laser_z - deck_z - 0.035}" />
+
+  <gazebo>
+    <plugin name="gazebo_ros2_control" filename="libgazebo_ros2_control.so">
+      <ros><namespace>$(arg namespace)</namespace><remapping>__ns:=/$(arg namespace)</remapping></ros>
+      <parameters>$(arg gazebo_controllers)</parameters>
+    </plugin>
+  </gazebo>
+
+  <gazebo reference="imu_link">
+    <sensor name="imu_sensor" type="imu">
+      <plugin filename="libgazebo_ros_imu_sensor.so" name="imu_plugin">
+        <ros>
+          <namespace>$(arg namespace)</namespace><remapping>__ns:=/$(arg namespace)</remapping>
+          <remapping>~/out:=imu/data_raw</remapping>
+        </ros>
+        <initial_orientation_as_reference>false</initial_orientation_as_reference>
+      </plugin>
+      <always_on>true</always_on>
+      <update_rate>100</update_rate>
+    </sensor>
+  </gazebo>
+
+  <!-- Lidar mounted on front face of power_unit at 0.417 m (same scan plane as Husky and Jackal) -->
+  <link name="laser_link">
+    <visual>
+      <geometry><cylinder radius="0.05" length="0.07" /></geometry>
+      <material name="mir_black" />
+    </visual>
+    <collision>
+      <geometry><cylinder radius="0.05" length="0.07" /></geometry>
+    </collision>
+    <inertial>
+      <mass value="0.3" />
+      <inertia ixx="0.0003" ixy="0" ixz="0" iyy="0.0003" iyz="0" izz="0.0004" />
+    </inertial>
+  </link>
+  <joint name="laser_joint" type="fixed">
+    <parent link="base_link" />
+    <child link="laser_link" />
+    <origin xyz="0.40 0 ${laser_z}" />
+  </joint>
+
+  <!-- Same 360-deg 2D lidar as Husky and Jackal (720 samples, 0.3 to 25 m, 15 Hz) -->
+  <gazebo reference="laser_link">
+    <sensor name="laser" type="ray">
+      <always_on>true</always_on>
+      <update_rate>10</update_rate>
+      <visualize>false</visualize>
+      <ray>
+        <scan>
+          <horizontal>
+            <samples>360</samples>
+            <resolution>1</resolution>
+            <min_angle>-3.14159</min_angle>
+            <max_angle>3.14159</max_angle>
+          </horizontal>
+        </scan>
+        <range>
+          <min>0.3</min>
+          <max>25.0</max>
+          <resolution>0.01</resolution>
+        </range>
+        <noise>
+          <type>gaussian</type>
+          <mean>0.0</mean>
+          <stddev>0.01</stddev>
+        </noise>
+      </ray>
+      <plugin name="laser_plugin" filename="libgazebo_ros_ray_sensor.so">
+        <ros><namespace>$(arg namespace)</namespace><remapping>__ns:=/$(arg namespace)</remapping>
+          <remapping>~/out:=scan</remapping>
+        </ros>
+        <output_type>sensor_msgs/LaserScan</output_type>
+        <frame_name>laser_link</frame_name>
+      </plugin>
+    </sensor>
+  </gazebo>
+
+  <!-- Contact sensors matching Husky and Jackal -->
+  <gazebo reference="base_link">
+    <sensor name="base_contact" type="contact">
+      <always_on>true</always_on>
+      <update_rate>20</update_rate>
+      <contact>
+        <collision>base_link_collision</collision>
+      </contact>
+      <plugin name="base_bumper" filename="libgazebo_ros_bumper.so">
+        <ros><namespace>$(arg namespace)</namespace><remapping>__ns:=/$(arg namespace)</remapping><remapping>bumper_states:=contacts/base/bumper_states</remapping></ros>
+        <frame_name>base_link</frame_name>
+      </plugin>
+    </sensor>
+  </gazebo>
+
+  <!-- Ground truth pose from Gazebo on /(namespace)/ground_truth/odom for ground_truth_localization.py -->
+  <gazebo>
+    <plugin name="ground_truth" filename="libgazebo_ros_p3d.so">
+      <ros><namespace>$(arg namespace)</namespace><remapping>__ns:=/$(arg namespace)</remapping><remapping>odom:=ground_truth/odom</remapping></ros>
+      <body_name>base_link</body_name>
+      <frame_name>world</frame_name>
+      <update_rate>20</update_rate>
+    </plugin>
+  </gazebo>
+
+</robot>

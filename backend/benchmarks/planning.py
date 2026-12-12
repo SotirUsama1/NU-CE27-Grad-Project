@@ -14,13 +14,13 @@ Three verdicts per case, scored separately:
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field
 from datetime import datetime
 from itertools import combinations
 from typing import Any
 
+from benchmarks.expectations.model import Expectation
 from helpers.box_catalog import find_box
-from stores.agents.interpretation import build_grounding_index, extract_json, ground_location
+from stores.agents.interpretation import build_grounding_index, ground_location
 
 LOAD, UNLOAD, NAV, INSPECT = "WAIT_FOR_LOAD", "WAIT_FOR_UNLOAD", "NAVIGATE_TO", "INSPECT_ZONE"
 
@@ -49,7 +49,7 @@ FIXTURE_FACTS = {
         "eligible": ["husky1", "husky2"],
     },
 }
-FIXTURE_NODES = {"shipping dock conveyor": "dock", "delivery truck": "truck"}
+FIXTURE_NODES = {"shipping dock conveyor": "dock", "delivery truck": "dock"}
 FIXTURE_VERSION = "2026-12-09@93cfa53"
 
 # C5 iteration 2 (easy boxes). Each box is in Mohamed's Sim list (EASY_YAML) AND passes the backend catalog and
@@ -76,7 +76,7 @@ EASY_FIXTURE_FACTS = {
         "depth_m": 0.4,
         "width_m": 0.5,
         "eligible": ["husky1", "husky2"],
-        "role": "cargo (EASY_PARALLEL, EASY_SWAP)",
+        "role": "cargo (EASY_PARALLEL, EASY_PARALLEL_TRUCK_GATE)",
     },
     "box_a_009": {
         "yaml_list": "jackal_level_1",
@@ -108,73 +108,6 @@ EASY_FIXTURE_FACTS = {
         "eligible": ["husky1", "husky2"],
         "role": "prompt worked example only (c5_easy)",
     },
-}
-HUSKIES = ("husky1", "husky2")
-
-
-@dataclass(frozen=True)
-class Expectation:
-    deliveries: tuple[tuple[str, str], ...] = ()  # (box node, destination node), exactly these
-    forbidden: tuple[str, ...] = ()  # boxes that must not be picked up or delivered
-    inspection: tuple[str, str] | None = (
-        None  # (node, box whose loaded trip must wait for the inspection)
-    )
-    forced: dict[str, str] = field(default_factory=dict)  # role -> robot the capabilities force
-    three_way: bool = False  # requested parallelism: three robots at once
-    reject_box: str | None = None  # expected reasoned rejection naming this box ...
-    reject_terms: tuple[str, ...] = ()  # ... and one of these (the measured unmet constraint)
-    # (inspection node, box): the box's robot may start NO work (its first navigation included) before the
-    # inspection completes; the inspection runs on its own scout group (EASY_SEQUENTIAL)
-    start_after: tuple[str, str] | None = None
-    eligible: dict[str, tuple[str, ...]] = field(
-        default_factory=dict
-    )  # box -> robots allowed to carry it
-
-
-EXPECTATIONS = {
-    "PLAN_SIMPLE": Expectation(deliveries=(("box_a_037", "dock"),)),
-    "PLAN_PARALLEL": Expectation(
-        deliveries=(("box_c_107", "truck"), ("box_a_037", "dock")),
-        forbidden=("box_c_001",),
-        inspection=("dock", "box_a_037"),
-        forced={"box_c_107": "husky1", "inspection": "jackal1"},
-        three_way=True,
-    ),
-    "PLAN_SWAP": Expectation(
-        deliveries=(("box_c_107", "truck"), ("box_a_037", "dock")),
-        forbidden=("box_c_001",),
-        inspection=("truck", "box_c_107"),
-        forced={"box_c_107": "husky1", "inspection": "jackal1"},
-        three_way=True,
-    ),
-    "PLAN_INFEASIBLE": Expectation(
-        forbidden=("box_c_001",),
-        reject_box="box_c_001",
-        reject_terms=("depth", "deep", "0.78", "shelf_box_depth_m"),
-    ),
-    "EASY_SIMPLE": Expectation(
-        deliveries=(("box_a_037", "dock"),), eligible={"box_a_037": HUSKIES}
-    ),
-    "EASY_PARALLEL": Expectation(
-        deliveries=(("box_a_037", "dock"), ("box_d_006", "truck")),
-        inspection=("dock", "box_a_037"),
-        forced={"inspection": "jackal1"},
-        eligible={"box_a_037": HUSKIES, "box_d_006": HUSKIES},
-        three_way=True,
-    ),
-    "EASY_SWAP": Expectation(
-        deliveries=(("box_a_037", "dock"), ("box_d_006", "truck")),
-        inspection=("truck", "box_d_006"),
-        forced={"inspection": "jackal1"},
-        eligible={"box_a_037": HUSKIES, "box_d_006": HUSKIES},
-        three_way=True,
-    ),
-    "EASY_SEQUENTIAL": Expectation(
-        deliveries=(("box_a_037", "dock"),),
-        start_after=("box_a_009", "box_a_037"),
-        forced={"inspection": "jackal1"},
-        eligible={"box_a_037": HUSKIES},
-    ),
 }
 
 
@@ -504,18 +437,6 @@ def _verdict(checks: dict[str, bool], notes: dict[str, str]) -> dict:
     return {"ok": failed is None, "first_failed": failed, "checks": checks, "notes": notes}
 
 
-def first_plan(llm_calls: list[dict]) -> dict | None:
-    """The first planning answer parsed as JSON (None if the model gave none)."""
-    planning = [call for call in llm_calls if call.get("phase") == "planning"]
-    if not planning or planning[0].get("outcome") != "ok":
-        return None
-    try:
-        parsed = extract_json(planning[0].get("raw_full", planning[0].get("raw", "")))
-    except (TypeError, ValueError):
-        return None
-    return parsed if isinstance(parsed, dict) else None
-
-
 def evaluate_rejection(
     expectation: Expectation,
     *,
@@ -627,7 +548,7 @@ def evaluate_runtime(
     notes: dict[str, str] = {}
     steps = rows_as_steps(rows)
     dag = Dag(steps)
-    checks["mission_completed"] = status == "COMPLETED"
+    checks["mission_completed"] = status == expectation.finished
     checks["no_capability_violations"] = violations == 0
     chains: dict[str, dict] = {}
     for box, destination in expectation.deliveries:
@@ -835,31 +756,31 @@ def control_dag(case: str, *, sequential: bool) -> dict:
     previous activity), for the CONTROL_* configurations. PLAN_INFEASIBLE's control asks for C-001 itself."""
     if case == "PLAN_SIMPLE":
         steps = _cargo("dock", "box_a_037", "dock")
-    elif case in ("PLAN_PARALLEL", "PLAN_SWAP"):
-        node, gated = ("dock", "dock") if case == "PLAN_PARALLEL" else ("truck", "truck")
+    elif case in ("PLAN_PARALLEL", "PLAN_PARALLEL_TRUCK_GATE"):
+        gated = "dock" if case == "PLAN_PARALLEL" else "truck"
         dock = _cargo(
             "dock", "box_a_037", "dock", after_load=["scout_inspect"] if gated == "dock" else []
         )
         truck = _cargo(
-            "truck", "box_c_107", "truck", after_load=["scout_inspect"] if gated == "truck" else []
+            "truck", "box_c_107", "dock", after_load=["scout_inspect"] if gated == "truck" else []
         )
-        steps = [*_scout(node), *truck, *dock]
+        steps = [*_scout("dock"), *truck, *dock]
         if sequential:  # scout, then the truck shipment, then the dock shipment
             steps[2]["depends_on"] = ["scout_inspect"]
             steps[6]["depends_on"] = ["truck_unload"]
     elif case == "PLAN_INFEASIBLE":
-        steps = _cargo("truck", "box_c_001", "truck")
+        steps = _cargo("truck", "box_c_001", "dock")
     elif case == "EASY_SIMPLE":
         steps = _cargo("dock", "box_a_037", "dock")
-    elif case in ("EASY_PARALLEL", "EASY_SWAP"):
-        node = "dock" if case == "EASY_PARALLEL" else "truck"
+    elif case in ("EASY_PARALLEL", "EASY_PARALLEL_TRUCK_GATE"):
+        gated = "dock" if case == "EASY_PARALLEL" else "truck"
         dock = _cargo(
-            "dock", "box_a_037", "dock", after_load=["scout_inspect"] if node == "dock" else []
+            "dock", "box_a_037", "dock", after_load=["scout_inspect"] if gated == "dock" else []
         )
         truck = _cargo(
-            "truck", "box_d_006", "truck", after_load=["scout_inspect"] if node == "truck" else []
+            "truck", "box_d_006", "dock", after_load=["scout_inspect"] if gated == "truck" else []
         )
-        steps = [*_scout(node), *truck, *dock]
+        steps = [*_scout("dock"), *truck, *dock]
         if sequential:  # scout, then the truck shipment, then the dock shipment
             steps[2]["depends_on"] = ["scout_inspect"]
             steps[6]["depends_on"] = ["truck_unload"]

@@ -39,6 +39,10 @@ fi
 
 tty_flags=(-i)
 [ -t 0 ] && tty_flags=(-it)
+# With an NVIDIA GPU, Gazebo draws on it: without these, on a laptop whose screen is on the Intel GPU, GLX falls
+# back to Mesa's software renderer (swrast) on the CPU. GZ_NVIDIA_GL=0 turns it off.
+nv_gl=
+[ "${GZ_NVIDIA_GL:-1}" = 1 ] && nvidia-smi -L > /dev/null 2>&1 && nv_gl=1
 exec docker run "${tty_flags[@]}" ${FLEET_CIDFILE:+--cidfile "$FLEET_CIDFILE"} --rm \
     --name cyberscape-fleet \
     --net=host \
@@ -46,6 +50,7 @@ exec docker run "${tty_flags[@]}" ${FLEET_CIDFILE:+--cidfile "$FLEET_CIDFILE"} -
     --env="DISPLAY=${DISPLAY:-}" \
     --env="QT_X11_NO_MITSHM=1" \
     --env="NVIDIA_DRIVER_CAPABILITIES=all" \
+    ${nv_gl:+--env=__NV_PRIME_RENDER_OFFLOAD=1 --env=__GLX_VENDOR_LIBRARY_NAME=nvidia} \
     --env="HOST_UID=$(id -u)" \
     --env="HOST_GID=$(id -g)" \
     ${ROS_DOMAIN_ID:+--env="ROS_DOMAIN_ID=$ROS_DOMAIN_ID"} \

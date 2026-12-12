@@ -1,0 +1,13 @@
+[robots] final_state a23c5a7, ROS_DOMAIN_ID=42, run folder /mnt/docker-extra/work/devvv2/tests/runs/20261211-200854-robots
+PASS   build    Summary: 5 packages finished [3.16s]; rosbridge up after 15 s
+PASS   ready    husky1: Nav2 active after 38 s more
+PASS   ready    husky2: Nav2 active after 25 s more
+PASS   ready    jackal1: Nav2 active after 26 s more
+PASS   smoke    PASS: three robots with folded arms drove concurrently
+
+PASS   build    Summary: 5 packages finished [3.16s]; rosbridge up after 15 s
+PASS   ready    husky1: Nav2 active after 38 s more
+PASS   ready    husky2: Nav2 active after 25 s more
+PASS   ready    jackal1: Nav2 active after 26 s more
+PASS   smoke    PASS: three robots with folded arms drove concurrently
+== 5 passed, 0 failed  (/mnt/docker-extra/work/devvv2/tests/runs/20261211-200854-robots)

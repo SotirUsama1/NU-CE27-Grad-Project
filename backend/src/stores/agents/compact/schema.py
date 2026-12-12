@@ -37,9 +37,19 @@ class CompactStep(BaseModel):
         return self
 
 
+class Rejection(BaseModel):
+    """A box the mission names that the plan leaves out, and why (C6 US6)."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    item: Name
+    reason: Name
+
+
 class CompactPlan(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
     summary: Name
     infeasible_reason: Name | None = None
+    rejected: list[Rejection] = Field(default_factory=list)
     steps: list[CompactStep] = Field(default_factory=list)

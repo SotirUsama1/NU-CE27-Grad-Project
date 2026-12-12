@@ -15,7 +15,7 @@ import re
 from helpers.box_catalog import box_requirements, find_box
 from helpers.fleet import fleet_catalog
 from stores.agents.interpretation import TaskRequirements
-from stores.agents.validator import robot_meets_requirements
+from stores.agents.robot_match import robot_meets_requirements
 
 from .scenarios import SCENARIOS
 

@@ -1,45 +1,218 @@
-18bc8d6f43ef6c1794d6d1783860b3328526f2e6
- M backend/benchmarks/box_feasibility.py
- M backend/benchmarks/planning.py
- M backend/data/fleet_specs.json
- M backend/regression_tests/test_box_requirements.py
- M backend/regression_tests/test_c2b_followup.py
- M backend/regression_tests/test_dag_planner.py
- M backend/regression_tests/test_dag_queue.py
- M backend/regression_tests/test_dag_recovery.py
- M backend/regression_tests/test_fleet_catalog.py
- M backend/regression_tests/test_planning_easy.py
- M backend/regression_tests/test_planning_experiment.py
- M backend/sql/schema.sql
- M backend/src/helpers/fleet.py
- M backend/src/models/RobotModel.py
- M backend/src/models/__init__.py
- M backend/src/stores/agents/execution.py
- D backend/src/stores/agents/interpretation.py
- D backend/src/stores/agents/prompts.py
- M backend/src/stores/agents/state.py
- M backend/src/stores/agents/validator.py
-?? backend/regression_tests/c6_layer_allowlist.txt
-?? backend/regression_tests/c6_size_allowlist.txt
-?? backend/regression_tests/compact_plans.py
-?? backend/regression_tests/test_capability_cards.py
-?? backend/regression_tests/test_compact_expand.py
-?? backend/regression_tests/test_compact_planner_node.py
-?? backend/regression_tests/test_compact_prompt.py
-?? backend/regression_tests/test_compact_rules.py
-?? backend/regression_tests/test_file_size.py
-?? backend/regression_tests/test_fleet_parts.py
-?? backend/regression_tests/test_layers.py
-?? backend/regression_tests/test_live_prompt.py
-?? backend/regression_tests/test_live_state.py
-?? backend/regression_tests/test_rack_lookup.py
-?? backend/scripts/baseline_digest.py
-?? backend/src/helpers/fleet_parts.py
-?? backend/src/helpers/live_state.py
-?? backend/src/helpers/rack_lookup.py
-?? backend/src/models/box_moves.py
-?? backend/src/models/robot_work.py
-?? backend/src/stores/agents/compact/
-?? backend/src/stores/agents/interpretation/
-?? backend/src/stores/agents/prompts/
-?? tests/
+a23c5a79975a58bdc48a2804626a307bdfdeb248
+ M Sim/ros_ws/src/warehouse_gripper/CMakeLists.txt
+ M Sim/ros_ws/src/warehouse_gripper/scripts/pick.py
+ M Sim/ros_ws/src/warehouse_navigation/CMakeLists.txt
+ M Sim/ros_ws/src/warehouse_navigation/launch/multi_robot.launch.py
+M  backend/benchmarks/C5_RUN_PROMPT.md
+M  backend/benchmarks/box_feasibility.py
+M  backend/benchmarks/c5_reproduce.sh
+A  backend/benchmarks/evaluate/__init__.py
+A  backend/benchmarks/evaluate/exchange.py
+A  backend/benchmarks/evaluate/first_plan.py
+A  backend/benchmarks/evaluate/plan_checks.py
+A  backend/benchmarks/evaluate/verdicts.py
+A  backend/benchmarks/expectations/__init__.py
+A  backend/benchmarks/expectations/c5.py
+A  backend/benchmarks/expectations/heldout_claude.py
+A  backend/benchmarks/expectations/ladder.py
+A  backend/benchmarks/expectations/model.py
+A  backend/benchmarks/faults.py
+M  backend/benchmarks/metrics.py
+M  backend/benchmarks/planning.py
+A  backend/benchmarks/rules/__init__.py
+A  backend/benchmarks/rules/items.py
+A  backend/benchmarks/rules/message.py
+A  backend/benchmarks/rules/plan.py
+A  backend/benchmarks/rules/planner.py
+A  backend/benchmarks/rules/words.py
+M  backend/benchmarks/run_benchmark.py
+M  backend/benchmarks/runtime.py
+D  backend/benchmarks/scenarios.py
+A  backend/benchmarks/scenarios/__init__.py
+A  backend/benchmarks/scenarios/easy.py
+A  backend/benchmarks/scenarios/gazebo_l.py
+A  backend/benchmarks/scenarios/heldout_claude.py
+A  backend/benchmarks/scenarios/heldout_claude_texts.py
+A  backend/benchmarks/scenarios/ladder.py
+A  backend/benchmarks/scenarios/ladder_f5.py
+A  backend/benchmarks/scenarios/model.py
+A  backend/benchmarks/scenarios/planning.py
+A  backend/benchmarks/scenarios/stall.py
+A  backend/benchmarks/scenarios/tier1_2.py
+A  backend/benchmarks/scenarios/tier3_4.py
+A  backend/benchmarks/scripted.py
+A  backend/benchmarks/sim_picker.py
+M  backend/data/topo_graph.json
+M  backend/regression_tests/c6_layer_allowlist.txt
+M  backend/regression_tests/c6_size_allowlist.txt
+A  backend/regression_tests/cargo_trips.py
+M  backend/regression_tests/compact_plans.py
+M  backend/regression_tests/test_box_requirements.py
+M  backend/regression_tests/test_c2b_followup.py
+A  backend/regression_tests/test_cargo_claim.py
+A  backend/regression_tests/test_cargo_claim_release.py
+A  backend/regression_tests/test_cargo_claim_swap.py
+A  backend/regression_tests/test_cargo_holding.py
+A  backend/regression_tests/test_carriers.py
+M  backend/regression_tests/test_compact_expand.py
+M  backend/regression_tests/test_compact_planner_node.py
+M  backend/regression_tests/test_dag_planner.py
+M  backend/regression_tests/test_dag_recovery.py
+AM backend/regression_tests/test_drive_recovery.py
+A  backend/regression_tests/test_f3_summary.py
+A  backend/regression_tests/test_gazebo_cases.py
+A  backend/regression_tests/test_heldout_claude.py
+A  backend/regression_tests/test_ladder.py
+A  backend/regression_tests/test_live_pick.py
+A  backend/regression_tests/test_llm_client.py
+A  backend/regression_tests/test_m0_plus.py
+A  backend/regression_tests/test_partial_plans.py
+A  backend/regression_tests/test_pick_fail.py
+M  backend/regression_tests/test_planning_easy.py
+M  backend/regression_tests/test_planning_experiment.py
+A  backend/regression_tests/test_robot_cargo.py
+A  backend/regression_tests/test_truck_alias.py
+A  backend/scripts/f3_summary.py
+M  backend/src/controllers/MissionController.py
+M  backend/src/controllers/OverrideController.py
+M  backend/src/controllers/RobotController.py
+A  backend/src/fleet_services.py
+M  backend/src/helpers/config.py
+A  backend/src/lifespan.py
+M  backend/src/main.py
+M  backend/src/models/MissionModel.py
+M  backend/src/models/RobotModel.py
+M  backend/src/models/TaskModel.py
+M  backend/src/models/__init__.py
+A  backend/src/models/cargo_busy_sql.py
+A  backend/src/models/claim_sql.py
+A  backend/src/models/eligible_sql.py
+A  backend/src/models/mission_cancellation.py
+A  backend/src/models/mission_completion.py
+A  backend/src/models/mission_plan.py
+A  backend/src/models/robot_status.py
+A  backend/src/models/robot_telemetry.py
+A  backend/src/models/task_failures.py
+A  backend/src/models/task_queries.py
+M  backend/src/stores/agents/__init__.py
+A  backend/src/stores/agents/cargo_holding.py
+A  backend/src/stores/agents/cargo_segments.py
+A  backend/src/stores/agents/compact/carriers.py
+M  backend/src/stores/agents/compact/expand.py
+M  backend/src/stores/agents/compact/read.py
+A  backend/src/stores/agents/compact/rejections.py
+M  backend/src/stores/agents/compact/rules.py
+M  backend/src/stores/agents/compact/schema.py
+M  backend/src/stores/agents/execution.py
+A  backend/src/stores/agents/failure_event.py
+M  backend/src/stores/agents/graph.py
+M  backend/src/stores/agents/interpretation/grounding.py
+M  backend/src/stores/agents/interpretation/planner_node.py
+M  backend/src/stores/agents/interpretation/rule_node.py
+M  backend/src/stores/agents/interpretation/schema.py
+M  backend/src/stores/agents/prompts/compact.py
+M  backend/src/stores/agents/prompts/compact_template.py
+M  backend/src/stores/agents/prompts/locations.py
+A  backend/src/stores/agents/replan.py
+A  backend/src/stores/agents/robot_match.py
+A  backend/src/stores/agents/routes.py
+A  backend/src/stores/agents/side_effects.py
+A  backend/src/stores/agents/steps.py
+M  backend/src/stores/agents/supervisory.py
+A  backend/src/stores/agents/triage_dag.py
+A  backend/src/stores/agents/triage_simple.py
+M  backend/src/stores/agents/validator.py
+M  backend/src/stores/agents/worker.py
+A  backend/src/stores/agents/worker_events.py
+A  backend/src/stores/agents/worker_loops.py
+A  backend/src/stores/agents/worker_main.py
+A  backend/src/stores/agents/worker_sweeps.py
+A  backend/src/stores/llm/__init__.py
+A  backend/src/stores/llm/client.py
+M  backend/src/stores/redis/RedisStore.py
+A  backend/src/stores/redis/base.py
+A  backend/src/stores/redis/lua.py
+A  backend/src/stores/redis/segments.py
+A  backend/src/stores/ros/pick_store.py
+M  backend/src/stores/topo/TopoGraphStore.py
+A  backend/src/stores/topo/base.py
+A  backend/src/stores/topo/locations.py
+A  backend/src/stores/topo/routing.py
+A  backend/src/stores/topo/segments.py
+A  backend/src/tasks/cargo.py
+M  backend/src/tasks/dispatcher.py
+AM backend/src/tasks/drive_failure.py
+M  backend/src/tasks/heartbeat.py
+A  backend/src/tasks/periodic.py
+A  backend/src/tasks/quarantine.py
+A  docs/plans/C6-planning-v2/heldout-brief.md
+M  docs/plans/C6-planning-v2/runs/baseline/bench.txt
+MM docs/plans/C6-planning-v2/runs/baseline/head.txt
+M  docs/plans/C6-planning-v2/runs/baseline/lint.txt
+MM docs/plans/C6-planning-v2/runs/baseline/pytest.txt
+A  docs/plans/C6-planning-v2/runs/f3-ab/LLM_COMPACT.json
+A  docs/plans/C6-planning-v2/runs/f3-ab/notes.md
+A  docs/plans/C6-planning-v2/runs/f3-ab/ollama-ps-after.txt
+A  docs/plans/C6-planning-v2/runs/f3-ab/ollama-ps-before.txt
+A  docs/plans/C6-planning-v2/runs/f3-ab/summary.md
+A  docs/plans/C6-planning-v2/runs/f3-json/LLM_COMPACT.json
+A  docs/plans/C6-planning-v2/runs/f3-json/LLM_OLD.json
+A  docs/plans/C6-planning-v2/runs/f3-json/notes.md
+A  docs/plans/C6-planning-v2/runs/f3-json/ollama-ps-after.txt
+A  docs/plans/C6-planning-v2/runs/f3-json/ollama-ps-before.txt
+A  docs/plans/C6-planning-v2/runs/f3-json/summary.md
+A  docs/plans/C6-planning-v2/runs/f3/LLM_COMPACT.json
+A  docs/plans/C6-planning-v2/runs/f3/LLM_OLD.json
+A  docs/plans/C6-planning-v2/runs/f3/M0.json
+A  docs/plans/C6-planning-v2/runs/f3/machine.md
+A  docs/plans/C6-planning-v2/runs/f3/ollama-ps-after.txt
+A  docs/plans/C6-planning-v2/runs/f3/ollama-ps-before.txt
+A  docs/plans/C6-planning-v2/runs/f3/summary.md
+A  docs/plans/C6-planning-v2/runs/f5-compact/LLM_COMPACT.json
+A  docs/plans/C6-planning-v2/runs/f5-compact/summary.md
+A  docs/plans/C6-planning-v2/runs/f5-compact2/LLM_COMPACT.json
+A  docs/plans/C6-planning-v2/runs/f5-compact2/summary.md
+A  docs/plans/C6-planning-v2/runs/f6-full/LLM_COMPACT.json
+A  docs/plans/C6-planning-v2/runs/f6-full/LLM_OLD.json
+A  docs/plans/C6-planning-v2/runs/f6-full/M0.json
+A  docs/plans/C6-planning-v2/runs/f6-full/M0_PLUS.json
+A  docs/plans/C6-planning-v2/runs/f6-full/calls.tar.gz
+A  docs/plans/C6-planning-v2/runs/f6-full/ollama-ps-after.txt
+A  docs/plans/C6-planning-v2/runs/f6-full/ollama-ps-before.txt
+A  docs/plans/C6-planning-v2/runs/f6-full/sets.md
+A  docs/plans/C6-planning-v2/runs/f6-full/summary.md
+A  docs/plans/C6-planning-v2/runs/f6-report.md
+A  docs/plans/C6-planning-v2/runs/freeze.md
+A  docs/plans/C6-planning-v2/runs/gazebo-l.md
+A  docs/plans/C6-planning-v2/runs/gazebo-l/L_EASY_SEQUENTIAL-LLM_COMPACT.json
+A  docs/plans/C6-planning-v2/runs/gazebo-l/L_EASY_SEQUENTIAL-LLM_COMPACT.md
+A  docs/plans/C6-planning-v2/runs/gazebo-l/L_EASY_SEQUENTIAL-M0_PLUS.json
+A  docs/plans/C6-planning-v2/runs/gazebo-l/L_EASY_SEQUENTIAL-M0_PLUS.md
+A  docs/plans/C6-planning-v2/runs/gazebo-l/L_S1_1-LLM_COMPACT.json
+A  docs/plans/C6-planning-v2/runs/gazebo-l/L_S1_1-LLM_COMPACT.md
+A  docs/plans/C6-planning-v2/runs/gazebo-l/L_S1_1-M0_PLUS.json
+A  docs/plans/C6-planning-v2/runs/gazebo-l/L_S1_1-M0_PLUS.md
+A  docs/plans/C6-planning-v2/runs/gazebo-l/L_S6_1-LLM_COMPACT.json
+A  docs/plans/C6-planning-v2/runs/gazebo-l/L_S6_1-LLM_COMPACT.md
+A  docs/plans/C6-planning-v2/runs/gazebo-l/L_S6_1-M0_PLUS.json
+A  docs/plans/C6-planning-v2/runs/gazebo-l/L_S6_1-M0_PLUS.md
+A  docs/plans/C6-planning-v2/runs/gazebo-l/fleet-L_EASY_SEQUENTIAL-LLM_COMPACT.txt
+A  docs/plans/C6-planning-v2/runs/gazebo-l/fleet-L_EASY_SEQUENTIAL-M0_PLUS.txt
+A  docs/plans/C6-planning-v2/runs/gazebo-l/fleet-L_S1_1-LLM_COMPACT.txt
+A  docs/plans/C6-planning-v2/runs/gazebo-l/fleet-L_S1_1-M0_PLUS.txt
+A  docs/plans/C6-planning-v2/runs/gazebo-l/fleet-L_S6_1-LLM_COMPACT.txt
+A  docs/plans/C6-planning-v2/runs/gazebo-l/fleet-L_S6_1-M0_PLUS.txt
+A  docs/plans/C6-planning-v2/runs/gazebo-l/fleet-logs.tar.gz
+A  docs/plans/C6-planning-v2/runs/m0plus-dev/M0_PLUS.json
+A  docs/plans/C6-planning-v2/runs/m0plus-dev/summary.md
+A  docs/plans/C6-planning-v2/runs/m0plus-dev2/M0_PLUS.json
+A  docs/plans/C6-planning-v2/runs/m0plus-dev2/summary.md
+A  docs/plans/C6-planning-v2/runs/night-report.md
+M  docs/plans/C6-planning-v2/spec.md
+M  docs/plans/C6-planning-v2/tasks.md
+M  tests/run_baseline.sh
+A  tests/run_f3.sh
+AM tests/run_gazebo_l.sh
+?? Sim/ros_ws/src/warehouse_gripper/scripts/pick_bridge.py
+?? Sim/ros_ws/src/warehouse_navigation/scripts/unstick.py
+?? backend/regression_tests/test_drive_recovery_db.py

@@ -17,9 +17,9 @@ def render_location_summary(summary: dict[str, dict]) -> str:
         for box in data.get("boxes") or []:
             lines.append(f"  - {box['label']} (id: {box['id']})")
         for landmark in data.get("landmarks") or []:
-            lines.append(
-                f"  - {landmark['label']} ({landmark.get('kind', 'landmark')}; id: {landmark['id']})"
-            )
+            also = "".join(f", also called {name}" for name in landmark.get("aliases") or ())
+            kind = landmark.get("kind", "landmark")
+            lines.append(f"  - {landmark['label']}{also} ({kind}; id: {landmark['id']})")
         for junction in data.get("junctions") or []:
             lines.append(f"  - junction {junction['id']}")
         if len(lines) == 1:

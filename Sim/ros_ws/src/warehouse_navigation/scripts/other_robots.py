@@ -24,6 +24,7 @@ own arm, AMCL took it for walls that are not on the map and put the Jackal 2.3 m
 Started by navigation.launch.py, one per robot, in the robot's namespace:
   ros2 run warehouse_navigation other_robots.py --ros-args -r __ns:=/husky1 -r /tf:=tf -r /tf_static:=tf_static
 """
+from copy import deepcopy
 import math
 import re
 
@@ -37,6 +38,7 @@ from rclpy.time import Time
 from sensor_msgs.msg import LaserScan
 from tf2_msgs.msg import TFMessage
 from tf2_ros import Buffer, TransformListener
+from visualization_msgs.msg import Marker, MarkerArray
 
 STALE_S = 30.0         # ignore a robot whose map -> base_link is older than this (s, sim time). Long: a robot
                        # does not vanish when its position comes late (a busy simulation with three robots)
@@ -79,11 +81,21 @@ class OtherRobot:
                                  self._on_footprint, 5)
 
     def _on_tf(self, msg, static):
+        relayed = []
         for t in msg.transforms:
+            if '/' in t.header.frame_id or '/' in t.child_frame_id:
+                continue
             if static:
                 self.tf.set_transform_static(t, 'other_robots')
             else:
                 self.tf.set_transform(t, 'other_robots')
+            rt = deepcopy(t)
+            if rt.header.frame_id != 'map':
+                rt.header.frame_id = f'{self.name}/{rt.header.frame_id}'
+            rt.child_frame_id = f'{self.name}/{rt.child_frame_id}'
+            relayed.append(rt)
+        if relayed and hasattr(self.node, 'relay_tf'):
+            self.node.relay_tf(relayed, static)
 
     def _on_footprint(self, msg):
         # The footprint is published in that robot's odom frame; keep it in its base_link, where it does not move
@@ -121,10 +133,24 @@ class OtherRobotsScan(Node):
         self.create_subscription(PolygonStamped, 'local_costmap/published_footprint', self.on_own_footprint, 5)
         self.pub = self.create_publisher(LaserScan, 'scan_costmap', qos_profile_sensor_data)
         self.pub_localization = self.create_publisher(LaserScan, 'scan_localization', qos_profile_sensor_data)
+        self.pub_markers = self.create_publisher(MarkerArray, 'other_robots_markers', 5)
+        self.pub_tf = self.create_publisher(TFMessage, 'tf', TF_QOS)
+        self.pub_tf_static = self.create_publisher(TFMessage, 'tf_static', TF_STATIC_QOS)
+        self.relayed_static = {}
         self.create_subscription(LaserScan, 'scan', self.on_scan, qos_profile_sensor_data)
         self.create_timer(DISCOVER_S, self.discover)
+        self.create_timer(0.2, self.publish_markers)
         self.discover()
         self.get_logger().info(f'{self.me}: publishing scan_costmap (scan plus the outlines of other robots)')
+
+    def relay_tf(self, transforms, static):
+        """Relay another robot's prefixed TF frames into this robot's TF tree so RViz can render its RobotModel."""
+        if static:
+            for t in transforms:
+                self.relayed_static[(t.header.frame_id, t.child_frame_id)] = t
+            self.pub_tf_static.publish(TFMessage(transforms=list(self.relayed_static.values())))
+        else:
+            self.pub_tf.publish(TFMessage(transforms=transforms))
 
     def discover(self):
         for topic, _ in self.get_topic_names_and_types():
@@ -132,6 +158,28 @@ class OtherRobotsScan(Node):
             if m and m.group(1) != self.me and m.group(1) not in self.others:
                 self.others[m.group(1)] = OtherRobot(self, m.group(1))
                 self.get_logger().info(f'{self.me}: now seeing robot {m.group(1)}')
+
+    def publish_markers(self):
+        """Publish floating name labels for every other robot in the map frame for RViz."""
+        ma = MarkerArray()
+        stamp = self.get_clock().now().to_msg()
+        for idx, (name, other) in enumerate(sorted(self.others.items())):
+            try:
+                t = other.tf.lookup_transform('map', 'base_link', Time())
+            except Exception:
+                continue
+            x, y, _ = pose_2d(t.transform)
+            label = Marker()
+            label.header.frame_id, label.header.stamp = 'map', stamp
+            label.ns, label.id = 'other_robots_label', idx
+            label.type, label.action = Marker.TEXT_VIEW_FACING, Marker.ADD
+            label.pose.position.x, label.pose.position.y, label.pose.position.z = x, y, 1.35
+            label.scale.z = 0.35
+            label.color.r, label.color.g, label.color.b, label.color.a = 1.0, 1.0, 1.0, 1.0
+            label.text = name
+            ma.markers.append(label)
+        if ma.markers:
+            self.pub_markers.publish(ma)
 
     def on_own_footprint(self, msg):
         # published in odom; keep it in base_link, where it does not move

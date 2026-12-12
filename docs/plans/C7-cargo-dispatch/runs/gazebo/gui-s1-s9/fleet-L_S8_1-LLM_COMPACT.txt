@@ -1,0 +1,19 @@
+[robots] final_state a23c5a7, ROS_DOMAIN_ID=42, run folder /mnt/docker-extra/work/devvv2/tests/runs/20261211-202613-robots
+PASS   build    Summary: 5 packages finished [3.16s]; rosbridge up after 15 s
+PASS   ready    husky1: Nav2 active after 53 s more
+PASS   ready    husky2: Nav2 active after 27 s more
+PASS   ready    jackal1: Nav2 active after 22 s more
+PASS   smoke    PASS: three robots with folded arms drove concurrently
+
+PASS   build    Summary: 5 packages finished [3.16s]; rosbridge up after 15 s
+PASS   ready    husky1: Nav2 active after 53 s more
+PASS   ready    husky2: Nav2 active after 27 s more
+PASS   ready    jackal1: Nav2 active after 22 s more
+PASS   smoke    PASS: three robots with folded arms drove concurrently
+== 5 passed, 0 failed  (/mnt/docker-extra/work/devvv2/tests/runs/20261211-202613-robots)
+{"success": false, "status": "STALLED", "message": "robot made no progress", "place": "packing_station_1", "goal": [9.0, 10.5, 0.0], "final_error_m": 13.23, "true_error_m": 13.23, "duration_s": 17.7, "distance_m": 1.2, "attempts": 3, "recoveries": 0, "unsticks": 2, "collisions": 0, "touched": []}
+parking husky1: try 1 failed
+{"success": false, "status": "STALLED", "message": "robot made no progress", "place": "packing_station_1", "goal": [9.0, 10.5, 0.0], "final_error_m": 13.19, "true_error_m": 13.19, "duration_s": 15.1, "distance_m": 0.5, "attempts": 3, "recoveries": 0, "unsticks": 2, "collisions": 0, "touched": []}
+parking husky1: try 2 failed
+{"success": false, "status": "STALLED", "message": "robot made no progress", "place": "packing_station_1", "goal": [9.0, 10.5, 0.0], "final_error_m": 13.24, "true_error_m": 13.24, "duration_s": 14.7, "distance_m": 0.4, "attempts": 3, "recoveries": 0, "unsticks": 2, "collisions": 0, "touched": []}
+parking husky1: try 3 failed

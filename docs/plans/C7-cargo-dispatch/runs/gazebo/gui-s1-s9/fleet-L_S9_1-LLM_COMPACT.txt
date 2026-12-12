@@ -1,0 +1,16 @@
+[robots] final_state a23c5a7, ROS_DOMAIN_ID=42, run folder /mnt/docker-extra/work/devvv2/tests/runs/20261211-203448-robots
+PASS   build    Summary: 5 packages finished [3.19s]; rosbridge up after 15 s
+PASS   ready    husky1: Nav2 active after 42 s more
+PASS   ready    husky2: Nav2 active after 24 s more
+PASS   ready    jackal1: Nav2 active after 24 s more
+PASS   smoke    PASS: three robots with folded arms drove concurrently
+
+PASS   build    Summary: 5 packages finished [3.19s]; rosbridge up after 15 s
+PASS   ready    husky1: Nav2 active after 42 s more
+PASS   ready    husky2: Nav2 active after 24 s more
+PASS   ready    jackal1: Nav2 active after 24 s more
+PASS   smoke    PASS: three robots with folded arms drove concurrently
+== 5 passed, 0 failed  (/mnt/docker-extra/work/devvv2/tests/runs/20261211-203448-robots)
+parking husky1: try 1 failed
+jackal1 aside: {"success": true, "status": "SUCCEEDED", "message": "arrived", "place": "box_a_147", "goal": [-2.49, 4.5, 1.57], "final_error_m": 0.03, "true_error_m": 0.04, "duration_s": 11.9, "distance_m": 3.2, "attempts": 1, "recoveries": 0, "unsticks": 0, "collisions": 0, "touched": []}
+{"success": true, "status": "SUCCEEDED", "message": "arrived", "place": "packing_station_1", "goal": [9.0, 10.5, 0.0], "final_error_m": 0.21, "true_error_m": 0.21, "duration_s": 12.8, "distance_m": 5.8, "attempts": 1, "recoveries": 0, "unsticks": 0, "collisions": 0, "touched": []}

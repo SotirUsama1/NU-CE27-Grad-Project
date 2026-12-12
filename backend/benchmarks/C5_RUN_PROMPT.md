@@ -43,7 +43,7 @@ each step, check its output against the reference results below. If a step print
    or more.
 5. **`services`.** Then **`tests`**: the three C5 test files must give `60 passed`.
 6. **`controls`** (background). Three runs, each must end with `exit 0`:
-   - the hand-authored control plans for EASY_SIMPLE, EASY_PARALLEL, EASY_SWAP and EASY_SEQUENTIAL;
+   - the hand-authored control plans for EASY_SIMPLE, EASY_PARALLEL, EASY_PARALLEL_TRUCK_GATE and EASY_SEQUENTIAL;
    - the serialized control for EASY_PARALLEL;
    - M0 on EASY_SIMPLE.
 7. **`pilot`** (background). M2 with box facts on and the `c5_easy` prompt, on the four EASY cases, at 120 s
@@ -56,7 +56,7 @@ Optional: run `suite` (the whole backend suite, alone) after `services`. Referen
 
 ## The report
 
-Write a table with one row per case: EASY_SIMPLE, EASY_PARALLEL, EASY_SWAP and EASY_SEQUENTIAL, plus the
+Write a table with one row per case: EASY_SIMPLE, EASY_PARALLEL, EASY_PARALLEL_TRUCK_GATE and EASY_SEQUENTIAL, plus the
 controls. Keep three questions in separate columns:
 
 1. **Harness:** did the run finish with `exit 0`?

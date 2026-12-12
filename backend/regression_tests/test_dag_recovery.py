@@ -64,9 +64,9 @@ def inspect(node, previous=()):
 
 def divert(item, dependencies):
     return [
-        step("divert", "NAVIGATE_TO", "truck", dependencies),
-        step("deliver", "WAIT_FOR_UNLOAD", "truck", ["divert"], item=item),
-        step("report", "REPORT_STATUS", "truck", ["deliver"]),
+        step("divert", "NAVIGATE_TO", "staging", dependencies),
+        step("deliver", "WAIT_FOR_UNLOAD", "staging", ["divert"], item=item),
+        step("report", "REPORT_STATUS", "staging", ["deliver"]),
     ]
 
 
@@ -145,7 +145,7 @@ def dock_rule(condition, inspection=False):
     return {
         "trigger_node": "dock",
         "condition": condition,
-        "fallback_node": "truck",
+        "fallback_node": "staging",
         "requires_inspection": inspection,
     }
 
@@ -155,16 +155,16 @@ async def test_t3_01_blocked_inspection_diverts_to_verified_fallback(services, m
     item = "box_a_037"
     steps = (
         inspect("dock")
-        + inspect("truck", ["check_dock"])
-        + transport(item, "dock", checks=["check_dock", "check_truck"])
+        + inspect("staging", ["check_dock"])
+        + transport(item, "dock", checks=["check_dock", "check_staging"])
     )
     decision = patch(
-        ["go_truck", "check_truck", "drive", "unload"],
+        ["go_staging", "check_staging", "drive", "unload"],
         [
             step(
                 "fallback_go",
                 "NAVIGATE_TO",
-                "truck",
+                "staging",
                 ["go_dock"],
                 group="scout",
                 capability="INSPECT",
@@ -172,7 +172,7 @@ async def test_t3_01_blocked_inspection_diverts_to_verified_fallback(services, m
             step(
                 "fallback_check",
                 "INSPECT_ZONE",
-                "truck",
+                "staging",
                 ["fallback_go"],
                 group="scout",
                 capability="INSPECT",

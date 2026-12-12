@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""Run pick.py for the backend (C6 T021): requests on /pick_request, results on /pick_result (std_msgs/String,
+JSON), so the backend reaches the arm over rosbridge.
+
+Request:  {"id": "...", "robot": "husky2", "box": "box_a_037", "mode": "pick" | "floor" | "shelf" | "unstick", "spot": "..."}
+          unstick (C7 US3, box ""): warehouse_navigation unstick.py, costmaps cleared and out of the keep-out zone;
+          pick: from its own shelf spot, or (with `spot`, the place an earlier mission put it) where the robot is;
+          floor: put the carried box down on the floor behind the robot; shelf: onto the shelf behind the robot,
+          at the spot of box `spot` when given (pick.py --spot), else at the nearest free spot.
+Before a pick or a shelf put the robot drives the last metres to the shelf_ place in front of the box (or of
+`spot`) with go_to.py, as tests/run_robots.sh does: the backend's topo node of a box is the aisle point beside it.
+Result:   {"id", "robot", "box", "mode", "status", "error"}: first STARTED (the request arrived; the backend
+          sends it again until then), then the status as pick.py prints it (CARRYING, PLACED, PLACED_BADLY,
+          TOO_HEAVY, NOT_REACHABLE, DROPPED, NOT_HELD, ERROR; unstick: RECOVERED, NOT_RECOVERED), NOT_REACHABLE when the drive to the shelf_ place
+          fails, or BUSY / ERROR from here. One request at a time per robot: another one meanwhile gets BUSY.
+"""
+import json
+import subprocess
+import threading
+
+import rclpy
+from rclpy.node import Node
+from std_msgs.msg import String
+
+TIMEOUT_S = 1500.0   # wall seconds; pick.py waits up to 900 s (simulated) for a busy rack
+
+
+def gazebo_name(box):
+    """box_a_037 (backend, topo graph) -> box_A_037 (Gazebo model name)"""
+    parts = str(box).split('_')
+    return '_'.join([parts[0], parts[1].upper(), *parts[2:]]) if len(parts) >= 3 else str(box)
+
+
+def approach(request):
+    """go_to.py to the shelf_ place of the box (a pick from its own spot) or of the spot (shelf put), else None:
+    a box an earlier mission put down elsewhere (pick with `spot` = that place) is picked where the robot is"""
+    mode = request.get('mode', 'pick')
+    if mode == 'pick':
+        target = request['box'] if request.get('spot') in (None, request['box']) else None
+    else:
+        target = request.get('spot') if mode == 'shelf' else None
+    if not target:
+        return None
+    return ['ros2', 'run', 'warehouse_navigation', 'go_to.py', '--robot', request['robot'], f'shelf_{target}']
+
+
+def command(request):
+    if request.get('mode') == 'unstick':
+        return ['ros2', 'run', 'warehouse_navigation', 'unstick.py', '--robot', request['robot']]
+    cmd = ['ros2', 'run', 'warehouse_gripper', 'pick.py', gazebo_name(request['box']), '--robot', request['robot']]
+    mode = request.get('mode', 'pick')
+    if mode == 'floor':
+        cmd.append('--place')
+    elif mode == 'shelf':
+        cmd += ['--place', '--onto-shelf'] + (['--spot', gazebo_name(request['spot'])] if request.get('spot') else [])
+    return cmd
+
+
+def last_json(text):
+    for line in reversed(text.splitlines()):
+        line = line.strip()
+        if line.startswith('{'):
+            try:
+                return json.loads(line)
+            except ValueError:
+                continue
+    return {}
+
+
+class PickBridge(Node):
+    def __init__(self):
+        super().__init__('pick_bridge')
+        self.busy = set()
+        self.seen = set()   # request ids already taken (the backend resends until STARTED)
+        self.lock = threading.Lock()
+        self.pub = self.create_publisher(String, '/pick_result', 10)
+        self.create_subscription(String, '/pick_request', self.on_request, 10)
+
+    def reply(self, request, status, error=''):
+        out = {k: request.get(k) for k in ('id', 'robot', 'box', 'mode')}
+        self.pub.publish(String(data=json.dumps({**out, 'status': status, 'error': error})))
+
+    def on_request(self, msg):
+        try:
+            request = json.loads(msg.data)
+            robot, _ = request['robot'], request['box']
+        except (ValueError, KeyError, TypeError) as e:
+            self.get_logger().warning(f'bad pick request {msg.data!r}: {e}')
+            return
+        with self.lock:
+            if request.get('id') in self.seen:
+                return None
+            self.seen.add(request.get('id'))
+            if robot in self.busy:
+                return self.reply(request, 'BUSY', f'{robot} is already running pick.py')
+            self.busy.add(robot)
+        self.reply(request, 'STARTED')
+        threading.Thread(target=self.run, args=(request,), daemon=True).start()
+
+    def run(self, request):
+        try:
+            drive = approach(request)
+            if drive is not None:
+                went = subprocess.run(drive, capture_output=True, text=True, timeout=TIMEOUT_S)
+                if went.returncode != 0:
+                    error = (last_json(went.stdout).get('message') or went.stdout or went.stderr).strip()[-300:]
+                    return self.reply(request, 'NOT_REACHABLE', f'could not drive to {drive[-1]}: {error}')
+            done = subprocess.run(command(request), capture_output=True, text=True, timeout=TIMEOUT_S)
+            result = last_json(done.stdout)
+            error = result.get('error') or ('' if result else (done.stderr or '').strip()[-300:])
+            self.reply(request, result.get('status', 'ERROR'), error)
+        except subprocess.TimeoutExpired:
+            self.reply(request, 'ERROR', f'pick.py took longer than {TIMEOUT_S:.0f} s')
+        finally:
+            with self.lock:
+                self.busy.discard(request['robot'])
+
+
+def main():
+    rclpy.init()
+    node = PickBridge()
+    try:
+        rclpy.spin(node)
+    except KeyboardInterrupt:
+        pass
+    node.destroy_node()
+    rclpy.try_shutdown()
+
+
+if __name__ == '__main__':
+    main()

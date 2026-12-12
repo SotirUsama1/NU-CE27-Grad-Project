@@ -70,7 +70,9 @@ def make_planner_node(
                 "planning_failure": {"stage": "json_parse"},
             }
         if compact:  # PICK / PLACE / INSPECT, expanded into the DAG the validator checks
-            return read_compact(data, frozenset(live.free_spots if live else ()))
+            return read_compact(
+                data, frozenset(live.free_spots if live else ()), live and live.moved
+            )
         return {"dag_candidate": data, "planning_error": None, "planning_failure": None}
 
     compact = planner_prompt == COMPACT

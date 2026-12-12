@@ -17,8 +17,6 @@ src/models/enums/ResponseEnums.py: N999
 src/models/MissionModel.py: N999
 src/models/RobotModel.py: N999
 src/models/TaskModel.py: N999
-src/stores/agents/validator.py: unformatted
 src/stores/redis/RedisStore.py: N999
 src/stores/ros/RosBridgeStore.py: N999
 src/stores/topo/TopoGraphStore.py: N999
-src/tasks/heartbeat.py: unformatted

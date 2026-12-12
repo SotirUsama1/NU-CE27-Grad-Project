@@ -20,8 +20,8 @@ from stores.agents.dag_recovery import (
     _own_constraints,
     validate_patch,
 )
-from stores.agents.execution import plan_steps
 from stores.agents.interpretation import PlannedMissionDAG, TaskRequirements
+from stores.agents.steps import plan_steps
 from stores.agents.validator import (
     cargo_group,
     planner_plan,

@@ -25,7 +25,9 @@ def build_grounding_index(
         for box in zone_data.get("boxes") or []:
             entries.append((box["label"], box["id"], "box"))
         for landmark in zone_data.get("landmarks") or []:
-            entries.append((landmark["label"], landmark["id"], landmark.get("kind", "landmark")))
+            kind = landmark.get("kind", "landmark")
+            for name in (landmark["label"], *landmark.get("aliases", ())):
+                entries.append((name, landmark["id"], kind))
         for junction in zone_data.get("junctions") or []:
             entries.append((junction["id"], junction["id"], "junction"))
         for label, node_id, kind in entries:

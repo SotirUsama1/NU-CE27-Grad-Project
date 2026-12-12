@@ -1,16 +1,19 @@
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from models import Database
 from models.enums import ResponseSignal
 from stores.redis import RedisStore
-from tasks.dispatcher import Dispatcher
 
 from .BaseController import BaseController
 
+if TYPE_CHECKING:  # only the type: controllers do not import tasks/ (C6 constitution §1)
+    from tasks.dispatcher import Dispatcher
+
 logger = logging.getLogger(__name__)
+TASK_FIELDS = ("id", "sequence_order", "primitive_type", "target_node", "params", "status")
 
 
 def _mission_summary(mission: dict[str, Any]) -> dict[str, Any]:
@@ -28,10 +31,7 @@ class MissionController(BaseController):
     ) -> dict[str, Any]:
         text = text.strip()
         if not text:
-            raise self.error(
-                ResponseSignal.UNPROCESSABLE,
-                detail="Mission text must not be empty.",
-            )
+            raise self.error(ResponseSignal.UNPROCESSABLE, detail="Mission text must not be empty.")
 
         if idempotency_key is None:
             mission = await db.create_mission(text=text, status="SUBMITTED")
@@ -78,25 +78,10 @@ class MissionController(BaseController):
     async def get_mission(self, mission_id: str, db: Database) -> dict[str, Any]:
         mission = await db.get_mission(mission_id)
         if mission is None:
-            raise self.error(
-                ResponseSignal.NOT_FOUND,
-                detail=f"Mission '{mission_id}' not found.",
-            )
-
+            raise self.error(ResponseSignal.NOT_FOUND, detail=f"Mission '{mission_id}' not found.")
         tasks = await db.list_mission_tasks(mission_id)
-
         return {
             **_mission_summary(mission),
             "updated_at": mission["updated_at"],
-            "tasks": [
-                {
-                    "id": t["id"],
-                    "sequence_order": t["sequence_order"],
-                    "primitive_type": t["primitive_type"],
-                    "target_node": t["target_node"],
-                    "params": t["params"],
-                    "status": t["status"],
-                }
-                for t in tasks
-            ],
+            "tasks": [{key: t[key] for key in TASK_FIELDS} for t in tasks],
         }

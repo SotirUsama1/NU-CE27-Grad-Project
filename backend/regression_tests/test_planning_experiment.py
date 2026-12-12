@@ -9,8 +9,8 @@ import pytest
 from test_stress_failures import BACKEND
 from test_stress_failures import services as postgres_redis_services
 
+from benchmarks.expectations import EXPECTATIONS
 from benchmarks.planning import (
-    EXPECTATIONS,
     FIXTURE_FACTS,
     FIXTURE_NODES,
     control_dag,
@@ -110,7 +110,7 @@ def test_planning_cases_are_opt_in_and_the_historical_twelve_are_unchanged():
 # --- the evaluator: known-good and mutations ------------------------------------------------------------
 
 
-@pytest.mark.parametrize("case", ["PLAN_SIMPLE", "PLAN_PARALLEL", "PLAN_SWAP"])
+@pytest.mark.parametrize("case", ["PLAN_SIMPLE", "PLAN_PARALLEL", "PLAN_PARALLEL_TRUCK_GATE"])
 def test_known_good_dags_pass_and_validate(case, topo):
     verdict = evaluate_plan(steps(case), EXPECTATIONS[case])
     assert verdict["ok"], verdict
@@ -203,7 +203,7 @@ def _inspect_twice(rows, dag):
 
 
 def _extra_delivery(rows, dag):
-    rows["truck_unload"]["target_node"] = rows["truck_trip"]["target_node"] = "dock"
+    rows["truck_unload"]["target_node"] = rows["truck_trip"]["target_node"] = "staging"
 
 
 @pytest.mark.parametrize(
@@ -216,7 +216,7 @@ def _extra_delivery(rows, dag):
         (_gate_pickup, "pickup_not_gated"),
         (_serialize_cargo, "branches_independent"),
         (_inspect_twice, "one_inspection_at_node"),
-        (_extra_delivery, "chain:box_c_107->truck"),
+        (_extra_delivery, "chain:box_c_107->dock"),
     ],
 )
 def test_each_mutation_fails_its_check(change, failed):
@@ -226,7 +226,7 @@ def test_each_mutation_fails_its_check(change, failed):
 
 
 def test_swap_catches_a_copied_dock_dependency_and_the_sequential_control_is_no_plan_success():
-    assert not evaluate_plan(steps("PLAN_PARALLEL"), EXPECTATIONS["PLAN_SWAP"])["ok"]
+    assert not evaluate_plan(steps("PLAN_PARALLEL"), EXPECTATIONS["PLAN_PARALLEL_TRUCK_GATE"])["ok"]
     serial = evaluate_plan(steps("PLAN_PARALLEL", sequential=True), EXPECTATIONS["PLAN_PARALLEL"])
     assert not serial["ok"] and not serial["checks"]["branches_independent"]
 
@@ -409,7 +409,7 @@ async def test_planner_sees_every_named_box_and_no_answer(case, topo):
         == {
             "PLAN_SIMPLE": {"box_a_037"},
             "PLAN_PARALLEL": {"box_c_001", "box_c_107", "box_a_037"},
-            "PLAN_SWAP": {"box_c_001", "box_c_107", "box_a_037"},
+            "PLAN_PARALLEL_TRUCK_GATE": {"box_c_001", "box_c_107", "box_a_037"},
             "PLAN_INFEASIBLE": {"box_c_001"},
         }[case]
     )
@@ -473,7 +473,7 @@ async def _control(services, monkeypatch, case, config, *, box_facts=True):
 
 @pytest.mark.asyncio
 async def test_parallel_controls_validate_and_complete(services, monkeypatch):
-    for case in ("PLAN_PARALLEL", "PLAN_SWAP", "PLAN_SIMPLE"):
+    for case in ("PLAN_PARALLEL", "PLAN_PARALLEL_TRUCK_GATE", "PLAN_SIMPLE"):
         result = await _control(services, monkeypatch, case, "CONTROL_PARALLEL")
         verdict = result["planning"]
         assert result["status"] == "COMPLETED", (case, result["trace"]["failure_stage"])

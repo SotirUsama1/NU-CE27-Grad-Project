@@ -1,0 +1,14 @@
+[robots] final_state a23c5a7, ROS_DOMAIN_ID=42, run folder /mnt/docker-extra/work/devvv2/tests/runs/20261211-161609-robots
+PASS   build    Summary: 5 packages finished [0.70s]; rosbridge up after 10 s
+PASS   ready    husky1: Nav2 active after 2 s more
+PASS   ready    husky2: Nav2 active after 14 s more
+PASS   ready    jackal1: Nav2 active after 16 s more
+PASS   smoke    PASS: three robots with folded arms drove concurrently
+
+PASS   build    Summary: 5 packages finished [0.70s]; rosbridge up after 10 s
+PASS   ready    husky1: Nav2 active after 2 s more
+PASS   ready    husky2: Nav2 active after 14 s more
+PASS   ready    jackal1: Nav2 active after 16 s more
+PASS   smoke    PASS: three robots with folded arms drove concurrently
+== 5 passed, 0 failed  (/mnt/docker-extra/work/devvv2/tests/runs/20261211-161609-robots)
+{"success": true, "status": "SUCCEEDED", "message": "arrived", "place": "jackal_drop_2", "goal": [-4.84, 8.95, 0.0], "final_error_m": 0.14, "true_error_m": 0.14, "duration_s": 40.2, "distance_m": 14.0, "attempts": 1, "recoveries": 1, "unsticks": 0, "collisions": 0, "touched": []}

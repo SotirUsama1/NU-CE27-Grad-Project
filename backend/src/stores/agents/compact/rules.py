@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from collections import Counter
 
+from stores.agents.compact.rejections import rejection_errors
 from stores.agents.compact.schema import CompactPlan
 from stores.agents.compact.slots import slot_errors
 
@@ -19,6 +20,7 @@ def compact_errors(plan: CompactPlan, free_spots: frozenset[str] = frozenset()) 
         *after_errors(plan),
         *order_errors(plan),
         *slot_errors(plan, free_spots),
+        *rejection_errors(plan),
     ]
 
 

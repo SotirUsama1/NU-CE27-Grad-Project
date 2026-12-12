@@ -6,7 +6,7 @@ from statistics import mean, pstdev
 
 from helpers.box_catalog import box_requirements, group_boxes
 from stores.agents.interpretation import TaskRequirements, normalize_location_name
-from stores.agents.validator import robot_meets_requirements
+from stores.agents.robot_match import robot_meets_requirements
 
 from .scenarios import Goal, Scenario
 

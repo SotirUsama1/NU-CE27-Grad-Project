@@ -18,6 +18,8 @@ from helpers.box_catalog import (
     planner_authored,
 )
 from helpers.config import get_settings
+from stores.agents.cargo_holding import holding_errors
+from stores.agents.cargo_segments import cargo_group
 from stores.agents.interpretation import (
     DAGStepSpec,
     PlannedMissionDAG,
@@ -26,15 +28,18 @@ from stores.agents.interpretation import (
     get_planning_world_state,
     ground_location,
 )
+from stores.agents.robot_match import robot_meets_requirements
 from stores.agents.state import WorkflowState
 from stores.topo.TopoGraphStore import TopoGraphStore
 
 logger = logging.getLogger(__name__)
 
 _PLACE_NOUN = (
-    r"(?:(?:dock|bay|destination|drop[- ]?off|zone|rack|junction|slot|truck)s?|box(?:es)?)"
+    r"(?:(?:dock|bay|destination|drop[- ]?off|zone|rack|junction|slot|truck|area)s?|box(?:es)?)"
 )
-_PLACE_MODIFIERS = r"(?:(?:the|a|an|shipping|loading|unloading|delivery|storage|warehouse)\s+){0,2}"
+_PLACE_MODIFIERS = (
+    r"(?:(?:the|a|an|shipping|loading|unloading|delivery|storage|warehouse|staging)\s+){0,2}"
+)
 _DESTINATION_CHOICE = re.compile(
     r"\b(?:any|available|free|unblocked|non[- ]quarantined|another|alternative|either)"
     rf"\s+{_PLACE_MODIFIERS}{_PLACE_NOUN}\b"
@@ -120,67 +125,6 @@ def _validate_group(
                 f"but lacks {step.required_capability} or specs for step {step.step_key!r}. "
                 "Apply the group's capability and spec constraints to its first step."
             )
-
-
-def cargo_group(step: dict) -> tuple[str, str]:
-    """A DAG step's cargo group: its affinity group, else the step alone (one robot does a group)."""
-    if step.get("affinity_group") is not None:
-        return "group", step["affinity_group"]
-    return "step", step["step_key"]
-
-
-def robot_meets_requirements(
-    robot: dict, required_capability: str | None, requirements: TaskRequirements
-) -> bool:
-    """Match a fleet entry using the same optional constraints as the claim query."""
-    capabilities = set(robot.get("capabilities") or [])
-    required = set(requirements.required_capabilities)
-    if required_capability is not None:
-        required.add(required_capability)
-    if not required <= capabilities:
-        return False
-
-    specs = robot.get("specs") or {}
-    weight = specs.get("max_payload_kg")
-    payload_limit = (
-        weight if isinstance(weight, (int, float)) and not isinstance(weight, bool) else 0
-    )
-    shapes = specs.get("supported_shapes")
-    return (
-        (
-            "min_payload_kg" not in requirements.model_fields_set
-            or payload_limit >= requirements.min_payload_kg
-        )
-        and (
-            not requirements.required_shape
-            or (isinstance(shapes, list) and requirements.required_shape in shapes)
-        )
-        and _shelf_ok(specs, requirements)
-    )
-
-
-def _number(value: object) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
-
-
-def _shelf_ok(specs: dict, requirements: TaskRequirements) -> bool:
-    """Shelf level and shelf box size: a robot whose specs omit shelf_levels or max_shelf_box_m is not
-    constrained by that key; a present but malformed value makes it ineligible (TaskModel agrees)."""
-    asked = requirements.model_fields_set
-    if "required_shelf_levels" in asked and "shelf_levels" in specs:
-        levels = specs["shelf_levels"]
-        if not isinstance(levels, list) or not set(requirements.required_shelf_levels) <= {
-            level for level in levels if _number(level)
-        }:
-            return False
-    limits = specs.get("max_shelf_box_m")
-    for key, field in (("depth", "shelf_box_depth_m"), ("width", "shelf_box_width_m")):
-        if field not in asked or "max_shelf_box_m" not in specs:
-            continue
-        limit = limits.get(key) if isinstance(limits, dict) else None
-        if not _number(limit) or limit < getattr(requirements, field):
-            return False
-    return True
 
 
 def _validate_domain_step(
@@ -368,6 +312,8 @@ def validate_dag(
             groups[step.affinity_group].append(step)
     for name, group in groups.items():
         _validate_group(name, group, ancestors, eligible, settled, active, errors)
+    if not errors:  # C7 US2: the carriers in service can hold the boxes the plan holds at once
+        errors += holding_errors(groups, ordered, ancestors, eligible, active, settled)
     for key in ordered:
         step = by_key[key]
         _validate_domain_step(step, groups.get(step.affinity_group or "", []), ancestors, errors)
@@ -429,7 +375,9 @@ def make_validator_node(
                 stage = (
                     "planner_infeasible"
                     if infeasible
-                    else "accepted" if grounded is not None else "validator"
+                    else "accepted"
+                    if grounded is not None
+                    else "validator"
                 )
 
         entry = {"attempt": attempts, "stage": stage, "errors": list(errors), **failure}

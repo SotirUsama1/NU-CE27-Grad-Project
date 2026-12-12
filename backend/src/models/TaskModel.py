@@ -5,54 +5,15 @@ from contextlib import asynccontextmanager
 from typing import Any
 from uuid import uuid4
 
-from .BaseDataModel import BaseDataModel
-
-# Whether robot ``r`` may run task ``t``: the claim query's robot predicate, one rule with the validator's
-# ``robot_meets_requirements`` (regression_tests/test_box_requirements.py checks they agree). A shelf key binds
-# a robot only when its specs state that limit (generic profiles do not); a malformed limit fails closed.
-ROBOT_ELIGIBLE_SQL = """
-    (t.required_capability IS NULL OR r.capabilities ? t.required_capability)
-    AND (t.primitive_type <> 'INSPECT_ZONE' OR r.capabilities ? 'INSPECT')
-    AND (NOT COALESCE(t.params ? 'required_capabilities', false)
-         OR (jsonb_typeof(t.params->'required_capabilities') = 'array'
-             AND r.capabilities @> (t.params->'required_capabilities')))
-    AND (NOT COALESCE(t.params ? 'min_payload_kg', false)
-         OR CASE WHEN jsonb_typeof(t.params->'min_payload_kg') = 'number'
-              THEN (t.params->>'min_payload_kg')::numeric >= 0 AND
-                   COALESCE(
-                       CASE WHEN jsonb_typeof(r.specs->'max_payload_kg') = 'number'
-                            THEN (r.specs->>'max_payload_kg')::numeric END, 0
-                   ) >= (t.params->>'min_payload_kg')::numeric
-              ELSE false END)
-    AND (NOT COALESCE(t.params ? 'required_shape', false)
-         OR (jsonb_typeof(t.params->'required_shape') = 'string'
-             AND jsonb_typeof(r.specs->'supported_shapes') = 'array'
-             AND (r.specs->'supported_shapes') ? (t.params->>'required_shape')))
-    AND (NOT COALESCE(t.params ? 'required_shelf_levels', false)
-         OR NOT COALESCE(r.specs ? 'shelf_levels', false)
-         OR (jsonb_typeof(t.params->'required_shelf_levels') = 'array'
-             AND jsonb_typeof(r.specs->'shelf_levels') = 'array'
-             AND (r.specs->'shelf_levels') @> (t.params->'required_shelf_levels')))
-    AND (NOT COALESCE(t.params ? 'shelf_box_depth_m', false)
-         OR NOT COALESCE(r.specs ? 'max_shelf_box_m', false)
-         OR (jsonb_typeof(t.params->'shelf_box_depth_m') = 'number'
-             AND jsonb_typeof(r.specs->'max_shelf_box_m'->'depth') = 'number'
-             AND (r.specs->'max_shelf_box_m'->>'depth')::numeric
-                 >= (t.params->>'shelf_box_depth_m')::numeric))
-    AND (NOT COALESCE(t.params ? 'shelf_box_width_m', false)
-         OR NOT COALESCE(r.specs ? 'max_shelf_box_m', false)
-         OR (jsonb_typeof(t.params->'shelf_box_width_m') = 'number'
-             AND jsonb_typeof(r.specs->'max_shelf_box_m'->'width') = 'number'
-             AND (r.specs->'max_shelf_box_m'->>'width')::numeric
-                 >= (t.params->>'shelf_box_width_m')::numeric))
-"""
+from .claim_sql import CLAIM_SQL, CLAIM_UPDATE_SQL, CONFLICT_SQL, LOCK_SQL
+from .task_queries import TaskQueryModel
 
 
 class _StalePatch(Exception):
     """A row the validated patch re-derived changed before the patch could commit."""
 
 
-class TaskModel(BaseDataModel):
+class TaskModel(TaskQueryModel):
     async def claim_next_task(
         self,
         robot_id: str,
@@ -77,53 +38,7 @@ class TaskModel(BaseDataModel):
         excluded = list(excluded_task_ids or [])
         while True:
             row = await conn.fetchrow(
-                """
-                SELECT t.id, t.mission_id, t.sequence_order, t.step_key, t.depends_on,
-                       t.required_capability, t.affinity_group,
-                       t.primitive_type, t.target_node, t.params
-                FROM tasks t JOIN missions m ON m.id = t.mission_id
-                WHERE t.status = 'PENDING'
-                  AND t.assigned_robot_id IS NULL
-                  AND NOT (t.id = ANY($2::text[]))
-                  AND m.status NOT IN ('COMPLETED', 'REJECTED', 'CANCELING', 'CANCELED', 'ESCALATED')
-                  AND EXISTS (
-                      SELECT 1 FROM robots r WHERE r.id = $1 AND """
-                + ROBOT_ELIGIBLE_SQL
-                + """
-                  )
-                  AND (
-                      (t.step_key IS NULL AND (
-                          t.sequence_order = 1
-                          OR EXISTS (
-                              SELECT 1 FROM tasks t2
-                              WHERE t2.mission_id = t.mission_id
-                                AND t2.sequence_order = t.sequence_order - 1
-                                AND t2.status = 'COMPLETED'
-                                AND t2.assigned_robot_id = $1
-                          )
-                      ))
-                      OR (t.step_key IS NOT NULL
-                          AND NOT EXISTS (
-                              SELECT 1 FROM jsonb_array_elements_text(t.depends_on) AS dep(key)
-                              WHERE NOT EXISTS (
-                                  SELECT 1 FROM tasks td
-                                  WHERE td.mission_id = t.mission_id AND td.step_key = dep.key
-                                    AND td.status = 'COMPLETED'
-                              )
-                          )
-                          AND (t.affinity_group IS NULL OR NOT EXISTS (
-                              SELECT 1 FROM tasks ta
-                              WHERE ta.mission_id = t.mission_id AND ta.affinity_group = t.affinity_group
-                                AND ta.status IN ('CLAIMED', 'COMPLETED')
-                                AND ta.assigned_robot_id IS DISTINCT FROM $1
-                          ))
-                      )
-                  )
-                ORDER BY t.created_at ASC, t.sequence_order ASC
-                FOR UPDATE OF t SKIP LOCKED
-                FOR SHARE OF m SKIP LOCKED
-                LIMIT 1
-                """,
+                CLAIM_SQL,
                 robot_id,
                 excluded,
             )
@@ -135,11 +50,7 @@ class TaskModel(BaseDataModel):
             if row.get("step_key") is None or row.get("affinity_group") is None:
                 break
             group_locked = await conn.fetchval(
-                """
-                SELECT pg_try_advisory_xact_lock(
-                    hashtextextended(jsonb_build_array($1::text, $2::text)::text, 0)
-                )
-                """,
+                LOCK_SQL,
                 row["mission_id"],
                 row["affinity_group"],
             )
@@ -148,14 +59,7 @@ class TaskModel(BaseDataModel):
                 continue
             # Read after taking the group lock so a just-committed claim is visible.
             conflict = await conn.fetchval(
-                """
-                SELECT EXISTS (
-                    SELECT 1 FROM tasks
-                    WHERE mission_id = $1 AND affinity_group = $2
-                      AND status IN ('CLAIMED', 'COMPLETED')
-                      AND assigned_robot_id IS DISTINCT FROM $3
-                )
-                """,
+                CONFLICT_SQL,
                 row["mission_id"],
                 row["affinity_group"],
                 robot_id,
@@ -165,14 +69,7 @@ class TaskModel(BaseDataModel):
             excluded.append(row["id"])
 
         await conn.execute(
-            """
-                UPDATE tasks
-                SET status = 'CLAIMED',
-                    assigned_robot_id = $1,
-                    claimed_at = NOW(),
-                    updated_at = NOW()
-                WHERE id = $2
-                """,
+            CLAIM_UPDATE_SQL,
             robot_id,
             row["id"],
         )
@@ -286,89 +183,6 @@ class TaskModel(BaseDataModel):
         robot. Used when segment locks cannot be acquired or on retry.
         """
         await self.update_task_status(task_id, "PENDING")
-
-    async def record_task_failure(self, failure: dict[str, Any]) -> bool:
-        """Record a failure and the event needed to recover it in one update."""
-        pool = self._require_pool()
-        return bool(
-            await pool.fetchval(
-                """
-            UPDATE tasks
-            SET status = 'FAILED', updated_at = NOW(),
-                params = COALESCE(params, '{}'::jsonb) || jsonb_build_object('navigation_failure', $4::jsonb)
-            WHERE id = $1 AND mission_id = $2 AND assigned_robot_id = $3 AND status = 'CLAIMED'
-            RETURNING TRUE
-            """,
-                failure["task_id"],
-                failure["mission_id"],
-                failure["robot_id"],
-                failure,
-            )
-        )
-
-    async def list_pending_failures(self) -> list[dict[str, Any]]:
-        rows = await self._require_pool().fetch("""
-            SELECT params->'navigation_failure' AS failure FROM tasks
-            WHERE status = 'FAILED' AND params ? 'navigation_failure'
-            ORDER BY updated_at, id
-        """)
-        return [row["failure"] for row in rows]
-
-    async def resolve_task_failure(self, failure: dict[str, Any], decision: str) -> bool:
-        """Apply a decision only to the current failure event and release its assignment."""
-        pool = self._require_pool()
-        mission_id, robot_id = failure["mission_id"], failure["robot_id"]
-        retry = decision == "RETRY"
-        canceled = decision == "CANCELED"
-        async with pool.acquire() as conn, conn.transaction():
-            mission_status = await conn.fetchval(
-                "SELECT status FROM missions WHERE id = $1 FOR NO KEY UPDATE", mission_id
-            )
-            if mission_status in ("CANCELING", "CANCELED"):
-                return False
-            sequence = await conn.fetchval(
-                """
-                UPDATE tasks SET status = $5, assigned_robot_id = NULL, claimed_at = NULL,
-                    updated_at = NOW(), params = (params - 'navigation_failure') || $6::jsonb
-                WHERE id = $1 AND mission_id = $2 AND assigned_robot_id = $3 AND status = 'FAILED'
-                  AND params->'navigation_failure'->>'event_id' = $4
-                RETURNING sequence_order
-                """,
-                failure["task_id"],
-                mission_id,
-                robot_id,
-                failure["event_id"],
-                "PENDING" if retry else ("CANCELED" if canceled else "FAILED"),
-                {"attempts": failure["attempts"] + 1} if retry else {},
-            )
-            if sequence is None:
-                return False
-            if not retry:
-                await conn.execute(
-                    """
-                    UPDATE tasks SET status = 'CANCELED', assigned_robot_id = NULL,
-                        claimed_at = NULL, updated_at = NOW()
-                    WHERE mission_id = $1 AND sequence_order > $2 AND status = 'PENDING'
-                    """,
-                    mission_id,
-                    sequence,
-                )
-                await conn.execute(
-                    "UPDATE missions SET status = $2, updated_at = NOW() WHERE id = $1",
-                    mission_id,
-                    "CANCELED" if canceled else "ESCALATED",
-                )
-            await conn.execute(
-                """
-                UPDATE robots SET status = CASE WHEN status = 'BUSY' THEN $3 ELSE status END,
-                    assigned_mission_id = CASE WHEN assigned_mission_id = $2 THEN NULL ELSE assigned_mission_id END,
-                    updated_at = NOW() WHERE id = $1
-                """,
-                robot_id,
-                mission_id,
-                "IDLE" if retry or canceled else "MAINTENANCE",
-            )
-            return True
 
     async def create_task(
         self,
@@ -657,72 +471,3 @@ class TaskModel(BaseDataModel):
                     failure["robot_id"],
                 )
         return rows
-
-    async def list_mission_tasks(self, mission_id: str) -> list[dict[str, Any]]:
-        """Return every task of a mission, ordered by sequence_order."""
-        async with self._require_pool().acquire() as conn:
-            return [dict(row) for row in await self._fetch_mission_tasks(conn, mission_id)]
-
-    @staticmethod
-    async def _fetch_mission_tasks(conn, mission_id: str):
-        return await conn.fetch(
-            """
-            SELECT id, mission_id, sequence_order, status, primitive_type, target_node,
-                   params - 'navigation_failure' AS params, step_key, depends_on,
-                   required_capability, affinity_group, assigned_robot_id, claimed_at, completed_at
-            FROM tasks WHERE mission_id = $1
-            ORDER BY sequence_order
-            """,
-            mission_id,
-        )
-
-    async def get_task(self, task_id: str) -> dict[str, Any] | None:
-        """Return one task row (or ``None`` if unknown)."""
-        async with self._require_pool().acquire() as conn:
-            row = await conn.fetchrow(
-                """
-                SELECT id, mission_id, sequence_order, status, primitive_type,
-                       target_node, params, step_key, depends_on, required_capability,
-                       affinity_group, assigned_robot_id, claimed_at, completed_at
-                FROM tasks WHERE id = $1
-                """,
-                task_id,
-            )
-            return dict(row) if row else None
-
-    async def delete_tasks_from(self, mission_id: str, sequence_order: int) -> int:
-        """Delete a mission's non-COMPLETED tasks from ``sequence_order`` on.
-
-        Used by the supervisory REPLAN path: the failed task and any stale
-        pending tail are replaced by a fresh sequence reusing those order
-        numbers (COMPLETED tasks are kept for the claim-gating prefix).
-        """
-        async with self._require_pool().acquire() as conn:
-            result = await conn.execute(
-                """
-                DELETE FROM tasks
-                WHERE mission_id = $1 AND sequence_order >= $2
-                  AND status <> 'COMPLETED'
-                """,
-                mission_id,
-                int(sequence_order),
-            )
-            return int(result.split()[-1])
-
-    async def increment_task_attempts(self, task_id: str) -> int:
-        """Bump ``params.attempts`` and return the new count (0 if no task)."""
-        async with self._require_pool().acquire() as conn:
-            attempts = await conn.fetchval(
-                """
-                UPDATE tasks
-                SET params = COALESCE(params, '{}'::jsonb)
-                               || jsonb_build_object(
-                                    'attempts',
-                                    COALESCE((params->>'attempts')::int, 0) + 1),
-                    updated_at = NOW()
-                WHERE id = $1
-                RETURNING (params->>'attempts')::int
-                """,
-                task_id,
-            )
-            return int(attempts or 0)

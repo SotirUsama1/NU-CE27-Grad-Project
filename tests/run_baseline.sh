@@ -12,7 +12,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MODE=${1:-}
 BASE=$ROOT/docs/plans/C6-planning-v2/runs/baseline
 OUT=$ROOT/tests/runs/$(date +%Y%m%d-%H%M%S)-baseline
-EASY=EASY_SIMPLE,EASY_PARALLEL,EASY_SWAP,EASY_SEQUENTIAL
+EASY=EASY_SIMPLE,EASY_PARALLEL,EASY_PARALLEL_TRUCK_GATE,EASY_SEQUENTIAL
 case "$MODE" in record | compare) ;; *) echo "usage: $0 record|compare" >&2; exit 2 ;; esac
 [ "$MODE" = compare ] && [ ! -f "$BASE/pytest.txt" ] && { echo "no baseline: run record first" >&2; exit 2; }
 # shellcheck source=tests/lib/services.sh
