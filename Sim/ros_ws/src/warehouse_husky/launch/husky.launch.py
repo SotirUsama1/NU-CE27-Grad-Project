@@ -26,7 +26,7 @@ import os
 import re
 import tempfile
 
-from ament_index_python.packages import get_package_share_directory
+from ament_index_python.packages import get_package_prefix, get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import (DeclareLaunchArgument, ExecuteProcess, OpaqueFunction, RegisterEventHandler,
                             SetEnvironmentVariable)
@@ -121,6 +121,12 @@ def generate_launch_description():
         os.path.dirname(description_share), ':',
         os.path.dirname(get_package_share_directory('jackal_description')), ':',
         os.path.dirname(get_package_share_directory('warehouse_mir')),
+    ])
+    # parking_brake.so / vacuum_gripper.so live here; without this, MiR (and Husky) slide while the arm holds a box
+    gz_plugin_path = SetEnvironmentVariable('GAZEBO_PLUGIN_PATH', [
+        EnvironmentVariable('GAZEBO_PLUGIN_PATH', default_value=''),
+        ':',
+        os.path.join(get_package_prefix('warehouse_gripper'), 'lib'),
     ])
 
     gzserver = OpaqueFunction(function=start_gzserver, condition=IfCondition(LaunchConfiguration('gazebo')))
@@ -219,6 +225,7 @@ def generate_launch_description():
         DeclareLaunchArgument('yaw', default_value='0.0'),
         fastdds_profile,
         gz_model_path,
+        gz_plugin_path,
         gzserver,
         gzclient,
         robot_state_publisher,

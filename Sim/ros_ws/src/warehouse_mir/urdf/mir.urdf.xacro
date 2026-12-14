@@ -245,6 +245,7 @@
   <!-- Optional UR arm + suction gripper + parking brake (shared with Husky and Jackal) -->
   <xacro:if value="${'$(arg arm)' != 'none'}">
     <xacro:include filename="$(find warehouse_husky)/urdf/ur_arm.urdf.xacro" />
+    <!-- Arm on the deck; shoulder pan reaches the rear for shelf picks (rear-to-rack approach). -->
     <xacro:ur_arm arm_type="$(arg arm)" parent="base_link"
                   drive_topic="mir_velocity_controller/cmd_vel_unstamped">
       <origin xyz="0.0 0 0.79" rpy="0 0 0" />

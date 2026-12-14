@@ -121,24 +121,26 @@ SHELF_MAX_WIDTH = 0.65  # m, along the shelf (allows 0.60 m wide 8 kg boxes)
 # m between the robot's rear and the rack face while gripping: as close as each arm grips well (worked out
 # offline: UR10e 0.35-0.55, UR5e 0.25-0.45, UR3e 0.30-0.50), so there is aisle left to drive forward (aisles are
 # 2 m wide; Nav2 stops a Husky about 0.2 m before the boxes across it)
-SHELF_GAP = {'ur10e': 0.39, 'ur5e': 0.30, 'ur3e': 0.40, 'mir': 0.41}
+SHELF_GAP = {'ur10e': 0.39, 'ur5e': 0.30, 'ur3e': 0.40, 'mir': 0.36}
 SHELF_PLACE_GAP = {'ur10e': 0.44, 'ur5e': 0.30, 'ur3e': 0.40}   # m, the same for putting a box onto a shelf: the long
                         # UR10e reached no spot straight behind it from 0.34 (its picks always were 0.3 m to the side)
-GAP_TOL = {'husky': 0.03, 'jackal': 0.05, 'mir': 0.12}   # m: the Jackal/MiR stop a few cm past where they are told
+GAP_TOL = {'husky': 0.03, 'jackal': 0.05, 'mir': 0.08}   # m: the Jackal/MiR stop a few cm past where they are told
 SHELF_YAW_TOL = 0.05    # rad: the robot turns to face straight out of the rack first (it pulls along its heading)
-TURN_ROOM = {'husky': 1.2, 'jackal': 0.85, 'mir': 1.05}   # m from the rack face to the robot's centre to turn there (about
-                        # the middle of the 2.5 m aisles of the easy boxes; a Husky's corners sweep 0.61 m, and
-                        # its centre drifts up to 0.4 m in a 90 degree turn on the spot)
-CREEP_V = {'husky': 0.035, 'jackal': 0.06, 'mir': 0.22}   # m/s, least, driving straight at a rack (creep): the Jackal stuck at 0.03
+TURN_ROOM = {'husky': 1.2, 'jackal': 0.85, 'mir': 0.70}   # m from the rack face to the robot's centre to turn there (about
+                        # the middle of the 2.5 m aisles of the easy boxes; MiR kept stalling on long outward creeps)
+CREEP_V = {'husky': 0.035, 'jackal': 0.06, 'mir': 0.10}   # m/s, least, driving straight at a rack (creep): MiR at 0.22
+                        # yaw-corrected left/right; 0.10 keeps casters tracking without a zigzag
 ROTATE_W = {'husky': (0.4, 0.8), 'jackal': (0.8, 1.5), 'mir': (0.5, 1.0)}   # rad/s, least and most, turning on the spot (rotate):
                         # slower, the wheels only drag (the Jackal with its arm turned 0.04 rad in 20 s at 0.4)
+CREEP_YAW_GAIN = {'husky': 1.5, 'jackal': 1.5, 'mir': 0.08}  # rad/s per rad of heading error while creeping: MiR casters
+                        # zig-zag at high gain; keep tiny while rolling so it walks straight
 PUSH_OUT = 0.04         # m: putting a box onto a shelf, it is held this far out of the rack before the robot
                         # backs up and pushes it in
 SIDE_REACH = 0.40       # m: and it goes onto a free spot at most this far along the rack from straight behind
-SHELF_SIDE_MAX = 0.25   # m: a shelf box further to the side of the robot is refused (once, gripped 0.45 m to the
+SHELF_SIDE_MAX = 0.30   # m: a shelf box further to the side of the robot is refused (once, gripped 0.45 m to the
                         # side, a Husky was thrown 0.7 m sideways into the next robot while pulling the box out)
-SHELF_SIDE_FIX = {'husky': 0.14, 'jackal': 0.15, 'mir': 0.18}   # m: further off-centre than this, move along the rack first
-PULL_DRIFT = 0.20       # m: a straight drive at the rack that drifts this far sideways stops (allows MiR caster swivel)
+SHELF_SIDE_FIX = {'husky': 0.14, 'jackal': 0.15, 'mir': 0.12}   # m: further off-centre than this, move along the rack first
+PULL_DRIFT = {'husky': 0.20, 'jackal': 0.20, 'mir': 0.40}  # m: abort creep if sideways drift exceeds this (MiR casters)
 PLACE_PROUD = 0.01      # m: with its front this far out of the rack face (flush, the UR10e's large plate, turned a
                         # degree, reached into the rack plane)
 SIDE_SWING_S = 5.0      # s at least for a swing with a box held by its face (in 1.5 s husky2's box peeled off)
@@ -580,16 +582,14 @@ class Arm:
             raise RuntimeError(f'Nav2 spin could not turn the robot by {math.degrees(angle):.0f} deg')
 
     def where(self):
-        """(x, y, yaw) of the robot in the world, from the simulator (ground_truth/odom)"""
-        self.state.pop('odom', None)
-        end = self.fresh_now() + 5.0
-        while 'odom' not in self.state:
-            rclpy.spin_once(self.node, timeout_sec=0.05)
-            if self.now() > end:
-                raise RuntimeError('no ground_truth/odom from the simulator')
-        p = self.state['odom'].pose.pose
-        q = p.orientation
-        return p.position.x, p.position.y, math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y ** 2 + q.z ** 2))
+        """(x, y, yaw) of the robot in the world.
+
+        Prefer /gazebo/model_states (same source as shelf box poses). ground_truth/odom can disagree with
+        model_states on MiR after spawn/park, which made creep turn the wrong way and zig-zag."""
+        t = state_pose(self.robot)
+        if t is None:
+            t = gz_pose(self.robot)
+        return float(t[0, 3]), float(t[1, 3]), float(math.atan2(t[1, 0], t[0, 0]))
 
     def _run(self, what, step, sim_s):
         """publish step(x, y, yaw) -> (what is left, v, w), None when done, at 20 Hz; stop the wheels at the end.
@@ -630,20 +630,28 @@ class Arm:
         """Drive straight by `distance` m (negative: backwards), holding the heading, to within 5 mm. For the
         small moves at a rack: Nav2's drive_on_heading/backup/spin refuse there ("Collision Ahead": the rack is
         close and the arm is marked in the costmap), so the caller checks the room against the rack instead."""
+        self.brake(False)   # park holds still but hard brake (left on by callers) blocks all motion
         x0, y0, yaw0 = self.where()
         sign = 1.0 if distance >= 0 else -1.0
         least = CREEP_V.get(self.robot_name, 0.02)
+        yaw_gain = CREEP_YAW_GAIN.get(self.robot_name, 1.5)
+        drift_lim = PULL_DRIFT.get(self.robot_name, 0.20) if isinstance(PULL_DRIFT, dict) else PULL_DRIFT
+        # MiR is slow/noisy: allow more sim time so a short creep is not reported as blocked.
+        budget = abs(distance) / (0.015 if self.robot_name == 'mir' else 0.02) + (25 if self.robot_name == 'mir' else 10)
 
         def step(x, y, yaw):
-            left = abs(distance) - ((x - x0) * math.cos(yaw0) + (y - y0) * math.sin(yaw0)) * sign
+            along = ((x - x0) * math.cos(yaw0) + (y - y0) * math.sin(yaw0)) * sign
+            left = abs(distance) - along
             if left < 0.005:
                 return None
             turn = math.atan2(math.sin(yaw0 - yaw), math.cos(yaw0 - yaw))
             side = -(x - x0) * math.sin(yaw0) + (y - y0) * math.cos(yaw0)
-            if abs(side) > PULL_DRIFT:
+            if abs(side) > drift_lim:
                 raise RuntimeError(f'drive {distance:+.2f} m pushed {side:+.2f} m sideways: stopped')
-            return left, sign * max(least, min(speed, 0.8 * left)), 1.5 * turn
-        self._run(f'drive {distance:+.2f} m', step, abs(distance) / 0.02 + 10)
+            # MiR: no yaw while rolling (casters crab left/right if steered).
+            w = 0.0 if self.robot_name == 'mir' else yaw_gain * turn
+            return left, sign * max(least, min(speed, 0.8 * max(abs(left), 0.05))), w
+        self._run(f'drive {distance:+.2f} m', step, budget)
 
     def turn_to(self, yaw):
         """turn on the spot to face `yaw` (rad, in the world), measured on the simulator's pose"""
@@ -1013,7 +1021,7 @@ class Shelf:
     def __init__(self, task, where=None):
         """the shelf the box stands on, or `where` (as Racks.shelf_of gives it: placing a box onto a shelf)"""
         try:
-            from warehouse_nav.racks import Racks, from_rack
+            from warehouse_nav.racks import Racks, from_rack, to_rack
         except ImportError:
             # warehouse_navigation's rack model; not a package dependency (navigation already needs this package)
             raise NotReachable('no rack model (warehouse_navigation not installed)')
@@ -1027,14 +1035,20 @@ class Shelf:
             raise NotReachable(f'{task.box} is not standing on a rack shelf')
         self.racks_rack = racks.racks[where['rack']]
         self.from_rack = from_rack
+        self.to_rack = to_rack
         self.update()
 
     def update(self):
         """the rack in base_link again (after the robot moved)"""
         t, r, where = self.task, self.racks_rack, self.where
         inv = np.linalg.inv(t.world_base)
-        n_w = np.array([math.cos(r['yaw']), math.sin(r['yaw']), 0.0]) * where['side']
-        fx, fy = self.from_rack(r, where['face'], where['y_in_rack'])
+        # Face the aisle the robot is in. Deep boxes near the rack centre flip shelf_of side with a few cm of
+        # slide (C-086 spans almost the full depth), which pointed out_yaw into the rack and made MiR face the
+        # wrong way (box_x > 0) while yaw_err looked fine.
+        xl_r, _ = self.to_rack(r, float(t.world_base[0, 3]), float(t.world_base[1, 3]))
+        self.side = 1 if xl_r >= 0 else -1
+        n_w = np.array([math.cos(r['yaw']), math.sin(r['yaw']), 0.0]) * self.side
+        fx, fy = self.from_rack(r, self.side * r['depth'] / 2, where['y_in_rack'])
         self.n = inv[:3, :3] @ n_w
         self.n[2] = 0.0
         self.n /= np.linalg.norm(self.n)
@@ -1061,7 +1075,8 @@ class Shelf:
     def out_yaw(self):
         """the world yaw of facing straight out of the rack (along its outward normal)"""
         r = self.racks_rack
-        return r['yaw'] + (0.0 if self.where['side'] > 0 else math.pi)
+        yaw = r['yaw'] + (0.0 if self.side > 0 else math.pi)
+        return math.atan2(math.sin(yaw), math.cos(yaw))
 
     def yaw_error(self):
         """how far the robot is turned from facing straight out of the rack (rad, + = it should turn left)"""
@@ -1213,9 +1228,30 @@ def pick_shelf(arm, task, args, result, trace):
         raise NotReachable(f'{task.box} is {shelf.depth:.2f} m deep: too deep to pull off the shelf by its front')
     if shelf.width > SHELF_MAX_WIDTH:
         raise NotReachable(f'{task.box} is {shelf.width:.2f} m wide: too wide to grip from the shelf')
-    if abs(shelf.yaw_error()) > 1.2 or shelf.out(task.frame[:3, 3]) > 0 or task.frame[0, 3] > 0:
+    # Face out of the rack (rear to face). Avoid long prealign creeps: they make MiR casters crab sideways.
+    # Turn whenever heading is off OR the box is in front (spawn/Nav2 often leave MiR facing the rack).
+    arm.brake(False)
+    try:
+        if abs(shelf.yaw_error()) > 0.2 or float(task.frame[0, 3]) > 0.2:
+            arm.turn_to(shelf.out_yaw())
+            task.relocate()
+            shelf.update()
+        result['prealign'] = {
+            'yaw_err': round(shelf.yaw_error(), 3),
+            'box_x': round(float(task.frame[0, 3]), 3),
+            'out_m': round(shelf.out(np.zeros(3)), 3),
+            'pose': [round(v, 3) for v in arm.where()],
+            'side': int(shelf.side),
+        }
+    except RuntimeError as err:
+        result['prealign_note'] = str(err)
+        task.relocate()
+        shelf.update()
+    if abs(shelf.yaw_error()) > 1.2 or shelf.out(task.frame[:3, 3]) > 0.05 or task.frame[0, 3] > 0.2:
+        x, y, yaw = arm.where()
         raise NotReachable(f'the robot is not standing in front of {task.box} with its rear to the rack '
-                           f'(drive to its shelf_ place first)')
+                           f'(drive to its shelf_ place first; yaw_err={shelf.yaw_error():+.2f} '
+                           f'box_x={task.frame[0, 3]:+.2f} pose={x:.2f},{y:.2f},{yaw:.2f})')
     # fold the arm and turn it forward, over the robot, while still out in the aisle
     arm.brake(True)
     arm.move([[arm.joints()[0]] + TUCK, [FRONT_PAN] + TUCK])
@@ -1233,8 +1269,14 @@ def pick_shelf(arm, task, args, result, trace):
 
     def room_to_turn():
         out_now = shelf.out(np.zeros(3))
+        # MiR: do not fight outward along the rack normal — those creeps roll into the rack.
+        if task.robot_name == 'mir':
+            return
         if out_now < turn_at:                                     # out to where it can turn without touching
-            arm.creep(turn_at - out_now, speed=0.18)
+            try:
+                arm.creep(turn_at - out_now, speed=0.18)
+            except RuntimeError as err:
+                result['room_to_turn_note'] = str(err)
             refresh()
     # No move along the rack: the arm reaches a box about 0.3 m to either side. Moving sideways means turning
     # 90 degrees and back, and a robot turning on the spot does not stay in place (its wheels skid; once a Husky
@@ -1252,10 +1294,12 @@ def pick_shelf(arm, task, args, result, trace):
     # drive that much further (the turn back shifts it back along the rack about as much); then measure again
     # and repeat. The turn back can lose more (a UR5e Husky lost 0.37-0.6 m each time): measure it, and the next
     # try drives that much further. The side limit below still holds.
+    # MiR: skip 90° aisle slides when already within SHELF_SIDE_MAX — those turns make it crab and stall.
     lost = None                                               # m the last turn back lost along the rack
+    side_fix_lim = SHELF_SIDE_MAX if task.robot_name == 'mir' else SHELF_SIDE_FIX.get(task.robot_name, 0.15)
     for _ in range(3):
         e = shelf.side_error()
-        if abs(e) <= SHELF_SIDE_FIX.get(task.robot_name, 0.15):
+        if abs(e) <= side_fix_lim:
             break
         room_to_turn()
         x0, y0, _ = arm.where()
@@ -1278,10 +1322,25 @@ def pick_shelf(arm, task, args, result, trace):
         lost = -((x3 - x2) * math.cos(h) + (y3 - y2) * math.sin(h))      # backwards along the drive
         result.setdefault('line_up_lost_m', []).append(round(lost, 3))
     for _ in range(3):                                            # (the Jackal stopped 11 cm off once)
-        move = SHELF_GAP.get(task.robot_name, SHELF_GAP[kin.arm_type()]) - shelf.gap()
+        gap_now = shelf.gap()
+        target_gap = SHELF_GAP.get(task.robot_name, SHELF_GAP[kin.arm_type()])
+        move = target_gap - gap_now
         if abs(move) <= GAP_TOL.get(task.robot_name, 0.03):
             break
-        arm.creep(move)                                           # negative: backwards, towards the rack
+        # MiR outward creeps (+move) roll the wrong way into the rack — never command them.
+        if task.robot_name == 'mir' and move > 0:
+            result['gap_accept_close_m'] = round(gap_now, 3)
+            break
+        # MiR: do not creep closer than ~34 cm; vacuum seals fail when jammed against the face.
+        if task.robot_name == 'mir' and move < 0 and gap_now + move < 0.34:
+            move = 0.34 - gap_now
+            if abs(move) <= GAP_TOL.get(task.robot_name, 0.03):
+                break
+        try:
+            arm.creep(move, speed=0.10 if task.robot_name == 'mir' else 0.08)
+        except RuntimeError as err:
+            result['gap_creep_note'] = str(err)
+            break
         refresh()
     result['gap_to_rack_m'] = round(shelf.gap(), 3)
     result['side_error_m'] = round(shelf.side_error(), 3)
@@ -1292,8 +1351,14 @@ def pick_shelf(arm, task, args, result, trace):
     task.read_box()
     best = planning(plan_shelf_grip, kin, task, shelf)
     if best is None:
-        # one more try slightly closer if too far out (e.g. high shelf), else slightly further out
-        arm.creep(-0.06 if shelf.gap() > 0.43 else 0.06)
+        # one more try slightly closer if too far out (e.g. high shelf), else slightly further out.
+        # MiR must not creep outward here — those moves roll into the rack and abort the pick.
+        delta = -0.06 if shelf.gap() > 0.43 else (0.0 if task.robot_name == 'mir' else 0.06)
+        if abs(delta) > 0.01:
+            try:
+                arm.creep(delta)
+            except RuntimeError as err:
+                result['replan_creep_note'] = str(err)
         refresh()
         result['gap_to_rack_m'] = round(shelf.gap(), 3)
         wake(task.box)
@@ -1383,14 +1448,25 @@ def pick_shelf(arm, task, args, result, trace):
         return min(shelf.out((task.frame @ np.array([sx * task.size[0] / 2, sy * task.size[1] / 2, 0.0, 1.0]))[:3])
                    for sx in (-1, 1) for sy in (-1, 1))
     arm.brake(False)
-    for _ in range(2):
+    # Straight pull: face out first. MiR casters yank sideways if the heading is off while the box is loaded.
+    if abs(arm.yaw_off(shelf.out_yaw())) > 0.04:
+        try:
+            arm.turn_to(shelf.out_yaw())
+            refresh()
+        except RuntimeError as e:
+            result['pull_yaw_note'] = str(e)
+    pull_speed = 0.06 if task.robot_name == 'mir' else 0.10
+    for _ in range(3 if task.robot_name == 'mir' else 2):
         out = box_out()
         if out >= 0.01:
             break
         try:
-            arm.creep(-out + PULL_EXTRA, speed=0.10)
+            arm.creep(min(-out + PULL_EXTRA, 0.55 if task.robot_name == 'mir' else 1.0), speed=pull_speed)
         except RuntimeError as e:          # stopped early: fine if the box is out already
             result['pull_note'] = str(e)
+            refresh()
+            if box_out() >= 0.01:
+                break
         refresh()
     arm.brake(True)
     arm.spin(0.5)
@@ -1437,15 +1513,29 @@ def pick_shelf(arm, task, args, result, trace):
         except RuntimeError as e:
             result['back_note'] = str(e)
         arm.brake(True)
-    # face along the aisle. Facing away from the rack, a goal beyond the rack made Nav2 back the robot straight
-    # into it (it may drive backwards to get out of tight spots); along the aisle it drives off either way.
+    # MiR pull can leave the base on the wrong side of the face: drive out into the aisle before Nav2.
     task.relocate()
     shelf.update()
+    room = shelf.out(np.zeros(3))
+    if task.robot_name == 'mir' and room < 0.7:
+        arm.brake(False)
+        try:
+            arm.turn_to(shelf.out_yaw())
+            refresh()
+            arm.creep(max(1.1 - shelf.out(np.zeros(3)), 0.2), speed=0.12)
+            result['mir_aisle_recover_m'] = round(shelf.out(np.zeros(3)), 2)
+        except RuntimeError as e:
+            result['mir_aisle_note'] = str(e)
+        arm.brake(True)
+        task.relocate()
+        shelf.update()
+        room = shelf.out(np.zeros(3))
+    # face along the aisle. Facing away from the rack, a goal beyond the rack made Nav2 back the robot straight
+    # into it (it may drive backwards to get out of tight spots); along the aisle it drives off either way.
     # room to turn, its centre drifting a little. Backing off above stops a few mm short of sweep + 0.15, so allow
     # 4 cm: compared exactly, the Jackal with a box behind never turned, and once Nav2 could not get it going
     # towards a goal behind the rack (STALLED, "Optimizer fail to compute path")
-    room = shelf.out(np.zeros(3))
-    if room >= sweep + 0.15 - 0.04:
+    if room >= sweep + 0.15 - (0.12 if task.robot_name == 'mir' else 0.04):
         arm.brake(False)
         try:
             arm.turn_to(shelf.out_yaw() + math.pi / 2)
