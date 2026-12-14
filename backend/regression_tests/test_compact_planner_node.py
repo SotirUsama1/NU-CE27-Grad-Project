@@ -33,7 +33,7 @@ async def plan(answer: dict, variant: str = "compact") -> dict:
     node = make_planner_node(
         TOPO.ensure_loaded(), None, OneAnswer(answer), 5, None, True, True, variant
     )
-    return await node({"text": "Move A-037 to the dock."})
+    return await node({"text": "Check the dock; move A-037 and D-006 to the dock."})
 
 
 async def test_a_correct_compact_answer_becomes_the_expanded_dag():

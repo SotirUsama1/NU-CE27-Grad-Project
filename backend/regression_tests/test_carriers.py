@@ -3,8 +3,8 @@
 from stores.agents.compact.carriers import carriers, with_carriers
 
 
-def test_a_small_level_2_box_is_carried_by_both_huskies() -> None:
-    assert with_carriers({"id": "box_d_006"})["robots_that_can_carry"] == ["husky1", "husky2"]
+def test_a_small_level_2_box_is_carried_by_both_huskies_and_the_mir() -> None:
+    assert with_carriers({"id": "box_d_006"})["robots_that_can_carry"] == ["husky1", "mir1"]
 
 
 def test_a_box_no_robot_can_carry_says_why() -> None:
@@ -14,11 +14,11 @@ def test_a_box_no_robot_can_carry_says_why() -> None:
     assert "jackal1: too heavy, shelf level out of reach, too wide" in fact["why_none"]
 
 
-def test_a_heavy_floor_box_goes_to_husky1_only() -> None:
+def test_a_heavy_floor_box_goes_to_the_ur10e_robots_only() -> None:
     assert carriers("box_c_107") == {
         "husky1": [],
-        "husky2": ["too heavy"],
         "jackal1": ["too heavy"],
+        "mir1": [],
     }
 
 

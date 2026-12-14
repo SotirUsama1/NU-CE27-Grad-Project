@@ -19,6 +19,7 @@ install(PROGRAMS scripts/go_far.py scripts/go_to.py scripts/generate_waypoints.p
 # Phase 5: /{namespace}/heartbeat at 1 Hz (sim-time Header + nearest topo node),
 # consumed by the CyberScape orchestrator through rosbridge
 install(PROGRAMS scripts/heartbeat_publisher.py scripts/fleet_rosbridge.py scripts/unstick.py
+  scripts/turn_boost.py
   DESTINATION lib/${PROJECT_NAME}
 )
 

@@ -33,9 +33,11 @@ from stores.redis.RedisStore import (
     RedisStore,
 )
 from stores.ros.RosBridgeStore import GoalStatus, NavigationResult, SegmentLease, build_goal_pose
-from stores.topo.path_reservations import PathReservations
+from stores.topo.path_reservations import PathReservations, reaching
+from tasks.assignment import Chooser, plan_segment
 from tasks.cargo import handle_cargo
 from tasks.drive_failure import failure_from_result, recover_stalled_drive
+from tasks.parking import Parker, add_seen, wait_for_goal
 
 if TYPE_CHECKING:  # the type only: C6 constitution §1
     from models import Database
@@ -94,6 +96,8 @@ class Dispatcher:
         self._dispatching = False
         self._rerun_requested = False
         self._deferred_until: dict[str, float] = {}
+        self._chooser = Chooser()  # who takes a new affinity group's first task (assignment.py)
+        self._parker = Parker(self)  # a finished robot leaves for a wait spot (tasks/parking)
         self._path_reservations: PathReservations | None = None
         self._assignments = asyncio.Lock()
         self._executions: dict[str, TaskExecution] = {}
@@ -106,9 +110,8 @@ class Dispatcher:
     async def dispatch_once(self) -> int:
         """One dispatch pass over all IDLE robots.
 
-        Returns the number of robots that were dispatched (locked a
-        segment and set BUSY). Coalesces concurrent calls so triggers are
-        never dropped.
+        Returns the number of robots that were dispatched (locked a segment and set BUSY).
+        Coalesces concurrent calls so triggers are never dropped.
         """
         if self._dispatching:
             self._rerun_requested = True
@@ -135,11 +138,10 @@ class Dispatcher:
             if deadline > now
         }
         blocked = set(self._deferred_until)
-        dispatched = 0
-        for robot in await self.db.list_idle_robots():
-            if await self._dispatch_robot(robot, blocked):
-                dispatched += 1
-        return dispatched
+        robots = await self.db.list_idle_robots()
+        left = [robot for robot in robots if not await self._dispatch_robot(robot, blocked)]
+        await self._parker.tick(left)
+        return len(robots) - len(left)
 
     async def _dispatch_robot(self, robot: dict, blocked: set[str]) -> bool:
         robot_id = robot["id"]
@@ -151,6 +153,11 @@ class Dispatcher:
                 return False
 
             task_id = task["id"]
+            graph = self.topo_graph.ensure_loaded() if self.topo_graph is not None else None
+            if await self._chooser.better_robot(self.db, graph, robot, task, self.excluded_edges):
+                await self.db.unclaim_task(task_id)  # a nearer robot, or another scout, takes it
+                unroutable.add(task_id)
+                continue
             if task["primitive_type"] != "NAVIGATE_TO":
                 await self._start_execution(robot_id, task, None, source)
                 return True
@@ -215,6 +222,7 @@ class Dispatcher:
         return False
 
     async def _start_execution(self, robot_id, task, lease, source, *, execution=None) -> None:
+        await self._parker.stop(robot_id)
         if execution is None:
             await self.db.set_robot_status(robot_id, "BUSY")
             execution = TaskExecution(task["mission_id"], robot_id, lease)
@@ -313,34 +321,10 @@ class Dispatcher:
         finally:
             self._cancellations.pop(mission_id, None)
 
-    def _plan_segment(
-        self, source: str | None, target: str | None
-    ) -> tuple[list[str], str, int] | None:
-        """Plan one segment: edge lock keys + destination junction capacity.
-
-        Returns ``None`` when the segment cannot be planned (unknown or
-        unreachable target, unlocalized source, no graph available).
-        """
-        if target is None or source is None:
-            return None
-
+    def _plan_segment(self, source: str | None, target: str | None):
+        """Edge lock keys + destination junction capacity (assignment.plan_segment); None: cannot be planned."""
         graph = self.topo_graph.ensure_loaded() if self.topo_graph is not None else None
-        capacity = 2
-        if graph is not None and target in graph.nodes:
-            capacity = int(graph.nodes[target].get("capacity", 2))
-
-        if source == target:
-            # Already at the destination: reserve its node capacity only.
-            return [], target, capacity
-
-        if graph is None or source not in graph.nodes or target not in graph.nodes:
-            return None
-
-        try:
-            edges = graph.path_edges(source, target, excluded_edges=self.excluded_edges)
-        except (ValueError, KeyError):
-            return None
-        return [edge["key"] for edge in edges], target, capacity
+        return plan_segment(graph, source, target, self.excluded_edges)
 
     # ------------------------------------------------------------------
     # Background loops
@@ -422,6 +406,7 @@ class Dispatcher:
             failure = failure_from_result(result, task)
             if failure is not None and not cancel.is_set():
                 await recover_stalled_drive(self.picker, robot_id, task, result, failure)
+                await add_seen(self, robot_id, task, failure)
         except CorridorBusy:
             if cancel.is_set():
                 return
@@ -619,13 +604,12 @@ class Dispatcher:
         if self._path_reservations is None:
             self._path_reservations = await asyncio.to_thread(PathReservations, graph)
         capacity = int(graph.nodes[target].get("capacity", 1))
-        delay = 1.0
+        if (held := await wait_for_goal(self._parker, execution, target)) is not None:
+            return held  # another robot stood on the goal for SPOT_WAIT_S (tasks/parking)
+        delay, no_path = 1.0, 0
         while True:
-            if execution.initial_plan is None:
-                plan = await self._compute_path(execution, target)
-            else:
-                plan = await execution.initial_plan
-                execution.initial_plan = None
+            plan = await (execution.initial_plan or self._compute_path(execution, target))
+            execution.initial_plan, plan = None, reaching(plan, xy)
             if cancel.is_set() or plan.timed_out:
                 return plan
             if plan.success:
@@ -635,10 +619,10 @@ class Dispatcher:
                 if not result.values.get("invalid_path") or cancel.is_set():
                     return result
                 await self._release_stopped_execution(execution)
-            elif not plan.aborted:
+                no_path = 0
+            elif not plan.aborted or (no_path := no_path + 1) >= get_settings().NAV_NO_PATH_TRIES:
                 return plan
-            # Dynamic obstacles may temporarily leave the planner no valid path.
-            # Retry stationary within the original action budget.
+            # no valid path for now (a robot in the way?): retry in place, NAV_NO_PATH_TRIES in a row
             with contextlib.suppress(asyncio.TimeoutError, TimeoutError):
                 await asyncio.wait_for(
                     cancel.wait(), min(delay, max(0, deadline - time.monotonic()))

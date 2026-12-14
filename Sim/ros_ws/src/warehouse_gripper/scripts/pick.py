@@ -895,14 +895,6 @@ class Task:
         """the box held at q is entirely outside the robot's outline"""
         return not any(abs(p[0]) <= self.hx and abs(p[1]) <= self.hy for p in self.held_box_points(q))
 
-    def arm_seen_by_lidar(self, q):
-        """some part of the arm at q is outside the robot's outline and less than LIDAR_CLEAR above the lidar.
-        The lidar then sees the arm as an obstacle beside the robot and Nav2 does not drive (husky1 2026-12-11:
-        a box turned 90 deg for the carry put the elbow out at y 0.43, z 0.22; 28 recoveries, carry aborted)"""
-        pts = [self.kin.pose(l, q)[:3, 3] for l in ARM_LINKS] + [self.kin.tool(q)[:3, 3]]
-        pts = [a + (b - a) * s for a, b in zip(pts, pts[1:]) for s in np.linspace(0, 1, 6)]
-        return any(p[2] < self.lidar + LIDAR_CLEAR and (abs(p[0]) > self.hx or abs(p[1]) > self.hy) for p in pts)
-
     def carry_behind_footprint(self, q):
         """the robot's outline, grown by the box hanging at q (with 2 cm to spare)"""
         pts = np.array(self.held_box_points(q))
@@ -1185,9 +1177,6 @@ def plan_side_carry(kin, task, q_now, extra_check=None):
 
     def ok(q):
         return task.held_box_clear(q) and (extra_check is None or extra_check(q))
-
-    def arm_ok(q, where):   # over the robot, the arm stays inside its outline or above the lidar's view
-        return where != 'over' or not task.arm_seen_by_lidar(q)
     ways = (('over', over), ('behind', behind)) if kin.arm_type() != 'ur3e' else (('behind', behind),)  # too short
     # first straight up (a box just out of a rack is swung back into it otherwise), then to the carry pose
     here = kin.tool(q_now)
@@ -1198,23 +1187,13 @@ def plan_side_carry(kin, task, q_now, extra_check=None):
         way_up = straight(kin, q_now, here, top, 4)
         if way_up is not None and all(ok(qq) for qq in way_up):
             starts.append(([(way_up, LINE_STEP)], np.array(way_up[-1])))
-    task.carry_log = []     # what was tried, for --trace only (changes no choice): way, box yaw, centre, counts
     for where, centre_of in ways:
         for target in held_targets(task, centre_of):
             sols = solutions(kin, target, q_now)          # the slow part: once per target, for every start
-            b = target @ task.grip_T
-            entry = {'way': where, 'box_yaw_deg': round(math.degrees(math.atan2(b[1, 0], b[0, 0]))),
-                     'centre': np.round(b[:3, 3], 3).tolist(), 'ik': len(sols), 'box_bad': 0, 'path_bad': 0,
-                     'arm_low': 0}
-            task.carry_log.append(entry)
             for first, q0 in starts:
                 near = sorted((wrapped(kin, q, q0) for q in sols), key=lambda q: np.abs(q - q0).sum())[:4]
-                entry['box_bad'] += sum(not ok(q) for q in near)
-                entry['arm_low'] += sum(ok(q) and not arm_ok(q, where) for q in near)
-                entry['path_bad'] += sum(ok(q) and arm_ok(q, where) and not task.path_clear(q0, q, ok) for q in near)
-                q = next((q for q in near if ok(q) and arm_ok(q, where) and task.path_clear(q0, q, ok)), None)
+                q = next((q for q in near if ok(q) and task.path_clear(q0, q, ok)), None)
                 if q is not None:
-                    entry['chosen_q'] = np.round(q, 3).tolist()
                     return first + [([list(q)], 1.5)], where
     if task.held_box_clear(q_now) and task.outside_outline(q_now):
         return [], 'behind'              # hanging clear behind the robot already: carry it as it is
@@ -1439,9 +1418,6 @@ def pick_shelf(arm, task, args, result, trace):
         arm.footprint(task.carry_behind_footprint(arm.joints()))
     arm.spin(0.5)
     note(arm, task, trace, 'carry', args.trace)
-    if args.trace:          # the carry poses tried, the one chosen, and the joints the arm really reached
-        result['carry_plan'] = {'tried': getattr(task, 'carry_log', []),
-                                'reached_q': np.round(arm.joints(), 3).tolist()}
     result['carry'] = where
     # back to the middle of the aisle, where there is room to turn and drive off (pulling the box out left the
     # robot's front close to the racks across a 2 m aisle; turning there it rubbed them and stalled)
@@ -1801,8 +1777,6 @@ def place_on_shelf(arm, task, args, result, trace, q_now):
     exact += [y for a, b in zip(posts, posts[1:]) for y in (a + m + width / 2 + 0.005, b - m - width / 2 - 0.005)]
     offsets = sorted([float(s) for s in np.arange(-SIDE_REACH, SIDE_REACH + 1e-6, 0.05)]
                      + [where['side'] * (y - y0) for y in exact if abs(y - y0) <= SIDE_REACH], key=abs)
-    if args.spot:                       # only the named box's spot (C6 T022, an exchange): ±6 cm around it
-        offsets = spot_offsets(args.spot, rack, where, level, y0)
     why = {}
     if os.environ.get('PICK_DUMP'):     # for studying the planning without the simulator
         import pickle
@@ -1951,25 +1925,6 @@ def pick(arm, task, args, result, trace):
     result['carry'] = where
     result['vacuum_kpa_carrying'] = round(arm.state.get('vacuum', 0.0), 1)
     result['status'] = 'CARRYING' if arm.holding() else 'DROPPED'
-
-
-def spot_offsets(spot, rack, where, level, y0):
-    """--spot: the offsets along the rack (as in place_on_shelf) to the spot of box `spot`, taken from its
-    shelf_ place (in front of it, so at its position along the rack); refused if it is on another shelf"""
-    from warehouse_nav.places import Places
-    from warehouse_nav.racks import to_rack
-    found = Places().find('shelf_' + str(spot).lower().replace('-', '_'))
-    if found is None:
-        raise NotReachable(f'no shelf_ place for the spot of {spot}')
-    p = found[1]
-    if p.get('rack') != where['rack'] or p.get('level') != level:
-        raise NotReachable(f'the spot of {spot} is on {p.get("rack")} level {p.get("level")}, not on the shelf '
-                           f'behind the robot ({where["rack"]} level {level})')
-    s = where['side'] * (to_rack(rack, p['x'], p['y'])[1] - y0)
-    offsets = [s + d for d in (0.0, -0.03, 0.03, -0.06, 0.06) if abs(s + d) <= SIDE_REACH]
-    if not offsets:
-        raise NotReachable(f'the spot of {spot} is {abs(s):.2f} m along the rack, out of reach from here')
-    return offsets
 
 
 def place_on_conveyor(arm, task, args, result, trace, q_now):
@@ -2246,8 +2201,6 @@ def main():
     ap.add_argument('--place', action='store_true', help='put the carried box down on the floor behind the robot')
     ap.add_argument('--onto-shelf', action='store_true',
                     help='with --place: onto the shelf behind the robot (a box taken from a shelf; stand at a shelf_ place)')
-    ap.add_argument('--spot', help='with --place: onto the shelf spot of this box (e.g. box_A_042, whose shelf_ '
-                    'place the robot stands at; implies --onto-shelf)')
     ap.add_argument('--on-conveyor', action='store_true',
                     help='with --place: drop the carried box onto the moving dock_conveyor belt')
     ap.add_argument('--test', action='store_true', help='only lift it, hold it and put it back')
@@ -2255,7 +2208,6 @@ def main():
     ap.add_argument('--hold', type=float, default=3.0, help='with --test, seconds to hold it up')
     ap.add_argument('--trace', action='store_true', help='report the box and the cups after the main moves')
     args, _ = ap.parse_known_args()
-    args.onto_shelf = args.onto_shelf or bool(args.spot)
 
     wall0 = time.time()
     rclpy.init()

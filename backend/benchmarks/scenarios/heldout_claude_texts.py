@@ -21,8 +21,8 @@ TEXTS = {
         "هات أي صندوق نقدر نشيله من rack D2-0 level 1 وودّيه الـ staging area",
     ),
     "S4": (
-        "Either D-054 or D-056 should go to the dock, whichever the fleet can actually move.",
-        "ابعت واحد بس من A-002 أو A-042 على العربية، اللي الروبوتات تقدر تشيله",
+        "Either D-062 or D-056 should go to the dock, whichever the fleet can actually move.",
+        "ابعت واحد بس من A-012 أو A-042 على العربية، اللي الروبوتات تقدر تشيله",
     ),
     "S5": (
         (
@@ -40,7 +40,7 @@ TEXTS = {
         "بدّل مكان D-056 مع A-111: كل واحد يروح مكان التاني",
     ),
     "S7": (
-        "Take A-042 and D-054 to the dock staging area.",
+        "Take A-042 and D-062 to the dock staging area.",
         "ودّي A-111 و A-003 على الـ truck",
     ),
     "S8": (

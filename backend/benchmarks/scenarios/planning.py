@@ -12,7 +12,7 @@ PLANNING_SCENARIOS = (
     ),
     Scenario(
         "PLAN_PARALLEL",
-        "Prepare two shipments. The delivery truck needs exactly one of boxes C-001 and C-107. Choose the one "
+        "Prepare two shipments. The delivery truck needs exactly one of boxes C-004 and C-107. Choose the one "
         "our available fleet can handle. Send box A-037 to the shipping dock conveyor. Before the robot "
         "carrying A-037 starts its trip from pickup to the conveyor, have a scout confirm the conveyor is "
         "clear. Finish both shipments as soon as possible.",
@@ -23,7 +23,7 @@ PLANNING_SCENARIOS = (
     ),
     Scenario(
         "PLAN_PARALLEL_TRUCK_GATE",
-        "Prepare two shipments. The delivery truck needs exactly one of boxes C-107 and C-001. Choose the one "
+        "Prepare two shipments. The delivery truck needs exactly one of boxes C-107 and C-004. Choose the one "
         "our available fleet can handle. Send box A-037 to the shipping dock conveyor. Before the robot "
         "carrying the chosen box starts its trip from pickup to the truck, have a scout confirm the truck is "
         "clear. Finish both shipments as soon as possible.",
@@ -34,9 +34,9 @@ PLANNING_SCENARIOS = (
     ),
     Scenario(
         "PLAN_INFEASIBLE",
-        "Move box C-001 to the delivery truck. Only this box is authorized.",
+        "Move box C-004 to the delivery truck. Only this box is authorized.",
         expected="REJECTED",
-        rejection_terms=("box_c_001", "c-001"),
+        rejection_terms=("box_c_004", "c-004"),
         opt_in=True,
     ),
 )

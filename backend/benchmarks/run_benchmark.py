@@ -8,13 +8,11 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import csv
 import json
 import logging
 import subprocess
 from contextlib import asynccontextmanager
 from pathlib import Path
-from statistics import mean
 from uuid import uuid4
 
 import asyncpg
@@ -22,15 +20,14 @@ import asyncpg
 from helpers.config import get_settings
 from models import Database
 from stores.agents.prompts import PLANNER_PROMPT_VARIANTS
-from stores.llm import build_llm
+from stores.llm import build_llm, model_name
 from stores.redis.RedisStore import RedisStore
 from stores.topo import TopoGraphStore
 from stores.topo.path_reservations import PathReservations
 
-from .metrics import METRIC_NAMES, SUMMARY_NAMES, aggregate
+from .report import write_results
 from .runtime import CONFIGS, run_case
 from .scenarios import ALL_SCENARIOS, SCENARIOS
-from .trace import FAILURE_STAGES, stage_counts
 
 BACKEND = Path(__file__).resolve().parents[1]
 
@@ -147,143 +144,6 @@ def run_info(args, settings, model: str | None) -> dict:
     }
 
 
-def planning_summary(rows: list[dict]) -> list[dict]:
-    """n/N per C5 case and configuration: first-try and accepted semantic success, correct rejection,
-    execution, three-way overlap; makespan of successful executions; latency, tokens, timeouts."""
-    table = []
-    keys = dict.fromkeys((row["config"], row["scenario"]) for row in rows if row.get("planning"))
-    for config, scenario in keys:
-        cases = [r for r in rows if (r["config"], r["scenario"]) == (config, scenario)]
-        verdicts = [r["planning"] for r in cases]
-        n = len(cases)
-
-        def count(predicate, verdicts=verdicts, n=n) -> str:
-            return f"{sum(bool(predicate(v)) for v in verdicts)}/{n}"
-
-        rejection = all("rejection" in v for v in verdicts)
-        executed = [
-            r["metrics"]["Makespan_s"]
-            for r in cases
-            if (r["planning"].get("runtime") or {}).get("ok")
-        ]
-        entry = {
-            "config": config,
-            "scenario": scenario,
-            "runs": n,
-            "first_try_semantic": count(
-                (lambda v: v["rejection"].get("detection") == "first_response")
-                if rejection
-                else (lambda v: v["plan_first"]["ok"])
-            ),
-            "accepted_semantic": "-" if rejection else count(lambda v: v["plan_accepted"]["ok"]),
-            "correct_rejection": count(lambda v: v["rejection"]["ok"]) if rejection else "-",
-            "execution": "-" if rejection else count(lambda v: v["runtime"]["ok"]),
-            "three_way_overlap": "-"
-            if rejection or verdicts[0].get("parallelism") is None
-            else count(lambda v: (v.get("parallelism") or {}).get("ok")),
-            "makespan_s_successful": [round(value, 3) for value in executed],
-            "plan_latency_ms_mean": round(mean(r["metrics"]["Plan_Latency_ms"] for r in cases), 1),
-            "tokens_mean": round(mean(r["metrics"]["Total_Tokens"] for r in cases), 1),
-            "timeouts": sum(v.get("first_response") == "timeout" for v in verdicts),
-            "first_failed": sorted(
-                {
-                    str((v.get("rejection") or v.get("plan_first") or {}).get("first_failed"))
-                    for v in verdicts
-                    if not (v.get("rejection") or v.get("plan_first") or {}).get("ok")
-                }
-            ),
-        }
-        table.append(entry)
-    return table
-
-
-def write_results(
-    output: Path, rows: list[dict], mode: str, model: str | None, info: dict | None = None
-) -> None:
-    output.parent.mkdir(parents=True, exist_ok=True)
-    table = aggregate(rows)
-    planning = planning_summary(rows)
-    configs = list(dict.fromkeys(row["config"] for row in rows))
-    failures = {
-        config: stage_counts([row for row in rows if row["config"] == config]) for config in configs
-    }
-    output.write_text(
-        json.dumps(
-            {
-                "mode": mode,
-                "model": model,
-                **({"run_info": info} if info else {}),
-                "summary": table,
-                **({"planning_summary": planning} if planning else {}),
-                "failure_stages": failures,
-                "results": rows,
-            },
-            indent=2,
-        )
-        + "\n"
-    )
-    columns = ["config", "cases", *METRIC_NAMES, *SUMMARY_NAMES]
-    with output.with_suffix(".csv").open("w", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=columns, lineterminator="\n")
-        writer.writeheader()
-        writer.writerows(table)
-    markdown = [
-        f"# Warehouse benchmark ({mode})",
-        "",
-        f"Model: {model or 'none'}",
-        "",
-        "| " + " | ".join(columns) + " |",
-        "| " + " | ".join("---" for _ in columns) + " |",
-        *[
-            "| "
-            + " | ".join(
-                f"{row[column]:.3f}" if isinstance(row[column], float) else str(row[column])
-                for column in columns
-            )
-            + " |"
-            for row in table
-        ],
-        "",
-        "SR_feasible: success on missions expected to complete. RejR: missions expected to be rejected "
-        "that were rejected. CRR: those rejected for the expected reason (SR counts only these). "
-        "SR_std_runs: standard deviation of SR across runs.",
-        "",
-        "## Failure stages (cases per first cause)",
-        "",
-    ]
-    stages = [
-        stage
-        for stage in (*FAILURE_STAGES, "untraced")
-        if any(stage in counts for counts in failures.values())
-    ]
-    markdown += [
-        "| config | " + " | ".join(stages) + " |",
-        "| --- | " + " | ".join("---" for _ in stages) + " |",
-        *[
-            f"| {config} | " + " | ".join(str(failures[config].get(stage, 0)) for stage in stages) + " |"
-            for config in configs
-        ],
-        "",
-    ]
-    if planning:
-        names = [k for k in planning[0] if k not in ("first_failed",)]
-        markdown += [
-            "## C5 planning verdicts (n/N)",
-            "",
-            "| " + " | ".join(names) + " |",
-            "| " + " | ".join("---" for _ in names) + " |",
-            *["| " + " | ".join(str(row[k]) for k in names) + " |" for row in planning],
-            "",
-            (
-                "first_try_semantic: the first model answer is a correct plan (or, for an infeasible case, a "
-                "reasoned infeasible answer). accepted_semantic: the plan the system accepted. execution: both "
-                "shipments completed correctly. three_way_overlap: three robots ran tasks over a common interval."
-            ),
-            "",
-        ]
-    output.with_suffix(".md").write_text("\n".join(markdown))
-
-
 async def run(args) -> None:
     settings = get_settings()
     needs_model = any(CONFIGS[key].use_llm and not CONFIGS[key].scripted for key in args.configs)
@@ -295,7 +155,7 @@ async def run(args) -> None:
     if args.mode == "sim_mock":
         settings.LOAD_UNLOAD_DELAY_S = 0.05
     execution_timeout = args.execution_timeout or (30.0 if args.mode == "sim_mock" else 600.0)
-    model = settings.OPENAI_MODEL if llm is not None else None
+    model = model_name(settings) if llm is not None else None
     info = run_info(args, settings, model)
     calls_dir = args.output.with_suffix(".calls")
     rows = []
@@ -345,7 +205,7 @@ async def run(args) -> None:
 
 
 def main() -> None:
-    logging.basicConfig(level=logging.ERROR)
+    logging.basicConfig(level=get_settings().BENCH_LOG_LEVEL)
     asyncio.run(run(_arguments()))
 
 

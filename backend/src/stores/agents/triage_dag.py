@@ -3,9 +3,11 @@
 
 from __future__ import annotations
 
-from stores.agents.dag_recovery import SupervisoryDecision, validate_patch
+from stores.agents.clear_way import MOVES, TriageDecision, move_outcome
+from stores.agents.dag_recovery import validate_patch
 from stores.agents.interpretation import extract_json, get_planning_world_state
 from stores.agents.prompts import build_supervisory_messages
+from stores.agents.replanning import escalate, is_compact, replan_outcome
 from stores.agents.state import Decision
 
 
@@ -29,7 +31,22 @@ async def triage_dag(db, llm, topo, redis_client, mission, failure, attempts, bu
                 failure, attempts, budget, mission_context=context, validation_feedback=errors
             )
             response = await llm.ainvoke(messages)
-            decision = SupervisoryDecision.model_validate(extract_json(response.content))
+            decision = TriageDecision.model_validate(extract_json(response.content))
+            if decision.decision in MOVES:  # CLEAR_WAY / WAIT: a RETRY with task params
+                outcome, errors = move_outcome(decision, failure, history)
+                if outcome is not None:
+                    return outcome
+                continue
+            # a permanent failure (drive_failure.PERMANENT) can never pass as it is: a RETRY becomes a REPLAN
+            permanent = bool((failure.get("values") or {}).get("permanent"))
+            if decision.decision == Decision.REPLAN or (permanent and decision.decision == "RETRY"):
+                if is_compact(tasks):
+                    why = (decision.reason, history, permanent)
+                    return await replan_outcome(
+                        db, llm, topo, mission, tasks, failure, fleet, blocked, *why
+                    )
+                if permanent:
+                    return escalate(f"{decision.reason} (permanent failure, no replan)", history)
             if decision.decision != Decision.PATCH_DAG:
                 return {
                     "decision": decision.decision,

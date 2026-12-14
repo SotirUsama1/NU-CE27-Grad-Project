@@ -47,6 +47,10 @@ STATE_PLUGIN = ('    <plugin name="gazebo_ros_state" filename="libgazebo_ros_sta
                 '      <ros><namespace>/gazebo</namespace></ros>\n'
                 '      <update_rate>10.0</update_rate>\n'
                 '    </plugin>\n  ')
+# /gazebo/set_link_properties: a test run can change a box's mass (a world plugin in ROS 2, not a gzserver -s one)
+PROPERTIES_PLUGIN = ('    <plugin name="gazebo_ros_properties" filename="libgazebo_ros_properties.so">\n'
+                     '      <ros><namespace>/gazebo</namespace></ros>\n'
+                     '    </plugin>\n  ')
 
 
 def world_at_rate(world, hz):
@@ -77,6 +81,10 @@ def world_at_rate(world, hz):
         i = text.rfind('</world>')
         if i >= 0:
             text = text[:i] + STATE_PLUGIN + text[i:]
+    if 'libgazebo_ros_properties.so' not in text:
+        i = text.rfind('</world>')
+        if i >= 0:
+            text = text[:i] + PROPERTIES_PLUGIN + text[i:]
     out = os.path.join(tempfile.gettempdir(), f'{os.path.splitext(os.path.basename(path))[0]}_{hz:g}hz.world')
     with open(out, 'w') as f:
         f.write(text)

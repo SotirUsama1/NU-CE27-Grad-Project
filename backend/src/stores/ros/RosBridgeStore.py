@@ -266,14 +266,10 @@ class RosBridgeStore:
         self.topo_graph = topo_graph
         self.on_success = on_success  # STATUS_SUCCEEDED -> advance the task
         self.on_failure = on_failure  # STATUS_ABORTED -> supervisory layer
-        # Gap 2: (robot_id, sim_time, x, y, yaw) per heartbeat, for
-        # HeartbeatMonitor.record_heartbeat (x/y/yaw come from the latest
-        # amcl_pose; the node id stays in self.heartbeats[robot]["node"]).
+        # Gap 2: (robot_id, sim_time, x, y, yaw) per heartbeat (x/y/yaw: the latest amcl_pose)
         self.on_heartbeat = on_heartbeat
         self.on_pose = on_pose
-        # Gap 3: (robot_id, node_id) when an amcl_pose lands within 0.5 m of
-        # the goal junction - the orchestrator releases the traversed segment
-        # lock and publishes cyberscape:segment:released.
+        # Gap 3: (robot_id, node_id) when an amcl_pose lands within 0.5 m of the goal junction
         self.on_arrival = on_arrival
         # Gap 5: RedisStore whose renew_segment_lease() keeps the corridor
         # reserved while a goal is in flight (interval < SEGMENT_LOCK_TTL_S).
@@ -290,6 +286,7 @@ class RosBridgeStore:
         self._pending: dict[str, asyncio.Future] = {}  # goal id -> result future
         self.poses: dict[str, tuple[float, float, float]] = {}  # namespace -> (x, y, yaw)
         self.heartbeats: dict[str, dict[str, Any]] = {}  # namespace -> {"sim_time", "node"}
+        self.traffic: dict[str, str] = {}  # namespace -> traffic_guard's last word (tasks/parking)
         self._controller_idle: dict[str, asyncio.Event] = {}
         self._targets: dict[str, str] = {}  # namespace -> goal node id
         self.arrived: dict[str, str | None] = {}  # namespace -> node reached (or None)
@@ -427,9 +424,11 @@ class RosBridgeStore:
         """Subscribe to /{namespace}/heartbeat (sim-time Header)."""
         await self._subscribe_topic(f"/{namespace}/heartbeat", "std_msgs/msg/Header")
 
-    async def subscribe_robot(self, namespace: str) -> None:
+    async def subscribe_robot(self, namespace: str, traffic: bool = False) -> None:
         await self.subscribe_pose(namespace)
         await self.subscribe_heartbeat(namespace)
+        if traffic:  # traffic_guard's decisions, for the failure report (tasks/parking)
+            await self._subscribe_topic(f"/{namespace}/traffic_state", "std_msgs/msg/String")
 
     async def _subscribe_topic(self, topic: str, message_type: str) -> None:
         async with self._connection_lock:
@@ -480,6 +479,8 @@ class RosBridgeStore:
             if self.on_pose is not None:
                 self._spawn_callback(self.on_pose, namespace, *pose)
             self._check_arrival(namespace, pose)
+        elif topic.endswith("/traffic_state"):
+            self.traffic[namespace] = str(payload.get("data", ""))
         elif topic.endswith("/heartbeat"):
             try:
                 sim_time, node = parse_header(payload)
@@ -994,8 +995,7 @@ class RosBridgeStore:
         future.set_result((status, values))
 
     def _on_action_feedback(self, message: dict) -> None:
-        # NavigateToPose feedback (distance_remaining, recoveries) is logged only;
-        # the result status drives the task sequence.
+        # NavigateToPose feedback is logged only; the result status drives the task sequence.
         logger.debug("action_feedback %s: %.160s", message.get("id"), message.get("values", {}))
 
     def _emit_failure(self, context: FailureContext) -> None:

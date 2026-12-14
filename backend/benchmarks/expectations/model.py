@@ -4,7 +4,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-HUSKIES = ("husky1", "husky2")
+# Robots that pick a light level-2 box (A-037, D-006): in Peter's fleet (57143eb: husky1, mir1, jackal1) the two
+# UR10e robots; the jackal's UR3e only reaches level 1
+CARRIERS = ("husky1", "mir1")
+# The 10 kg UR10e arms: the only robots for 8 kg boxes (C-107, D-003, D-005) and shelf levels 3 and 4
+UR10E = ("husky1", "mir1")
 
 
 @dataclass(frozen=True)

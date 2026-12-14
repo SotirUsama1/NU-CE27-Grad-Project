@@ -27,9 +27,9 @@ S3 = (
     "Load the delivery truck with any box from shelf level 2 of rack D1-0 that our robots can handle.",
 )
 S4 = (
-    "The delivery truck needs one of C-001 or C-107; pick the one we can handle.",
-    "Either C-001 or C-107 must go to the truck. Send whichever our robots can carry.",
-    "Ship C-001 or C-107 (only one) to the delivery truck, choosing the box the fleet is able to move.",
+    "The delivery truck needs one of C-004 or C-107; pick the one we can handle.",
+    "Either C-004 or C-107 must go to the truck. Send whichever our robots can carry.",
+    "Ship C-004 or C-107 (only one) to the delivery truck, choosing the box the fleet is able to move.",
 )
 S6 = (
     "Swap the places of A-037 and D-006.",

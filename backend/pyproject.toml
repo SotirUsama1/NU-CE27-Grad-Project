@@ -18,6 +18,7 @@ dependencies = [
     "langgraph",
     "langchain-core",
     "langchain-openai",
+    "anthropic[bedrock]>=1,<2",  # Claude on Bedrock; 2.x sends API version 2026-10-21 (Claude 4.7+ only there)
     "websockets",
     "pydantic>=2.0",
     "pydantic-settings",

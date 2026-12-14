@@ -12,7 +12,7 @@ from benchmarks.rules.planner import RulePlanner, triage
 from benchmarks.scenarios.ladder_f5 import PICK_FAILS
 
 CAN, NONE = {"robots_that_can_carry": ["husky1"]}, {"robots_that_can_carry": []}
-FACTS = {"box_a_037": {"id": "box_a_037", **CAN}, "box_c_001": {"id": "box_c_001", **NONE}}
+FACTS = {"box_a_037": {"id": "box_a_037", **CAN}, "box_c_004": {"id": "box_c_004", **NONE}}
 
 
 def test_the_first_pick_fails_once_with_its_reason() -> None:
@@ -35,8 +35,8 @@ def test_the_rule_supervisor_retries_then_escalates() -> None:
 
 
 def test_m0_plus_plans_the_movable_box_and_rejects_the_other() -> None:
-    answer = plan(Brief("Send A-037 and C-001 to the truck.", FACTS))
-    assert answer["rejected"] == [{"item": "box_c_001", "reason": "no robot can carry it"}]
+    answer = plan(Brief("Send A-037 and C-004 to the truck.", FACTS))
+    assert answer["rejected"] == [{"item": "box_c_004", "reason": "no robot can carry it"}]
     assert {step["box"] for step in answer["steps"]} == {"box_a_037"}
 
 
@@ -67,8 +67,8 @@ def test_a_choice_is_judged_on_the_box_the_plan_moves() -> None:
 
 def test_a_plan_that_forgets_to_name_the_rejected_box_fails() -> None:
     verdict = plan_verdict(steps_moving("box_a_037"), EXPECTATIONS["S7_1"], rejected=[])
-    assert verdict["checks"]["rejected:box_c_001"] is False
-    named = [{"item": "box_c_001", "reason": "too deep"}]
+    assert verdict["checks"]["rejected:box_c_004"] is False
+    named = [{"item": "box_c_004", "reason": "out of reach"}]
     assert plan_verdict(steps_moving("box_a_037"), EXPECTATIONS["S7_1"], named)["checks"][
-        "rejected:box_c_001"
+        "rejected:box_c_004"
     ]

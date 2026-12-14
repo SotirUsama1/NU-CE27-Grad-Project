@@ -1,0 +1,53 @@
+"""Wait spots and who stands where (docs/plans/PLAN.md, group 3). Wait spots come from the map: topo nodes of type
+``wait``; one with ``robot`` set is only that robot's, one without is shared. Poses: robot -> (x, y, yaw)."""
+
+from __future__ import annotations
+
+import math
+
+PARK_AFTER_S = 10.0  # idle this long away from every wait spot: leave
+PARKED_M = 0.6  # this close to a wait spot: parked
+HOLD_M = 1.0  # another robot this close to a drive's goal holds it
+SPOT_WAIT_S = 120.0  # a drive waits this long for its goal to be free, then fails
+
+
+def wait_spots(graph, robot: str) -> dict[str, tuple[float, float]]:
+    """The wait spots this robot may use: its own and the shared ones."""
+    return {
+        name: (node["x"], node["y"])
+        for name, node in graph.nodes.items()
+        if node.get("type") == "wait" and node.get("robot") in (None, robot)
+    }
+
+
+def node_near(graph, node: str, pose, radius: float) -> bool:
+    spot = graph.nodes.get(node)
+    return spot is not None and math.dist(pose[:2], (spot["x"], spot["y"])) <= radius
+
+
+def choose_spot(graph, robot: str, poses: dict, queued: list[str], taken: set[str]) -> str | None:
+    """Where an idle robot goes: None when it is parked already; its own spot when no work is queued for it;
+    else the nearest free spot it may use (no other robot on it or driving to it), its own if none is free."""
+    pose, spots = poses.get(robot), wait_spots(graph, robot)
+    if (
+        pose is None
+        or not spots
+        or min(math.dist(pose[:2], xy) for xy in spots.values()) <= PARKED_M
+    ):
+        return None
+    own = next((name for name in spots if graph.nodes[name].get("robot") == robot), None)
+    if not queued and own is not None:
+        return own
+    others = [p for r, p in poses.items() if r != robot]
+    free = [
+        name
+        for name, xy in spots.items()
+        if name not in taken and all(math.dist(p[:2], xy) > PARKED_M for p in others)
+    ]
+    return min(free, key=lambda name: math.dist(pose[:2], spots[name])) if free else own
+
+
+def holder(poses: dict, robot: str, xy) -> str | None:
+    """The other robot nearest to ``xy`` within HOLD_M, if any."""
+    near = sorted((math.dist(p[:2], xy), r) for r, p in poses.items() if r != robot)
+    return near[0][1] if near and near[0][0] <= HOLD_M else None

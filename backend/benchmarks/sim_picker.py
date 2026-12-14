@@ -17,4 +17,7 @@ class SimPicker:
     async def run(self, robot: str, box: str, mode: str, spot: str | None = None) -> dict:
         self.calls.append((robot, mode))
         await asyncio.sleep(get_settings().LOAD_UNLOAD_DELAY_S)
-        return {"robot": robot, "box": box, "mode": mode, "status": DONE[mode], "error": ""}
+        out = {"robot": robot, "box": box, "mode": mode, "status": DONE[mode], "error": ""}
+        if mode == "unstick":  # unstick.py's own fields: it drove out of the keep-out zone
+            out |= {"cleared": ["global_costmap", "local_costmap"], "escaped": True, "moved_m": 0.3}
+        return out

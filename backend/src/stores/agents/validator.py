@@ -10,14 +10,9 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from helpers.box_catalog import (
-    box_conflicts,
-    derive_requirements,
-    describe,
-    group_boxes,
-    planner_authored,
-)
+from helpers.box_catalog import derive_requirements, describe, group_boxes, planner_authored
 from helpers.config import get_settings
+from helpers.fixed_boxes import load_box_errors
 from stores.agents.cargo_holding import holding_errors
 from stores.agents.cargo_segments import cargo_group
 from stores.agents.interpretation import (
@@ -218,9 +213,10 @@ def validate_dag(
         for step in plan.steps
     ]
     settled = settled or {}
-    # A load step naming two different boxes (target and item) is ambiguous; settled steps are history.
+    # A load step naming two different boxes (target and item) is ambiguous, one of a box fixed in place cannot
+    # run (Gazebo runs only); settled steps are history.
     errors.extend(
-        box_conflicts([step.model_dump() for step in steps if step.step_key not in settled])
+        load_box_errors([step.model_dump() for step in steps if step.step_key not in settled])
     )
     # The boxes decide what a cargo group's robot must do (payload, shelf level, box depth and width).
     derived = derive_requirements([step.model_dump() for step in steps], cargo_group)

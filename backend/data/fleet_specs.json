@@ -1,5 +1,5 @@
 {
-  "_about": "The simulated fleet as Gazebo runs it, described by parts (C6 D12); helpers/fleet_parts.py derives each robot's capabilities and flat specs from them. platform.cargo_kg is the vendor payload of the base (Clearpath Husky 75 kg, Jackal 20 kg): a base that holds cargo gives CARRY. arm (Sim warehouse_navigation multi_robot.launch.py DEFAULT_ARMS) gives ARM; payload_kg is its lift limit (pick.py PAYLOAD_KG), shelf_levels and max_shelf_box_m are what pick.py takes from a rack shelf (SHELF_LEVELS, SHELF_MAX_WIDTH, SHELF_MAX_DEPTH); arm null is a carrier without an arm. An inspection_camera sensor gives INSPECT. regression_tests/test_fleet_catalog.py fails when these drift from the Sim sources.",
+  "_about": "The simulated fleet as Gazebo runs it, described by parts (C6 D12); helpers/fleet_parts.py derives each robot's capabilities and flat specs from them. platform.cargo_kg is the vendor payload of the base (Clearpath Husky 75 kg, Jackal 20 kg, MiR-250 250 kg): a base that holds cargo gives CARRY. arm (Sim warehouse_navigation multi_robot.launch.py DEFAULT_ARMS) gives ARM; payload_kg is its lift limit (pick.py PAYLOAD_KG), shelf_levels and max_shelf_box_m are what pick.py takes from a rack shelf (SHELF_LEVELS, SHELF_MAX_WIDTH, SHELF_MAX_DEPTH); arm null is a carrier without an arm. An inspection_camera sensor gives INSPECT. regression_tests/test_fleet_catalog.py fails when these drift from the Sim sources.",
   "robots": {
     "husky1": {
       "robot_type": "husky",
@@ -11,35 +11,13 @@
         "model": "ur10e",
         "payload_kg": 10.0,
         "shelf_levels": [
-          2
+          2,
+          3,
+          4
         ],
         "max_shelf_box_m": {
-          "width": 0.6,
-          "depth": 0.5
-        },
-        "shapes": [
-          "box"
-        ]
-      },
-      "sensors": [
-        "lidar"
-      ]
-    },
-    "husky2": {
-      "robot_type": "husky",
-      "platform": {
-        "model": "husky",
-        "cargo_kg": 75.0
-      },
-      "arm": {
-        "model": "ur5e",
-        "payload_kg": 5.0,
-        "shelf_levels": [
-          2
-        ],
-        "max_shelf_box_m": {
-          "width": 0.6,
-          "depth": 0.5
+          "width": 0.65,
+          "depth": 0.85
         },
         "shapes": [
           "box"
@@ -62,8 +40,8 @@
           1
         ],
         "max_shelf_box_m": {
-          "width": 0.6,
-          "depth": 0.5
+          "width": 0.65,
+          "depth": 0.85
         },
         "shapes": [
           "small_box"
@@ -72,6 +50,32 @@
       "sensors": [
         "lidar",
         "inspection_camera"
+      ]
+    },
+    "mir1": {
+      "robot_type": "mir",
+      "platform": {
+        "model": "mir250",
+        "cargo_kg": 250.0
+      },
+      "arm": {
+        "model": "ur10e",
+        "payload_kg": 10.0,
+        "shelf_levels": [
+          2,
+          3,
+          4
+        ],
+        "max_shelf_box_m": {
+          "width": 0.65,
+          "depth": 0.85
+        },
+        "shapes": [
+          "box"
+        ]
+      },
+      "sensors": [
+        "lidar"
       ]
     }
   }

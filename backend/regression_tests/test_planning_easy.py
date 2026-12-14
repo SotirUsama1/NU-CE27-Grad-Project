@@ -424,7 +424,7 @@ async def test_easy_controls_validate_and_execute(services, monkeypatch):
         if case == "EASY_SEQUENTIAL":
             sequence = verdict["runtime"]["sequence"]
             assert sequence["inspection"]["robot"] == "jackal1"
-            assert sequence["first_cargo_task"]["robot"] in ("husky1", "husky2")
+            assert sequence["first_cargo_task"]["robot"] in ("husky1", "mir1")
             assert sequence["first_is_pickup_navigation"]
         if case in ("EASY_PARALLEL", "EASY_PARALLEL_TRUCK_GATE"):
             assert verdict["parallelism"]["measured"]

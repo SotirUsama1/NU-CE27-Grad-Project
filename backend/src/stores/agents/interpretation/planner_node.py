@@ -5,6 +5,7 @@ from __future__ import annotations
 from helpers.box_catalog import mentioned_box_facts
 from helpers.rack_lookup import mission_box_facts
 from stores.agents.compact.read import COMPACT, read_compact
+from stores.agents.compact.shown import shown_boxes
 from stores.agents.interpretation.llm_json import extract_json
 from stores.agents.interpretation.world_state import (
     get_live_state,
@@ -36,11 +37,14 @@ def make_planner_node(
         facts = (
             mission_box_facts(text) if compact else mentioned_box_facts(text) if box_facts else None
         )
-        messages = build_interpretation_messages(
-            text,
+        summary = (
             extract_relevant_location_summary(topo, text, box_cap)
             if targeted_retrieval
-            else topo.location_summary(max_boxes_per_zone=box_cap),
+            else topo.location_summary(max_boxes_per_zone=box_cap)
+        )
+        messages = build_interpretation_messages(
+            text,
+            summary,
             fleet,
             quarantined_nodes,
             validation_feedback=state.get("validation_errors"),
@@ -70,9 +74,8 @@ def make_planner_node(
                 "planning_failure": {"stage": "json_parse"},
             }
         if compact:  # PICK / PLACE / INSPECT, expanded into the DAG the validator checks
-            return read_compact(
-                data, frozenset(live.free_spots if live else ()), live and live.moved
-            )
+            free = frozenset(live.free_spots if live else ())
+            return read_compact(data, free, live and live.moved, shown_boxes(summary, facts, live))
         return {"dag_candidate": data, "planning_error": None, "planning_failure": None}
 
     compact = planner_prompt == COMPACT

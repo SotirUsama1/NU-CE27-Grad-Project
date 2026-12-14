@@ -9,18 +9,27 @@ from collections import Counter
 
 from stores.agents.compact.rejections import rejection_errors
 from stores.agents.compact.schema import CompactPlan
+from stores.agents.compact.shown import unshown_errors
 from stores.agents.compact.slots import slot_errors
 
 
-def compact_errors(plan: CompactPlan, free_spots: frozenset[str] = frozenset()) -> list[str]:
+def compact_errors(
+    plan: CompactPlan,
+    free_spots: frozenset[str] = frozenset(),
+    held: frozenset[str] = frozenset(),
+    shown: frozenset[str] = frozenset(),
+) -> list[str]:
+    """``held``: boxes a robot already holds (a REPLAN, replanning/): PLACEd without a PICK first.
+    ``shown``: the boxes the prompt showed (shown.py); none: not checked."""
     if plan.infeasible_reason:
         return []
     return [
         *id_errors(plan),
         *after_errors(plan),
-        *order_errors(plan),
+        *order_errors(plan, held),
         *slot_errors(plan, free_spots),
         *rejection_errors(plan),
+        *unshown_errors(plan, shown),
     ]
 
 
@@ -47,9 +56,9 @@ def after_errors(plan: CompactPlan) -> list[str]:
     return errors
 
 
-def order_errors(plan: CompactPlan) -> list[str]:
+def order_errors(plan: CompactPlan, held: frozenset[str] = frozenset()) -> list[str]:
     """Per box, in list order: PICK, PLACE, PICK, PLACE... and the box ends on a PLACE."""
-    holding: dict[str, str] = {}  # box -> id of the PICK that holds it
+    holding = dict.fromkeys(held, "(held now)")  # box -> id of the PICK that holds it
     errors = []
     for step in plan.steps:
         if step.box is None:

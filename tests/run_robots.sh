@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Robot test suite in Gazebo, on this checkout's code. Stages, each must pass before the next:
-#   1. build  - Sim/ros_ws builds and the fleet (multi_robot.launch.py: husky1, husky2, jackal1 + rosbridge) starts
+#   1. build  - Sim/ros_ws builds and the fleet (multi_robot.launch.py: husky1, mir1, jackal1 + rosbridge) starts
 #   2. ready  - Nav2 active on every robot (bt_navigator lifecycle state)
 #   3. smoke  - Mahmoud's smoke_mixed_fleet.py through rosbridge: right arm on each robot, controllers active,
 #               arms folded, then one short Nav2 drive per robot at the same time
@@ -64,7 +64,7 @@ result PASS build "${built:-colcon build ok}; rosbridge up after $(( $(date +%s)
 
 # ---- 2. Nav2 active on every robot
 if want ready; then
-    for r in husky1 husky2 jackal1; do
+    for r in husky1 mir1 jackal1; do
         ok=0; t0=$(date +%s)
         while [ $(( $(date +%s) - t0 )) -lt 420 ]; do
             in_fleet "ros2 lifecycle get /$r/bt_navigator 2>/dev/null" | grep -q '^active' && { ok=1; break; }
@@ -90,7 +90,7 @@ if want cases; then
     # robot  box  shelf_place  carry_place  put_place  put_mode(shelf|floor)
     CASES=(
         "husky1  box_A_134 shelf_box_a_134 packing_station_1 shelf_box_a_129 shelf"
-        "husky2  box_A_004 shelf_box_a_004 zone_a            shelf_box_a_002 shelf"
+        "mir1    box_A_004 shelf_box_a_004 zone_a            shelf_box_a_002 shelf"
         "jackal1 box_D_036 shelf_box_d_036 zone_d            zone_d          floor"
     )
     pids=()

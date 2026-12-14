@@ -17,6 +17,7 @@ CLAIM_SQL = (
                 WHERE t.status = 'PENDING'
                   AND t.assigned_robot_id IS NULL
                   AND NOT (t.id = ANY($2::text[]))
+                  AND COALESCE((t.params->>'wait_until')::float8, 0) <= EXTRACT(EPOCH FROM clock_timestamp())
                   AND m.status NOT IN ('COMPLETED', 'REJECTED', 'CANCELING', 'CANCELED', 'ESCALATED')
                   AND EXISTS (
                       SELECT 1 FROM robots r WHERE r.id = $1 AND """

@@ -2,7 +2,7 @@
 104 benchmarks/box_feasibility.py
 226 benchmarks/metrics.py
 811 benchmarks/planning.py
-353 benchmarks/run_benchmark.py
+213 benchmarks/run_benchmark.py
 434 benchmarks/runtime.py
 171 benchmarks/trace.py
 158 regression_tests/test_benchmarks.py
@@ -20,7 +20,7 @@
 250 src/helpers/box_catalog.py
 473 src/models/TaskModel.py
 288 src/stores/agents/dag_recovery.py
-408 src/stores/agents/validator.py
+404 src/stores/agents/validator.py
 1033 src/stores/ros/RosBridgeStore.py
-729 src/tasks/dispatcher.py
+713 src/tasks/dispatcher.py
 117 src/tasks/heartbeat.py

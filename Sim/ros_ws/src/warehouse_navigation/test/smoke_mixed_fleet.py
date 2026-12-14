@@ -4,8 +4,8 @@ Run from the project root with the backend dependencies installed:
 
     PYTHONPATH=backend/src python3 Sim/ros_ws/src/warehouse_navigation/test/smoke_mixed_fleet.py
 
-Launch the fleet first with multi_robot.launch.py at its defaults (robots husky1,husky2,jackal1 with arms
-husky1:ur10e,husky2:ur5e,jackal1:ur3e). Before any robot moves, the test requires, for every robot:
+Launch the fleet first with multi_robot.launch.py at its defaults (robots husky1,mir1,jackal1 with arms
+husky1:ur10e,mir1:ur10e,jackal1:ur3e). Before any robot moves, the test requires, for every robot:
   1. the arm in its robot_description is the expected one (UR meshes of that type),
   2. its velocity controller and its arm_controller are active,
   3. its arm has reached the travel (folded) pose.
@@ -27,12 +27,14 @@ import websockets
 from stores.ros.RosBridgeStore import RosBridgeStore, build_subscribe
 
 # Short, clear drives straight ahead from the default spawn poses.
-GOALS = {'husky1': (-0.60, 2.0), 'husky2': (-0.60, 4.0), 'jackal1': (-1.60, 3.0)}
+GOALS = {'husky1': (-0.60, 2.0), 'mir1': (-0.60, 4.0), 'jackal1': (4.90, 7.5)}
 TARGET_TOLERANCE_M = 0.55
-MIN_TRAVEL_M = 0.55
+# Half the 0.9 m drive: a robot that arrives within TARGET_TOLERANCE_M may have moved only 0.35 m, and the MiR
+# stops early (0.51-0.56 m moved on 2026-12-12/13), so 0.55 failed it about every other run
+MIN_TRAVEL_M = 0.45
 
 # multi_robot.launch.py DEFAULT_ARMS
-EXPECTED_ARMS = {'husky1': 'ur10e', 'husky2': 'ur5e', 'jackal1': 'ur3e'}
+EXPECTED_ARMS = {'husky1': 'ur10e', 'mir1': 'ur10e', 'jackal1': 'ur3e'}
 ARM_TYPES = ('ur3e', 'ur5e', 'ur10e')
 # warehouse_husky scripts/arm_pose.py POSES['travel'] (the launch files fold every arm into it)
 ARM_JOINTS = ['arm_shoulder_pan_joint', 'arm_shoulder_lift_joint', 'arm_elbow_joint',

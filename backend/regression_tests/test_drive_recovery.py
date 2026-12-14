@@ -80,3 +80,17 @@ async def test_a_recovery_that_does_not_answer_in_time_is_an_error(monkeypatch):
     failure, _ = await recovered(aborted(), picker=SlowPicker())
     assert failure["values"]["recovery"]["status"] == "ERROR"
     assert failure["values"]["recovery"]["success"] is False
+
+
+class ClearOnly:  # unstick.py when the robot already stood in free space: costmaps cleared, no move
+    async def run(self, robot, box, mode, spot=None):
+        return {"status": "RECOVERED", "cleared": ["local"], "escaped": None, "moved_m": 0.0}
+
+
+@pytest.mark.asyncio
+async def test_a_costmap_clear_alone_is_not_reported_as_getting_out():
+    """S9 2026-12-14: 'RECOVERED' with moved_m 0 read as 'unstick worked'; the LLM retried, three times."""
+    failure, _ = await recovered(aborted(), picker=ClearOnly())
+    recovery = failure["values"]["recovery"]
+    assert recovery["success"] is False and recovery["moved_m"] == 0.0
+    assert recovery["detail"] == "only the costmaps were cleared; the robot did not move"

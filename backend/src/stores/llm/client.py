@@ -19,6 +19,10 @@ def build_llm():
     heuristic triage).
     """
     settings = get_settings()
+    if settings.LLM_PROVIDER == "bedrock":  # Claude on Amazon Bedrock (stores/llm/bedrock.py)
+        from stores.llm.bedrock import BedrockClaude
+
+        return BedrockClaude(settings)
     if not settings.OPENAI_API_KEY:
         return None
     try:
@@ -36,3 +40,8 @@ def build_llm():
     if settings.OPENAI_JSON_MODE:
         kwargs["model_kwargs"] = {"response_format": {"type": "json_object"}}
     return ChatOpenAI(**kwargs)
+
+
+def model_name(settings) -> str:
+    """The model the workflow calls, for reports."""
+    return settings.BEDROCK_MODEL if settings.LLM_PROVIDER == "bedrock" else settings.OPENAI_MODEL

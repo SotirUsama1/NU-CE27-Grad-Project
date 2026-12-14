@@ -70,8 +70,9 @@ def test_capabilities_come_from_the_parts():
     assert catalog["jackal1"]["capabilities"] == ["NAVIGATE", "CARRY", "ARM", "INSPECT"]
     assert all(
         catalog[robot]["capabilities"] == ["NAVIGATE", "CARRY", "ARM"]
-        for robot in ("husky1", "husky2")
+        for robot in ("husky1", "mir1")
     )
+    assert catalog["mir1"]["robot_type"] == "mir" and catalog["mir1"]["specs"]["max_payload_kg"] == 10.0
 
 
 @pytest.mark.asyncio
@@ -79,12 +80,12 @@ async def test_fleet_robot_registers_with_its_real_profile_and_others_keep_defau
     db, _redis = services
     controller = RobotController()
 
-    husky2 = await controller.register_robot("husky2", "home", db)
+    jackal1 = await controller.register_robot("jackal1", "home", db)
     stranger = await controller.register_robot("husky7", "home", db)
 
-    saved = await db.get_robot("husky2")
-    assert saved is not None and saved["specs"] == fleet_catalog()["husky2"]["specs"]
-    assert saved["specs"]["max_payload_kg"] == 5.0
+    saved = await db.get_robot("jackal1")
+    assert saved is not None and saved["specs"] == fleet_catalog()["jackal1"]["specs"]
+    assert saved["specs"]["max_payload_kg"] == 3.0
     other = await db.get_robot("husky7")
     assert other is not None and other["specs"]["max_payload_kg"] == 50
-    assert husky2 and stranger
+    assert jackal1 and stranger

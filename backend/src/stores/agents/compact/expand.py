@@ -40,11 +40,14 @@ def primitive(key, kind, node, after, group, capability, **params) -> dict:
     }
 
 
-def expand_steps(plan: CompactPlan, moved: dict[str, str] | None = None) -> list[dict]:
-    """``moved``: box -> the node an earlier mission put it down at (helpers.live_state); a PICK goes there."""
+def expand_steps(
+    plan: CompactPlan, moved: dict[str, str] | None = None, loaded: dict[str, str] | None = None
+) -> list[dict]:
+    """``moved``: box -> the node an earlier mission put it down at (helpers.live_state); a PICK goes there.
+    ``loaded``: box -> the completed load step of a box a robot holds (a REPLAN); its PLACE waits for it."""
     ends = {step.id: end_key(step) for step in plan.steps}
     where = dict(moved or {})  # box -> where it stands now, off its own spot
-    previous: dict[str, str] = {}  # box -> the end of its latest PICK or PLACE
+    previous = dict(loaded or {})  # box -> the end of its latest PICK or PLACE
     out: list[dict] = []
     for step in plan.steps:
         go, waits = f"{step.id}_go", [ends[name] for name in step.after if name in ends]

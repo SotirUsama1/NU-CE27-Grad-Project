@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Headless three-robot fleet (husky1 UR10e, husky2 UR5e, jackal1 UR3e) with rosbridge on ws://localhost:9090,
+# Headless three-robot fleet, Peter's (husky1 UR10e, mir1 UR10e, jackal1 UR3e) with rosbridge on ws://localhost:9090,
 # for the CyberScape backend and benchmarks. This is the exact setup the C1 acceptance run used.
 #
 #   Sim/gzScripts/runFleetBridge                     build Sim/ros_ws in the container, then launch the fleet

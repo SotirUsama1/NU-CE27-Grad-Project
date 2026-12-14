@@ -71,6 +71,9 @@ class WorkflowState(TypedDict, total=False):
     supervisory_history: list[dict[str, Any]]
     decision: str
     decision_reason: str
+    retry_params: dict[
+        str, Any
+    ]  # params a RETRY adds to the task: wait_until, clear_way (clear_way.py)
     tasks: list[dict[str, Any]]
     error: str
     status: str

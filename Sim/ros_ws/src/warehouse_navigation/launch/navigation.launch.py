@@ -3,6 +3,7 @@
 Starts localization.launch.py (map_server, AMCL, RViz) and the navigation servers:
   planner_server     global costmap + planner (NavFn): plans the route
   controller_server  local costmap + controller (MPPI): drives along the route on cmd_vel_raw
+                     (the Jackal's on cmd_vel_turn, through scripts/turn_boost.py)
   collision_monitor  passes cmd_vel_raw on to cmd_vel_nav (twist_mux -> wheels), 0.8 -> 0.5 m/s while
                      something is less than 25 cm from the robot
   behavior_server    recovery moves (spin, back up, wait) for when the robot is stuck
@@ -27,7 +28,8 @@ from launch import LaunchDescription
 from launch.actions import (DeclareLaunchArgument, GroupAction, IncludeLaunchDescription,
                             SetEnvironmentVariable)
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration
+from launch.conditions import IfCondition
+from launch.substitutions import LaunchConfiguration, PythonExpression
 from launch_ros.actions import ComposableNodeContainer, Node, PushRosNamespace
 from launch_ros.descriptions import ComposableNode
 from warehouse_nav.nav2_launch import TF_REMAPS, nav2_params
@@ -36,6 +38,10 @@ from warehouse_nav.nav2_launch import TF_REMAPS, nav2_params
 def generate_launch_description():
     pkg_share = get_package_share_directory('warehouse_navigation')
     params = nav2_params(pkg_share, LaunchConfiguration('namespace'), LaunchConfiguration('robot_type'))
+    # The Jackal turns on the spot only at a higher command (scripts/turn_boost.py): its controller and
+    # behaviors drive cmd_vel_turn, which turn_boost passes on to cmd_vel_raw
+    jackal = ["'", LaunchConfiguration('robot_type'), "' == 'jackal'"]
+    drive = PythonExpression(["'cmd_vel_turn' if "] + jackal + [" else 'cmd_vel_raw'"])
 
     localization = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(pkg_share, 'launch', 'localization.launch.py')),
@@ -62,7 +68,7 @@ def generate_launch_description():
                 plugin='nav2_controller::ControllerServer',
                 name='controller_server',
                 parameters=[params, {'use_sim_time': True}],
-                remappings=TF_REMAPS + [('cmd_vel', 'cmd_vel_raw')],
+                remappings=TF_REMAPS + [('cmd_vel', drive)],
             ),
             ComposableNode(
                 package='nav2_planner',
@@ -76,7 +82,7 @@ def generate_launch_description():
                 plugin='behavior_server::BehaviorServer',
                 name='behavior_server',
                 parameters=[params, {'use_sim_time': True}],
-                remappings=TF_REMAPS + [('cmd_vel', 'cmd_vel_raw')],
+                remappings=TF_REMAPS + [('cmd_vel', drive)],
             ),
             # Passes cmd_vel_raw on to cmd_vel_nav (twist_mux), slower while something is close
             ComposableNode(
@@ -131,6 +137,15 @@ def generate_launch_description():
         output='screen',
     )
 
+    turn_boost = Node(
+        package='warehouse_navigation',
+        executable='turn_boost.py',
+        name='turn_boost',
+        parameters=[{'use_sim_time': True}],
+        condition=IfCondition(PythonExpression(jackal)),
+        output='screen',
+    )
+
     return LaunchDescription([
         fastdds_profile,
         DeclareLaunchArgument('x', default_value='-1.5', description='Robot spawn x (same as husky.launch.py)'),
@@ -147,5 +162,6 @@ def generate_launch_description():
         DeclareLaunchArgument('third_namespace', default_value='jackal1',
                               description='Third robot whose pose and route RViz shows (purple)'),
         localization,   # puts its own nodes under the namespace
-        GroupAction([PushRosNamespace(LaunchConfiguration('namespace')), container, other_robots, traffic_guard]),
+        GroupAction([PushRosNamespace(LaunchConfiguration('namespace')), container, other_robots, traffic_guard,
+                     turn_boost]),
     ])

@@ -214,15 +214,14 @@ def test_validator_grounds_a_pickable_box_for_the_huskies_only(topo):
     need = TaskRequirements.model_validate(grounded["steps"][1]["params"])
     assert [r["id"] for r in real_fleet() if robot_meets_requirements(r, "CARRY", need)] == [
         "husky1",
-        "husky2",
+        "mir1",
     ]
 
 
 @pytest.mark.parametrize(
     ("box", "named", "unmet"),
     [
-        ("box_d_004", "shelf level 3", "required_shelf_levels, shelf_box_width_m"),
-        ("box_c_012", "0.78 m deep", "shelf_box_depth_m."),
+        ("box_d_004", "0.85 m wide", "shelf_box_width_m."),  # the UR10e reaches level 3, not 0.85 m wide
         ("box_b_001", "0.85 m wide", "shelf_box_width_m"),  # the jackal reaches level 1
         ("box_b_042", "shelf level 5", "required_shelf_levels, shelf_box_width_m"),
     ],
@@ -343,11 +342,11 @@ def test_metrics_derive_box_requirements_independently_of_the_task(box, violatio
 def test_impact_report_names_the_boxes_the_real_fleet_cannot_pick():
     rows = box_feasibility.report()
     by_case = {(row["scenario"], row["box"]): row for row in rows}
-    assert by_case[("T1_02", "box_a_001")]["pickable_by"] == ["husky1", "husky2"]
-    assert by_case[("T4_01", "box_a_037")]["pickable_by"] == ["husky1", "husky2"]
+    assert by_case[("T1_02", "box_a_001")]["pickable_by"] == ["husky1", "mir1"]
+    assert by_case[("T4_01", "box_a_037")]["pickable_by"] == ["husky1", "mir1"]
+    assert by_case[("T3_02", "box_c_012")]["pickable_by"] == ["husky1", "mir1"]
     for case, key in (
-        (("T2_03", "box_d_004"), "required_shelf_levels"),
-        (("T3_02", "box_c_012"), "shelf_box_depth_m"),
+        (("T2_03", "box_d_004"), "shelf_box_width_m"),
         (("T2_02", "box_b_001"), "shelf_box_width_m"),
         (("T4_02", "box_b_042"), "required_shelf_levels"),
     ):
@@ -391,8 +390,9 @@ async def test_claim_refuses_a_robot_that_cannot_pick_the_box(services):
     db, _ = services
     await _register_real_fleet(db)
     assert await _claimable(db, "husky1", A037)
-    assert not await _claimable(db, "husky1", {**A037, "required_shelf_levels": [3]})
-    assert not await _claimable(db, "husky1", {**A037, "shelf_box_depth_m": 0.78})
+    assert await _claimable(db, "husky1", {**A037, "required_shelf_levels": [3]})
+    assert not await _claimable(db, "husky1", {**A037, "required_shelf_levels": [5]})
+    assert not await _claimable(db, "husky1", {**A037, "shelf_box_depth_m": 0.9})
     assert not await _claimable(db, "husky1", {**A037, "shelf_box_width_m": 0.85})
     assert not await _claimable(db, "jackal1", A037, capability="NAVIGATE")
     await db.register_robot(
@@ -461,12 +461,12 @@ async def test_validator_claim_and_metrics_agree_on_every_box(services, topo):
         if any(python.values()):
             pickable.append(task["box"])
             huskies = [k for k, ok in python.items() if ok and k != "jackal1"]  # jackal: up to 3 kg
-            assert huskies in (["husky1", "husky2"], ["husky1"], [])
+            assert huskies in (["husky1", "mir1"], ["husky1", "mir1"], [])
     assert disagreements == []
-    # 43 shelf boxes at level 2 and 44 at level 1 (jackal, up to 3 kg) within 0.5 x 0.6 m, and the 42 off-rack
-    # boxes (picked top-down: mass only)
-    assert len(pickable) == 129
-    assert sum(boxes[b]["shelf"] is not None for b in pickable) == 87
+    # shelf boxes at most 0.65 m wide: 83, 74 and 80 at levels 2-4 (UR10e: husky1, mir1), 44 at level 1 (jackal,
+    # up to 3 kg); and the 42 off-rack boxes (mass only)
+    assert len(pickable) == 323
+    assert sum(boxes[b]["shelf"] is not None for b in pickable) == 281
     # the validator: a plan validates exactly when some robot can pick the box (spot-checked per class)
     samples = {pickable[0], pickable[-1]} | {
         next(b for b in pickable if boxes[b]["shelf"] is None and boxes[b]["mass_kg"] == 8),
@@ -541,8 +541,8 @@ def test_rule_path_cargo_needs_a_carrier_even_for_an_off_rack_box():
     eligible = [r["id"] for r in real_fleet() if robot_meets_requirements(r, "CARRY", need)]
     assert eligible == [
         "husky1",
-        "husky2",
         "jackal1",
+        "mir1",
     ]  # a 2 kg box off the racks: every robot that carries
     # a mission without a catalog box keeps the rule path's old, capability-free tasks
     plain = plan_steps(

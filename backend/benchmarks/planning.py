@@ -27,9 +27,9 @@ LOAD, UNLOAD, NAV, INSPECT = "WAIT_FOR_LOAD", "WAIT_FOR_UNLOAD", "NAVIGATE_TO", 
 # Verified 2026-12-09 at 93cfa53 (docs/plans/C5-planning-experiment/spec.md); test_planning_experiment.py fails
 # when the catalog, fleet profiles or topo grounding drift from these values.
 FIXTURE_FACTS = {
-    "box_c_001": {
+    "box_c_004": {
         "mass_kg": 8.0,
-        "shelf_level": 2,
+        "shelf_level": 1,
         "depth_m": 0.78,
         "width_m": 0.6,
         "eligible": [],
@@ -39,14 +39,14 @@ FIXTURE_FACTS = {
         "shelf_level": None,
         "depth_m": None,
         "width_m": None,
-        "eligible": ["husky1"],
+        "eligible": ["husky1", "mir1"],
     },
     "box_a_037": {
         "mass_kg": 2.0,
         "shelf_level": 2,
         "depth_m": 0.4,
         "width_m": 0.5,
-        "eligible": ["husky1", "husky2"],
+        "eligible": ["husky1", "mir1"],
     },
 }
 FIXTURE_NODES = {"shipping dock conveyor": "dock", "delivery truck": "dock"}
@@ -65,7 +65,7 @@ EASY_FIXTURE_FACTS = {
         "mass_kg": 2.0,
         "depth_m": 0.4,
         "width_m": 0.5,
-        "eligible": ["husky1", "husky2"],
+        "eligible": ["husky1", "mir1"],
         "role": "cargo (all EASY cases)",
     },
     "box_d_006": {
@@ -75,7 +75,7 @@ EASY_FIXTURE_FACTS = {
         "mass_kg": 2.0,
         "depth_m": 0.4,
         "width_m": 0.5,
-        "eligible": ["husky1", "husky2"],
+        "eligible": ["husky1", "mir1"],
         "role": "cargo (EASY_PARALLEL, EASY_PARALLEL_TRUCK_GATE)",
     },
     "box_a_009": {
@@ -95,7 +95,7 @@ EASY_FIXTURE_FACTS = {
         "mass_kg": 2.0,
         "depth_m": 0.4,
         "width_m": 0.5,
-        "eligible": ["husky1", "husky2"],
+        "eligible": ["husky1", "mir1"],
         "role": "prompt worked example only (c5_easy)",
     },
     "box_d_038": {
@@ -105,7 +105,7 @@ EASY_FIXTURE_FACTS = {
         "mass_kg": 2.0,
         "depth_m": 0.4,
         "width_m": 0.5,
-        "eligible": ["husky1", "husky2"],
+        "eligible": ["husky1", "mir1"],
         "role": "prompt worked example only (c5_easy)",
     },
 }
@@ -753,7 +753,7 @@ def _scout(node):
 
 def control_dag(case: str, *, sequential: bool) -> dict:
     """The hand-authored known-good DAG of a case (``sequential``: the same work, every step ordered after the
-    previous activity), for the CONTROL_* configurations. PLAN_INFEASIBLE's control asks for C-001 itself."""
+    previous activity), for the CONTROL_* configurations. PLAN_INFEASIBLE's control asks for C-004 itself."""
     if case == "PLAN_SIMPLE":
         steps = _cargo("dock", "box_a_037", "dock")
     elif case in ("PLAN_PARALLEL", "PLAN_PARALLEL_TRUCK_GATE"):
@@ -769,7 +769,7 @@ def control_dag(case: str, *, sequential: bool) -> dict:
             steps[2]["depends_on"] = ["scout_inspect"]
             steps[6]["depends_on"] = ["truck_unload"]
     elif case == "PLAN_INFEASIBLE":
-        steps = _cargo("truck", "box_c_001", "dock")
+        steps = _cargo("truck", "box_c_004", "dock")
     elif case == "EASY_SIMPLE":
         steps = _cargo("dock", "box_a_037", "dock")
     elif case in ("EASY_PARALLEL", "EASY_PARALLEL_TRUCK_GATE"):

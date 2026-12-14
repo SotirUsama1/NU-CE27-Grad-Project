@@ -3,10 +3,12 @@
 One command brings up, in order:
   * Gazebo Classic (gzserver, gzclient only with gui:=true) with the warehouse world,
   * one robot per entry of the robots argument, each in its own namespace and TF
-    tree. Names starting with jackal select a Jackal; other names select a Husky.
+    tree. Names starting with jackal select a Jackal, names starting with mir a
+    MiR-250 (warehouse_mir); other names select a Husky.
     Only the first robot starts Gazebo, and the others join it.
-    Each robot gets the arm the arms argument names for it (default: husky1 UR10e,
-    husky2 UR5e, jackal1 UR3e; a robot not listed gets none). The arm is folded
+    Each robot gets the arm the arms argument names for it (default, Peter's fleet of
+    runFleetConveyorDemo.sh: husky1 UR10e, mir1 UR10e, jackal1 UR3e; a robot not
+    listed gets none). The arm is folded
     into its travel pose once its arm_controller is active.
   * an isolated Nav2 stack per robot (warehouse_navigation navigation.launch.py:
     its own map_server, AMCL, planner, controller, behaviors, bt_navigator and
@@ -35,7 +37,7 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchContext, LaunchDescription
-from launch.actions import (DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction,
+from launch.actions import (DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription, OpaqueFunction,
                             RegisterEventHandler, Shutdown)
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
@@ -50,14 +52,21 @@ NAV_SHARE = get_package_share_directory('warehouse_navigation')
 ROBOT_SPAWNS = {
     'husky1': {'x': -1.5, 'y': 2.0, 'yaw': 0.0},
     'husky2': {'x': -1.5, 'y': 4.0, 'yaw': 0.0},
-    'jackal1': {'x': -2.5, 'y': 3.0, 'yaw': 0.0},
+    'jackal1': {'x': 4.0, 'y': 7.5, 'yaw': 0.0},   # Peter's runFleetConveyorDemo.sh
     'jackal2': {'x': -2.5, 'y': 5.0, 'yaw': 0.0},
+    'mir1': {'x': -1.5, 'y': 4.0, 'yaw': 0.0},   # Peter's runFleetConveyorDemo.sh (husky2's place)
 }
 FALLBACK_SPREAD_M = 2.0   # extra robots line up along +y behind the defaults
 
 # The fleet's arms, matched to payload (warehouse_gripper pick.py: UR10e 10 kg, UR5e 5 kg, UR3e 3 kg).
-DEFAULT_ARMS = 'husky1:ur10e,husky2:ur5e,jackal1:ur3e'
-ARMS_BY_TYPE = {'husky': {'none', 'ur3e', 'ur5e', 'ur10e'}, 'jackal': {'none', 'ur3e'}}
+DEFAULT_ARMS = 'husky1:ur10e,mir1:ur10e,jackal1:ur3e'
+ARMS_BY_TYPE = {'husky': {'none', 'ur3e', 'ur5e', 'ur10e'}, 'jackal': {'none', 'ur3e'},
+                'mir': {'none', 'ur3e', 'ur5e', 'ur10e'}}
+
+
+def _robot_type(name: str) -> str:
+    """jackal1 -> jackal, mir1 -> mir, anything else -> husky."""
+    return next((t for t in ('jackal', 'mir') if name.startswith(t)), 'husky')
 
 
 def _parse_arms(text: str) -> dict:
@@ -98,6 +107,24 @@ def _start_next_robot(name, robot_type, next_actions):
     return RegisterEventHandler(OnProcessExit(on_exit=on_exit))
 
 
+def _peter_mir(name, arm, spawn):
+    """Peter's MiR as his runFleetConveyorDemo.sh starts it: its own `ros2 launch warehouse_mir mir.launch.py`
+    process (mir.launch.py unchanged; inside this launch its controller handlers would read the next robot's
+    namespace), then his wait_arm: the arm controller is up and the arm fold has finished. The waiter's exit starts
+    the next robot."""
+    robot = ExecuteProcess(cmd=[
+        'ros2', 'launch', 'warehouse_mir', 'mir.launch.py', 'gazebo:=false', f'namespace:={name}', f'arm:={arm}',
+        f"x:={spawn['x']}", f"y:={spawn['y']}", f"yaw:={spawn['yaw']}"], output='screen')
+    ready = (f'until ros2 action list 2>/dev/null | grep -qx /{name}/arm_controller/follow_joint_trajectory; '
+             f'do sleep 1; done; sleep 2; for i in $(seq 60); do '
+             f"pgrep -f 'arm_pose[.]py.*--robot {name}' > /dev/null || break; sleep 1; done; sleep 2")
+    if arm == 'none':
+        ready = (f'until ros2 control list_controllers -c /{name}/controller_manager 2>/dev/null '
+                 f"| grep -q 'mir_velocity_controller.*active'; do sleep 1; done")
+    waiter = ExecuteProcess(cmd=['bash', '-c', ready], name=f'{name}_ready', output='screen')
+    return robot, waiter
+
+
 def _fleet(context: LaunchContext) -> list:
     """Build the per-robot includes and the heartbeat nodes from the arguments."""
     robots = [r.strip() for r in LaunchConfiguration('robots').perform(context).split(',') if r.strip()]
@@ -109,9 +136,10 @@ def _fleet(context: LaunchContext) -> list:
 
     fleet = []
     robot_types = []
+    waiters = {}
     for index, name in enumerate(robots):
         spawn = _robot_spawn(name, index)
-        robot_type = 'jackal' if name.startswith('jackal') else 'husky'
+        robot_type = _robot_type(name)
         robot_types.append(robot_type)
         arm = arms.get(name, 'none')
         if arm not in ARMS_BY_TYPE[robot_type]:
@@ -119,18 +147,21 @@ def _fleet(context: LaunchContext) -> list:
                              f'choose one of {sorted(ARMS_BY_TYPE[robot_type])}')
         robot_share = get_package_share_directory(f'warehouse_{robot_type}')
         actions = []
-        # Robot + Gazebo (only the first robot starts Gazebo; the rest join it)
-        actions.append(IncludeLaunchDescription(
-            PythonLaunchDescriptionSource(os.path.join(robot_share, 'launch', f'{robot_type}.launch.py')),
-            launch_arguments={
-                'namespace': name,
-                'world_path': LaunchConfiguration('world_path'),
-                'gazebo': 'true' if (gazebo and index == 0) else 'false',
-                'gui': LaunchConfiguration('gui'),
-                'arm': arm,
-                'x': str(spawn['x']), 'y': str(spawn['y']), 'yaw': str(spawn['yaw']),
-            }.items(),
-        ))
+        if robot_type == 'mir' and index > 0:   # Peter's MiR joins the Gazebo the first robot started
+            actions.extend(_peter_mir(name, arm, spawn))
+            waiters[name] = actions[-1]
+        else:   # Robot + Gazebo (only the first robot starts Gazebo; the rest join it)
+            actions.append(IncludeLaunchDescription(
+                PythonLaunchDescriptionSource(os.path.join(robot_share, 'launch', f'{robot_type}.launch.py')),
+                launch_arguments={
+                    'namespace': name,
+                    'world_path': LaunchConfiguration('world_path'),
+                    'gazebo': 'true' if (gazebo and index == 0) else 'false',
+                    'gui': LaunchConfiguration('gui'),
+                    'arm': arm,
+                    'x': str(spawn['x']), 'y': str(spawn['y']), 'yaw': str(spawn['yaw']),
+                }.items(),
+            ))
         # Isolated Nav2 stack for this robot (its own map, AMCL, servers, bt_navigator)
         actions.append(IncludeLaunchDescription(
             PythonLaunchDescriptionSource(os.path.join(NAV_SHARE, 'launch', 'navigation.launch.py')),
@@ -160,7 +191,8 @@ def _fleet(context: LaunchContext) -> list:
     if not fleet:
         return []
     handlers = [
-        _start_next_robot(name, robot_type, next_actions)
+        RegisterEventHandler(OnProcessExit(target_action=waiters[name], on_exit=next_actions))
+        if name in waiters else _start_next_robot(name, robot_type, next_actions)
         for name, robot_type, next_actions in zip(robots, robot_types, [*fleet[1:], []])
     ]
     return [*handlers, *fleet[0]]
@@ -184,8 +216,8 @@ def generate_launch_description() -> LaunchDescription:
                        output='screen')
 
     return LaunchDescription([
-        DeclareLaunchArgument('robots', default_value='husky1,husky2,jackal1',
-                              description='Comma-separated namespaces (jackal* selects a Jackal)'),
+        DeclareLaunchArgument('robots', default_value='husky1,mir1,jackal1',
+                              description='Comma-separated namespaces (jackal* a Jackal, mir* a MiR-250)'),
         DeclareLaunchArgument('arms', default_value=DEFAULT_ARMS,
                               description='Comma-separated robot:arm (none, ur3e, ur5e, ur10e; '
                                           'a Jackal takes none or ur3e); unlisted robots get none'),

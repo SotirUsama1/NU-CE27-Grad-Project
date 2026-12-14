@@ -50,7 +50,8 @@ def make_retry_node(db=None):
         task_id = failure.get("task_id")
         mission_id = failure.get("mission_id")
         if db is not None and failure.get("event_id"):
-            await db.resolve_task_failure(failure, Decision.RETRY)
+            extra = state.get("retry_params")  # CLEAR_WAY / WAIT (clear_way.py)
+            await db.resolve_task_failure(failure, Decision.RETRY, *([extra] if extra else []))
             return {"status": "RETRYING"}
         if db is not None and task_id:
             task = await db.get_task(task_id)

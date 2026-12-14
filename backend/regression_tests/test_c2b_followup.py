@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
+from fleet_with_ur5e import REAL
 from test_stress_failures import BACKEND
 from test_stress_failures import services as postgres_redis_services
 
@@ -35,7 +36,6 @@ from stores.topo import TopoGraphStore
 from tasks.dispatcher import Dispatcher
 
 services = postgres_redis_services
-REAL = fleet_catalog()
 
 
 @pytest.fixture(scope="module")
@@ -286,7 +286,7 @@ def test_a_split_keeps_the_planners_payload_and_frees_a_light_box():
     assert _cargo_patch_errors(removed, [], split(), [], old[0])  # A-037 would drop to 2 kg
     kept_7 = split(min_payload_kg=7)
     assert _cargo_patch_errors(removed, [], kept_7, [], old[0]) == []
-    assert eligible(kept_7[0]["params"]) == ["husky1"]  # husky2 (5 kg) stays out
+    assert eligible(kept_7[0]["params"]) == ["husky1", "mir1"]  # husky2 (5 kg) stays out
     # with no planner payload the light box returns to its own 2 kg
     plain = derive_requirements(
         cargo("box_a_037", prefix="a_") + cargo("box_c_107", prefix="c_", after=["a_unload"]),
@@ -296,7 +296,7 @@ def test_a_split_keeps_the_planners_payload_and_frees_a_light_box():
         row for row in plain if row["primitive_type"] in ("WAIT_FOR_LOAD", "WAIT_FOR_UNLOAD")
     ]
     assert _cargo_patch_errors(removed, [], split(), [], plain[0]) == []
-    assert eligible(split()[0]["params"]) == ["husky1", "husky2"]
+    assert eligible(split()[0]["params"]) == ["husky1", "mir1", "husky2"]
 
 
 def test_a_row_stored_before_the_planners_payload_was_recorded_keeps_its_payload():
@@ -521,7 +521,7 @@ def test_fleet_catalog_resolves_from_the_working_directory_first(tmp_path, monke
     finally:
         fleet_module._load.cache_clear()
     monkeypatch.undo()
-    assert list(fleet_catalog()) == ["husky1", "husky2", "jackal1"]
+    assert list(fleet_catalog()) == ["husky1", "jackal1", "mir1"]
 
 
 def test_fleet_specs_path_override_is_kept(tmp_path, monkeypatch):

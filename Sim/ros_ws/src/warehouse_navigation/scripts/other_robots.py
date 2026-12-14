@@ -81,6 +81,7 @@ class OtherRobot:
                                  self._on_footprint, 5)
 
     def _on_tf(self, msg, static):
+        relay = getattr(self.node, 'relay_on', False)   # traffic_guard.py reuses this class: it never relays
         relayed = []
         for t in msg.transforms:
             if '/' in t.header.frame_id or '/' in t.child_frame_id:
@@ -89,12 +90,14 @@ class OtherRobot:
                 self.tf.set_transform_static(t, 'other_robots')
             else:
                 self.tf.set_transform(t, 'other_robots')
+            if not relay:
+                continue
             rt = deepcopy(t)
             if rt.header.frame_id != 'map':
                 rt.header.frame_id = f'{self.name}/{rt.header.frame_id}'
             rt.child_frame_id = f'{self.name}/{rt.child_frame_id}'
             relayed.append(rt)
-        if relayed and hasattr(self.node, 'relay_tf'):
+        if relayed:
             self.node.relay_tf(relayed, static)
 
     def _on_footprint(self, msg):
@@ -126,6 +129,11 @@ class OtherRobotsScan(Node):
         super().__init__('other_robots',
                          parameter_overrides=[rclpy.parameter.Parameter('use_sim_time', value=True)])
         self.me = self.get_namespace().strip('/')
+        # Relaying the other robots' TF into this robot's tree is only for RViz (it draws their models). Off by
+        # default: it costs a lot, every robot's /<name>/tf then carries every other robot's frames too and each
+        # other_robots and traffic_guard node decodes all of them (load 22 on 16 threads). The name labels
+        # (other_robots_markers) still show. To draw the models, start the node with -p relay_tf:=true
+        self.relay_on = bool(self.declare_parameter('relay_tf', False).value)
         self.tf = Buffer()
         self.tf_listener = TransformListener(self.tf, self)   # /tf, remapped by the launch file to this robot's tree
         self.others = {}

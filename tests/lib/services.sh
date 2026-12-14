@@ -28,6 +28,6 @@ in_backend() {
     gc="$(cd "$ROOT" && cd "$(git rev-parse --git-common-dir)" && pwd)"
     docker run --rm --network host -u "$(id -u):$(id -g)" -e HOME=/tmp \
         -v "$ROOT:$ROOT" -v "$gc:$gc:ro" -w "$ROOT/backend" \
-        -e DATABASE_URL="$DATABASE_URL" -e REDIS_URL="$REDIS_URL" -e OPENAI_API_KEY= -e PYTHONPATH=src \
+        -e DATABASE_URL="$DATABASE_URL" -e REDIS_URL="$REDIS_URL" -e OPENAI_API_KEY= -e LLM_PROVIDER= -e PYTHONPATH=src \
         cyberscape/backend-tests "$@"
 }

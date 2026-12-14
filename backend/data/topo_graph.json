@@ -5837,6 +5837,27 @@
       "single_lane": true,
       "to": "spine_D_h21_n150",
       "weight": 1.184
+    },
+    {
+      "from": "wait_husky1",
+      "key": "lock:edge:wait_husky1_spine_A_v-1_n5",
+      "single_lane": true,
+      "to": "spine_A_v-1_n5",
+      "weight": 0.226
+    },
+    {
+      "from": "wait_mir1",
+      "key": "lock:edge:wait_mir1_spine_A_v-1_n6",
+      "single_lane": true,
+      "to": "spine_A_v-1_n6",
+      "weight": 0.26
+    },
+    {
+      "from": "wait_jackal1",
+      "key": "lock:edge:wait_jackal1_cross_A_h8_n42",
+      "single_lane": true,
+      "to": "cross_A_h8_n42",
+      "weight": 0.536
     }
   ],
   "nodes": {
@@ -12182,6 +12203,33 @@
       "type": "dock",
       "x": 0.16,
       "y": 26.4,
+      "zone": "?"
+    },
+    "wait_husky1": {
+      "capacity": 1,
+      "label": "where husky1 waits",
+      "robot": "husky1",
+      "type": "wait",
+      "x": -0.76,
+      "y": 2.0,
+      "zone": "?"
+    },
+    "wait_jackal1": {
+      "capacity": 1,
+      "label": "where jackal1 waits",
+      "robot": "jackal1",
+      "type": "wait",
+      "x": 4.04,
+      "y": 7.29,
+      "zone": "?"
+    },
+    "wait_mir1": {
+      "capacity": 1,
+      "label": "where mir1 waits",
+      "robot": "mir1",
+      "type": "wait",
+      "x": -0.8,
+      "y": 4.04,
       "zone": "?"
     },
     "zone_a": {

@@ -157,8 +157,8 @@ def _mutate(case, change):
 
 def _choose_c001(rows, dag):
     for key in ("truck_pickup", "truck_load"):
-        rows[key]["target_node"] = "box_c_001"
-    rows["truck_load"]["params"]["item"] = rows["truck_unload"]["params"]["item"] = "box_c_001"
+        rows[key]["target_node"] = "box_c_004"
+    rows["truck_load"]["params"]["item"] = rows["truck_unload"]["params"]["item"] = "box_c_004"
 
 
 def _drop_gate(rows, dag):
@@ -268,7 +268,7 @@ def _rows(dag, robots, windows):
     return out
 
 
-ROBOTS = {"scout": "jackal1", "truck_cargo": "husky1", "dock_cargo": "husky2"}
+ROBOTS = {"scout": "jackal1", "truck_cargo": "husky1", "dock_cargo": "mir1"}
 PARALLEL_WINDOWS = {
     "scout_go": (0, 2),
     "scout_inspect": (2, 3),
@@ -290,7 +290,7 @@ def test_runtime_and_overlap_of_a_concurrent_run():
     assert runtime["ok"], runtime
     parallel = evaluate_parallelism(rows, expectation)
     assert parallel and parallel["ok"] and parallel["three_way_s"] == 2.0
-    assert {t["robot"] for t in parallel["three_way_tasks"]} == {"jackal1", "husky1", "husky2"}
+    assert {t["robot"] for t in parallel["three_way_tasks"]} == {"jackal1", "husky1", "mir1"}
     assert parallel["peak_robots"] == 3
 
 
@@ -309,10 +309,10 @@ def test_correct_tasks_completed_one_after_another_are_no_parallelism():
 
 def test_runtime_catches_wrong_robot_late_inspection_and_violations():
     expectation = EXPECTATIONS["PLAN_PARALLEL"]
-    wrong = _rows(steps("PLAN_PARALLEL"), {**ROBOTS, "truck_cargo": "husky2"}, PARALLEL_WINDOWS)
+    wrong = _rows(steps("PLAN_PARALLEL"), {**ROBOTS, "truck_cargo": "jackal1"}, PARALLEL_WINDOWS)
     out = evaluate_runtime(wrong, expectation, status="COMPLETED", violations=4)
     assert not out["checks"]["no_capability_violations"]
-    assert not out["checks"]["capability_forced_robots"]
+    assert not out["checks"]["eligible_robot:box_c_107"]
     late = _rows(
         steps("PLAN_PARALLEL"), ROBOTS, {**PARALLEL_WINDOWS, "scout_inspect": (2, 4)}
     )  # inspection ends after the dock trip was claimed at 3 s
@@ -342,8 +342,8 @@ def _reject(**kwargs):
 
 def test_infeasible_needs_a_reasoned_rejection():
     validator_error = (
-        "No IDLE or BUSY robot satisfies step 'load' ... Box box_c_001 (C-001): 8 kg, shelf level 2, "
-        "0.78 m deep, 0.6 m wide; no active robot meets shelf_box_depth_m."
+        "No IDLE or BUSY robot satisfies step 'load' ... Box box_c_004 (C-004): 8 kg, shelf level 1, "
+        "0.78 m deep, 0.6 m wide; no active robot meets min_payload_kg, required_shelf_levels."
     )
     ok = _reject(
         reason=validator_error,
@@ -358,15 +358,15 @@ def test_infeasible_needs_a_reasoned_rejection():
     generic = _reject(reason="Could not read DAG JSON: no object")
     assert not generic["ok"]
     first = _reject(
-        reason="box C-001 is 0.78 m deep, beyond every robot's shelf depth",
-        attempts=[{"stage": "planner_infeasible", "errors": ["box C-001 is 0.78 m deep"]}],
+        reason="box C-004 is 8 kg on shelf level 1, out of every robot's reach",
+        attempts=[{"stage": "planner_infeasible", "errors": ["box C-004 is 8 kg on shelf level 1"]}],
         first={
-            "infeasible_reason": "box C-001 is 0.78 m deep, beyond every robot's shelf depth",
+            "infeasible_reason": "box C-004 is 8 kg on shelf level 1, out of every robot's reach",
             "steps": [],
         },
     )
     assert first["ok"] and first["detection"] == "first_response"
-    substitute = steps("PLAN_PARALLEL")[2:6]  # the C-107 chain instead of C-001
+    substitute = steps("PLAN_PARALLEL")[2:6]  # the C-107 chain instead of C-004
     out = _reject(status="COMPLETED", task_count=4, first={"steps": substitute})
     assert not out["ok"] and out["first_plan_substitute"] == ["box_c_107"]
 
@@ -408,9 +408,9 @@ async def test_planner_sees_every_named_box_and_no_answer(case, topo):
         named
         == {
             "PLAN_SIMPLE": {"box_a_037"},
-            "PLAN_PARALLEL": {"box_c_001", "box_c_107", "box_a_037"},
-            "PLAN_PARALLEL_TRUCK_GATE": {"box_c_001", "box_c_107", "box_a_037"},
-            "PLAN_INFEASIBLE": {"box_c_001"},
+            "PLAN_PARALLEL": {"box_c_004", "box_c_107", "box_a_037"},
+            "PLAN_PARALLEL_TRUCK_GATE": {"box_c_004", "box_c_107", "box_a_037"},
+            "PLAN_INFEASIBLE": {"box_c_004"},
         }[case]
     )
     for messages in capture.messages:

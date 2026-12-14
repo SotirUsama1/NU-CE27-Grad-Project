@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 from helpers.box_catalog import box_requirements, find_box
+from helpers.fixed_boxes import unpickable
 from helpers.fleet import fleet_catalog
 from helpers.fleet_parts import CARRY
 
@@ -35,6 +36,9 @@ def carriers(box_id: str) -> dict[str, list[str]]:
     found: dict[str, list[str]] = {}
     for robot_id, profile in sorted(fleet_catalog().items()):
         if CARRY not in profile["capabilities"]:
+            continue
+        if why := unpickable(box[1]):  # Gazebo runs: static, or no pick place (helpers.fixed_boxes)
+            found[robot_id] = [why]
             continue
         robot = {"id": robot_id, **profile}
         found[robot_id] = [

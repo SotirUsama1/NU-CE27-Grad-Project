@@ -36,10 +36,18 @@ class Settings(BaseSettings):
     LOAD_UNLOAD_DELAY_S: float = Field(default=2.0, ge=0)
     # C6 T021: PICK / PLACE by pick.py on the robots (Gazebo, over rosbridge); off: LOAD_UNLOAD_DELAY_S pause
     ROBOT_CARGO: bool = False
+    # Gazebo runs (tests/run_gazebo_l.sh): a box static in the world (box_catalog movable false) cannot be picked
+    FIXED_BOXES_UNPICKABLE: bool = False
     # C7 US3: after Nav2 aborts a drive, clear its costmaps and get it out of a tight spot (pick bridge, unstick.py)
     # before the supervisory step decides; needs the robots' pick bridge (ROBOT_CARGO)
     NAV_STALL_RECOVERY: bool = True
     NAV_STALL_RECOVERY_TIMEOUT_S: float = Field(default=90.0, gt=0)
+    # Nav2 "no valid path" answers in a row before a drive fails (~17 s: retries after 1, 2, 4, 5, 5 s); the
+    # failure then gets the unstick and the supervisory step instead of waiting to the 600 s deadline
+    NAV_NO_PATH_TRIES: int = Field(default=6, ge=1)
+    # benchmarks.run_benchmark's logging level; tests/run_gazebo_l.sh sets INFO so the run folder keeps the
+    # backend's own log (dispatcher, supervisory decisions, recoveries)
+    BENCH_LOG_LEVEL: str = "ERROR"
     AUTH_API_KEY: str = "cyberscape-secret-key"
 
     # Agent worker (Phase 6): LangGraph LLM settings. An empty OPENAI_API_KEY
@@ -50,6 +58,17 @@ class Settings(BaseSettings):
     OPENAI_BASE_URL: str | None = None
     # C6: the model server may only write valid JSON (response_format json_object; Ollama and OpenAI)
     OPENAI_JSON_MODE: bool = False
+    # Which chat model the workflow uses: "openai" (any OpenAI-compatible server: OpenAI, Ollama, OpenRouter;
+    # the OPENAI_* settings) or "bedrock" (Claude on Amazon Bedrock, stores/llm/bedrock.py). Set it per run (the
+    # runner's LLM=bedrock), not in .env, so the test suite stays deterministic.
+    LLM_PROVIDER: str = "openai"
+    BEDROCK_MODEL: str = "global.anthropic.claude-sonnet-4-6"
+    BEDROCK_MAX_TOKENS: int = 8192
+    AWS_REGION: str = "us-east-1"
+    # Empty: the AWS SDK's own chain (environment, ~/.aws, instance role). Keep real keys in backend/.env only.
+    AWS_ACCESS_KEY_ID: str = ""
+    AWS_SECRET_ACCESS_KEY: str = ""
+    AWS_SESSION_TOKEN: str = ""
     PROMPT_MAX_BOXES_PER_ZONE: int = 6
     VALIDATOR_MAX_RETRIES: int = Field(default=2, ge=0)
     MISSION_RECOVERY_GRACE_S: float = Field(default=15.0, ge=0)

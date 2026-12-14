@@ -52,8 +52,8 @@ MAX_DISTANCE = 3.0               # how far from the thing the stand-off point ma
 FIXED_PLACES = {
     'home': (*HOME, 'home', 'open floor near the start'),
     'home_husky1': (-1.5, 2.0, 0.0, 'home', 'start pose of husky1'),
-    'home_husky2': (-1.5, 4.0, 0.0, 'home', 'start pose of husky2'),
-    'home_jackal1': (-5.5, 4.0, 0.0, 'home', 'start pose of jackal1'),
+    'home_mir1': (-1.5, 4.0, 0.0, 'home', 'start pose of mir1'),
+    'home_jackal1': (4.0, 7.5, 0.0, 'home', 'start pose of jackal1'),
     'packing_station_1': (9.0, 10.5, 0.0, 'station', 'packing station 1 (floor point, no model)'),
     # heading: the way robots arrive (from the dock entrance at about (-0.84, 20.25)), so they need not turn
     # on the spot next to the dock walls (with 1.57, north, husky2 stalled 0.4 m short turning)
@@ -63,6 +63,15 @@ FIXED_PLACES = {
     # room, away from the Huskies' start places and routes
     'jackal_drop_1': (-6.04, -0.30, 0.0, 'drop', 'Jackal drop place, south of its start'),
     'jackal_drop_2': (-4.84, 8.95, 0.0, 'drop', 'Jackal drop place, north of its start'),
+    # Peter's conveyor demo (runFleetConveyorDemo.sh): a robot backs up to the belt (rear facing it) and
+    # pick.py --place --on-conveyor puts the box on the moving belt; then it waits in a lineup slot.
+    # The sixth value is distance_to_target: how far the belt is from the place.
+    'conveyor_west': (-2.85, 27.2, 3.14, 'dock', 'west side of shipping dock conveyor (rear facing belt)', 0.95),
+    'conveyor_east': (0.2, 27.8, 0.0, 'dock', 'east side of shipping dock conveyor (rear facing belt)', 0.95),
+    'conveyor_south': (-1.34, 24.25, -1.57, 'dock', 'south end of shipping dock conveyor (rear facing belt)', 0.9),
+    'conveyor_lineup_1': (1.6, 24.4, 3.14, 'dock', 'post-delivery lineup slot 1 next to shipping dock conveyor'),
+    'conveyor_lineup_2': (1.6, 26.0, 3.14, 'dock', 'post-delivery lineup slot 2 next to shipping dock conveyor'),
+    'conveyor_lineup_3': (1.6, 27.5, 3.14, 'dock', 'post-delivery lineup slot 3 next to shipping dock conveyor'),
 }
 
 
@@ -202,10 +211,10 @@ def main():
     # Fixed places: written as given; clearance is the measured distance to the nearest obstacle.
     # A warning if a Husky could not get there from home (too close to obstacles or walled off).
     obstacle_xs, obstacle_ys = gm.xy(*np.nonzero(gm.occupied))
-    for name, (x, y, yaw, kind, info) in FIXED_PLACES.items():
+    for name, (x, y, yaw, kind, info, *target) in FIXED_PLACES.items():
         room = float(np.min(np.hypot(obstacle_xs - x, obstacle_ys - y)))
         entries[name] = {'x': x, 'y': y, 'yaw': yaw, 'kind': kind, 'clearance': math.floor(room * 100) / 100,
-                         'distance_to_target': 0.0, 'description': info}
+                         'distance_to_target': target[0] if target else 0.0, 'description': info}
         if not reach[gm.cell(x, y)]:
             print(f'WARNING: {name} ({x}, {y}) is not reachable for a Husky from home '
                   f'({room:.2f} m from the nearest obstacle)')

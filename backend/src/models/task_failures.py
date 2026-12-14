@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import Any
 
 from .BaseDataModel import BaseDataModel
+from .failure_scope import close_after_failure
 
 
 class TaskFailureModel(BaseDataModel):
@@ -36,7 +37,9 @@ class TaskFailureModel(BaseDataModel):
         """)
         return [row["failure"] for row in rows]
 
-    async def resolve_task_failure(self, failure: dict[str, Any], decision: str) -> bool:
+    async def resolve_task_failure(
+        self, failure: dict[str, Any], decision: str, extra: dict | None = None
+    ) -> bool:
         """Apply a decision only to the current failure event and release its assignment."""
         pool = self._require_pool()
         mission_id, robot_id = failure["mission_id"], failure["robot_id"]
@@ -51,7 +54,7 @@ class TaskFailureModel(BaseDataModel):
             sequence = await conn.fetchval(
                 """
                 UPDATE tasks SET status = $5, assigned_robot_id = NULL, claimed_at = NULL,
-                    updated_at = NOW(), params = (params - 'navigation_failure') || $6::jsonb
+                    updated_at = NOW(), params = (params - 'navigation_failure' - 'clear_way' - 'wait_until') || $6::jsonb
                 WHERE id = $1 AND mission_id = $2 AND assigned_robot_id = $3 AND status = 'FAILED'
                   AND params->'navigation_failure'->>'event_id' = $4
                 RETURNING sequence_order
@@ -61,25 +64,12 @@ class TaskFailureModel(BaseDataModel):
                 robot_id,
                 failure["event_id"],
                 "PENDING" if retry else ("CANCELED" if canceled else "FAILED"),
-                {"attempts": failure["attempts"] + 1} if retry else {},
+                {"attempts": failure["attempts"] + 1, **(extra or {})} if retry else {},
             )
             if sequence is None:
                 return False
-            if not retry:
-                await conn.execute(
-                    """
-                    UPDATE tasks SET status = 'CANCELED', assigned_robot_id = NULL,
-                        claimed_at = NULL, updated_at = NOW()
-                    WHERE mission_id = $1 AND sequence_order > $2 AND status = 'PENDING'
-                    """,
-                    mission_id,
-                    sequence,
-                )
-                await conn.execute(
-                    "UPDATE missions SET status = $2, updated_at = NOW() WHERE id = $1",
-                    mission_id,
-                    "CANCELED" if canceled else "ESCALATED",
-                )
+            if not retry:  # ESCALATE or cancel: what it stops (failure_scope.py)
+                await close_after_failure(conn, mission_id, failure["task_id"], sequence, canceled)
             await conn.execute(
                 """
                 UPDATE robots SET status = CASE WHEN status = 'BUSY' THEN $3 ELSE status END,

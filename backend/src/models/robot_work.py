@@ -19,3 +19,36 @@ class RobotWorkModel(BaseDataModel):
             """
         )
         return [dict(row) for row in rows]
+
+    async def claimed_steps(self) -> dict[str, str]:
+        """robot -> "<step> to <node>" of its claimed task (tasks/situation.py: what the robot is doing)."""
+        rows = await self._require_pool().fetch(
+            """
+            SELECT assigned_robot_id AS robot,
+                   COALESCE(step_key, primitive_type) || ' to ' || COALESCE(target_node, '?') AS step
+            FROM tasks WHERE status = 'CLAIMED' AND assigned_robot_id IS NOT NULL
+            """
+        )
+        return {row["robot"]: row["step"] for row in rows}
+
+    async def queued_targets(self, robot: str) -> list[str]:
+        """Goals of the waiting drives in the groups this robot holds (tasks/parking.py: work still to come)."""
+        rows = await self._require_pool().fetch(
+            """
+            SELECT DISTINCT t.target_node FROM tasks t JOIN missions m ON m.id = t.mission_id
+            WHERE t.status = 'PENDING' AND t.primitive_type = 'NAVIGATE_TO' AND t.affinity_group IS NOT NULL
+              AND m.status NOT IN ('COMPLETED', 'REJECTED', 'CANCELING', 'CANCELED', 'ESCALATED')
+              AND EXISTS (SELECT 1 FROM tasks o WHERE o.mission_id = t.mission_id
+                          AND o.affinity_group = t.affinity_group AND o.assigned_robot_id = $1)
+            """,
+            robot,
+        )
+        return [row["target_node"] for row in rows]
+
+    async def clear_way_requests(self) -> list[str]:
+        """Robots a supervisor's CLEAR_WAY named for a step that still waits (tasks/parking.py moves them)."""
+        rows = await self._require_pool().fetch(
+            "SELECT DISTINCT params->>'clear_way' AS robot FROM tasks "
+            "WHERE status = 'PENDING' AND params ? 'clear_way'"
+        )
+        return [row["robot"] for row in rows]

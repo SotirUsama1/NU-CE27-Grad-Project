@@ -32,7 +32,7 @@ from .trace import (
     task_rows,
 )
 
-FLEET = ("husky1", "husky2", "jackal1")
+LEGACY_FLEET = ("husky1", "husky2", "jackal1")  # --legacy-fleet-specs; else data/fleet_specs.json
 TERMINAL = {"COMPLETED", "COMPLETED_PARTIAL", "REJECTED", "ESCALATED", "CANCELED"}
 
 
@@ -175,7 +175,7 @@ class PathSocket:
         self.topo = topo
         self.fault = fault
         self.excluded = excluded
-        self.positions: dict[str, str] = {robot: "home" for robot in FLEET}
+        self.positions: dict[str, str] = dict.fromkeys((*fleet_catalog(), *LEGACY_FLEET), "home")
         self.controllers: dict[str, asyncio.Task] = {}
         self.nodes_by_xy = {
             (float(node["x"]), float(node["y"])): key for key, node in topo.nodes.items()
@@ -298,7 +298,7 @@ async def run_case(
     assert pool is not None and client is not None
     await pool.execute("DELETE FROM missions; DELETE FROM robots")
     catalog = fleet_catalog() if fleet_specs else {}
-    for robot_id in FLEET:
+    for robot_id in tuple(catalog) or LEGACY_FLEET:  # the fleet file decides the robots
         profile = catalog.get(robot_id)
         if profile is None:
             await db.register_robot(robot_id, "home")
@@ -343,8 +343,8 @@ async def run_case(
     try:
         if mode == "gazebo":
             await asyncio.wait_for(bridge.connect(), 10)
-            for robot_id in FLEET:
-                await bridge.subscribe_robot(robot_id)
+            for robot_id in tuple(catalog) or LEGACY_FLEET:
+                await bridge.subscribe_robot(robot_id, traffic=True)
         else:
             bridge.ws = cast(Any, PathSocket(bridge, topo, fault, excluded))
         mission_id = (await db.create_mission(scenario.text))["id"]

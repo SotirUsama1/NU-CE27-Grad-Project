@@ -29,8 +29,15 @@ Attempts so far: {attempts} (budget: {max_retries})
 
 PATCH_INSTRUCTIONS = """Recover a warehouse mission DAG after a task abort.
 Return exactly one JSON object with decision, reason, and patch (object or null).
-Use RETRY for a transient failure with a viable goal and robot. Use REPLAN for the same work.
+The failure's values.recovery says whether the robot's unstick ran and whether it got the robot out.
+values.permanent true: the failed step can never pass as it is; never answer RETRY for it.
+Use RETRY for a transient failure with a viable goal and robot: the failed step runs again.
+Use REPLAN when the work still to do should be planned again from the live state: the planner does it.
 Use ESCALATE for an unsafe state, exhausted budget, or no feasible recovery.
+values.seen (a failed drive): where the robot is, its goal, and the robots near it or its goal (status,
+doing, holding, on_goal, traffic). An IDLE robot there in the way: answer CLEAR_WAY with "robot": its id; it goes
+to a wait spot, then the step runs again. A BUSY robot on the goal: answer WAIT with "seconds" (5 to 120).
+For RETRY, REPLAN, ESCALATE, CLEAR_WAY and WAIT set patch to null.
 Use PATCH_DAG with a patch object for structural failures the current plan permits recovering.
 The patch has retire_robot_to_maintenance (boolean), cancel_step_keys (array of pending keys),
 and add_steps (array of new DAG steps). A step contains step_key, primitive_type, target_node,
@@ -44,6 +51,17 @@ inspection, make delivery depend on it, reusing a valid inspection already in th
 Keep an already-loaded cargo group with its current robot. For a robot fault before loading,
 replace the remaining cargo steps under a fresh affinity group and retire the unsafe robot.
 Every new load, unload or inspection must obey the dependencies and affinity constraints.
+"""
+
+# Appended to the compact planner's message on a REPLAN (replanning/planner.py).
+REPLAN_NOTE = """
+
+REPLAN: this mission started and a step failed. Plan ONLY the work still to do, as a new plan.
+Failed: {failure}
+Done, do not repeat: {done}
+Held by a robot now, PLACE it with no PICK: {held}
+In progress on another robot, leave out: {busy}
+Still to do: {todo}
 """
 
 

@@ -6,7 +6,7 @@ from dataclasses import replace
 
 from benchmarks.scenarios.easy import EASY_SCENARIOS
 from benchmarks.scenarios.ladder import LADDER_SCENARIOS
-from benchmarks.scenarios.model import Fault
+from benchmarks.scenarios.model import Fault, load, unload
 
 # S1–S9 of the ladder, one text each (S5 = EASY_SEQUENTIAL). S8's pick_fail is replaced by husky1's maintenance
 COPIED = ("S1_1", "S2_1", "S3_1", "S4_1", "EASY_SEQUENTIAL", "S6_1", "S7_1", "S8_1", "S9_1")
@@ -15,6 +15,20 @@ BY_ID = {scenario.id: scenario for scenario in EASY_SCENARIOS + LADDER_SCENARIOS
 GAZEBO_SCENARIOS = tuple(
     replace(BY_ID[case], id=f"L_{case}", fault=HUSKY1_OUT, opt_in=True) for case in COPIED
 )
-# Two carriers taking turns (husky1 working, after its carry fix): the swap and the truck gate, ids LH_<case>
-WITH_HUSKY1 = ("S6_1", "EASY_PARALLEL_TRUCK_GATE", "S4_1")
-GAZEBO_SCENARIOS += tuple(replace(BY_ID[case], id=f"LH_{case}", opt_in=True) for case in WITH_HUSKY1)
+# The whole fleet working (husky1 after its carry fix, husky2, jackal1 and Peter's MiR-250 mir1), ids LH_<case>:
+# S1–S9 plus the truck gate. No fault: S8's pick_fail is not simulated in Gazebo
+WITH_HUSKY1 = (*COPIED, "EASY_PARALLEL_TRUCK_GATE")
+GAZEBO_SCENARIOS += tuple(
+    replace(BY_ID[case], id=f"LH_{case}", fault=None, opt_in=True) for case in WITH_HUSKY1
+)
+# Gazebo runs pick only boxes that move (FIXED_BOXES_UNPICKABLE): C-107 is static in the world, so S4 offers C-104
+# instead, the same kind of box (8 kg, a UR10e only) that moves. S3 keeps its text (expectations: D-006 only)
+C104 = "box_c_104"
+GAZEBO_SCENARIOS = tuple(
+    replace(
+        case, text=case.text.replace("C-107", "C-104"), goals=(load(C104), unload(C104, "dock"))
+    )
+    if case.id.endswith("_S4_1")
+    else case
+    for case in GAZEBO_SCENARIOS
+)

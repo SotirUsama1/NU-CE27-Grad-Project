@@ -3,9 +3,9 @@
 from benchmarks.scenarios.model import Fault
 
 S7 = (
-    "Send A-037 and C-001 to the truck.",
-    "A-037 and C-001 both have to go to the delivery truck.",
-    "Load A-037 and C-001 onto the shipping dock conveyor, please.",
+    "Send A-037 and C-004 to the truck.",
+    "A-037 and C-004 both have to go to the delivery truck.",
+    "Load A-037 and C-004 onto the shipping dock conveyor, please.",
 )
 S8 = (
     "Bring A-037 or D-006 to the dock, whichever is quicker.",

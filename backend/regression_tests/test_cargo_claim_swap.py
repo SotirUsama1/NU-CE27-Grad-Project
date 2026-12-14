@@ -21,7 +21,7 @@ from stores.topo import TopoGraphStore
 
 services = postgres_redis_services
 SWAP = "Swap the places of A-037 and D-006."
-CARRIERS = {"robots_that_can_carry": ["husky1", "husky2"]}
+CARRIERS = {"robots_that_can_carry": ["husky1", "mir1"]}
 
 
 def swap_steps() -> list[dict]:
@@ -49,8 +49,8 @@ async def start(db, robots: list[str]) -> str:
 @pytest.mark.asyncio
 async def test_one_carrier_does_not_pick_the_second_box_while_holding_the_first(services):
     db, _ = services
-    mission_id = await start(db, ["husky2"])
-    done = [await run(db, "husky2") for _ in range(3)]
+    mission_id = await start(db, ["mir1"])
+    done = [await run(db, "mir1") for _ in range(3)]
     assert done[2] is None, done
     rows = {row["step_key"]: row for row in await db.list_mission_tasks(mission_id)}
     assert [(rows[key]["primitive_type"], rows[key]["target_node"]) for key in done[:2]] == [
@@ -62,12 +62,12 @@ async def test_one_carrier_does_not_pick_the_second_box_while_holding_the_first(
 @pytest.mark.asyncio
 async def test_two_carriers_finish_the_swap(services):
     db, _ = services
-    mission_id = await start(db, ["husky1", "husky2"])
+    mission_id = await start(db, ["husky1", "mir1"])
     for _ in range(10):
-        first, second = await run(db, "husky1"), await run(db, "husky2")
+        first, second = await run(db, "husky1"), await run(db, "mir1")
         if first is None and second is None:
             break
     rows = await db.list_mission_tasks(mission_id)
     assert {row["status"] for row in rows} == {"COMPLETED"}
     holders = {row["affinity_group"]: row["assigned_robot_id"] for row in rows}
-    assert sorted(holders.values()) == ["husky1", "husky2"]
+    assert sorted(holders.values()) == ["husky1", "mir1"]

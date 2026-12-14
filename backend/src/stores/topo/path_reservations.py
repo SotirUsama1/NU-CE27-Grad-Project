@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import math
 from collections import defaultdict
+from dataclasses import replace
 
 # A cell touched by the travel envelope is exclusive, including in open floor
 # where the semantic graph has no edge. Use the larger fleet footprint:
 # hypot(0.50 + 0.28, 0.345 + 0.28) = 1.00 m (global padded Husky corners).
 CELL_M = 0.5
 ENVELOPE_M = 1.0
+GOAL_TOLERANCE_M = 0.25  # the configured Navfn tolerance
 
 
 def _cells(start, end, radius):
@@ -53,13 +55,25 @@ def path_cells(
         if not all(map(math.isfinite, point)):
             raise ValueError("Non-finite position in Nav2 path")
         points.append(point)
-    if (
-        goal is not None and math.dist(points[-1], goal) > 0.25
-    ):  # configured Navfn tolerance is 0.25 m
+    if goal is not None and math.dist(points[-1], goal) > GOAL_TOLERANCE_M:
         raise ValueError("Nav2 path ends outside the destination tolerance")
     return {
         cell for a, b in zip([points[0], *points[:-1]], points) for cell in _cells(a, b, radius)
     }
+
+
+def reaching(plan, goal: tuple[float, float]):
+    """A path stopping short of the goal (S9c: a robot on the dock) is no valid path for now (aborted)."""
+    from stores.ros.RosBridgeStore import GoalStatus  # that module imports this one
+
+    poses = (plan.values.get("path") or {}).get("poses") if plan.success else None
+    if not poses:
+        return plan
+    short = math.dist(tuple(float(poses[-1]["pose"]["position"][k]) for k in "xy"), goal)
+    if short <= GOAL_TOLERANCE_M:
+        return plan
+    why = f"the planned path stops {short:.2f} m short of the goal (something on it?)"
+    return replace(plan, status=GoalStatus.STATUS_ABORTED, success=False, values={"error": why})
 
 
 class PathReservations:

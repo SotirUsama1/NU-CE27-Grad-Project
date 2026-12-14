@@ -21,20 +21,30 @@ from stores.ros.RosBridgeStore import GoalStatus
 
 logger = logging.getLogger(__name__)
 
+# A failure whose reason says the place does not exist can never pass as it is (S9b 2026-12-14: "no place
+# called 'shelf_box_a_007'", retried twice): values["permanent"], so the supervisory step does not retry it.
+PERMANENT = ("no place called",)
+MOVED_M = (
+    0.05  # the unstick got the robot out: it escaped the keep-out zone or moved at least this far
+)
+
 
 def failure_from_result(result, task: dict) -> dict | None:
     """The failure of a primitive's NavigationResult; None when it succeeded or there was nothing to run."""
     if result is None or result.success:
         return None
     reason = "Navigation timed out" if result.timed_out else "Navigation failed"
+    values = result.values
     if result.action in ("inspect_zone", "pick"):  # their reason says what failed
-        reason = result.values["reason"]
+        reason = values["reason"]
+        if any(sign in str(reason).lower() for sign in PERMANENT):
+            values = {**values, "permanent": True}
     return {
         "status": result.status if result.status is not None else GoalStatus.STATUS_UNKNOWN,
         "timed_out": result.timed_out,
         "goal_id": result.goal_id,
         "node_id": task.get("target_node"),
-        "values": result.values,
+        "values": values,
         "reason": reason,
     }
 
@@ -48,7 +58,8 @@ def stalled(task: dict, result) -> bool:
 
 
 async def recover_stalled_drive(picker, robot_id: str, task: dict, result, failure: dict) -> None:
-    """Adds ``values["recovery"]`` to the failure of a stalled drive: {ran, success, status, detail, seconds}."""
+    """Adds ``values["recovery"]`` to the failure of a stalled drive: {ran, success, status, moved_m, escaped,
+    detail, seconds}. success: the robot got out (escaped, or moved MOVED_M); a costmap clear alone says so."""
     settings = get_settings()
     if not settings.NAV_STALL_RECOVERY or not stalled(task, result):
         return
@@ -63,11 +74,18 @@ async def recover_stalled_drive(picker, robot_id: str, task: dict, result, failu
         )
     except TimeoutError:  # PickStore.run turns its own socket errors into status ERROR
         out = {"status": "ERROR", "error": "no answer in time"}
+    moved, escaped = out.get("moved_m") or 0.0, out.get("escaped")
+    out_of_it = out.get("status") == "RECOVERED" and (escaped is True or moved >= MOVED_M)
+    cleared_only = out.get("status") == "RECOVERED" and not out_of_it
     values["recovery"] = {
         "ran": True,
-        "success": out.get("status") == "RECOVERED",
+        "success": out_of_it,
         "status": out.get("status"),
-        "detail": out.get("error") or "",
+        "moved_m": moved,
+        "escaped": escaped,
+        "detail": "only the costmaps were cleared; the robot did not move"
+        if cleared_only
+        else out.get("error") or "",
         "seconds": round(time.monotonic() - started, 1),
     }
     logger.warning(

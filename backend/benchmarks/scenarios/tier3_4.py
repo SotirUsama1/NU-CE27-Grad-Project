@@ -31,7 +31,7 @@ TIER_3_4 = (
         "Inspect centre of zone D, then pick up box D-018 and deliver it to centre of zone A.",
         (
             inspect("zone_d"),
-            unload("box_d_018", "zone_a", "husky2"),
+            unload("box_d_018", "zone_a", "mir1"),
             Goal("MAINTENANCE", robot_id="husky1"),
             Goal("PATCH_DAG"),
         ),

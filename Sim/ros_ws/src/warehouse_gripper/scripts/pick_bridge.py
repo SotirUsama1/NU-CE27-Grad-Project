@@ -47,7 +47,9 @@ def approach(request):
 def command(request):
     if request.get('mode') == 'unstick':
         return ['ros2', 'run', 'warehouse_navigation', 'unstick.py', '--robot', request['robot']]
-    cmd = ['ros2', 'run', 'warehouse_gripper', 'pick.py', gazebo_name(request['box']), '--robot', request['robot']]
+    # --trace: pick.py also reports the box and the cup after its main moves (kept by record(), PICK_RESULT)
+    cmd = ['ros2', 'run', 'warehouse_gripper', 'pick.py', gazebo_name(request['box']), '--robot', request['robot'],
+           '--trace']
     mode = request.get('mode', 'pick')
     if mode == 'floor':
         cmd.append('--place')
@@ -80,6 +82,12 @@ class PickBridge(Node):
         out = {k: request.get(k) for k in ('id', 'robot', 'box', 'mode')}
         self.pub.publish(String(data=json.dumps({**out, 'status': status, 'error': error})))
 
+    def record(self, request, drive, result, stderr=''):
+        """The full go_to.py and pick.py results, one launch-log line (tests/run_gazebo_l.sh keeps these lines as
+        pick-<case>.jsonl in the run folder): the backend gets only the status and the error"""
+        line = {'request': request, 'drive': drive, 'result': result, 'stderr': (stderr or '').strip()[-500:]}
+        self.get_logger().info('PICK_RESULT ' + json.dumps(line))
+
     def on_request(self, msg):
         try:
             request = json.loads(msg.data)
@@ -99,14 +107,17 @@ class PickBridge(Node):
 
     def run(self, request):
         try:
-            drive = approach(request)
+            drive, went_json = approach(request), None
             if drive is not None:
                 went = subprocess.run(drive, capture_output=True, text=True, timeout=TIMEOUT_S)
+                went_json = last_json(went.stdout)
                 if went.returncode != 0:
-                    error = (last_json(went.stdout).get('message') or went.stdout or went.stderr).strip()[-300:]
+                    self.record(request, went_json, {}, went.stderr)
+                    error = (went_json.get('message') or went.stdout or went.stderr).strip()[-300:]
                     return self.reply(request, 'NOT_REACHABLE', f'could not drive to {drive[-1]}: {error}')
             done = subprocess.run(command(request), capture_output=True, text=True, timeout=TIMEOUT_S)
             result = last_json(done.stdout)
+            self.record(request, went_json, result, done.stderr)
             error = result.get('error') or ('' if result else (done.stderr or '').strip()[-300:])
             self.reply(request, result.get('status', 'ERROR'), error)
         except subprocess.TimeoutExpired:
