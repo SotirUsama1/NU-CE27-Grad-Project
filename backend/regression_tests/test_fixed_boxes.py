@@ -9,7 +9,7 @@ from benchmarks.expectations import EXPECTATIONS
 from benchmarks.scenarios.gazebo_l import GAZEBO_SCENARIOS
 from helpers.box_catalog import BACKEND
 from helpers.config import get_settings
-from helpers.fixed_boxes import FIXED, NO_PLACE, load_box_errors
+from helpers.fixed_boxes import FIXED, NO_PLACE, load_box_errors, unpickable
 from stores.agents.compact.carriers import carriers
 
 
@@ -45,10 +45,15 @@ def test_in_gazebo_runs_a_plan_loading_a_static_box_is_rejected(gazebo):
 
 
 def test_in_gazebo_runs_a_shelf_box_with_no_pick_place_cannot_be_picked(gazebo):
-    """S9b 2026-12-14: A-007 has no shelf_box_a_007 place in Gazebo; its picks failed 3 times."""
-    assert set(map(tuple, carriers("box_a_007").values())) == {(NO_PLACE,)}
+    """S9b 2026-12-14: A-007 had no shelf_box_a_007 place in Gazebo; its picks failed 3 times. Since Peter's dd6b88b no
+    movable box stands like that (A-007 is static now), so the rule is checked on catalog entries."""
+    assert unpickable({"movable": True, "shelf": {"level": 2}, "approach": None}) == NO_PLACE
+    assert (
+        unpickable({"movable": True, "shelf": {"level": 2}, "approach": "shelf_box_a_037"}) is None
+    )
+    assert set(map(tuple, carriers("box_a_007").values())) == {(FIXED,)}
     [error] = load_box_errors([load("box_a_007")])
-    assert "box_a_007" in error and NO_PLACE in error
+    assert "box_a_007" in error and FIXED in error
 
 
 def test_gazebo_s3_and_s4_ask_only_for_boxes_that_move():

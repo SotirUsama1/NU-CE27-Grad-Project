@@ -3,7 +3,7 @@
 Starts localization.launch.py (map_server, AMCL, RViz) and the navigation servers:
   planner_server     global costmap + planner (NavFn): plans the route
   controller_server  local costmap + controller (MPPI): drives along the route on cmd_vel_raw
-                     (the Jackal's on cmd_vel_turn, through scripts/turn_boost.py)
+                     (the Jackal's and the MiR's on cmd_vel_turn, through scripts/turn_boost.py)
   collision_monitor  passes cmd_vel_raw on to cmd_vel_nav (twist_mux -> wheels), 0.8 -> 0.5 m/s while
                      something is less than 25 cm from the robot
   behavior_server    recovery moves (spin, back up, wait) for when the robot is stuck
@@ -38,10 +38,11 @@ from warehouse_nav.nav2_launch import TF_REMAPS, nav2_params
 def generate_launch_description():
     pkg_share = get_package_share_directory('warehouse_navigation')
     params = nav2_params(pkg_share, LaunchConfiguration('namespace'), LaunchConfiguration('robot_type'))
-    # The Jackal turns on the spot only at a higher command (scripts/turn_boost.py): its controller and
-    # behaviors drive cmd_vel_turn, which turn_boost passes on to cmd_vel_raw
-    jackal = ["'", LaunchConfiguration('robot_type'), "' == 'jackal'"]
-    drive = PythonExpression(["'cmd_vel_turn' if "] + jackal + [" else 'cmd_vel_raw'"])
+    # The Jackal and the MiR need a higher command to turn on the spot (scripts/turn_boost.py): their controller
+    # and behaviors drive cmd_vel_turn, which turn_boost passes on to cmd_vel_raw
+    robot_type = LaunchConfiguration('robot_type')
+    boosted = ["'", robot_type, "' in ('jackal', 'mir')"]
+    drive = PythonExpression(["'cmd_vel_turn' if "] + boosted + [" else 'cmd_vel_raw'"])
 
     localization = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(pkg_share, 'launch', 'localization.launch.py')),
@@ -141,8 +142,10 @@ def generate_launch_description():
         package='warehouse_navigation',
         executable='turn_boost.py',
         name='turn_boost',
-        parameters=[{'use_sim_time': True}],
-        condition=IfCondition(PythonExpression(jackal)),
+        parameters=[{'use_sim_time': True,
+                     'min_turn': PythonExpression(["0.35 if '", robot_type, "' == 'mir' else 0.8"]),
+                     'min_command': PythonExpression(["0.04 if '", robot_type, "' == 'mir' else 0.1"])}],
+        condition=IfCondition(PythonExpression(boosted)),
         output='screen',
     )
 

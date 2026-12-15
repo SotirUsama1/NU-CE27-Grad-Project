@@ -74,10 +74,10 @@ def test_easy_boxes_agree_with_the_sim_list_catalog_fleet_and_map(topo):
     summary = topo.location_summary()
     index = build_grounding_index(summary)
     for box, fact in EASY_FIXTURE_FACTS.items():
-        group, entry = by_box[box]
-        assert group == fact["yaml_list"] and entry["rack"] == fact["rack"], box
-        assert entry["mass_kg"] == fact["mass_kg"], box
-        assert entry["size_m"][:2] == [fact["depth_m"], fact["width_m"]], box
+        group, entry = by_box[box] if fact["yaml_list"] else (None, None)  # None: only inspected
+        assert entry is None or (group == fact["yaml_list"] and entry["rack"] == fact["rack"]), box
+        assert entry is None or entry["mass_kg"] == fact["mass_kg"], box
+        assert entry is None or entry["size_m"][:2] == [fact["depth_m"], fact["width_m"]], box
         _, catalog = find_box(box)  # type: ignore[misc]
         shelf = catalog["shelf"]
         assert catalog["mass_kg"] == fact["mass_kg"], box

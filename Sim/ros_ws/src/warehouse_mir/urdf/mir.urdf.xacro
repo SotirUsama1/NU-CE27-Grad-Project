@@ -181,7 +181,9 @@
       <collision>
         <origin xyz="0 0 0" rpy="${pi/2} 0 0" />
         <geometry>
-          <cylinder radius="${mir_250_caster_wheel_radius - 0.005}" length="0.02" />
+          <!-- the full radius, so the casters touch the floor (0.005 less, the base rocked on its drive wheels and
+               slid twice as far) -->
+          <cylinder radius="${mir_250_caster_wheel_radius}" length="0.02" />
         </geometry>
       </collision>
     </link>
@@ -245,8 +247,9 @@
   <!-- Optional UR arm + suction gripper + parking brake (shared with Husky and Jackal) -->
   <xacro:if value="${'$(arg arm)' != 'none'}">
     <xacro:include filename="$(find warehouse_husky)/urdf/ur_arm.urdf.xacro" />
+    <!-- Arm on the deck; shoulder pan reaches the rear for shelf picks (rear-to-rack approach). -->
     <xacro:ur_arm arm_type="$(arg arm)" parent="base_link"
-                  drive_topic="mir_velocity_controller/cmd_vel_unstamped">
+                  drive_topic="mir_velocity_controller/cmd_vel_unstamped" hold_idle="true">
       <origin xyz="0.0 0 0.79" rpy="0 0 0" />
     </xacro:ur_arm>
   </xacro:if>

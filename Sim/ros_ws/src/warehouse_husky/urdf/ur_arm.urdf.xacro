@@ -61,8 +61,9 @@
   <!-- arm_type   ur3e, ur5e or ur10e
        parent     the link of the robot the arm base is bolted to
        origin     where on that link
+       hold_idle   true = the parking brake holds the robot whenever no drive command comes (the MiR slides otherwise)
        drive_topic  the wheel controller's velocity command (the parking brake lets a parked robot drive on it) -->
-  <xacro:macro name="ur_arm" params="arm_type parent drive_topic *origin">
+  <xacro:macro name="ur_arm" params="arm_type parent drive_topic hold_idle:=false *origin">
     <xacro:property name="config" value="$(find ur_description)/config/${arm_type}" />
     <xacro:property name="gains" value="${arm_gains[arm_type]}" />
     <xacro:ur_robot
@@ -102,6 +103,7 @@
         <ros><namespace>$(arg namespace)</namespace><remapping>__ns:=/$(arg namespace)</remapping></ros>
         <base_link>base_link</base_link>
         <drive_topic>${drive_topic}</drive_topic>
+        <hold_idle>${hold_idle}</hold_idle>
       </plugin>
     </gazebo>
   </xacro:macro>

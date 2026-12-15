@@ -9,6 +9,9 @@ PARK_AFTER_S = 10.0  # idle this long away from every wait spot: leave
 PARKED_M = 0.6  # this close to a wait spot: parked
 HOLD_M = 1.0  # another robot this close to a drive's goal holds it
 SPOT_WAIT_S = 120.0  # a drive waits this long for its goal to be free, then fails
+CLEARED_M = (
+    1.5  # a robot that held a goal has left it once this far from it (a few cm past HOLD_M is not)
+)
 
 
 def wait_spots(graph, robot: str) -> dict[str, tuple[float, float]]:
@@ -25,9 +28,13 @@ def node_near(graph, node: str, pose, radius: float) -> bool:
     return spot is not None and math.dist(pose[:2], (spot["x"], spot["y"])) <= radius
 
 
-def choose_spot(graph, robot: str, poses: dict, queued: list[str], taken: set[str]) -> str | None:
-    """Where an idle robot goes: None when it is parked already; its own spot when no work is queued for it;
-    else the nearest free spot it may use (no other robot on it or driving to it), its own if none is free."""
+def choose_spot(
+    graph, robot: str, poses: dict, queued: list[str], taken: set[str], near: bool = False
+) -> str | None:
+    """Where an idle robot goes: None when it is parked already; its own spot when no work is queued for it and
+    nobody needs its place; else (``near``: another robot waits for where it stands) the nearest free spot it may
+    use (no other robot on it or driving to it), so clearing a dock is a short move (wait_dock), its own if none
+    is free."""
     pose, spots = poses.get(robot), wait_spots(graph, robot)
     if (
         pose is None
@@ -36,7 +43,7 @@ def choose_spot(graph, robot: str, poses: dict, queued: list[str], taken: set[st
     ):
         return None
     own = next((name for name in spots if graph.nodes[name].get("robot") == robot), None)
-    if not queued and own is not None:
+    if not queued and not near and own is not None:
         return own
     others = [p for r, p in poses.items() if r != robot]
     free = [

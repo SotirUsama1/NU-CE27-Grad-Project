@@ -5858,6 +5858,13 @@
       "single_lane": true,
       "to": "cross_A_h8_n42",
       "weight": 0.536
+    },
+    {
+      "from": "wait_dock",
+      "key": "lock:edge:wait_dock_dock",
+      "single_lane": true,
+      "to": "dock",
+      "weight": 2.521
     }
   ],
   "nodes": {
@@ -12203,6 +12210,14 @@
       "type": "dock",
       "x": 0.16,
       "y": 26.4,
+      "zone": "?"
+    },
+    "wait_dock": {
+      "capacity": 1,
+      "label": "where a robot waits near the dock",
+      "type": "wait",
+      "x": -4.0,
+      "y": 25.5,
       "zone": "?"
     },
     "wait_husky1": {

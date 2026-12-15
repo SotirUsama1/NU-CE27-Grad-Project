@@ -1,0 +1,1231 @@
+diff --git a/backend/benchmarks/planning.py b/backend/benchmarks/planning.py
+index 18821b6..02565ba 100644
+--- a/backend/benchmarks/planning.py
++++ b/backend/benchmarks/planning.py
+@@ -79,7 +79,7 @@ EASY_FIXTURE_FACTS = {
+         "role": "cargo (EASY_PARALLEL, EASY_PARALLEL_TRUCK_GATE)",
+     },
+     "box_a_009": {
+-        "yaml_list": "jackal_level_1",
++        "yaml_list": None,  # static since Peter's dd6b88b, off the pickable list; only inspected
+         "rack": "rack_a1_0",
+         "shelf_level": 1,
+         "mass_kg": 2.0,
+diff --git a/backend/data/topo_graph.json b/backend/data/topo_graph.json
+index 9c53fad..d9cb12c 100644
+--- a/backend/data/topo_graph.json
++++ b/backend/data/topo_graph.json
+@@ -5858,6 +5858,13 @@
+       "single_lane": true,
+       "to": "cross_A_h8_n42",
+       "weight": 0.536
++    },
++    {
++      "from": "wait_dock",
++      "key": "lock:edge:wait_dock_dock",
++      "single_lane": true,
++      "to": "dock",
++      "weight": 2.521
+     }
+   ],
+   "nodes": {
+@@ -12205,6 +12212,14 @@
+       "y": 26.4,
+       "zone": "?"
+     },
++    "wait_dock": {
++      "capacity": 1,
++      "label": "where a robot waits near the dock",
++      "type": "wait",
++      "x": -4.0,
++      "y": 25.5,
++      "zone": "?"
++    },
+     "wait_husky1": {
+       "capacity": 1,
+       "label": "where husky1 waits",
+diff --git a/backend/regression_tests/c6_size_allowlist.txt b/backend/regression_tests/c6_size_allowlist.txt
+index b9f2337..a1cd20a 100644
+--- a/backend/regression_tests/c6_size_allowlist.txt
++++ b/backend/regression_tests/c6_size_allowlist.txt
+@@ -22,5 +22,5 @@
+ 288 src/stores/agents/dag_recovery.py
+ 404 src/stores/agents/validator.py
+ 1033 src/stores/ros/RosBridgeStore.py
+-713 src/tasks/dispatcher.py
++704 src/tasks/dispatcher.py
+ 117 src/tasks/heartbeat.py
+diff --git a/backend/regression_tests/test_arrival.py b/backend/regression_tests/test_arrival.py
+new file mode 100644
+index 0000000..f94df57
+--- /dev/null
++++ b/backend/regression_tests/test_arrival.py
+@@ -0,0 +1,41 @@
++"""Peter's "close enough" rule for the backend's drives (tasks/arrival.py, his navigator.py CLOSE_ENOUGH_M = 0.5 m):
++a drive Nav2 gives up on this close to its goal counts as arrived. S10 on his dd6b88b: husky1 stood 6 cm from
++box_a_037, 1 rad off its heading, and stalled three times."""
++
++from types import SimpleNamespace
++
++import pytest
++
++from stores.ros.RosBridgeStore import GoalStatus, NavigationResult
++from tasks.arrival import close_enough
++
++GOAL = (-0.49, 2.3)  # box_a_037
++
++
++def bridge(pose):
++    return SimpleNamespace(poses={"husky1": pose} if pose else {}, node_xy=lambda node: GOAL)
++
++
++def drive(status=GoalStatus.STATUS_ABORTED, **kw):
++    return NavigationResult(
++        "g", "follow_path", status, status == GoalStatus.STATUS_SUCCEEDED, {}, **kw
++    )
++
++
++def test_a_drive_given_up_6_cm_from_its_goal_counts_as_arrived():
++    result = close_enough(bridge((-0.46, 2.25, 1.04)), "husky1", "box_a_037", drive())
++    assert result.success and result.status == GoalStatus.STATUS_SUCCEEDED
++    assert result.values == {"close_enough_m": 0.06}
++
++
++@pytest.mark.parametrize(
++    ("pose", "result"),
++    [
++        ((0.2, 2.3, 0.0), drive()),  # 0.69 m away: not close enough
++        ((-0.46, 2.25, 0.0), drive(timed_out=True)),  # a timeout is not Nav2 giving up
++        ((-0.46, 2.25, 0.0), drive(GoalStatus.STATUS_CANCELED)),  # canceled stays canceled
++        (None, drive()),  # no pose known
++    ],
++)
++def test_otherwise_the_failure_stays(pose, result):
++    assert close_enough(bridge(pose), "husky1", "box_a_037", result) is result
+diff --git a/backend/regression_tests/test_clear_path.py b/backend/regression_tests/test_clear_path.py
+new file mode 100644
+index 0000000..51dd309
+--- /dev/null
++++ b/backend/regression_tests/test_clear_path.py
+@@ -0,0 +1,62 @@
++"""A route is not reserved through an idle robot: it is asked to leave first (tasks/parking/clear_path.py). S10 of
++2026-12-15: mir1 reserved its way to D-006 over the dock, where jackal1 stood idle and then could never leave."""
++
++from types import SimpleNamespace
++
++import pytest
++
++from tasks.parking import clear_path, parker
++from tasks.parking.clear_path import in_the_way
++
++NODES = {
++    "dock": {"type": "dock", "x": -1.84, "y": 24.2},
++    "wait_dock": {"type": "wait", "x": -4.0, "y": 25.5},
++    "wait_jackal1": {"type": "wait", "robot": "jackal1", "x": 4.04, "y": 7.29},
++}
++OVER_THE_DOCK = [
++    "lock:cell:-4:48",
++    "lock:cell:-5:47",
++]  # the cell jackal1 stands in, and one beside it
++
++
++async def none(*_):
++    return []
++
++
++@pytest.fixture
++def park():
++    poses = {"mir1": (-1.2, 17.6, 1.5), "jackal1": (-1.77, 24.22, 1.9)}
++    graph = SimpleNamespace(nodes=NODES)
++    return parker.Parker(
++        SimpleNamespace(
++            rosbridge_client=SimpleNamespace(poses=poses),
++            topo_graph=SimpleNamespace(ensure_loaded=lambda: graph),
++            db=SimpleNamespace(queued_targets=none, clear_way_requests=none),
++            _executions={},
++        )
++    )
++
++
++@pytest.mark.asyncio
++async def test_an_idle_robot_on_the_route_is_sent_to_the_near_spot_before_the_route_is_reserved(
++    park,
++):
++    started = []
++    park._start = lambda robot, spot: started.append((robot, spot))
++    assert in_the_way(park, "mir1", OVER_THE_DOCK)
++    await park.tick([{"id": "jackal1"}])
++    assert started == [("jackal1", "wait_dock")]
++    park.poses()["jackal1"] = (-4.0, 25.5, 0.0)  # it has left
++    assert not in_the_way(park, "mir1", [*OVER_THE_DOCK, "lock:cell:-8:51"])  # parked: left alone
++
++
++def test_a_working_robot_one_beside_the_route_and_one_that_never_leaves_do_not_block(
++    park, monkeypatch
++):
++    assert not in_the_way(park, "mir1", ["lock:cell:0:0"])
++    park.d._executions["t1"] = SimpleNamespace(robot_id="jackal1")
++    assert not in_the_way(park, "mir1", OVER_THE_DOCK)  # its own reservation counts, not this rule
++    park.d._executions.clear()
++    assert in_the_way(park, "mir1", OVER_THE_DOCK)
++    monkeypatch.setattr(clear_path, "GIVE_UP_S", 0.0)
++    assert not in_the_way(park, "mir1", OVER_THE_DOCK)
+diff --git a/backend/regression_tests/test_fixed_boxes.py b/backend/regression_tests/test_fixed_boxes.py
+index 6c95408..3ed7b01 100644
+--- a/backend/regression_tests/test_fixed_boxes.py
++++ b/backend/regression_tests/test_fixed_boxes.py
+@@ -9,7 +9,7 @@ from benchmarks.expectations import EXPECTATIONS
+ from benchmarks.scenarios.gazebo_l import GAZEBO_SCENARIOS
+ from helpers.box_catalog import BACKEND
+ from helpers.config import get_settings
+-from helpers.fixed_boxes import FIXED, NO_PLACE, load_box_errors
++from helpers.fixed_boxes import FIXED, NO_PLACE, load_box_errors, unpickable
+ from stores.agents.compact.carriers import carriers
+ 
+ 
+@@ -45,10 +45,15 @@ def test_in_gazebo_runs_a_plan_loading_a_static_box_is_rejected(gazebo):
+ 
+ 
+ def test_in_gazebo_runs_a_shelf_box_with_no_pick_place_cannot_be_picked(gazebo):
+-    """S9b 2026-12-14: A-007 has no shelf_box_a_007 place in Gazebo; its picks failed 3 times."""
+-    assert set(map(tuple, carriers("box_a_007").values())) == {(NO_PLACE,)}
++    """S9b 2026-12-14: A-007 had no shelf_box_a_007 place in Gazebo; its picks failed 3 times. Since Peter's dd6b88b no
++    movable box stands like that (A-007 is static now), so the rule is checked on catalog entries."""
++    assert unpickable({"movable": True, "shelf": {"level": 2}, "approach": None}) == NO_PLACE
++    assert (
++        unpickable({"movable": True, "shelf": {"level": 2}, "approach": "shelf_box_a_037"}) is None
++    )
++    assert set(map(tuple, carriers("box_a_007").values())) == {(FIXED,)}
+     [error] = load_box_errors([load("box_a_007")])
+-    assert "box_a_007" in error and NO_PLACE in error
++    assert "box_a_007" in error and FIXED in error
+ 
+ 
+ def test_gazebo_s3_and_s4_ask_only_for_boxes_that_move():
+diff --git a/backend/regression_tests/test_park_brake.py b/backend/regression_tests/test_park_brake.py
+new file mode 100644
+index 0000000..c1c11c5
+--- /dev/null
++++ b/backend/regression_tests/test_park_brake.py
+@@ -0,0 +1,98 @@
++"""Peter's park brake around the backend's drives (tasks/parking/brake.py), as his navigator.py does: released before a
++drive, parked after it. 2026-12-15: 6 of 6 open-floor drives with the brake off, 2 of 6 while parked every 5 s."""
++
++import time
++from types import SimpleNamespace
++
++import pytest
++
++from helpers.config import get_settings
++from stores.ros.RosBridgeStore import GoalStatus, NavigationResult
++from tasks import dispatcher
++from tasks.arrival import end_of_drive
++from tasks.dispatcher import CorridorBusy, Dispatcher, TaskExecution
++from tasks.parking import brake
++
++
++class Bridge:
++    connected = True
++
++    def __init__(self):
++        self.calls = []
++
++    async def _call_service(self, service, args, timeout):
++        self.calls.append((service, args["data"]))
++        return {}
++
++
++@pytest.fixture(autouse=True)
++def fresh(monkeypatch):
++    brake.failed_at.clear()
++    monkeypatch.setattr(get_settings(), "ROBOT_CARGO", True)
++
++
++@pytest.mark.parametrize("free", [True, False])
++@pytest.mark.asyncio
++async def test_the_brake_is_released_only_once_the_route_is_reserved(monkeypatch, free):
++    """S10 of 2026-12-15: mir1's route was refused 42 times, each try released the brake and left it off."""
++    monkeypatch.setattr(dispatcher, "in_the_way", lambda *_: False)
++    bridge, d = Bridge(), Dispatcher.__new__(Dispatcher)
++
++    async def lock(*_, **__):
++        return free
++
++    async def path_action(*_):
++        bridge.calls.append("drive")
++        return NavigationResult("g", "follow_path", GoalStatus.STATUS_SUCCEEDED, True)
++
++    bridge.path_action = path_action
++    d.rosbridge_client, d._parker, d.excluded_edges = bridge, None, set()
++    d._path_reservations = SimpleNamespace(segments=lambda path, xy: (["lock:cell:0:0"], {}))
++    d.redis = SimpleNamespace(acquire_segment_lock=lock)
++    run = TaskExecution("m1", "mir1", None)
++    drive = d._follow_reserved(run, "dock", (0, 0), 1, {"header": {}}, time.monotonic() + 9)
++    if free:
++        await end_of_drive(bridge, "mir1", "dock", await drive)
++        assert bridge.calls == [("/mir1/park", False), "drive", ("/mir1/park", True)]
++    else:
++        with pytest.raises(CorridorBusy):
++            await drive
++        assert bridge.calls == []
++
++
++def answers(bridge, *results):
++    """The bridge's next park calls: an exception is raised, anything else returned."""
++    queue = list(results)
++
++    async def call(service, args, timeout):
++        bridge.calls.append(args["data"])
++        result = queue.pop(0)
++        if isinstance(result, Exception):
++            raise result
++        return result
++
++    bridge._call_service = call
++    return bridge
++
++
++@pytest.mark.asyncio
++async def test_a_slow_answer_does_not_leave_the_robot_parked():
++    bridge = answers(Bridge(), TimeoutError(), TimeoutError(), {"success": True})
++    assert not await brake.set_park(bridge, "mir1", True)  # a park timed out
++    assert await brake.set_park(bridge, "mir1", False)  # the next drive still releases, second try
++    assert bridge.calls == [True, False, False]
++
++
++@pytest.mark.asyncio
++async def test_a_failed_park_is_asked_again_later_and_a_missing_brake_once(monkeypatch):
++    bridge = answers(Bridge(), {"success": False}, {"success": True}, RuntimeError("no service"))
++    assert not await brake.set_park(bridge, "mir1", True)
++    assert not await brake.set_park(bridge, "mir1", True)  # too soon: not asked
++    assert bridge.calls == [True]
++    monkeypatch.setattr(brake, "ASK_AGAIN_S", 0.0)
++    assert await brake.set_park(bridge, "mir1", True)
++    assert not await brake.set_park(
++        bridge, "robot0", False
++    )  # no such service: one try, no exception
++    assert bridge.calls == [True, True, False]
++    assert not await brake.set_park(SimpleNamespace(connected=False), "husky1", True)
+diff --git a/backend/regression_tests/test_parking.py b/backend/regression_tests/test_parking.py
+index 66f749f..91cc231 100644
+--- a/backend/regression_tests/test_parking.py
++++ b/backend/regression_tests/test_parking.py
+@@ -69,7 +69,7 @@ async def test_an_idle_robot_leaves_after_a_while_or_at_once_when_asked(monkeypa
+     )
+     monkeypatch.setattr(parker, "PARK_AFTER_S", 99.0)
+     await asked.tick([{"id": "jackal1"}])
+-    assert asked.started == [("jackal1", "wait_jackal1")]  # a CLEAR_WAY named it
++    assert asked.started == [("jackal1", "wait_b")]  # a CLEAR_WAY named it: the nearest free spot
+ 
+ 
+ @pytest.mark.asyncio
+diff --git a/backend/regression_tests/test_parking_dock.py b/backend/regression_tests/test_parking_dock.py
+new file mode 100644
+index 0000000..0a14c37
+--- /dev/null
++++ b/backend/regression_tests/test_parking_dock.py
+@@ -0,0 +1,68 @@
++"""The dock deadlock (S10 on Peter's dd6b88b): jackal1 had to leave the dock for its home 17 m away, its route crossed
++the others' reservations again and again, then it shuffled a few cm and husky1 stopped waiting and drove into it.
++Now a robot that must clear a spot goes to the nearest free wait spot (wait_dock), and a waiting robot waits until the
++other one is CLEARED_M away (tasks/parking)."""
++
++from types import SimpleNamespace
++
++import pytest
++
++from tasks.parking import parker
++from tasks.parking.goal_wait import still_there
++from tasks.parking.spots import choose_spot
++
++NODES = {
++    "dock": {"type": "dock", "x": -1.84, "y": 24.2},
++    "wait_jackal1": {"type": "wait", "robot": "jackal1", "x": 4.04, "y": 7.29},
++    "wait_dock": {"type": "wait", "x": -4.0, "y": 25.5},
++}
++GRAPH = SimpleNamespace(nodes=NODES)
++DOCK = (-1.84, 24.2)
++JACKAL_ON_DOCK = {"jackal1": (-1.82, 24.27, 0.0), "husky1": (-0.6, 20.0, 0.0)}
++
++
++def test_a_robot_that_must_clear_the_dock_goes_to_the_near_spot_not_home():
++    assert (
++        choose_spot(GRAPH, "jackal1", JACKAL_ON_DOCK, [], set()) == "wait_jackal1"
++    )  # nobody waits
++    assert choose_spot(GRAPH, "jackal1", JACKAL_ON_DOCK, [], set(), near=True) == "wait_dock"
++    assert (
++        choose_spot(GRAPH, "jackal1", JACKAL_ON_DOCK, [], {"wait_dock"}, near=True)
++        == "wait_jackal1"
++    )
++
++
++def test_the_waiting_robot_waits_until_the_other_has_really_left():
++    shuffled = {"jackal1": (-1.84, 25.25, 0.0)}  # 1.05 m: just past HOLD_M
++    assert still_there(shuffled, "husky1", DOCK, None) is None  # a new look: not on the goal
++    assert (
++        still_there(shuffled, "husky1", DOCK, "jackal1") == "jackal1"
++    )  # still too close to drive in
++    gone = {"jackal1": (-4.0, 25.5, 0.0)}
++    assert still_there(gone, "husky1", DOCK, "jackal1") is None
++
++
++async def _list(value):
++    return value
++
++
++@pytest.mark.asyncio
++async def test_a_refused_drive_to_a_wait_spot_is_tried_again_only_after_a_pause(monkeypatch):
++    dispatcher = SimpleNamespace(
++        rosbridge_client=SimpleNamespace(poses=dict(JACKAL_ON_DOCK)),
++        topo_graph=SimpleNamespace(ensure_loaded=lambda: GRAPH),
++        db=SimpleNamespace(
++            queued_targets=lambda r: _list([]), clear_way_requests=lambda: _list([])
++        ),
++    )
++    park = parker.Parker(dispatcher)
++    park.wanted = {"husky1": "jackal1"}  # husky1 waits for the dock
++    started = []
++    park._start = lambda robot, spot: started.append(spot)
++    park.retry_at["jackal1"] = parker.time.monotonic() + 60  # its last try was refused
++    await park.tick([{"id": "jackal1"}])
++    assert started == []
++    park.retry_at.clear()
++    park._next = 0.0
++    await park.tick([{"id": "jackal1"}])
++    assert started == ["wait_dock"]
+diff --git a/backend/regression_tests/test_planning_easy.py b/backend/regression_tests/test_planning_easy.py
+index 13c98fb..cae6883 100644
+--- a/backend/regression_tests/test_planning_easy.py
++++ b/backend/regression_tests/test_planning_easy.py
+@@ -74,10 +74,10 @@ def test_easy_boxes_agree_with_the_sim_list_catalog_fleet_and_map(topo):
+     summary = topo.location_summary()
+     index = build_grounding_index(summary)
+     for box, fact in EASY_FIXTURE_FACTS.items():
+-        group, entry = by_box[box]
+-        assert group == fact["yaml_list"] and entry["rack"] == fact["rack"], box
+-        assert entry["mass_kg"] == fact["mass_kg"], box
+-        assert entry["size_m"][:2] == [fact["depth_m"], fact["width_m"]], box
++        group, entry = by_box[box] if fact["yaml_list"] else (None, None)  # None: only inspected
++        assert entry is None or (group == fact["yaml_list"] and entry["rack"] == fact["rack"]), box
++        assert entry is None or entry["mass_kg"] == fact["mass_kg"], box
++        assert entry is None or entry["size_m"][:2] == [fact["depth_m"], fact["width_m"]], box
+         _, catalog = find_box(box)  # type: ignore[misc]
+         shelf = catalog["shelf"]
+         assert catalog["mass_kg"] == fact["mass_kg"], box
+diff --git a/backend/regression_tests/test_route_drive.py b/backend/regression_tests/test_route_drive.py
+new file mode 100644
+index 0000000..b5b7c86
+--- /dev/null
++++ b/backend/regression_tests/test_route_drive.py
+@@ -0,0 +1,99 @@
++"""S10c of 2026-12-15 (tasks/route_drive.py, goal_wait.py): the dock is free once the robot that left it is clear of
++it, a robot standing on the dock has arrived, and waiting for a robot that works there is no failed drive."""
++
++import asyncio
++from types import SimpleNamespace
++
++import pytest
++
++from stores.ros.RosBridgeStore import GoalStatus, NavigationResult, SegmentLease
++from stores.topo.path_reservations import PathReservations
++from tasks import route_drive
++from tasks.dispatcher import TaskExecution
++from tasks.parking import goal_wait
++
++NODES = {
++    "dock": {"type": "dock", "x": 0.0, "y": 0.0},
++    "far": {"type": "wait", "x": 20.0, "y": 0.0},
++    "box": {"type": "box", "x": 20.0, "y": 0.0},
++}
++GRAPH = SimpleNamespace(nodes=NODES, edges=[])
++DOCK_CELL = "lock:cell:0:0"
++
++
++def route():
++    poses = [
++        {"header": {"frame_id": "map"}, "pose": {"position": {"x": x / 2, "y": 0.0}}}
++        for x in range(41)
++    ]
++    return {"header": {"frame_id": "map"}, "poses": poses}
++
++
++def setup(target, monkeypatch, drive):
++    monkeypatch.setattr(route_drive, "TICK_S", 0.001)
++    monkeypatch.setattr(route_drive, "FREE_EVERY", 1)
++    released, reservations = [], PathReservations(GRAPH)
++
++    async def release(robot, edges, node, via):
++        assert node is None
++        released.extend([*edges, *via])
++
++    bridge = SimpleNamespace(poses={"mir1": (0.0, 0.0, 0.0)}, path_action=drive)
++    d = SimpleNamespace(
++        rosbridge_client=bridge,
++        topo_graph=SimpleNamespace(ensure_loaded=lambda: GRAPH),
++        _path_reservations=reservations,
++        redis=SimpleNamespace(release_segment_lock=release),
++    )
++    keys, via = reservations.segments(route(), (20.0, 0.0))
++    run = TaskExecution("m", "mir1", SegmentLease("mir1", keys, target, tuple(via)))
++    return bridge, run, released, route_drive.RouteDrive(d, run, target, (20.0, 0.0), route())
++
++
++@pytest.mark.asyncio
++async def test_the_route_is_freed_behind_the_robot_and_kept_around_and_ahead(monkeypatch):
++    async def drive(*args):
++        for x in (1.0, 2.0, 3.0, 4.0, 5.0, 6.0):
++            bridge.poses["mir1"] = (x, 0.1, 0.0)
++            await asyncio.sleep(0.03)
++        return NavigationResult("g", "follow_path", GoalStatus.STATUS_SUCCEEDED, True)
++
++    bridge, run, released, route_run = setup("box", monkeypatch, drive)
++    before = set(run.lease.edge_keys)
++    assert (await route_run.run(9)).success
++    assert DOCK_CELL in released and "dock" in released
++    assert not set(released) & set(run.lease.edge_keys)
++    assert set(released) | set(run.lease.edge_keys) == before | {"dock"}
++    assert {"lock:cell:8:0", "lock:cell:12:0", "lock:cell:39:0"} <= set(run.lease.edge_keys)
++
++
++@pytest.mark.parametrize(("target", "ends"), [("far", True), ("box", False)])
++@pytest.mark.asyncio
++async def test_on_a_wait_spot_or_dock_any_heading_will_do(monkeypatch, target, ends):
++    async def drive(*args):
++        bridge.poses["mir1"] = (19.9, 0.1, 2.5)
++        stop = args[5]
++        try:
++            await asyncio.wait_for(stop.wait(), 0.2)
++        except TimeoutError:
++            return NavigationResult("g", "follow_path", GoalStatus.STATUS_ABORTED, False)
++        return NavigationResult("g", "follow_path", GoalStatus.STATUS_CANCELED, False)
++
++    bridge, _, _, route_run = setup(target, monkeypatch, drive)
++    assert (await route_run.run(9)).success is ends
++
++
++@pytest.mark.asyncio
++async def test_a_robot_at_work_on_the_goal_is_waited_for(monkeypatch):
++    monkeypatch.setattr(goal_wait, "SPOT_WAIT_S", 0.02)
++    runs = {"t": SimpleNamespace(robot_id="mir1")}
++    bridge = SimpleNamespace(poses={"mir1": (0.1, 0.0, 0.0)}, node_xy=lambda t: (0.0, 0.0))
++    d = SimpleNamespace(rosbridge_client=bridge, _executions=runs)
++    park = SimpleNamespace(d=d, drives={}, wanted={}, poses=lambda: bridge.poses)
++    waiting = asyncio.create_task(
++        goal_wait.wait_for_goal(park, TaskExecution("m", "h", None), "dock")
++    )
++    await asyncio.sleep(1.2)  # it looks once a second
++    assert not waiting.done()
++    runs.clear()  # idle and still there: now it counts
++    assert (await asyncio.wait_for(waiting, 3)).aborted
+diff --git a/backend/src/tasks/arrival.py b/backend/src/tasks/arrival.py
+new file mode 100644
+index 0000000..0c8b10c
+--- /dev/null
++++ b/backend/src/tasks/arrival.py
+@@ -0,0 +1,44 @@
++"""Peter's "close enough" rule (warehouse_navigation warehouse_nav/navigator.py, CLOSE_ENOUGH_M), for the backend's
++own drives: a drive Nav2 stalls on or gives up this close to its goal counts as arrived. His comment: Nav2's controller
++sometimes cannot make the last small correction. S10 on his dd6b88b: husky1 stood 6 cm from box_a_037, 1 rad off its
++heading, and stalled three times on a 0.08 rad/s turn the Husky does not follow. The pick after a drive lines the robot
++up at the shelf itself (his go_to.py and pick.py), and a put on the floor needs no exact heading."""
++
++from __future__ import annotations
++
++import logging
++import math
++from dataclasses import replace
++
++from stores.ros.RosBridgeStore import GoalStatus, NavigationResult
++from tasks.parking.brake import set_park
++
++logger = logging.getLogger(__name__)
++
++CLOSE_ENOUGH_M = 0.5  # navigator.py's value
++
++
++def close_enough(
++    bridge, robot: str, target: str | None, result: NavigationResult
++) -> NavigationResult:
++    """The drive's result, or a success when Nav2 gave up (STATUS_ABORTED, not a timeout) within CLOSE_ENOUGH_M."""
++    if (
++        result.success
++        or result.timed_out
++        or result.status != GoalStatus.STATUS_ABORTED
++        or not target
++    ):
++        return result
++    pose = (getattr(bridge, "poses", None) or {}).get(robot)
++    goal = bridge.node_xy(target) if hasattr(bridge, "node_xy") else None
++    if pose is None or goal is None or (off := math.dist(pose[:2], goal)) > CLOSE_ENOUGH_M:
++        return result
++    logger.info("%s stopped %.2f m from %s: close enough, arrived", robot, off, target)
++    values = {**result.values, "close_enough_m": round(off, 2)}
++    return replace(result, status=GoalStatus.STATUS_SUCCEEDED, success=True, values=values)
++
++
++async def end_of_drive(bridge, robot: str, target: str | None, result: NavigationResult):
++    """After a drive, whatever its result: parked where it stands (tasks/parking/brake.py), then Peter's rule."""
++    await set_park(bridge, robot, True)
++    return close_enough(bridge, robot, target, result)
+diff --git a/backend/src/tasks/dispatcher.py b/backend/src/tasks/dispatcher.py
+index d6ad362..3e93fa0 100644
+--- a/backend/src/tasks/dispatcher.py
++++ b/backend/src/tasks/dispatcher.py
+@@ -34,10 +34,12 @@ from stores.redis.RedisStore import (
+ )
+ from stores.ros.RosBridgeStore import GoalStatus, NavigationResult, SegmentLease, build_goal_pose
+ from stores.topo.path_reservations import PathReservations, reaching
++from tasks.arrival import end_of_drive
+ from tasks.assignment import Chooser, plan_segment
+ from tasks.cargo import handle_cargo
+ from tasks.drive_failure import failure_from_result, recover_stalled_drive
+-from tasks.parking import Parker, add_seen, wait_for_goal
++from tasks.parking import Parker, add_seen, clear_costmaps, in_the_way, set_park, wait_for_goal
++from tasks.route_drive import RouteDrive
+ 
+ if TYPE_CHECKING:  # the type only: C6 constitution §1
+     from models import Database
+@@ -47,6 +49,7 @@ logger = logging.getLogger(__name__)
+ NAVIGATION_TIMEOUT_S = 600.0
+ 
+ CHANNELS = (CHANNEL_MISSION_NEW, CHANNEL_ROBOT_IDLE, CHANNEL_SEGMENT_RELEASED)
++RELEASED = (CHANNEL_SEGMENT_RELEASED, CHANNEL_SEGMENT_RELEASED.encode())  # str or bytes
+ 
+ 
+ class CorridorBusy(Exception):
+@@ -86,8 +89,7 @@ class Dispatcher:
+         default = get_settings().DISPATCH_SWEEP_INTERVAL_S
+         self.sweep_interval = default if sweep_interval is None else sweep_interval
+         self.retry_cooldown_s = get_settings().DISPATCH_RETRY_COOLDOWN_S
+-        # Edge lock keys excluded from routing (wired to the heartbeat
+-        # monitor's quarantine set by the application in main.py).
++        # Edge lock keys excluded from routing (the heartbeat monitor's quarantine set, main.py)
+         self.excluded_edges: set[str] = excluded_edges if excluded_edges is not None else set()
+         self.stats = {"dispatched": 0, "blocked": 0, "unroutable": 0}
+         self._stopping = asyncio.Event()
+@@ -370,10 +372,7 @@ class Dispatcher:
+                     return
+                 if message.get("type") != "message":
+                     continue
+-                if message.get("channel") in (
+-                    CHANNEL_SEGMENT_RELEASED,
+-                    CHANNEL_SEGMENT_RELEASED.encode(),
+-                ):
++                if message.get("channel") in RELEASED:
+                     self._deferred_until.clear()
+                 try:
+                     await self.dispatch_once()
+@@ -488,6 +487,7 @@ class Dispatcher:
+                     segment_lease=lease,
+                     source_node=source_node,
+                 )
++            result = await end_of_drive(self.rosbridge_client, robot_id, target_node, result)
+             if not result.success or (
+                 execution is not None and execution.cancel_requested.is_set()
+             ):
+@@ -622,6 +622,8 @@ class Dispatcher:
+                 no_path = 0
+             elif not plan.aborted or (no_path := no_path + 1) >= get_settings().NAV_NO_PATH_TRIES:
+                 return plan
++            else:
++                await clear_costmaps(bridge, execution.robot_id)  # marks of a robot that has left
+             # no valid path for now (a robot in the way?): retry in place, NAV_NO_PATH_TRIES in a row
+             with contextlib.suppress(asyncio.TimeoutError, TimeoutError):
+                 await asyncio.wait_for(
+@@ -641,9 +643,9 @@ class Dispatcher:
+         bridge = self.rosbridge_client
+         assert bridge is not None and self._path_reservations is not None
+         robot = execution.robot_id
+-        cancel = execution.cancel_requested
+         keys, junctions = await asyncio.to_thread(self._path_reservations.segments, path, xy)
+-        if self.excluded_edges.intersection(keys) or not await self.redis.acquire_segment_lock(
++        blocked = in_the_way(self._parker, robot, keys) or self.excluded_edges.intersection(keys)
++        if blocked or not await self.redis.acquire_segment_lock(
+             robot,
+             keys,
+             target,
+@@ -662,21 +664,10 @@ class Dispatcher:
+             len(keys),
+             len(set(junctions) | {target}),
+         )
+-        result = await bridge.path_action(
+-            robot,
+-            "follow_path",
+-            "FollowPath",
+-            {
+-                "path": path,
+-                "controller_id": "FollowPath",
+-                "goal_checker_id": "general_goal_checker",
+-            },
+-            deadline - time.monotonic(),
+-            cancel,
+-            execution.lease,
+-        )
+-        # path_action waits for a terminal controller result on cancel and timeout.
+-        execution.stopped = True
++        await set_park(bridge, robot, False)  # only now: a refused route leaves the robot parked
++        drive = RouteDrive(self, execution, target, xy, path)
++        result = await drive.run(deadline - time.monotonic())
++        execution.stopped = True  # path_action waited for a terminal result, on cancel too
+         return result
+ 
+     async def _release_stopped_execution(self, execution: TaskExecution) -> None:
+diff --git a/backend/src/tasks/parking/__init__.py b/backend/src/tasks/parking/__init__.py
+index d10dd61..6deec05 100644
+--- a/backend/src/tasks/parking/__init__.py
++++ b/backend/src/tasks/parking/__init__.py
+@@ -1,8 +1,11 @@
+ """Group 3 (docs/plans/PLAN.md): a robot that has finished leaves for a wait spot, a drive waits for a robot on its
+ goal, and a failed drive reports what is around it."""
+ 
++from tasks.parking.brake import set_park
++from tasks.parking.clear_path import in_the_way
++from tasks.parking.costmaps import clear_costmaps
+ from tasks.parking.goal_wait import wait_for_goal
+ from tasks.parking.parker import Parker
+ from tasks.parking.situation import add_seen
+ 
+-__all__ = ["Parker", "add_seen", "wait_for_goal"]
++__all__ = ["Parker", "add_seen", "clear_costmaps", "in_the_way", "set_park", "wait_for_goal"]
+diff --git a/backend/src/tasks/parking/brake.py b/backend/src/tasks/parking/brake.py
+new file mode 100644
+index 0000000..8413b7b
+--- /dev/null
++++ b/backend/src/tasks/parking/brake.py
+@@ -0,0 +1,47 @@
++"""Peter's park brake (warehouse_gripper parking_brake plugin, service /<robot>/park) around the backend's drives, as
++his navigator.py does around a trip: released before a drive, parked when the robot stands (after a drive, and once
++while it waits idle). Parked, a robot is held while no drive command comes: it stops the MiR circling by itself, but a
++robot parked while it drives freezes whenever Nav2 pauses its commands (6 of 6 open-floor drives with the brake off,
++2 of 6 while it was parked every 5 s, 2026-12-15), so a drive always runs released."""
++
++from __future__ import annotations
++
++import logging
++import time
++
++from helpers.config import get_settings
++
++logger = logging.getLogger(__name__)
++
++CALL_S = 3.0  # s for one service call
++RELEASE_TRIES = 3  # a drive must not start parked: a slow release is asked again
++ASK_AGAIN_S = 10.0  # after a failed park, before the robot is asked to park again (parker.py)
++failed_at: dict[str, float] = {}  # robot -> its last failed park
++
++
++async def set_park(bridge, robot: str, on: bool) -> bool:
++    """Park brake on or off; True when the robot confirmed it. A failure is never remembered for a release: one
++    slow answer must not leave a robot parked for the rest of the run. False without a connected rosbridge or with
++    ROBOT_CARGO off (no real arms: the offline runs)."""
++    call = getattr(bridge, "_call_service", None)
++    if not get_settings().ROBOT_CARGO or call is None or not getattr(bridge, "connected", False):
++        return False
++    if on and time.monotonic() - failed_at.get(robot, float("-inf")) < ASK_AGAIN_S:
++        return False
++    error: object = None
++    for _ in range(1 if on else RELEASE_TRIES):
++        try:
++            answer = await call(f"/{robot}/park", {"data": on}, timeout=CALL_S)
++            if answer.get("success", True):
++                failed_at.pop(robot, None)
++                return True
++            error = answer.get("message")
++        except RuntimeError as exc:  # rosbridge refused: no such service (a robot with no arm)
++            error = exc
++            break
++        except Exception as exc:  # noqa: BLE001 - slow or disconnected: a drive goes on without the brake
++            error = repr(exc)
++    if on:
++        failed_at[robot] = time.monotonic()
++    logger.warning("%s: park brake not %s (%s)", robot, "on" if on else "released", error)
++    return False
+diff --git a/backend/src/tasks/parking/clear_path.py b/backend/src/tasks/parking/clear_path.py
+new file mode 100644
+index 0000000..a4690d3
+--- /dev/null
++++ b/backend/src/tasks/parking/clear_path.py
+@@ -0,0 +1,48 @@
++"""A route is not reserved through a robot that stands idle on it: that robot is asked to leave first (tasks/parking).
++S10 of 2026-12-15: mir1 reserved its way to D-006 over the dock, where jackal1 stood after its check. Every drive of
++jackal1, to wait_dock too, then crossed mir1's reservation and was refused, and all three robots stayed stuck."""
++
++from __future__ import annotations
++
++import logging
++import math
++import time
++
++from stores.topo.path_reservations import CELL_M
++from tasks.parking.spots import PARKED_M, wait_spots
++
++logger = logging.getLogger(__name__)
++
++ASKED_S = 5.0  # the robot in the way counts as asked this long after the last refused reservation
++GIVE_UP_S = (
++    30.0  # it did not leave (held for a human, no way out): the route is reserved all the same
++)
++
++
++def at_work(parker) -> set[str]:
++    """The robots with a task or on their way to a wait spot."""
++    runs = getattr(parker.d, "_executions", None) or {}
++    return {run.robot_id for run in runs.values()} | set(parker.drives)
++
++
++def in_the_way(parker, robot: str, keys) -> bool:
++    """True while a robot with nothing to do stands on one of the cells ``keys`` would reserve. Robots at a wait
++    spot stay where they are."""
++    now, keys = time.monotonic(), set(keys)
++    moving = at_work(parker)
++    graph = parker.d.topo_graph.ensure_loaded()
++    for other, pose in parker.poses().items():
++        x, y = pose[:2]
++        on_route = f"lock:cell:{math.floor(x / CELL_M)}:{math.floor(y / CELL_M)}" in keys
++        parked = any(math.dist((x, y), s) <= PARKED_M for s in wait_spots(graph, other).values())
++        if other == robot or other in moving or parked or not on_route:
++            parker.blocked_since.pop((robot, other), None)
++            continue
++        since = parker.blocked_since.setdefault((robot, other), now)
++        if now - since >= GIVE_UP_S:
++            continue
++        if since == now:
++            logger.info("%s stands on the route of %s: asked to leave first", other, robot)
++        parker.asked_until[other] = now + ASKED_S
++        return True
++    return False
+diff --git a/backend/src/tasks/parking/costmaps.py b/backend/src/tasks/parking/costmaps.py
+new file mode 100644
+index 0000000..f18480a
+--- /dev/null
++++ b/backend/src/tasks/parking/costmaps.py
+@@ -0,0 +1,28 @@
++"""A robot's costmaps cleared before it plans again. S10c of 2026-12-15: after mir1 left the dock, husky1 found no path
++there six times and failed; its first plans after the recovery had cleared its costmaps worked."""
++
++from __future__ import annotations
++
++import logging
++
++from helpers.config import get_settings
++
++logger = logging.getLogger(__name__)
++
++CALL_S = 3.0
++SERVICES = (  # warehouse_navigation unstick.py's
++    "global_costmap/clear_entirely_global_costmap",
++    "local_costmap/clear_entirely_local_costmap",
++)
++
++
++async def clear_costmaps(bridge, robot: str) -> None:
++    """Best effort; nothing without a connected rosbridge or with ROBOT_CARGO off (the offline runs)."""
++    call = getattr(bridge, "_call_service", None)
++    if not get_settings().ROBOT_CARGO or call is None or not getattr(bridge, "connected", False):
++        return
++    for service in SERVICES:
++        try:
++            await call(f"/{robot}/{service}", {}, timeout=CALL_S)
++        except Exception as exc:  # noqa: BLE001 - the plan is asked for all the same
++            logger.warning("%s: %s failed: %r", robot, service, exc)
+diff --git a/backend/src/tasks/parking/goal_wait.py b/backend/src/tasks/parking/goal_wait.py
+index 2a0a377..4acfa7e 100644
+--- a/backend/src/tasks/parking/goal_wait.py
++++ b/backend/src/tasks/parking/goal_wait.py
+@@ -6,22 +6,30 @@ from __future__ import annotations
+ import asyncio
+ import contextlib
+ import logging
++import math
+ import time
+ 
+ from stores.ros.RosBridgeStore import GoalStatus, NavigationResult
+-from tasks.parking.spots import HOLD_M, SPOT_WAIT_S, holder
++from tasks.parking.clear_path import at_work
++from tasks.parking.costmaps import clear_costmaps
++from tasks.parking.spots import CLEARED_M, SPOT_WAIT_S, holder
+ 
+ logger = logging.getLogger(__name__)
+ 
+ 
+ async def wait_for_goal(parker, execution, target: str) -> NavigationResult | None:
+-    """None once no other robot stands within HOLD_M of the goal; a failure after SPOT_WAIT_S, with the reason.
++    """None once no other robot stands within HOLD_M of the goal; a failure, with the reason, once a robot with
++    nothing to do has held it for SPOT_WAIT_S. One that works there (S10c: mir1 unloading on the dock, 124 s) is
++    waited for until the drive's own deadline, unless it waits for a goal itself.
+     While it waits, ``parker.wanted`` names the robot on the goal, so an idle one leaves at once."""
+     bridge, robot = parker.d.rosbridge_client, execution.robot_id
+     xy = bridge.node_xy(target) if hasattr(bridge, "node_xy") else None
+     deadline, cancel = time.monotonic() + SPOT_WAIT_S, execution.cancel_requested
++    other = None
+     try:
+-        while xy is not None and (other := holder(parker.poses(), robot, xy)) is not None:
++        while (
++            xy is not None and (other := still_there(parker.poses(), robot, xy, other)) is not None
++        ):
+             if robot not in parker.wanted:
+                 logger.info("%s waits for %s to leave %s", robot, other, target)
+             parker.wanted[robot] = other
+@@ -29,15 +37,26 @@ async def wait_for_goal(parker, execution, target: str) -> NavigationResult | No
+                 return NavigationResult(
+                     f"wait:{target}", "navigate", GoalStatus.STATUS_CANCELED, False
+                 )
+-            if time.monotonic() >= deadline:
+-                why = (
+-                    f"{target} is held by {other} (within {HOLD_M} m of it) for {SPOT_WAIT_S:.0f} s"
+-                )
++            now = time.monotonic()
++            if other in at_work(parker) and other not in parker.wanted:
++                deadline = now + SPOT_WAIT_S
++            if now >= min(deadline, getattr(execution, "deadline", deadline)):
++                why = f"{target} is still held by {other} (within {CLEARED_M} m of it)"
+                 return NavigationResult(
+                     f"wait:{target}", "navigate", GoalStatus.STATUS_ABORTED, False, {"error": why}
+                 )
+             with contextlib.suppress(asyncio.TimeoutError, TimeoutError):
+                 await asyncio.wait_for(cancel.wait(), 1.0)
++        if robot in parker.wanted:  # it did wait
++            await clear_costmaps(bridge, robot)
+         return None
+     finally:
+         parker.wanted.pop(robot, None)
++
++
++def still_there(poses: dict, robot: str, xy, waited: str | None) -> str | None:
++    """The robot on the goal: the one already waited for until it is CLEARED_M away (S10 after dd6b88b: jackal1
++    shuffled a few cm past HOLD_M, husky1 stopped waiting and drove into it), else a new one within HOLD_M."""
++    if waited in poses and math.dist(poses[waited][:2], xy) <= CLEARED_M:
++        return waited
++    return holder(poses, robot, xy)
+diff --git a/backend/src/tasks/parking/park_drive.py b/backend/src/tasks/parking/park_drive.py
+new file mode 100644
+index 0000000..d6661de
+--- /dev/null
++++ b/backend/src/tasks/parking/park_drive.py
+@@ -0,0 +1,49 @@
++"""The drive of an idle robot to a wait spot (tasks/parking/parker.py): through the dispatcher's reservations like a
++task's, released while it drives and parked at its end (brake.py); a drive that did not get there is tried again only
++after RETRY_S (S10 on dd6b88b: jackal1 asked every second, its route refused each time)."""
++
++from __future__ import annotations
++
++import asyncio
++import logging
++import time
++
++from tasks.parking.brake import set_park
++
++logger = logging.getLogger(__name__)
++
++RETRY_S = (
++    5.0  # after a drive to a wait spot that did not get there (a route in use), before the next try
++)
++
++
++def drive_to_spot(parker, robot: str, spot: str) -> None:
++    from tasks.dispatcher import TaskExecution  # the dispatcher imports this module
++
++    d, execution = parker.d, TaskExecution("", robot, None)
++
++    async def drive():
++        arrived = False
++        try:
++            result = await d._navigate_reserved(execution, spot)
++            if result.success and not execution.cancel_requested.is_set():
++                await d._release_stopped_execution(execution)
++                await d.db.update_robot_telemetry(robot, current_node=spot)
++                logger.info("%s parked at %s", robot, spot)
++                arrived = True
++            elif not execution.cancel_requested.is_set():
++                logger.info("%s did not reach %s (status %s)", robot, spot, result.status)
++        except Exception as exc:  # noqa: BLE001 - a corridor in use or a lost bridge: try again later
++            logger.info("%s could not drive to %s: %s", robot, spot, exc)
++        finally:
++            if execution.stopped:
++                await d._release_stopped_execution(execution)
++            if parker.drives.get(robot, (None,))[0] is execution:
++                parker.drives.pop(robot)
++            parker.idle_since[robot] = time.monotonic()
++            if not arrived:
++                parker.retry_at[robot] = time.monotonic() + RETRY_S
++            await set_park(d.rosbridge_client, robot, True)
++
++    logger.info("%s leaves for %s", robot, spot)
++    parker.drives[robot] = (execution, asyncio.create_task(drive()), spot)
+diff --git a/backend/src/tasks/parking/parker.py b/backend/src/tasks/parking/parker.py
+index c013c10..28d06a1 100644
+--- a/backend/src/tasks/parking/parker.py
++++ b/backend/src/tasks/parking/parker.py
+@@ -8,6 +8,8 @@ import asyncio
+ import logging
+ import time
+ 
++from tasks.parking.brake import set_park
++from tasks.parking.park_drive import drive_to_spot
+ from tasks.parking.spots import HOLD_M, PARK_AFTER_S, choose_spot, node_near
+ 
+ logger = logging.getLogger(__name__)
+@@ -21,6 +23,16 @@ class Parker:
+         self.idle_since: dict[str, float] = {}
+         self.drives: dict[str, tuple] = {}  # robot -> (TaskExecution, asyncio.Task, wait spot)
+         self.wanted: dict[str, str] = {}  # robot waiting for its goal -> the robot standing on it
++        self.retry_at: dict[
++            str, float
++        ] = {}  # robot -> when its next drive to a wait spot may start
++        self.parked: set[str] = set()  # idle robots parked (brake.py) since they last drove
++        self.asked_until: dict[
++            str, float
++        ] = {}  # robot on another's route -> asked to leave until then
++        self.blocked_since: dict[
++            tuple[str, str], float
++        ] = {}  # (robot, robot on its route) -> since
+         self._next = 0.0
+ 
+     def poses(self) -> dict:
+@@ -37,12 +49,20 @@ class Parker:
+         graph = self.d.topo_graph.ensure_loaded()
+         ids = {robot["id"] for robot in idle}
+         self.idle_since = {r: t for r, t in self.idle_since.items() if r in ids}
++        self.parked &= (
++            ids  # a robot that took a task drives released, and is parked again when idle
++        )
++        for robot in sorted(ids - self.parked - set(self.drives)):
++            # stops the MiR circling while it waits; not confirmed: asked again at a later tick
++            if await set_park(self.d.rosbridge_client, robot, True):
++                self.parked.add(robot)
+         requests = getattr(self.d.db, "clear_way_requests", None)
+         asked = set(self.wanted.values()) | set(await requests() if requests else [])
++        asked |= {robot for robot, until in self.asked_until.items() if now < until}
+         queued_targets = getattr(self.d.db, "queued_targets", None)
+         for robot in sorted(ids - set(self.drives)):
+             due = now - self.idle_since.setdefault(robot, now) >= PARK_AFTER_S
+-            if not (due or robot in asked):
++            if not (due or robot in asked) or now < self.retry_at.get(robot, 0.0):
+                 continue
+             queued = await queued_targets(robot) if queued_targets else []
+             pose = self.poses().get(robot)
+@@ -51,35 +71,12 @@ class Parker:
+             ):
+                 continue  # its next drive goes where it stands
+             taken = {spot for _, _, spot in self.drives.values()}
+-            spot = choose_spot(graph, robot, self.poses(), queued, taken)
++            spot = choose_spot(graph, robot, self.poses(), queued, taken, near=robot in asked)
+             if spot is not None:
+                 self._start(robot, spot)
+ 
+     def _start(self, robot: str, spot: str) -> None:
+-        from tasks.dispatcher import TaskExecution  # the dispatcher imports this module
+-
+-        execution = TaskExecution("", robot, None)
+-
+-        async def drive():
+-            try:
+-                result = await self.d._navigate_reserved(execution, spot)
+-                if result.success and not execution.cancel_requested.is_set():
+-                    await self.d._release_stopped_execution(execution)
+-                    await self.d.db.update_robot_telemetry(robot, current_node=spot)
+-                    logger.info("%s parked at %s", robot, spot)
+-                elif not execution.cancel_requested.is_set():
+-                    logger.info("%s did not reach %s (status %s)", robot, spot, result.status)
+-            except Exception as exc:  # noqa: BLE001 - a corridor in use or a lost bridge: try again later
+-                logger.info("%s could not drive to %s: %s", robot, spot, exc)
+-            finally:
+-                if execution.stopped:
+-                    await self.d._release_stopped_execution(execution)
+-                if self.drives.get(robot, (None,))[0] is execution:
+-                    self.drives.pop(robot)
+-                self.idle_since[robot] = time.monotonic()
+-
+-        logger.info("%s leaves for %s", robot, spot)
+-        self.drives[robot] = (execution, asyncio.create_task(drive()), spot)
++        drive_to_spot(self, robot, spot)
+ 
+     async def stop(self, robot: str) -> None:
+         """The robot takes a task: its drive to a wait spot ends first."""
+diff --git a/backend/src/tasks/parking/spots.py b/backend/src/tasks/parking/spots.py
+index 158ef36..024e5c8 100644
+--- a/backend/src/tasks/parking/spots.py
++++ b/backend/src/tasks/parking/spots.py
+@@ -9,6 +9,9 @@ PARK_AFTER_S = 10.0  # idle this long away from every wait spot: leave
+ PARKED_M = 0.6  # this close to a wait spot: parked
+ HOLD_M = 1.0  # another robot this close to a drive's goal holds it
+ SPOT_WAIT_S = 120.0  # a drive waits this long for its goal to be free, then fails
++CLEARED_M = (
++    1.5  # a robot that held a goal has left it once this far from it (a few cm past HOLD_M is not)
++)
+ 
+ 
+ def wait_spots(graph, robot: str) -> dict[str, tuple[float, float]]:
+@@ -25,9 +28,13 @@ def node_near(graph, node: str, pose, radius: float) -> bool:
+     return spot is not None and math.dist(pose[:2], (spot["x"], spot["y"])) <= radius
+ 
+ 
+-def choose_spot(graph, robot: str, poses: dict, queued: list[str], taken: set[str]) -> str | None:
+-    """Where an idle robot goes: None when it is parked already; its own spot when no work is queued for it;
+-    else the nearest free spot it may use (no other robot on it or driving to it), its own if none is free."""
++def choose_spot(
++    graph, robot: str, poses: dict, queued: list[str], taken: set[str], near: bool = False
++) -> str | None:
++    """Where an idle robot goes: None when it is parked already; its own spot when no work is queued for it and
++    nobody needs its place; else (``near``: another robot waits for where it stands) the nearest free spot it may
++    use (no other robot on it or driving to it), so clearing a dock is a short move (wait_dock), its own if none
++    is free."""
+     pose, spots = poses.get(robot), wait_spots(graph, robot)
+     if (
+         pose is None
+@@ -36,7 +43,7 @@ def choose_spot(graph, robot: str, poses: dict, queued: list[str], taken: set[st
+     ):
+         return None
+     own = next((name for name in spots if graph.nodes[name].get("robot") == robot), None)
+-    if not queued and own is not None:
++    if not queued and not near and own is not None:
+         return own
+     others = [p for r, p in poses.items() if r != robot]
+     free = [
+diff --git a/backend/src/tasks/route_drive.py b/backend/src/tasks/route_drive.py
+new file mode 100644
+index 0000000..117bc5b
+--- /dev/null
++++ b/backend/src/tasks/route_drive.py
+@@ -0,0 +1,100 @@
++"""One drive along a reserved route (S10c of 2026-12-15, two waits of husky1 that were not its own):
++- the route is freed behind the robot: mir1 left the dock for its wait spot 25 m away and held the dock, which its
++  route started on, until it had parked; husky1's route was refused for two minutes with the dock empty;
++- a drive to a dock or a wait spot ends when the robot stands on it, whatever it faces: mir1 reached the dock in
++  10 s, then shuffled 62 s to face the way it came from. A put on the floor and a wait need no heading."""
++
++from __future__ import annotations
++
++import asyncio
++import logging
++import math
++from dataclasses import replace
++
++from stores.ros.RosBridgeStore import GoalStatus, NavigationResult
++from tasks.route_progress import kept_from, points_of, progress
++
++logger = logging.getLogger(__name__)
++
++TICK_S = 0.2
++FREE_EVERY = 10  # ticks between two looks at what is behind the robot
++ON_GOAL_M = 0.25  # the planner's goal tolerance
++ANY_HEADING = ("dock", "wait")  # node types
++
++
++class RouteDrive:
++    def __init__(self, dispatcher, execution, target: str, xy, path: dict):
++        self.d, self.lease, self.robot = dispatcher, execution.lease, execution.robot_id
++        self.cancel, self.xy, self.path = execution.cancel_requested, xy, path
++        node = dispatcher.topo_graph.ensure_loaded().nodes.get(target, {}) if self._poses() else {}
++        self.any_heading = node.get("type") in ANY_HEADING
++        self.stop, self.on_goal, self.dropped = asyncio.Event(), False, ([], ())
++
++    def _poses(self) -> dict:
++        return getattr(self.d.rosbridge_client, "poses", None) or {}
++
++    async def run(self, timeout: float) -> NavigationResult:
++        goal = {"controller_id": "FollowPath", "goal_checker_id": "general_goal_checker"}
++        action = ("follow_path", "FollowPath", {"path": self.path, **goal})
++        if self.cancel.is_set():
++            self.stop.set()
++        helpers = [asyncio.create_task(self._forward_cancel()), asyncio.create_task(self._watch())]
++        try:
++            bridge = self.d.rosbridge_client
++            result = await bridge.path_action(self.robot, *action, timeout, self.stop, self.lease)
++        finally:
++            for helper in helpers:
++                helper.cancel()
++            await asyncio.gather(*helpers, return_exceptions=True)
++            await self._release_dropped()
++        if (
++            self.on_goal
++            and not self.cancel.is_set()
++            and result.status == GoalStatus.STATUS_CANCELED
++        ):
++            return replace(result, status=GoalStatus.STATUS_SUCCEEDED, success=True)
++        return result
++
++    async def _forward_cancel(self) -> None:
++        await self.cancel.wait()
++        self.stop.set()
++
++    async def _watch(self) -> None:
++        points, at, tick = points_of(self.path), 0, 0
++        while points:
++            await asyncio.sleep(TICK_S)
++            tick, pose = tick + 1, self._poses().get(self.robot)
++            if pose is None:
++                continue
++            if self.any_heading and math.dist(pose[:2], self.xy) <= ON_GOAL_M:
++                self.on_goal = True
++                self.stop.set()
++                return
++            at = progress(points, at, pose)
++            if tick % FREE_EVERY == 0:
++                try:
++                    await self._free_behind(kept_from(points, at))
++                except Exception as exc:  # noqa: BLE001 - freed at the end of the drive instead
++                    logger.warning("%s: route behind it not freed: %r", self.robot, exc)
++
++    async def _free_behind(self, first: int) -> None:
++        """Two steps, a look apart: off the lease first, so no renewal under way still asks for a freed key."""
++        await self._release_dropped()
++        rest = {**self.path, "poses": self.path["poses"][first:]}
++        keys, junctions = await asyncio.to_thread(self.d._path_reservations.segments, rest, self.xy)
++        lease, keep = self.lease, set(keys)
++        edges = [k for k in lease.edge_keys if k not in keep]
++        nodes = tuple(
++            j for j in lease.via_junctions if j not in junctions and j != lease.junction_node
++        )
++        self.dropped = (edges, nodes)
++        lease.edge_keys = [k for k in lease.edge_keys if k in keep]
++        lease.via_junctions = tuple(j for j in lease.via_junctions if j not in nodes)
++
++    async def _release_dropped(self) -> None:
++        (edges, nodes), self.dropped = self.dropped, ([], ())
++        if edges or nodes:
++            try:
++                await self.d.redis.release_segment_lock(self.robot, edges, None, nodes)
++            except Exception as exc:  # noqa: BLE001 - they lapse by themselves, nothing renews them
++                logger.warning("%s: keys behind it not released: %r", self.robot, exc)
+diff --git a/backend/src/tasks/route_progress.py b/backend/src/tasks/route_progress.py
+new file mode 100644
+index 0000000..3b6a359
+--- /dev/null
++++ b/backend/src/tasks/route_progress.py
+@@ -0,0 +1,35 @@
++"""How far along its route a robot is, and which part behind it stays reserved (tasks/route_drive.py)."""
++
++from __future__ import annotations
++
++import math
++
++KEEP_BEHIND_M = 2.0  # of the route behind the robot stays reserved: it may back up and turn
++OFF_ROUTE_M = 1.0  # further from the route than this, nothing is freed
++
++
++def points_of(path: dict) -> list[tuple[float, float]]:
++    places = [pose["pose"]["position"] for pose in path.get("poses") or []]
++    return [(float(p["x"]), float(p["y"])) for p in places]
++
++
++def progress(points: list, at: int, pose) -> int:
++    """The index of the route point the robot is at: never back, and not across to a later pass of a route that
++    comes back near itself (it looks KEEP_BEHIND_M ahead)."""
++    best, best_off, ahead = at, OFF_ROUTE_M, 0.0
++    for i in range(at, len(points)):
++        ahead += math.dist(points[i], points[i - 1]) if i > at else 0.0
++        if ahead > KEEP_BEHIND_M:
++            break
++        if (off := math.dist(points[i], pose[:2])) <= best_off:
++            best, best_off = i, off
++    return best
++
++
++def kept_from(points: list, at: int) -> int:
++    """The first route point that stays reserved: KEEP_BEHIND_M before ``at``."""
++    behind = 0.0
++    while at > 0 and behind < KEEP_BEHIND_M:
++        behind += math.dist(points[at], points[at - 1])
++        at -= 1
++    return at

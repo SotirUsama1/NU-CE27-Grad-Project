@@ -1,0 +1,2366 @@
+diff --git a/.gitignore b/.gitignore
+index b2cd19c..69c93e1 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -4,6 +4,22 @@ Sim/ros_ws/install/
+ Sim/ros_ws/log/
+ __pycache__/
+ Sim/gzScripts/cyclonedds-local.xml
++
++# Backend orchestrator local environment and build artifacts (not committed)
++backend/.env
++backend/__pycache__/
++backend/*.egg-info/
++backend/src/*.egg-info/
++backend/.ruff_cache/
++backend/dist/
++backend/build/
++backend/.pytest_cache/
++backend/tests/
++
++# Local working documents — reports, plans, designs (kept out of the repo)
++/*.md
++/docs/
++Sim/**/README.md
+ Sim/ros2_ws/build/
+ Sim/ros2_ws/install/
+ Sim/ros2_ws/log/
+diff --git a/Sim/gzScripts/runFleetBridge b/Sim/gzScripts/runFleetBridge
+new file mode 100755
+index 0000000..20e0097
+--- /dev/null
++++ b/Sim/gzScripts/runFleetBridge
+@@ -0,0 +1,77 @@
++#!/usr/bin/env bash
++# Headless three-robot fleet, Peter's (husky1 UR10e, mir1 UR10e, jackal1 UR3e) with rosbridge on ws://localhost:9090,
++# for the CyberScape backend and benchmarks. This is the exact setup the C1 acceptance run used.
++#
++#   Sim/gzScripts/runFleetBridge                     build Sim/ros_ws in the container, then launch the fleet
++#   Sim/gzScripts/runFleetBridge gui:=true           any multi_robot.launch.py argument is passed through
++#
++# Then, from the project root (backend dependencies installed):
++#   PYTHONPATH=backend/src python3 Sim/ros_ws/src/warehouse_navigation/test/smoke_mixed_fleet.py
++#
++# The image is pinned: sotirusama/gzclassic:devvv has no rosbridge_server, so the fleet runs in
++# cyberscape/ros-humble:bridge. Set FLEET_IMAGE_ALLOW_OTHER=1 to run a different build of that tag anyway.
++#
++# Without a terminal on stdin (agents, CI) the container gets -i instead of -it. Set FLEET_CIDFILE=<path> to have
++# docker write the container ID there when it creates the container, so a caller owns it even if startup fails.
++# Set ROS_DOMAIN_ID=<n> to run the fleet's ROS 2 graph on its own DDS domain (with --net=host the default domain
++# is shared with every ROS 2 system on the LAN). Unset, the container keeps the default domain.
++set -euo pipefail
++
++IMAGE="cyberscape/ros-humble:bridge"
++IMAGE_ID="sha256:35942cf17db31d3a49f2bf46eb47350061148a437bcac1fcb255f11c6a6099cb"
++SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" &> /dev/null && pwd)"
++ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
++
++actual="$(docker image inspect "${IMAGE}" --format '{{.Id}}' 2>/dev/null || true)"
++if [ -z "${actual}" ]; then
++    echo "[ERROR] ${IMAGE} is not on this machine (expected image ${IMAGE_ID})." >&2
++    exit 1
++fi
++if [ "${actual}" != "${IMAGE_ID}" ] && [ "${FLEET_IMAGE_ALLOW_OTHER:-0}" != "1" ]; then
++    echo "[ERROR] ${IMAGE} is ${actual}, not the pinned ${IMAGE_ID}." >&2
++    echo "        Results would not be comparable; set FLEET_IMAGE_ALLOW_OTHER=1 to run it anyway." >&2
++    exit 1
++fi
++
++if command -v xhost &> /dev/null; then
++    xhost +local:docker > /dev/null || true
++fi
++
++tty_flags=(-i)
++[ -t 0 ] && tty_flags=(-it)
++# With an NVIDIA GPU, Gazebo draws on it: without these, on a laptop whose screen is on the Intel GPU, GLX falls
++# back to Mesa's software renderer (swrast) on the CPU. GZ_NVIDIA_GL=0 turns it off.
++nv_gl=
++[ "${GZ_NVIDIA_GL:-1}" = 1 ] && nvidia-smi -L > /dev/null 2>&1 && nv_gl=1
++exec docker run "${tty_flags[@]}" ${FLEET_CIDFILE:+--cidfile "$FLEET_CIDFILE"} --rm \
++    --name cyberscape-fleet \
++    --net=host \
++    --gpus all \
++    --env="DISPLAY=${DISPLAY:-}" \
++    --env="QT_X11_NO_MITSHM=1" \
++    --env="NVIDIA_DRIVER_CAPABILITIES=all" \
++    ${nv_gl:+--env=__NV_PRIME_RENDER_OFFLOAD=1 --env=__GLX_VENDOR_LIBRARY_NAME=nvidia} \
++    --env="HOST_UID=$(id -u)" \
++    --env="HOST_GID=$(id -g)" \
++    ${ROS_DOMAIN_ID:+--env="ROS_DOMAIN_ID=$ROS_DOMAIN_ID"} \
++    --volume="/tmp/.X11-unix:/tmp/.X11-unix:rw" \
++    --volume="${ROOT}/Sim/models:/main/models:ro" \
++    --volume="${ROOT}/Sim/worlds:/main/worlds:ro" \
++    --volume="${ROOT}/Sim/ros_ws:/main/ros_ws:rw" \
++    --volume="${ROOT}/backend/data/topo_graph.json:/main/topo_graph.json:ro" \
++    "${IMAGE}" \
++    bash -c 'source /usr/share/gazebo/setup.sh &&
++             source /opt/ros/humble/setup.bash &&
++             source /opt/ros2_robots/install/setup.bash &&
++             export GAZEBO_MODEL_PATH="$GAZEBO_MODEL_PATH:/main/models" &&
++             export GAZEBO_RESOURCE_PATH="$GAZEBO_RESOURCE_PATH:/main/worlds" &&
++             cd /main/ros_ws || exit 1
++             colcon build --symlink-install; built=$?
++             chown -hR "$HOST_UID:$HOST_GID" build install log 2>/dev/null
++             if [ "$built" -ne 0 ]; then
++                 echo "[ERROR] colcon build failed ($built): not launching an older install/." >&2
++                 exit "$built"
++             fi
++             source /main/ros_ws/install/setup.bash &&
++             cd /main &&
++             exec ros2 launch warehouse_navigation multi_robot.launch.py "$@"' -- "$@"
+diff --git a/Sim/ros_ws/src/warehouse_gripper/CMakeLists.txt b/Sim/ros_ws/src/warehouse_gripper/CMakeLists.txt
+index eb323f0..d74062c 100644
+--- a/Sim/ros_ws/src/warehouse_gripper/CMakeLists.txt
++++ b/Sim/ros_ws/src/warehouse_gripper/CMakeLists.txt
+@@ -21,6 +21,6 @@ install(TARGETS vacuum_gripper parking_brake LIBRARY DESTINATION lib)
+ install(DIRECTORY urdf DESTINATION share/${PROJECT_NAME})
+ 
+ # pick.py: pick a box with the arm and the gripper (test of step 2)
+-install(PROGRAMS scripts/pick.py DESTINATION lib/${PROJECT_NAME})
++install(PROGRAMS scripts/pick.py scripts/pick_bridge.py DESTINATION lib/${PROJECT_NAME})
+ 
+ ament_package()
+diff --git a/Sim/ros_ws/src/warehouse_gripper/scripts/pick_bridge.py b/Sim/ros_ws/src/warehouse_gripper/scripts/pick_bridge.py
+new file mode 100755
+index 0000000..4222706
+--- /dev/null
++++ b/Sim/ros_ws/src/warehouse_gripper/scripts/pick_bridge.py
+@@ -0,0 +1,161 @@
++#!/usr/bin/env python3
++"""Run pick.py for the backend (C6 T021): requests on /pick_request, results on /pick_result (std_msgs/String,
++JSON), so the backend reaches the arm over rosbridge.
++
++Request:  {"id": "...", "robot": "husky2", "box": "box_a_037", "mode": "pick" | "floor" | "shelf" | "unstick", "spot": "..."}
++          unstick (C7 US3, box ""): warehouse_navigation unstick.py, costmaps cleared and out of the keep-out zone;
++          pick: from its own shelf spot, or (with `spot`, the place an earlier mission put it) where the robot is;
++          floor: put the carried box down on the floor behind the robot; shelf: onto the shelf behind the robot,
++          at the spot of box `spot` when given (pick.py --spot), else at the nearest free spot.
++Before a pick or a shelf put the robot drives the last metres to the shelf_ place in front of the box (or of
++`spot`) with go_to.py, as tests/run_robots.sh does: the backend's topo node of a box is the aisle point beside it.
++Result:   {"id", "robot", "box", "mode", "status", "error"}: first STARTED (the request arrived; the backend
++          sends it again until then), then the status as pick.py prints it (CARRYING, PLACED, PLACED_BADLY,
++          TOO_HEAVY, NOT_REACHABLE, DROPPED, NOT_HELD, ERROR; unstick: RECOVERED, NOT_RECOVERED), NOT_REACHABLE when the drive to the shelf_ place
++          fails, or BUSY / ERROR from here. One request at a time per robot: another one meanwhile gets BUSY.
++Parking brake (Peter's warehouse_gripper parking_brake plugin, service /<robot>/park): the robot is parked after each
++request, whatever pick.py left the brake at. The backend releases it before its drives and parks idle robots
++(backend tasks/parking/brake.py), as Peter's navigator.py does around a trip. Parked, a robot is held while no drive
++command comes (the MiR circles by itself otherwise: 1 m loops at ~5 cm/s on dd6b88b); one parked while it drives
++freezes when Nav2 pauses its commands. Parking also replaces a hard brake pick.py left on.
++"""
++import json
++import subprocess
++import threading
++
++import rclpy
++from rclpy.node import Node
++from std_msgs.msg import String
++from std_srvs.srv import SetBool
++
++TIMEOUT_S = 1500.0   # wall seconds; pick.py waits up to 900 s (simulated) for a busy rack
++
++
++def gazebo_name(box):
++    """box_a_037 (backend, topo graph) -> box_A_037 (Gazebo model name)"""
++    parts = str(box).split('_')
++    return '_'.join([parts[0], parts[1].upper(), *parts[2:]]) if len(parts) >= 3 else str(box)
++
++
++def approach(request):
++    """go_to.py to the shelf_ place of the box (a pick from its own spot) or of the spot (shelf put), else None:
++    a box an earlier mission put down elsewhere (pick with `spot` = that place) is picked where the robot is"""
++    mode = request.get('mode', 'pick')
++    if mode == 'pick':
++        target = request['box'] if request.get('spot') in (None, request['box']) else None
++    else:
++        target = request.get('spot') if mode == 'shelf' else None
++    if not target:
++        return None
++    return ['ros2', 'run', 'warehouse_navigation', 'go_to.py', '--robot', request['robot'], f'shelf_{target}']
++
++
++def command(request):
++    if request.get('mode') == 'unstick':
++        return ['ros2', 'run', 'warehouse_navigation', 'unstick.py', '--robot', request['robot']]
++    # --trace: pick.py also reports the box and the cup after its main moves (kept by record(), PICK_RESULT)
++    cmd = ['ros2', 'run', 'warehouse_gripper', 'pick.py', gazebo_name(request['box']), '--robot', request['robot'],
++           '--trace']
++    mode = request.get('mode', 'pick')
++    if mode == 'floor':
++        cmd.append('--place')
++    elif mode == 'shelf':
++        cmd += ['--place', '--onto-shelf'] + (['--spot', gazebo_name(request['spot'])] if request.get('spot') else [])
++    return cmd
++
++
++def last_json(text):
++    for line in reversed(text.splitlines()):
++        line = line.strip()
++        if line.startswith('{'):
++            try:
++                return json.loads(line)
++            except ValueError:
++                continue
++    return {}
++
++
++class PickBridge(Node):
++    def __init__(self):
++        super().__init__('pick_bridge')
++        self.busy = set()
++        self.seen = set()   # request ids already taken (the backend resends until STARTED)
++        self.lock = threading.Lock()
++        self.pub = self.create_publisher(String, '/pick_result', 10)
++        self.create_subscription(String, '/pick_request', self.on_request, 10)
++        self.park_clients = {}
++
++    def park(self, robot, done=None):
++        """Peter's park brake on for this robot (no wait: the answer is logged)"""
++        cli = self.park_clients.setdefault(robot, self.create_client(SetBool, f'/{robot}/park'))
++        if not cli.service_is_ready():
++            return False
++        future = cli.call_async(SetBool.Request(data=True))
++        future.add_done_callback(lambda f: (done or (lambda: None))() if f.result() and f.result().success else
++                                 self.get_logger().warning(f'could not park {robot}'))
++        return True
++
++
++    def reply(self, request, status, error=''):
++        out = {k: request.get(k) for k in ('id', 'robot', 'box', 'mode')}
++        self.pub.publish(String(data=json.dumps({**out, 'status': status, 'error': error})))
++
++    def record(self, request, drive, result, stderr=''):
++        """The full go_to.py and pick.py results, one launch-log line (tests/run_gazebo_l.sh keeps these lines as
++        pick-<case>.jsonl in the run folder): the backend gets only the status and the error"""
++        line = {'request': request, 'drive': drive, 'result': result, 'stderr': (stderr or '').strip()[-500:]}
++        self.get_logger().info('PICK_RESULT ' + json.dumps(line))
++
++    def on_request(self, msg):
++        try:
++            request = json.loads(msg.data)
++            robot, _ = request['robot'], request['box']
++        except (ValueError, KeyError, TypeError) as e:
++            self.get_logger().warning(f'bad pick request {msg.data!r}: {e}')
++            return
++        with self.lock:
++            if request.get('id') in self.seen:
++                return None
++            self.seen.add(request.get('id'))
++            if robot in self.busy:
++                return self.reply(request, 'BUSY', f'{robot} is already running pick.py')
++            self.busy.add(robot)
++        self.reply(request, 'STARTED')
++        threading.Thread(target=self.run, args=(request,), daemon=True).start()
++
++    def run(self, request):
++        try:
++            drive, went_json = approach(request), None
++            if drive is not None:
++                went = subprocess.run(drive, capture_output=True, text=True, timeout=TIMEOUT_S)
++                went_json = last_json(went.stdout)
++                if went.returncode != 0:
++                    self.record(request, went_json, {}, went.stderr)
++                    error = (went_json.get('message') or went.stdout or went.stderr).strip()[-300:]
++                    return self.reply(request, 'NOT_REACHABLE', f'could not drive to {drive[-1]}: {error}')
++            done = subprocess.run(command(request), capture_output=True, text=True, timeout=TIMEOUT_S)
++            result = last_json(done.stdout)
++            self.record(request, went_json, result, done.stderr)
++            error = result.get('error') or ('' if result else (done.stderr or '').strip()[-300:])
++            self.reply(request, result.get('status', 'ERROR'), error)
++        except subprocess.TimeoutExpired:
++            self.reply(request, 'ERROR', f'pick.py took longer than {TIMEOUT_S:.0f} s')
++        finally:
++            self.park(request['robot'])     # held again where it stands, whatever pick.py left the brake at
++            with self.lock:
++                self.busy.discard(request['robot'])
++
++
++def main():
++    rclpy.init()
++    node = PickBridge()
++    try:
++        rclpy.spin(node)
++    except KeyboardInterrupt:
++        pass
++    node.destroy_node()
++    rclpy.try_shutdown()
++
++
++if __name__ == '__main__':
++    main()
+diff --git a/Sim/ros_ws/src/warehouse_gripper/src/parking_brake.cpp b/Sim/ros_ws/src/warehouse_gripper/src/parking_brake.cpp
+index 512b5fb..19fbd53 100644
+--- a/Sim/ros_ws/src/warehouse_gripper/src/parking_brake.cpp
++++ b/Sim/ros_ws/src/warehouse_gripper/src/parking_brake.cpp
+@@ -14,6 +14,9 @@
+ //   park            (std_srvs/SetBool)   true = park brake (also in place of a hard brake), false = no brake
+ // SDF
+ //   <base_link>     the base link (default base_link; Gazebo may have merged it, then its parent is used)
++//   <hold_idle>     true = never without a brake: "no brake" means the park brake, from the start (default false).
++//                   The MiR needs it: the shaking of its arm slides it while it stands, even with locked wheels
++//                   (2026-12-15: 22 cm in 30 s with the UR10e, 3 cm without an arm). A real MiR brakes at standstill.
+ //   <drive_topic>   the wheel controller's velocity command (geometry_msgs/Twist), relative to the namespace
+ #include <gazebo/common/Plugin.hh>
+ #include <gazebo/physics/physics.hh>
+@@ -46,17 +49,19 @@ public:
+       RCLCPP_ERROR(node_->get_logger(), "parking_brake: no link %s on %s", name.c_str(), model->GetName().c_str());
+       return;
+     }
++    released_ = sdf->Get<bool>("hold_idle", false).first ? PARK : OFF;
++    mode_ = released_;
+     hard_srv_ = node_->create_service<std_srvs::srv::SetBool>(
+       "parking_brake",
+       [this](std_srvs::srv::SetBool::Request::SharedPtr req, std_srvs::srv::SetBool::Response::SharedPtr res) {
+-        mode_ = req->data ? HARD : OFF;
++        mode_ = req->data ? HARD : released_;
+         res->success = true;
+         res->message = req->data ? "brake on" : "brake off";
+       });
+     park_srv_ = node_->create_service<std_srvs::srv::SetBool>(
+       "park",
+       [this](std_srvs::srv::SetBool::Request::SharedPtr req, std_srvs::srv::SetBool::Response::SharedPtr res) {
+-        mode_ = req->data ? PARK : OFF;
++        mode_ = req->data ? PARK : released_;
+         res->success = true;
+         res->message = req->data ? "parked" : "brake off";
+       });
+@@ -104,6 +109,7 @@ private:
+   rclcpp::Service<std_srvs::srv::SetBool>::SharedPtr park_srv_;
+   rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr drive_sub_;
+   gazebo::event::ConnectionPtr update_;
++  Mode released_{OFF};            // the mode "no brake" stands for (hold_idle)
+   std::atomic<Mode> mode_{OFF};
+   std::atomic<unsigned> drive_count_{0};
+   unsigned seen_count_{0};
+diff --git a/Sim/ros_ws/src/warehouse_husky/launch/husky.launch.py b/Sim/ros_ws/src/warehouse_husky/launch/husky.launch.py
+index f642dad..256d055 100644
+--- a/Sim/ros_ws/src/warehouse_husky/launch/husky.launch.py
++++ b/Sim/ros_ws/src/warehouse_husky/launch/husky.launch.py
+@@ -47,6 +47,10 @@ STATE_PLUGIN = ('    <plugin name="gazebo_ros_state" filename="libgazebo_ros_sta
+                 '      <ros><namespace>/gazebo</namespace></ros>\n'
+                 '      <update_rate>10.0</update_rate>\n'
+                 '    </plugin>\n  ')
++# /gazebo/set_link_properties: a test run can change a box's mass (a world plugin in ROS 2, not a gzserver -s one)
++PROPERTIES_PLUGIN = ('    <plugin name="gazebo_ros_properties" filename="libgazebo_ros_properties.so">\n'
++                     '      <ros><namespace>/gazebo</namespace></ros>\n'
++                     '    </plugin>\n  ')
+ 
+ 
+ def world_at_rate(world, hz):
+@@ -77,6 +81,10 @@ def world_at_rate(world, hz):
+         i = text.rfind('</world>')
+         if i >= 0:
+             text = text[:i] + STATE_PLUGIN + text[i:]
++    if 'libgazebo_ros_properties.so' not in text:
++        i = text.rfind('</world>')
++        if i >= 0:
++            text = text[:i] + PROPERTIES_PLUGIN + text[i:]
+     out = os.path.join(tempfile.gettempdir(), f'{os.path.splitext(os.path.basename(path))[0]}_{hz:g}hz.world')
+     with open(out, 'w') as f:
+         f.write(text)
+@@ -90,13 +98,15 @@ def start_gzserver(context):
+                            output='screen')]
+ 
+ 
+-def generate_launch_description():
++def _robot_actions(context):
+     description_share = get_package_share_directory('husky_description')
+     pkg_share = get_package_share_directory('warehouse_husky')
+     control_config = os.path.join(pkg_share, 'config', 'control.yaml')
+     twist_mux_config = os.path.join(pkg_share, 'config', 'twist_mux.yaml')
+     ekf_config = os.path.join(pkg_share, 'config', 'ekf.yaml')
+-    namespace = LaunchConfiguration('namespace')
++    # Controller event handlers run after the other robots' launch arguments may have changed.
++    namespace = LaunchConfiguration('namespace').perform(context)
++    arm = LaunchConfiguration('arm').perform(context)
+ 
+     # Our own top-level xacro (urdf/husky.urdf.xacro): the upstream Husky body plus our lidar and contact sensors,
+     # with every Gazebo plugin in the robot's namespace
+@@ -106,7 +116,7 @@ def generate_launch_description():
+         ' is_sim:=true',
+         ' gazebo_controllers:=', control_config,
+         ' namespace:=', namespace,
+-        ' arm:=', LaunchConfiguration('arm'),
++        ' arm:=', arm,
+     ]), value_type=str)
+ 
+     # Fast DDS settings for every process started here (config/fastdds_profile.xml explains why): without
+@@ -149,7 +159,8 @@ def generate_launch_description():
+         namespace=namespace,
+         # The Gazebo model is named after the namespace (two models cannot share a name). The plugins' namespace
+         # is already in the robot description (no -robot_namespace: see urdf/husky.urdf.xacro)
+-        arguments=['-entity', namespace, '-topic', 'robot_description',
++        # The full warehouse can take more than Gazebo's 30 s default on a cold start.
++        arguments=['-entity', namespace, '-topic', 'robot_description', '-timeout', '120',
+                    '-x', LaunchConfiguration('x'), '-y', LaunchConfiguration('y'),
+                    '-z', '0.15', '-Y', LaunchConfiguration('yaw')],
+         output='screen',
+@@ -164,7 +175,8 @@ def generate_launch_description():
+     spawn_velocity_controller = Node(
+         package='controller_manager',
+         executable='spawner',
+-        arguments=['husky_velocity_controller', '-c', ['/', namespace, '/controller_manager']],
++        arguments=['husky_velocity_controller', '-c', ['/', namespace, '/controller_manager'],
++                   '--param-file', control_config],
+         output='screen',
+     )
+ 
+@@ -174,7 +186,7 @@ def generate_launch_description():
+         executable='spawner',
+         arguments=['arm_controller', '-c', ['/', namespace, '/controller_manager']],
+         output='screen',
+-        condition=IfCondition(PythonExpression(["'", LaunchConfiguration('arm'), "' != 'none'"])),
++        condition=IfCondition(PythonExpression(["'", arm, "' != 'none'"])),
+     )
+ 
+     # Folds the arm into its travel pose (it spawns stretched out, see urdf/ur_arm.urdf.xacro)
+@@ -207,6 +219,27 @@ def generate_launch_description():
+         output='screen',
+     )
+ 
++    return [
++        fastdds_profile,
++        gz_model_path,
++        gz_plugin_path,
++        gzserver,
++        gzclient,
++        robot_state_publisher,
++        RegisterEventHandler(OnProcessExit(
++            target_action=spawn_robot,
++            on_exit=lambda event, _: [spawn_joint_state_broadcaster] if event.returncode == 0 else [],
++        )),
++        RegisterEventHandler(OnProcessExit(target_action=spawn_joint_state_broadcaster,
++                                           on_exit=[spawn_velocity_controller, spawn_arm_controller])),
++        RegisterEventHandler(OnProcessExit(target_action=spawn_arm_controller, on_exit=[fold_arm])),
++        spawn_robot,
++        twist_mux,
++        ekf,
++    ]
++
++
++def generate_launch_description():
+     return LaunchDescription([
+         DeclareLaunchArgument('world_path', default_value='',
+                               description='World file, relative to Sim/worlds or absolute; empty world if unset'),
+@@ -223,17 +256,5 @@ def generate_launch_description():
+         DeclareLaunchArgument('x', default_value='-1.5'),
+         DeclareLaunchArgument('y', default_value='2.0'),
+         DeclareLaunchArgument('yaw', default_value='0.0'),
+-        fastdds_profile,
+-        gz_model_path,
+-        gz_plugin_path,
+-        gzserver,
+-        gzclient,
+-        robot_state_publisher,
+-        spawn_robot,
+-        spawn_joint_state_broadcaster,
+-        RegisterEventHandler(OnProcessExit(target_action=spawn_joint_state_broadcaster,
+-                                           on_exit=[spawn_velocity_controller, spawn_arm_controller])),
+-        RegisterEventHandler(OnProcessExit(target_action=spawn_arm_controller, on_exit=[fold_arm])),
+-        twist_mux,
+-        ekf,
++        OpaqueFunction(function=_robot_actions),
+     ])
+diff --git a/Sim/ros_ws/src/warehouse_husky/urdf/ur_arm.urdf.xacro b/Sim/ros_ws/src/warehouse_husky/urdf/ur_arm.urdf.xacro
+index 0daa4c8..9db4ad4 100644
+--- a/Sim/ros_ws/src/warehouse_husky/urdf/ur_arm.urdf.xacro
++++ b/Sim/ros_ws/src/warehouse_husky/urdf/ur_arm.urdf.xacro
+@@ -61,8 +61,9 @@
+   <!-- arm_type   ur3e, ur5e or ur10e
+        parent     the link of the robot the arm base is bolted to
+        origin     where on that link
++       hold_idle   true = the parking brake holds the robot whenever no drive command comes (the MiR slides otherwise)
+        drive_topic  the wheel controller's velocity command (the parking brake lets a parked robot drive on it) -->
+-  <xacro:macro name="ur_arm" params="arm_type parent drive_topic *origin">
++  <xacro:macro name="ur_arm" params="arm_type parent drive_topic hold_idle:=false *origin">
+     <xacro:property name="config" value="$(find ur_description)/config/${arm_type}" />
+     <xacro:property name="gains" value="${arm_gains[arm_type]}" />
+     <xacro:ur_robot
+@@ -102,6 +103,7 @@
+         <ros><namespace>$(arg namespace)</namespace><remapping>__ns:=/$(arg namespace)</remapping></ros>
+         <base_link>base_link</base_link>
+         <drive_topic>${drive_topic}</drive_topic>
++        <hold_idle>${hold_idle}</hold_idle>
+       </plugin>
+     </gazebo>
+   </xacro:macro>
+diff --git a/Sim/ros_ws/src/warehouse_jackal/launch/jackal.launch.py b/Sim/ros_ws/src/warehouse_jackal/launch/jackal.launch.py
+index 23d7f00..17fc8c5 100644
+--- a/Sim/ros_ws/src/warehouse_jackal/launch/jackal.launch.py
++++ b/Sim/ros_ws/src/warehouse_jackal/launch/jackal.launch.py
+@@ -49,13 +49,15 @@ def start_gzserver(context):
+                            output='screen')]
+ 
+ 
+-def generate_launch_description():
++def _robot_actions(context):
+     description_share = get_package_share_directory('jackal_description')
+     pkg_share = get_package_share_directory('warehouse_jackal')
+     control_config = os.path.join(pkg_share, 'config', 'control.yaml')
+     twist_mux_config = os.path.join(pkg_share, 'config', 'twist_mux.yaml')
+     ekf_config = os.path.join(pkg_share, 'config', 'ekf.yaml')
+-    namespace = LaunchConfiguration('namespace')
++    # Controller event handlers run after the other robots' launch arguments may have changed.
++    namespace = LaunchConfiguration('namespace').perform(context)
++    arm = LaunchConfiguration('arm').perform(context)
+ 
+     # Our own top-level xacro (urdf/jackal.urdf.xacro): the upstream Jackal body plus our lidar and contact sensors,
+     # with every Gazebo plugin in the robot's namespace
+@@ -64,7 +66,7 @@ def generate_launch_description():
+         os.path.join(pkg_share, 'urdf', 'jackal.urdf.xacro'),
+         ' gazebo_controllers:=', control_config,
+         ' namespace:=', namespace,
+-        ' arm:=', LaunchConfiguration('arm'),
++        ' arm:=', arm,
+     ]), value_type=str)
+ 
+     # Fast DDS settings for every process started here (warehouse_husky config/fastdds_profile.xml explains why):
+@@ -102,7 +104,8 @@ def generate_launch_description():
+         namespace=namespace,
+         # The Gazebo model is named after the namespace (two models cannot share a name). The plugins' namespace
+         # is already in the robot description (no -robot_namespace: see warehouse_husky urdf/husky.urdf.xacro)
+-        arguments=['-entity', namespace, '-topic', 'robot_description',
++        # The full warehouse can take more than Gazebo's 30 s default on a cold start.
++        arguments=['-entity', namespace, '-topic', 'robot_description', '-timeout', '120',
+                    '-x', LaunchConfiguration('x'), '-y', LaunchConfiguration('y'),
+                    '-z', '0.1', '-Y', LaunchConfiguration('yaw')],
+         output='screen',
+@@ -117,7 +120,8 @@ def generate_launch_description():
+     spawn_velocity_controller = Node(
+         package='controller_manager',
+         executable='spawner',
+-        arguments=['jackal_velocity_controller', '-c', ['/', namespace, '/controller_manager']],
++        arguments=['jackal_velocity_controller', '-c', ['/', namespace, '/controller_manager'],
++                   '--param-file', control_config],
+         output='screen',
+     )
+ 
+@@ -127,7 +131,7 @@ def generate_launch_description():
+         executable='spawner',
+         arguments=['arm_controller', '-c', ['/', namespace, '/controller_manager']],
+         output='screen',
+-        condition=IfCondition(PythonExpression(["'", LaunchConfiguration('arm'), "' != 'none'"])),
++        condition=IfCondition(PythonExpression(["'", arm, "' != 'none'"])),
+     )
+     fold_arm = Node(
+         package='warehouse_husky',
+@@ -158,6 +162,26 @@ def generate_launch_description():
+         output='screen',
+     )
+ 
++    return [
++        fastdds_profile,
++        gz_model_path,
++        gzserver,
++        gzclient,
++        robot_state_publisher,
++        RegisterEventHandler(OnProcessExit(
++            target_action=spawn_robot,
++            on_exit=lambda event, _: [spawn_joint_state_broadcaster] if event.returncode == 0 else [],
++        )),
++        RegisterEventHandler(OnProcessExit(target_action=spawn_joint_state_broadcaster,
++                                           on_exit=[spawn_velocity_controller, spawn_arm_controller])),
++        RegisterEventHandler(OnProcessExit(target_action=spawn_arm_controller, on_exit=[fold_arm])),
++        spawn_robot,
++        twist_mux,
++        ekf,
++    ]
++
++
++def generate_launch_description():
+     return LaunchDescription([
+         DeclareLaunchArgument('world_path', default_value='',
+                               description='World file, relative to Sim/worlds or absolute; empty world if unset'),
+@@ -173,16 +197,5 @@ def generate_launch_description():
+         DeclareLaunchArgument('x', default_value='-2.5'),
+         DeclareLaunchArgument('y', default_value='3.0'),
+         DeclareLaunchArgument('yaw', default_value='0.0'),
+-        fastdds_profile,
+-        gz_model_path,
+-        gzserver,
+-        gzclient,
+-        robot_state_publisher,
+-        spawn_robot,
+-        spawn_joint_state_broadcaster,
+-        RegisterEventHandler(OnProcessExit(target_action=spawn_joint_state_broadcaster,
+-                                           on_exit=[spawn_velocity_controller, spawn_arm_controller])),
+-        RegisterEventHandler(OnProcessExit(target_action=spawn_arm_controller, on_exit=[fold_arm])),
+-        twist_mux,
+-        ekf,
++        OpaqueFunction(function=_robot_actions),
+     ])
+diff --git a/Sim/ros_ws/src/warehouse_mir/urdf/mir.urdf.xacro b/Sim/ros_ws/src/warehouse_mir/urdf/mir.urdf.xacro
+index 527d66d..b51d09b 100644
+--- a/Sim/ros_ws/src/warehouse_mir/urdf/mir.urdf.xacro
++++ b/Sim/ros_ws/src/warehouse_mir/urdf/mir.urdf.xacro
+@@ -181,7 +181,9 @@
+       <collision>
+         <origin xyz="0 0 0" rpy="${pi/2} 0 0" />
+         <geometry>
+-          <cylinder radius="${mir_250_caster_wheel_radius - 0.005}" length="0.02" />
++          <!-- the full radius, so the casters touch the floor (0.005 less, the base rocked on its drive wheels and
++               slid twice as far) -->
++          <cylinder radius="${mir_250_caster_wheel_radius}" length="0.02" />
+         </geometry>
+       </collision>
+     </link>
+@@ -247,7 +249,7 @@
+     <xacro:include filename="$(find warehouse_husky)/urdf/ur_arm.urdf.xacro" />
+     <!-- Arm on the deck; shoulder pan reaches the rear for shelf picks (rear-to-rack approach). -->
+     <xacro:ur_arm arm_type="$(arg arm)" parent="base_link"
+-                  drive_topic="mir_velocity_controller/cmd_vel_unstamped">
++                  drive_topic="mir_velocity_controller/cmd_vel_unstamped" hold_idle="true">
+       <origin xyz="0.0 0 0.79" rpy="0 0 0" />
+     </xacro:ur_arm>
+   </xacro:if>
+diff --git a/Sim/ros_ws/src/warehouse_navigation/CMakeLists.txt b/Sim/ros_ws/src/warehouse_navigation/CMakeLists.txt
+index bd68232..c746d3e 100644
+--- a/Sim/ros_ws/src/warehouse_navigation/CMakeLists.txt
++++ b/Sim/ros_ws/src/warehouse_navigation/CMakeLists.txt
+@@ -16,4 +16,11 @@ install(PROGRAMS scripts/go_far.py scripts/go_to.py scripts/generate_waypoints.p
+   DESTINATION lib/${PROJECT_NAME}
+ )
+ 
++# Phase 5: /{namespace}/heartbeat at 1 Hz (sim-time Header + nearest topo node),
++# consumed by the CyberScape orchestrator through rosbridge
++install(PROGRAMS scripts/heartbeat_publisher.py scripts/fleet_rosbridge.py scripts/unstick.py
++  scripts/turn_boost.py
++  DESTINATION lib/${PROJECT_NAME}
++)
++
+ ament_package()
+diff --git a/Sim/ros_ws/src/warehouse_navigation/launch/multi_robot.launch.py b/Sim/ros_ws/src/warehouse_navigation/launch/multi_robot.launch.py
+new file mode 100644
+index 0000000..b7c3f8e
+--- /dev/null
++++ b/Sim/ros_ws/src/warehouse_navigation/launch/multi_robot.launch.py
+@@ -0,0 +1,240 @@
++"""The whole simulated fleet plus the ROSBridge the CyberScape orchestrator talks to.
++
++One command brings up, in order:
++  * Gazebo Classic (gzserver, gzclient only with gui:=true) with the warehouse world,
++  * one robot per entry of the robots argument, each in its own namespace and TF
++    tree. Names starting with jackal select a Jackal, names starting with mir a
++    MiR-250 (warehouse_mir); other names select a Husky.
++    Only the first robot starts Gazebo, and the others join it.
++    Each robot gets the arm the arms argument names for it (default, Peter's fleet of
++    runFleetConveyorDemo.sh: husky1 UR10e, mir1 UR10e, jackal1 UR3e; a robot not
++    listed gets none). The arm is folded
++    into its travel pose once its arm_controller is active.
++  * an isolated Nav2 stack per robot (warehouse_navigation navigation.launch.py:
++    its own map_server, AMCL, planner, controller, behaviors, bt_navigator and
++    lifecycle managers under /<robot>/...),
++  * the Phase 5 heartbeat publisher per robot (/{robot}/heartbeat at 1 Hz: sim-time
++    Header + nearest topological node),
++  * the rosbridge_server WebSocket bridge on port 9090 (rosbridge_port) - the
++    orchestrator's ROSBridge store connects to ws://localhost:9090 to subscribe
++    to /{robot}/amcl_pose and /{robot}/heartbeat and dispatch NavigateToPose goals
++    on /{robot}/navigate_to_pose.
++
++RobotNavigator instances (warehouse_nav/navigator.py) attach to any robot's
++namespace without further setup: their action clients resolve to the robot's own
++Nav2 servers, e.g. `ros2 run warehouse_navigation go_to.py --robot husky2 dock`
++drives husky2 with the full recovery logic (unstick, escape_to_free_space, stall
++detection, collision counting) on top of that robot's Nav2 stack.
++
++Usage (inside the container):
++  ros2 launch warehouse_navigation multi_robot.launch.py
++  ros2 launch warehouse_navigation multi_robot.launch.py gui:=true rviz:=true
++  ros2 launch warehouse_navigation multi_robot.launch.py robots:=husky1,husky2
++  ros2 launch warehouse_navigation multi_robot.launch.py arms:=husky1:ur10e,husky2:none,jackal1:ur3e
++  ros2 launch warehouse_navigation multi_robot.launch.py rosbridge_port:=9091
++"""
++import os
++
++from ament_index_python.packages import get_package_share_directory
++from launch import LaunchContext, LaunchDescription
++from launch.actions import (DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription, OpaqueFunction,
++                            RegisterEventHandler, Shutdown)
++from launch.event_handlers import OnProcessExit
++from launch.launch_description_sources import PythonLaunchDescriptionSource
++from launch.logging import get_logger
++from launch.substitutions import LaunchConfiguration
++from launch_ros.actions import Node
++
++NAV_SHARE = get_package_share_directory('warehouse_navigation')
++
++# Spawn poses per robot: husky1 is husky.launch.py / localization.launch.py's default,
++# husky2 the pose navigation.launch.py's docs use for the second robot.
++ROBOT_SPAWNS = {
++    'husky1': {'x': -1.5, 'y': 2.0, 'yaw': 0.0},
++    'husky2': {'x': -1.5, 'y': 4.0, 'yaw': 0.0},
++    'jackal1': {'x': 4.0, 'y': 7.5, 'yaw': 0.0},   # Peter's runFleetConveyorDemo.sh
++    'jackal2': {'x': -2.5, 'y': 5.0, 'yaw': 0.0},
++    'mir1': {'x': -1.5, 'y': 4.0, 'yaw': 0.0},   # Peter's runFleetConveyorDemo.sh (husky2's place)
++}
++FALLBACK_SPREAD_M = 2.0   # extra robots line up along +y behind the defaults
++
++# The fleet's arms, matched to payload (warehouse_gripper pick.py: UR10e 10 kg, UR5e 5 kg, UR3e 3 kg).
++DEFAULT_ARMS = 'husky1:ur10e,mir1:ur10e,jackal1:ur3e'
++ARMS_BY_TYPE = {'husky': {'none', 'ur3e', 'ur5e', 'ur10e'}, 'jackal': {'none', 'ur3e'},
++                'mir': {'none', 'ur3e', 'ur5e', 'ur10e'}}
++
++
++def _robot_type(name: str) -> str:
++    """jackal1 -> jackal, mir1 -> mir, anything else -> husky."""
++    return next((t for t in ('jackal', 'mir') if name.startswith(t)), 'husky')
++
++
++def _parse_arms(text: str) -> dict:
++    """'husky1:ur10e,jackal1:ur3e' -> {'husky1': 'ur10e', 'jackal1': 'ur3e'}."""
++    arms = {}
++    for entry in filter(None, (e.strip() for e in text.split(','))):
++        name, sep, arm = entry.partition(':')
++        if not sep or not name.strip() or not arm.strip():
++            raise ValueError(f'arms entry {entry!r} is not robot:arm')
++        arms[name.strip()] = arm.strip().lower()
++    return arms
++
++
++def _robot_spawn(name: str, index: int) -> dict:
++    return ROBOT_SPAWNS.get(name) or {
++        'x': -1.5, 'y': 2.0 + FALLBACK_SPREAD_M * index, 'yaw': 0.0,
++    }
++
++
++def _start_next_robot(name, robot_type, next_actions):
++    """Wait for this robot's controller before another Gazebo plugin changes global ROS arguments."""
++    manager = f'/{name}/controller_manager'
++    controller = f'{robot_type}_velocity_controller'
++
++    def on_exit(event, context):
++        if context.is_shutdown:
++            return None
++        executable = os.path.basename(event.cmd[0])
++        if executable == 'spawner' and controller in event.cmd and manager in event.cmd:
++            if event.returncode == 0:
++                return next_actions
++        elif executable != 'spawn_entity.py' or name not in event.cmd or event.returncode == 0:
++            return None
++        reason = f'{name} could not start; stopping fleet bring-up'
++        get_logger('warehouse_navigation').error(reason)
++        return [Shutdown(reason=reason)]
++
++    return RegisterEventHandler(OnProcessExit(on_exit=on_exit))
++
++
++def _peter_mir(name, arm, spawn):
++    """Peter's MiR as his runFleetConveyorDemo.sh starts it: its own `ros2 launch warehouse_mir mir.launch.py`
++    process (mir.launch.py unchanged; inside this launch its controller handlers would read the next robot's
++    namespace), then his wait_arm: the arm controller is up and the arm fold has finished. The waiter's exit starts
++    the next robot."""
++    robot = ExecuteProcess(cmd=[
++        'ros2', 'launch', 'warehouse_mir', 'mir.launch.py', 'gazebo:=false', f'namespace:={name}', f'arm:={arm}',
++        f"x:={spawn['x']}", f"y:={spawn['y']}", f"yaw:={spawn['yaw']}"], output='screen')
++    ready = (f'until ros2 action list 2>/dev/null | grep -qx /{name}/arm_controller/follow_joint_trajectory; '
++             f'do sleep 1; done; sleep 2; for i in $(seq 60); do '
++             f"pgrep -f 'arm_pose[.]py.*--robot {name}' > /dev/null || break; sleep 1; done; sleep 2")
++    if arm == 'none':
++        ready = (f'until ros2 control list_controllers -c /{name}/controller_manager 2>/dev/null '
++                 f"| grep -q 'mir_velocity_controller.*active'; do sleep 1; done")
++    waiter = ExecuteProcess(cmd=['bash', '-c', ready], name=f'{name}_ready', output='screen')
++    return robot, waiter
++
++
++def _fleet(context: LaunchContext) -> list:
++    """Build the per-robot includes and the heartbeat nodes from the arguments."""
++    robots = [r.strip() for r in LaunchConfiguration('robots').perform(context).split(',') if r.strip()]
++    gazebo = LaunchConfiguration('gazebo').perform(context).lower() == 'true'
++    rviz = LaunchConfiguration('rviz').perform(context).lower() == 'true'
++    topo_graph_path = LaunchConfiguration('topo_graph_path').perform(context)
++    peer_names = dict(zip(('other_namespace', 'third_namespace'), robots[1:3]))
++    arms = _parse_arms(LaunchConfiguration('arms').perform(context))
++
++    fleet = []
++    robot_types = []
++    waiters = {}
++    for index, name in enumerate(robots):
++        spawn = _robot_spawn(name, index)
++        robot_type = _robot_type(name)
++        robot_types.append(robot_type)
++        arm = arms.get(name, 'none')
++        if arm not in ARMS_BY_TYPE[robot_type]:
++            raise ValueError(f'{name} ({robot_type}) cannot carry arm {arm!r}; '
++                             f'choose one of {sorted(ARMS_BY_TYPE[robot_type])}')
++        robot_share = get_package_share_directory(f'warehouse_{robot_type}')
++        actions = []
++        if robot_type == 'mir' and index > 0:   # Peter's MiR joins the Gazebo the first robot started
++            actions.extend(_peter_mir(name, arm, spawn))
++            waiters[name] = actions[-1]
++        else:   # Robot + Gazebo (only the first robot starts Gazebo; the rest join it)
++            actions.append(IncludeLaunchDescription(
++                PythonLaunchDescriptionSource(os.path.join(robot_share, 'launch', f'{robot_type}.launch.py')),
++                launch_arguments={
++                    'namespace': name,
++                    'world_path': LaunchConfiguration('world_path'),
++                    'gazebo': 'true' if (gazebo and index == 0) else 'false',
++                    'gui': LaunchConfiguration('gui'),
++                    'arm': arm,
++                    'x': str(spawn['x']), 'y': str(spawn['y']), 'yaw': str(spawn['yaw']),
++                }.items(),
++            ))
++        # Isolated Nav2 stack for this robot (its own map, AMCL, servers, bt_navigator)
++        actions.append(IncludeLaunchDescription(
++            PythonLaunchDescriptionSource(os.path.join(NAV_SHARE, 'launch', 'navigation.launch.py')),
++            launch_arguments={
++                'namespace': name,
++                'x': str(spawn['x']), 'y': str(spawn['y']), 'yaw': str(spawn['yaw']),
++                'robot_type': robot_type,
++                'rviz': 'true' if (rviz and index == 0) else 'false',
++                **peer_names,
++            }.items(),
++        ))
++        # Phase 5 heartbeat: /<name>/heartbeat at 1 Hz (sim-time Header + nearest node)
++        actions.append(Node(
++            package='warehouse_navigation',
++            executable='heartbeat_publisher.py',
++            name='heartbeat_publisher',
++            namespace=name,
++            parameters=[{
++                'use_sim_time': True,
++                'rate': 1.0,
++                'topo_graph_path': topo_graph_path,
++            }],
++            output='screen',
++        ))
++        fleet.append(actions)
++
++    if not fleet:
++        return []
++    handlers = [
++        RegisterEventHandler(OnProcessExit(target_action=waiters[name], on_exit=next_actions))
++        if name in waiters else _start_next_robot(name, robot_type, next_actions)
++        for name, robot_type, next_actions in zip(robots, robot_types, [*fleet[1:], []])
++    ]
++    return [*handlers, *fleet[0]]
++
++
++def generate_launch_description() -> LaunchDescription:
++    rosbridge = Node(
++        package='warehouse_navigation',
++        executable='fleet_rosbridge.py',
++        name='rosbridge_websocket',
++        # The orchestrator's fixed entry point (plan 5.4: ws://localhost:9090).
++        # Goals must be sent in new threads: with the default (False) each
++        # NavigateToPose blocks the protocol thread, so robots could not be
++        # dispatched concurrently.
++        parameters=[{'port': LaunchConfiguration('rosbridge_port'),
++                     'send_action_goals_in_new_thread': True}],
++        output='screen',
++    )
++    # C6 T021: the backend's PICK / PLACE reach pick.py through rosbridge (/pick_request, /pick_result)
++    pick_bridge = Node(package='warehouse_gripper', executable='pick_bridge.py', name='pick_bridge',
++                       output='screen')
++
++    return LaunchDescription([
++        DeclareLaunchArgument('robots', default_value='husky1,mir1,jackal1',
++                              description='Comma-separated namespaces (jackal* a Jackal, mir* a MiR-250)'),
++        DeclareLaunchArgument('arms', default_value=DEFAULT_ARMS,
++                              description='Comma-separated robot:arm (none, ur3e, ur5e, ur10e; '
++                                          'a Jackal takes none or ur3e); unlisted robots get none'),
++        DeclareLaunchArgument('world_path',
++                              default_value='Our_Structured_Warehouse/Our_Structured_Warehouse.world',
++                              description='World file, relative to Sim/worlds or absolute'),
++        DeclareLaunchArgument('gui', default_value='false',
++                              description='Open the Gazebo window (the fleet runs headless by default)'),
++        DeclareLaunchArgument('gazebo', default_value='true',
++                              description='Start Gazebo from the first robot (false joins a running Gazebo)'),
++        DeclareLaunchArgument('rviz', default_value='false', description='Open RViz for the first robot'),
++        DeclareLaunchArgument('rosbridge_port', default_value='9090',
++                              description='rosbridge_server WebSocket port'),
++        DeclareLaunchArgument('topo_graph_path', default_value='/main/topo_graph.json',
++                              description='Absolute path of topo_graph.json for the heartbeat nodes '
++                                          '(default: /main/topo_graph.json)'),
++        rosbridge,
++        pick_bridge,
++        OpaqueFunction(function=_fleet),
++    ])
+diff --git a/Sim/ros_ws/src/warehouse_navigation/launch/navigation.launch.py b/Sim/ros_ws/src/warehouse_navigation/launch/navigation.launch.py
+index 93ce0b3..1fcb1df 100644
+--- a/Sim/ros_ws/src/warehouse_navigation/launch/navigation.launch.py
++++ b/Sim/ros_ws/src/warehouse_navigation/launch/navigation.launch.py
+@@ -3,6 +3,7 @@
+ Starts localization.launch.py (map_server, AMCL, RViz) and the navigation servers:
+   planner_server     global costmap + planner (NavFn): plans the route
+   controller_server  local costmap + controller (MPPI): drives along the route on cmd_vel_raw
++                     (the Jackal's and the MiR's on cmd_vel_turn, through scripts/turn_boost.py)
+   collision_monitor  passes cmd_vel_raw on to cmd_vel_nav (twist_mux -> wheels), 0.8 -> 0.5 m/s while
+                      something is less than 25 cm from the robot
+   behavior_server    recovery moves (spin, back up, wait) for when the robot is stuck
+@@ -27,7 +28,8 @@ from launch import LaunchDescription
+ from launch.actions import (DeclareLaunchArgument, GroupAction, IncludeLaunchDescription,
+                             SetEnvironmentVariable)
+ from launch.launch_description_sources import PythonLaunchDescriptionSource
+-from launch.substitutions import LaunchConfiguration
++from launch.conditions import IfCondition
++from launch.substitutions import LaunchConfiguration, PythonExpression
+ from launch_ros.actions import ComposableNodeContainer, Node, PushRosNamespace
+ from launch_ros.descriptions import ComposableNode
+ from warehouse_nav.nav2_launch import TF_REMAPS, nav2_params
+@@ -36,6 +38,11 @@ from warehouse_nav.nav2_launch import TF_REMAPS, nav2_params
+ def generate_launch_description():
+     pkg_share = get_package_share_directory('warehouse_navigation')
+     params = nav2_params(pkg_share, LaunchConfiguration('namespace'), LaunchConfiguration('robot_type'))
++    # The Jackal and the MiR need a higher command to turn on the spot (scripts/turn_boost.py): their controller
++    # and behaviors drive cmd_vel_turn, which turn_boost passes on to cmd_vel_raw
++    robot_type = LaunchConfiguration('robot_type')
++    boosted = ["'", robot_type, "' in ('jackal', 'mir')"]
++    drive = PythonExpression(["'cmd_vel_turn' if "] + boosted + [" else 'cmd_vel_raw'"])
+ 
+     localization = IncludeLaunchDescription(
+         PythonLaunchDescriptionSource(os.path.join(pkg_share, 'launch', 'localization.launch.py')),
+@@ -62,7 +69,7 @@ def generate_launch_description():
+                 plugin='nav2_controller::ControllerServer',
+                 name='controller_server',
+                 parameters=[params, {'use_sim_time': True}],
+-                remappings=TF_REMAPS + [('cmd_vel', 'cmd_vel_raw')],
++                remappings=TF_REMAPS + [('cmd_vel', drive)],
+             ),
+             ComposableNode(
+                 package='nav2_planner',
+@@ -76,7 +83,7 @@ def generate_launch_description():
+                 plugin='behavior_server::BehaviorServer',
+                 name='behavior_server',
+                 parameters=[params, {'use_sim_time': True}],
+-                remappings=TF_REMAPS + [('cmd_vel', 'cmd_vel_raw')],
++                remappings=TF_REMAPS + [('cmd_vel', drive)],
+             ),
+             # Passes cmd_vel_raw on to cmd_vel_nav (twist_mux), slower while something is close
+             ComposableNode(
+@@ -131,6 +138,17 @@ def generate_launch_description():
+         output='screen',
+     )
+ 
++    turn_boost = Node(
++        package='warehouse_navigation',
++        executable='turn_boost.py',
++        name='turn_boost',
++        parameters=[{'use_sim_time': True,
++                     'min_turn': PythonExpression(["0.35 if '", robot_type, "' == 'mir' else 0.8"]),
++                     'min_command': PythonExpression(["0.04 if '", robot_type, "' == 'mir' else 0.1"])}],
++        condition=IfCondition(PythonExpression(boosted)),
++        output='screen',
++    )
++
+     return LaunchDescription([
+         fastdds_profile,
+         DeclareLaunchArgument('x', default_value='-1.5', description='Robot spawn x (same as husky.launch.py)'),
+@@ -147,5 +165,6 @@ def generate_launch_description():
+         DeclareLaunchArgument('third_namespace', default_value='jackal1',
+                               description='Third robot whose pose and route RViz shows (purple)'),
+         localization,   # puts its own nodes under the namespace
+-        GroupAction([PushRosNamespace(LaunchConfiguration('namespace')), container, other_robots, traffic_guard]),
++        GroupAction([PushRosNamespace(LaunchConfiguration('namespace')), container, other_robots, traffic_guard,
++                     turn_boost]),
+     ])
+diff --git a/Sim/ros_ws/src/warehouse_navigation/package.xml b/Sim/ros_ws/src/warehouse_navigation/package.xml
+index 102abe1..7b4a447 100644
+--- a/Sim/ros_ws/src/warehouse_navigation/package.xml
++++ b/Sim/ros_ws/src/warehouse_navigation/package.xml
+@@ -3,13 +3,14 @@
+ <package format="3">
+   <name>warehouse_navigation</name>
+   <version>0.1.0</version>
+-  <description>Mapping (slam_toolbox) and navigation (Nav2) for the Husky in the warehouse.</description>
++  <description>Mapping and Nav2 navigation for Huskies and Jackals in the warehouse.</description>
+   <maintainer email="mohamedabubakr450@gmail.com">MohamedAbubakr22</maintainer>
+   <license>Apache-2.0</license>
+ 
+   <buildtool_depend>ament_cmake</buildtool_depend>
+   <buildtool_depend>ament_cmake_python</buildtool_depend>
+ 
++  <exec_depend>ament_index_python</exec_depend>
+   <exec_depend>gazebo_msgs</exec_depend>
+   <exec_depend>nav2_amcl</exec_depend>
+   <exec_depend>nav2_behaviors</exec_depend>
+@@ -26,6 +27,7 @@
+   <exec_depend>nav2_mppi_controller</exec_depend>
+   <exec_depend>nav2_rviz_plugins</exec_depend>
+   <exec_depend>rclcpp_components</exec_depend>
++  <exec_depend>rosbridge_server</exec_depend>
+   <exec_depend>python3-numpy</exec_depend>
+   <exec_depend>python3-yaml</exec_depend>
+   <exec_depend>rclpy</exec_depend>
+@@ -33,6 +35,7 @@
+   <exec_depend>slam_toolbox</exec_depend>
+   <exec_depend>tf2_ros</exec_depend>
+   <exec_depend>warehouse_husky</exec_depend>
++  <exec_depend>warehouse_jackal</exec_depend>
+ 
+   <export>
+     <build_type>ament_cmake</build_type>
+diff --git a/Sim/ros_ws/src/warehouse_navigation/scripts/fleet_rosbridge.py b/Sim/ros_ws/src/warehouse_navigation/scripts/fleet_rosbridge.py
+new file mode 100755
+index 0000000..457fe76
+--- /dev/null
++++ b/Sim/ros_ws/src/warehouse_navigation/scripts/fleet_rosbridge.py
+@@ -0,0 +1,17 @@
++#!/usr/bin/env python3
++"""Start ROSBridge with Nav2 action types loaded before its goal threads run."""
++
++from pathlib import Path
++from runpy import run_path
++
++from ament_index_python.packages import get_package_prefix
++from nav2_msgs.action import ComputePathToPose, FollowPath, NavigateToPose
++from rclpy.type_support import check_for_type_support
++
++if __name__ == '__main__':
++    # Humble loads the action's request and response types lazily. Concurrent
++    # first goals can see the parent type before its nested types are ready.
++    for action in (NavigateToPose, ComputePathToPose, FollowPath):
++        check_for_type_support(action)
++    executable = Path(get_package_prefix('rosbridge_server')) / 'lib/rosbridge_server/rosbridge_websocket'
++    run_path(str(executable), run_name='__main__')
+diff --git a/Sim/ros_ws/src/warehouse_navigation/scripts/generate_topo_graph.py b/Sim/ros_ws/src/warehouse_navigation/scripts/generate_topo_graph.py
+new file mode 100644
+index 0000000..7d06f2a
+--- /dev/null
++++ b/Sim/ros_ws/src/warehouse_navigation/scripts/generate_topo_graph.py
+@@ -0,0 +1,705 @@
++#!/usr/bin/env python3
++"""Generate the CyberScape topological graph from warehouse spatial assets.
++
++Reads:
++  Sim/ros_ws/src/warehouse_navigation/maps/semantic.json
++  Sim/ros_ws/src/warehouse_navigation/config/waypoints.yaml
++
++Emits:
++  backend/data/topo_graph.json
++
++The generator:
++  1. Parses rack bounding coordinates from semantic.json, grouped by zone with
++     zone-aware orientation (vertical vs horizontal aisles based on rack yaw).
++  2. Builds aisle spines parallel to rack orientation within each zone.
++  3. Builds cross-aisle thoroughfares perpendicular to spines, connecting all
++     spine endpoints so robots can travel between aisles and zones.
++  4. Places Passing Junctions (capacity=2) at every spine x cross-aisle
++     intersection where clearance >= 1.25 m (2 x PASS_CLEARANCE).
++  5. Connects every waypoint (box, dock, home, truck, rack, zone_*) as a spur
++     edge to its nearest navigable node.
++  6. Assigns normalized undirected edge keys: lock:edge:{min(u,v)}_{max(u,v)}.
++"""
++
++from __future__ import annotations
++
++import json
++import math
++import os
++import re
++from collections import defaultdict
++
++try:
++    import yaml
++except ImportError as exc:  # pragma: no cover - dependency should be present
++    raise SystemExit("PyYAML is required: pip install pyyaml") from exc
++
++# ---------------------------------------------------------------------------
++# Constants
++# ---------------------------------------------------------------------------
++
++PASS_CLEARANCE = 0.625  # m; Passing Junction requires 2 x PASS_CLEARANCE = 1.25 m
++AISLE_NODE_SPACING = 2.0  # m between adjacent nodes along a spine / thoroughfare
++SPUR_COST_FACTOR = 1.2  # spur edges cost slightly more than corridor edges
++
++PROJECT_ROOT = os.path.dirname(
++    os.path.dirname(
++        os.path.dirname(
++            os.path.dirname(
++                os.path.dirname(
++                    os.path.dirname(os.path.abspath(__file__))
++                )
++            )
++        )
++    )
++)
++SEMANTIC_PATH = os.path.join(
++    PROJECT_ROOT,
++    "Sim",
++    "ros_ws",
++    "src",
++    "warehouse_navigation",
++    "maps",
++    "semantic.json",
++)
++WAYPOINTS_PATH = os.path.join(
++    PROJECT_ROOT,
++    "Sim",
++    "ros_ws",
++    "src",
++    "warehouse_navigation",
++    "config",
++    "waypoints.yaml",
++)
++OUTPUT_PATH = os.path.join(PROJECT_ROOT, "backend", "data", "topo_graph.json")
++
++# Zone orientation: rack yaw determines whether aisles run vertical or horizontal.
++# yaw 0.0 / 3.14  -> racks vertical (long dim along Y) -> aisles run vertical
++# yaw +/-1.57     -> racks horizontal (long dim along X) -> aisles run horizontal
++ZONE_ORIENTATION: dict[str, str] = {}
++
++# ---------------------------------------------------------------------------
++# Helpers
++# ---------------------------------------------------------------------------
++
++
++def zone_of_name(name: str) -> str:
++    """Return the zone letter (A-D) from any waypoint name, case-insensitive."""
++    m = re.match(r"(?:box|rack|dock|home|truck|zone)_([A-Da-d])", name)
++    return m.group(1).upper() if m else "?"
++
++
++def euclid(x1: float, y1: float, x2: float, y2: float) -> float:
++    return math.hypot(x2 - x1, y2 - y1)
++
++
++def zone_bounds(racks: list[dict], zone: str) -> tuple[float, float, float, float]:
++    """Return (x_min, x_max, y_min, y_max) of all racks in a zone."""
++    zr = [r for r in racks if r["zone"] == zone]
++    if not zr:
++        return 0.0, 0.0, 0.0, 0.0
++    xs = [r["x"] for r in zr]
++    ys = [r["y"] for r in zr]
++    ws = [r["w"] for r in zr]
++    ls = [r["l"] for r in zr]
++    x_min = min(x - w / 2 for x, w in zip(xs, ws))
++    x_max = max(x + w / 2 for x, w in zip(xs, ws))
++    y_min = min(y - l / 2 for y, l in zip(ys, ls))
++    y_max = max(y + l / 2 for y, l in zip(ys, ls))
++    return x_min, x_max, y_min, y_max
++
++
++# ---------------------------------------------------------------------------
++# Parsing
++# ---------------------------------------------------------------------------
++
++
++def load_semantic(path: str) -> dict:
++    with open(path, "r") as fh:
++        return json.load(fh)
++
++
++def load_waypoints(path: str) -> dict:
++    with open(path, "r") as fh:
++        return yaml.safe_load(fh)
++
++
++def extract_racks(semantic: dict) -> list[dict]:
++    """Return rack records with zone, x, y, width, length, yaw."""
++    racks = []
++    for name, entry in semantic.items():
++        if not name.startswith("rack_"):
++            continue
++        zone = zone_of_name(name)
++        pos = entry["position"]
++        dims = entry["physical_dimensions"]
++        racks.append(
++            {
++                "name": name,
++                "zone": zone,
++                "x": pos["x"],
++                "y": pos["y"],
++                "w": dims["width_x"],
++                "l": dims["length_y"],
++                "yaw": entry.get("rotation_yaw", 0.0),
++            }
++        )
++    return racks
++
++
++def extract_waypoints(waypoints: dict) -> list[dict]:
++    """Return all waypoint records (box, dock, home, truck, rack, zone_*)."""
++    places = waypoints.get("places", {})
++    out = []
++    for name, info in places.items():
++        kind = info.get("kind", "?")
++        out.append(
++            {
++                "name": name,
++                "kind": kind,
++                "x": info["x"],
++                "y": info["y"],
++                "zone": zone_of_name(name),
++                "label": info.get("description", name),
++            }
++        )
++    return out
++
++
++def detect_zone_orientations(racks: list[dict]) -> None:
++    """Populate ZONE_ORIENTATION from rack yaw values."""
++    for rack in racks:
++        zone = rack["zone"]
++        yaw = abs(rack["yaw"]) % math.pi
++        # yaw near 0 or pi  -> racks vertical  -> aisles run vertical
++        # yaw near pi/2     -> racks horizontal -> aisles run horizontal
++        if abs(yaw - math.pi / 2) < 0.3:
++            ZONE_ORIENTATION[zone] = "horizontal"
++        else:
++            ZONE_ORIENTATION[zone] = "vertical"
++
++
++# ---------------------------------------------------------------------------
++# Graph construction: spines + cross-aisles + junctions
++# ---------------------------------------------------------------------------
++
++
++def build_zone_graph(
++    racks: list[dict], zone: str, node_counter: list[int]
++) -> tuple[dict[str, list[dict]], list[dict], list[dict]]:
++    """Build spines, cross-aisles, and junctions for one zone.
++
++    Returns (spines, cross_aisles, junctions) where each is a list of node dicts.
++    node_counter is a single-element list used as a mutable counter.
++    """
++    orientation = ZONE_ORIENTATION.get(zone, "vertical")
++    x_min, x_max, y_min, y_max = zone_bounds(racks, zone)
++
++    # Pad bounds slightly so cross-aisles extend past the outermost racks
++    pad = 1.0
++    x_min -= pad
++    x_max += pad
++    y_min -= pad
++    y_max += pad
++
++    spines: list[dict] = []
++    cross_aisles: list[dict] = []
++    junctions: list[dict] = []
++
++    zr = [r for r in racks if r["zone"] == zone]
++
++    if orientation == "vertical":
++        # Racks run vertically; aisles run vertically between rack columns.
++        # Group rack columns by x coordinate.
++        columns: dict[float, list[dict]] = defaultdict(list)
++        for r in zr:
++            columns[r["x"]].append(r)
++        xs = sorted(columns.keys())
++
++        # Aisle spines in gaps between consecutive rack columns
++        for i in range(len(xs) - 1):
++            x_left = xs[i]
++            x_right = xs[i + 1]
++            aisle_x = (x_left + x_right) / 2.0
++            aisle_width = x_right - x_left
++            if aisle_width < 2 * PASS_CLEARANCE:
++                continue
++
++            border_racks = columns[x_left] + columns[x_right]
++            span_y_min = min(r["y"] - r["l"] / 2 for r in border_racks)
++            span_y_max = max(r["y"] + r["l"] / 2 for r in border_racks)
++
++            spine_id = f"spine_{zone}_v{int(round(aisle_x))}"
++            nodes = []
++            y = span_y_min + AISLE_NODE_SPACING / 2
++            while y <= span_y_max:
++                node_id = f"{spine_id}_n{node_counter[0]}"
++                node_counter[0] += 1
++                nodes.append(
++                    {
++                        "id": node_id,
++                        "x": round(aisle_x, 3),
++                        "y": round(y, 3),
++                        "capacity": 1,
++                        "type": "aisle",
++                        "zone": zone,
++                    }
++                )
++                y += AISLE_NODE_SPACING
++            spines.append({"id": spine_id, "nodes": nodes, "x": aisle_x, "orientation": "vertical"})
++
++        # Cross-aisles (horizontal) at zone y boundaries
++        for cy in (y_min, y_max):
++            ca_id = f"cross_{zone}_h{int(round(cy))}"
++            ca_nodes = []
++            x = x_min + AISLE_NODE_SPACING / 2
++            while x <= x_max:
++                node_id = f"{ca_id}_n{node_counter[0]}"
++                node_counter[0] += 1
++                ca_nodes.append(
++                    {
++                        "id": node_id,
++                        "x": round(x, 3),
++                        "y": round(cy, 3),
++                        "capacity": 1,
++                        "type": "aisle",
++                        "zone": zone,
++                    }
++                )
++                x += AISLE_NODE_SPACING
++            cross_aisles.append({"id": ca_id, "nodes": ca_nodes, "y": cy, "orientation": "horizontal"})
++
++    else:
++        # Racks run horizontally; aisles run horizontally between rack rows.
++        rows: dict[float, list[dict]] = defaultdict(list)
++        for r in zr:
++            rows[r["y"]].append(r)
++        ys = sorted(rows.keys())
++
++        for i in range(len(ys) - 1):
++            y_bottom = ys[i]
++            y_top = ys[i + 1]
++            aisle_y = (y_bottom + y_top) / 2.0
++            aisle_width = y_top - y_bottom
++            if aisle_width < 2 * PASS_CLEARANCE:
++                continue
++
++            border_racks = rows[y_bottom] + rows[y_top]
++            span_x_min = min(r["x"] - r["w"] / 2 for r in border_racks)
++            span_x_max = max(r["x"] + r["w"] / 2 for r in border_racks)
++
++            spine_id = f"spine_{zone}_h{int(round(aisle_y))}"
++            nodes = []
++            x = span_x_min + AISLE_NODE_SPACING / 2
++            while x <= span_x_max:
++                node_id = f"{spine_id}_n{node_counter[0]}"
++                node_counter[0] += 1
++                nodes.append(
++                    {
++                        "id": node_id,
++                        "x": round(x, 3),
++                        "y": round(aisle_y, 3),
++                        "capacity": 1,
++                        "type": "aisle",
++                        "zone": zone,
++                    }
++                )
++                x += AISLE_NODE_SPACING
++            spines.append({"id": spine_id, "nodes": nodes, "y": aisle_y, "orientation": "horizontal"})
++
++        # Cross-aisles (vertical) at zone x boundaries
++        for cx in (x_min, x_max):
++            ca_id = f"cross_{zone}_v{int(round(cx))}"
++            ca_nodes = []
++            y = y_min + AISLE_NODE_SPACING / 2
++            while y <= y_max:
++                node_id = f"{ca_id}_n{node_counter[0]}"
++                node_counter[0] += 1
++                ca_nodes.append(
++                    {
++                        "id": node_id,
++                        "x": round(cx, 3),
++                        "y": round(y, 3),
++                        "capacity": 1,
++                        "type": "aisle",
++                        "zone": zone,
++                    }
++                )
++                y += AISLE_NODE_SPACING
++            cross_aisles.append({"id": ca_id, "nodes": ca_nodes, "x": cx, "orientation": "vertical"})
++
++    # Place junctions at every spine x cross-aisle intersection
++    for spine in spines:
++        for ca in cross_aisles:
++            if spine["orientation"] == "vertical" and ca["orientation"] == "horizontal":
++                sx, cy = spine["x"], ca["y"]
++                junction_id = f"junction_{zone}_{int(round(sx))}_{int(round(cy))}"
++                junctions.append(
++                    {
++                        "id": junction_id,
++                        "x": round(sx, 3),
++                        "y": round(cy, 3),
++                        "capacity": 2,
++                        "type": "junction",
++                        "zone": zone,
++                    }
++                )
++            elif spine["orientation"] == "horizontal" and ca["orientation"] == "vertical":
++                cx, sy = ca["x"], spine["y"]
++                junction_id = f"junction_{zone}_{int(round(cx))}_{int(round(sy))}"
++                junctions.append(
++                    {
++                        "id": junction_id,
++                        "x": round(cx, 3),
++                        "y": round(sy, 3),
++                        "capacity": 2,
++                        "type": "junction",
++                        "zone": zone,
++                    }
++                )
++
++    return spines, cross_aisles, junctions
++
++
++def build_spine_edges(spines: list[dict]) -> list[dict]:
++    """Create edges between consecutive nodes along each spine."""
++    edges = []
++    for spine in spines:
++        nodes = spine["nodes"]
++        for i in range(len(nodes) - 1):
++            n1, n2 = nodes[i], nodes[i + 1]
++            weight = round(euclid(n1["x"], n1["y"], n2["x"], n2["y"]), 3)
++            key = "lock:edge:" + "_".join(sorted([n1["id"], n2["id"]]))
++            edges.append(
++                {
++                    "from": n1["id"],
++                    "to": n2["id"],
++                    "weight": weight,
++                    "key": key,
++                    "single_lane": True,
++                }
++            )
++    return edges
++
++
++def build_cross_aisle_edges(cross_aisles: list[dict]) -> list[dict]:
++    """Create edges between consecutive nodes along each cross-aisle."""
++    edges = []
++    for ca in cross_aisles:
++        nodes = ca["nodes"]
++        for i in range(len(nodes) - 1):
++            n1, n2 = nodes[i], nodes[i + 1]
++            weight = round(euclid(n1["x"], n1["y"], n2["x"], n2["y"]), 3)
++            key = "lock:edge:" + "_".join(sorted([n1["id"], n2["id"]]))
++            edges.append(
++                {
++                    "from": n1["id"],
++                    "to": n2["id"],
++                    "weight": weight,
++                    "key": key,
++                    "single_lane": False,
++                }
++            )
++    return edges
++
++
++def build_spine_to_cross_edges(
++    spines: list[dict], cross_aisles: list[dict], junctions: list[dict]
++) -> list[dict]:
++    """Connect spines to cross-aisles at every intersection.
++
++    At each spine x cross-aisle intersection:
++      1. Connect the nearest spine node to the junction (if present).
++      2. Connect the junction to the nearest cross-aisle node.
++      3. If no junction exists, connect the nearest spine node directly to the
++         nearest cross-aisle node.
++
++    This merges the spine network and cross-aisle network into one connected
++    component per zone.
++    """
++    edges = []
++    junction_by_pos = {(j["x"], j["y"]): j["id"] for j in junctions}
++
++    for spine in spines:
++        for ca in cross_aisles:
++            if spine["orientation"] == "vertical" and ca["orientation"] == "horizontal":
++                sx, cy = spine["x"], ca["y"]
++                best_spine = min(spine["nodes"], key=lambda n: abs(n["y"] - cy))
++                best_ca = min(ca["nodes"], key=lambda n: abs(n["x"] - sx))
++                junction_id = junction_by_pos.get((round(sx, 3), round(cy, 3)))
++
++                if junction_id:
++                    # Spine node -> junction
++                    w1 = round(euclid(best_spine["x"], best_spine["y"], sx, cy), 3)
++                    k1 = "lock:edge:" + "_".join(sorted([best_spine["id"], junction_id]))
++                    edges.append(
++                        {"from": best_spine["id"], "to": junction_id, "weight": w1, "key": k1, "single_lane": True}
++                    )
++                    # Junction -> cross-aisle node
++                    w2 = round(euclid(sx, cy, best_ca["x"], best_ca["y"]), 3)
++                    k2 = "lock:edge:" + "_".join(sorted([junction_id, best_ca["id"]]))
++                    edges.append(
++                        {"from": junction_id, "to": best_ca["id"], "weight": w2, "key": k2, "single_lane": True}
++                    )
++                else:
++                    # Direct spine -> cross-aisle connection
++                    w = round(euclid(best_spine["x"], best_spine["y"], best_ca["x"], best_ca["y"]), 3)
++                    k = "lock:edge:" + "_".join(sorted([best_spine["id"], best_ca["id"]]))
++                    edges.append(
++                        {"from": best_spine["id"], "to": best_ca["id"], "weight": w, "key": k, "single_lane": True}
++                    )
++
++            elif spine["orientation"] == "horizontal" and ca["orientation"] == "vertical":
++                cx, sy = ca["x"], spine["y"]
++                best_spine = min(spine["nodes"], key=lambda n: abs(n["x"] - cx))
++                best_ca = min(ca["nodes"], key=lambda n: abs(n["y"] - sy))
++                junction_id = junction_by_pos.get((round(cx, 3), round(sy, 3)))
++
++                if junction_id:
++                    w1 = round(euclid(best_spine["x"], best_spine["y"], cx, sy), 3)
++                    k1 = "lock:edge:" + "_".join(sorted([best_spine["id"], junction_id]))
++                    edges.append(
++                        {"from": best_spine["id"], "to": junction_id, "weight": w1, "key": k1, "single_lane": True}
++                    )
++                    w2 = round(euclid(cx, sy, best_ca["x"], best_ca["y"]), 3)
++                    k2 = "lock:edge:" + "_".join(sorted([junction_id, best_ca["id"]]))
++                    edges.append(
++                        {"from": junction_id, "to": best_ca["id"], "weight": w2, "key": k2, "single_lane": True}
++                    )
++                else:
++                    w = round(euclid(best_spine["x"], best_spine["y"], best_ca["x"], best_ca["y"]), 3)
++                    k = "lock:edge:" + "_".join(sorted([best_spine["id"], best_ca["id"]]))
++                    edges.append(
++                        {"from": best_spine["id"], "to": best_ca["id"], "weight": w, "key": k, "single_lane": True}
++                    )
++    return edges
++
++
++def build_waypoint_spurs(
++    waypoints: list[dict],
++    spines: list[dict],
++    cross_aisles: list[dict],
++    junctions: list[dict],
++) -> list[dict]:
++    """Connect each waypoint as a spur edge to its nearest navigable node."""
++    edges = []
++
++    # Collect all navigable corridor nodes (spine + cross-aisle + junction)
++    all_nodes = []
++    for spine in spines:
++        all_nodes.extend(spine["nodes"])
++    for ca in cross_aisles:
++        all_nodes.extend(ca["nodes"])
++    all_nodes.extend(junctions)
++
++    for wp in waypoints:
++        best = None
++        best_dist = float("inf")
++        for n in all_nodes:
++            dist = euclid(wp["x"], wp["y"], n["x"], n["y"])
++            if dist < best_dist:
++                best_dist = dist
++                best = n
++        if best:
++            weight = round(euclid(wp["x"], wp["y"], best["x"], best["y"]) * SPUR_COST_FACTOR, 3)
++            key = "lock:edge:" + "_".join(sorted([wp["name"], best["id"]]))
++            edges.append(
++                {
++                    "from": wp["name"],
++                    "to": best["id"],
++                    "weight": weight,
++                    "key": key,
++                    "single_lane": True,
++                }
++            )
++    return edges
++
++
++def build_inter_zone_edges(
++    all_spines: dict[str, list[dict]],
++    all_cross_aisles: dict[str, list[dict]],
++    zones: list[str],
++    node_counter: list[int],
++) -> tuple[list[dict], list[dict]]:
++    """Create edges connecting adjacent zones together.
++
++    Connects zone boundary cross-aisle nodes between neighboring zones so
++    robots can travel from one zone to another.
++    """
++    edges = []
++    new_nodes = []
++
++    # Zone adjacency: which zones share a boundary
++    # A (bottom-left) <-> B (bottom-right): horizontal connection
++    # A (bottom-left) <-> D (top-left): vertical connection
++    # B (bottom-right) <-> C (top-right): vertical connection
++    # D (top-left) <-> C (top-right): horizontal connection
++    adjacency = [
++        ("A", "B", "horizontal"),
++        ("A", "D", "vertical"),
++        ("B", "C", "vertical"),
++        ("D", "C", "horizontal"),
++    ]
++
++    for z1, z2, direction in adjacency:
++        if z1 not in all_cross_aisles or z2 not in all_cross_aisles:
++            continue
++        c1 = all_cross_aisles[z1]
++        c2 = all_cross_aisles[z2]
++
++        if direction == "horizontal":
++            # z1 is left of z2; connect rightmost cross-ailse of z1 to leftmost of z2
++            # Find cross-aisles near the zone boundary
++            ca1 = max(c1, key=lambda c: c.get("x", 0)) if c1 else None
++            ca2 = min(c2, key=lambda c: c.get("x", 0)) if c2 else None
++        else:
++            # z1 is below z2; connect topmost cross-aisle of z1 to bottommost of z2
++            ca1 = max(c1, key=lambda c: c.get("y", 0)) if c1 else None
++            ca2 = min(c2, key=lambda c: c.get("y", 0)) if c2 else None
++
++        if ca1 is None or ca2 is None:
++            continue
++
++        # Pick the node on each cross-aisle closest to the zone boundary
++        n1 = ca1["nodes"][0] if ca1["nodes"] else None
++        n2 = ca2["nodes"][0] if ca2["nodes"] else None
++        if n1 is None or n2 is None:
++            continue
++
++        weight = round(euclid(n1["x"], n1["y"], n2["x"], n2["y"]), 3)
++        key = "lock:edge:" + "_".join(sorted([n1["id"], n2["id"]]))
++        edges.append(
++            {
++                "from": n1["id"],
++                "to": n2["id"],
++                "weight": weight,
++                "key": key,
++                "single_lane": False,
++            }
++        )
++
++    return edges, new_nodes
++
++
++# ---------------------------------------------------------------------------
++# Graph assembly & output
++# ---------------------------------------------------------------------------
++
++
++def build_graph(racks: list[dict], waypoints: list[dict]) -> dict:
++    """Build the full topological graph for all zones."""
++    detect_zone_orientations(racks)
++    zones = sorted({r["zone"] for r in racks})
++    node_counter = [0]
++
++    all_spines: dict[str, list[dict]] = {}
++    all_cross_aisles: dict[str, list[dict]] = {}
++    all_junctions: list[dict] = []
++    all_edges: list[dict] = []
++    all_nodes: dict[str, dict] = {}
++
++    # Build per-zone graphs
++    for zone in zones:
++        zr = [r for r in racks if r["zone"] == zone]
++        spines, cross_aisles, junctions = build_zone_graph(zr, zone, node_counter)
++        all_spines[zone] = spines
++        all_cross_aisles[zone] = cross_aisles
++        all_junctions.extend(junctions)
++
++        # Register spine and cross-aisle nodes
++        for spine in spines:
++            for n in spine["nodes"]:
++                all_nodes[n["id"]] = {
++                    "x": n["x"],
++                    "y": n["y"],
++                    "capacity": n["capacity"],
++                    "type": n["type"],
++                    "zone": n["zone"],
++                }
++        for ca in cross_aisles:
++            for n in ca["nodes"]:
++                all_nodes[n["id"]] = {
++                    "x": n["x"],
++                    "y": n["y"],
++                    "capacity": n["capacity"],
++                    "type": n["type"],
++                    "zone": n["zone"],
++                }
++        for j in junctions:
++            all_nodes[j["id"]] = {
++                "x": j["x"],
++                "y": j["y"],
++                "capacity": j["capacity"],
++                "type": j["type"],
++                "zone": j["zone"],
++            }
++
++        # Intra-zone edges
++        all_edges.extend(build_spine_edges(spines))
++        all_edges.extend(build_cross_aisle_edges(cross_aisles))
++        all_edges.extend(build_spine_to_cross_edges(spines, cross_aisles, junctions))
++
++    # Inter-zone edges
++    inter_edges, _ = build_inter_zone_edges(
++        all_spines, all_cross_aisles, zones, node_counter
++    )
++    all_edges.extend(inter_edges)
++
++    # Waypoint spur edges (all types: box, dock, home, truck, rack, zone_*)
++    waypoint_edges = build_waypoint_spurs(
++        waypoints,
++        [s for spines in all_spines.values() for s in spines],
++        [ca for cas in all_cross_aisles.values() for ca in cas],
++        all_junctions,
++    )
++    all_edges.extend(waypoint_edges)
++
++    # Register waypoint nodes
++    for wp in waypoints:
++        all_nodes[wp["name"]] = {
++            "x": wp["x"],
++            "y": wp["y"],
++            "capacity": 1,
++            "type": wp["kind"],
++            "zone": wp["zone"],
++            "label": wp["label"],
++        }
++
++    return {"nodes": all_nodes, "edges": all_edges}
++
++
++def write_graph(graph: dict, path: str) -> None:
++    os.makedirs(os.path.dirname(path), exist_ok=True)
++    with open(path, "w") as fh:
++        json.dump(graph, fh, indent=2, sort_keys=True)
++    junction_count = sum(1 for n in graph["nodes"].values() if n["type"] == "junction")
++    aisle_count = sum(1 for n in graph["nodes"].values() if n["type"] == "aisle")
++    waypoint_count = sum(1 for n in graph["nodes"].values() if n["type"] not in ("aisle", "junction"))
++    print(
++        f"Wrote {len(graph['nodes'])} nodes "
++        f"({aisle_count} aisle, {junction_count} junction, {waypoint_count} waypoint) "
++        f"and {len(graph['edges'])} edges to {path}"
++    )
++
++
++# ---------------------------------------------------------------------------
++# Main
++# ---------------------------------------------------------------------------
++
++
++def main() -> None:
++    semantic = load_semantic(SEMANTIC_PATH)
++    waypoints_data = load_waypoints(WAYPOINTS_PATH)
++
++    racks = extract_racks(semantic)
++    waypoints = extract_waypoints(waypoints_data)
++
++    print(f"Parsed {len(racks)} racks and {len(waypoints)} waypoints")
++
++    graph = build_graph(racks, waypoints)
++    print(f"Zone orientations: {dict(ZONE_ORIENTATION)}")
++    write_graph(graph, OUTPUT_PATH)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/Sim/ros_ws/src/warehouse_navigation/scripts/generate_waypoints.py b/Sim/ros_ws/src/warehouse_navigation/scripts/generate_waypoints.py
+index 1e1c961..857cf9f 100755
+--- a/Sim/ros_ws/src/warehouse_navigation/scripts/generate_waypoints.py
++++ b/Sim/ros_ws/src/warehouse_navigation/scripts/generate_waypoints.py
+@@ -52,8 +52,8 @@ MAX_DISTANCE = 3.0               # how far from the thing the stand-off point ma
+ FIXED_PLACES = {
+     'home': (*HOME, 'home', 'open floor near the start'),
+     'home_husky1': (-1.5, 2.0, 0.0, 'home', 'start pose of husky1'),
+-    'home_husky2': (-1.5, 4.0, 0.0, 'home', 'start pose of husky2'),
+-    'home_jackal1': (-5.5, 4.0, 0.0, 'home', 'start pose of jackal1'),
++    'home_mir1': (-1.5, 4.0, 0.0, 'home', 'start pose of mir1'),
++    'home_jackal1': (4.0, 7.5, 0.0, 'home', 'start pose of jackal1'),
+     'packing_station_1': (9.0, 10.5, 0.0, 'station', 'packing station 1 (floor point, no model)'),
+     # heading: the way robots arrive (from the dock entrance at about (-0.84, 20.25)), so they need not turn
+     # on the spot next to the dock walls (with 1.57, north, husky2 stalled 0.4 m short turning)
+@@ -63,6 +63,15 @@ FIXED_PLACES = {
+     # room, away from the Huskies' start places and routes
+     'jackal_drop_1': (-6.04, -0.30, 0.0, 'drop', 'Jackal drop place, south of its start'),
+     'jackal_drop_2': (-4.84, 8.95, 0.0, 'drop', 'Jackal drop place, north of its start'),
++    # Peter's conveyor demo (runFleetConveyorDemo.sh): a robot backs up to the belt (rear facing it) and
++    # pick.py --place --on-conveyor puts the box on the moving belt; then it waits in a lineup slot.
++    # The sixth value is distance_to_target: how far the belt is from the place.
++    'conveyor_west': (-2.85, 27.2, 3.14, 'dock', 'west side of shipping dock conveyor (rear facing belt)', 0.95),
++    'conveyor_east': (0.2, 27.8, 0.0, 'dock', 'east side of shipping dock conveyor (rear facing belt)', 0.95),
++    'conveyor_south': (-1.34, 24.25, -1.57, 'dock', 'south end of shipping dock conveyor (rear facing belt)', 0.9),
++    'conveyor_lineup_1': (1.6, 24.4, 3.14, 'dock', 'post-delivery lineup slot 1 next to shipping dock conveyor'),
++    'conveyor_lineup_2': (1.6, 26.0, 3.14, 'dock', 'post-delivery lineup slot 2 next to shipping dock conveyor'),
++    'conveyor_lineup_3': (1.6, 27.5, 3.14, 'dock', 'post-delivery lineup slot 3 next to shipping dock conveyor'),
+ }
+ 
+ 
+@@ -187,7 +196,13 @@ def main():
+                 break
+         else:
+             no_spot.append(e['label'])
+-    with open(os.path.join(PKG, 'config', 'shelf_easy_boxes.yaml'), 'w') as f:
++    easy_path = os.path.join(PKG, 'config', 'shelf_easy_boxes.yaml')
++    # Peter keeps this list by hand since dd6b88b (it matches the dynamic boxes of his world): rewrite it only while
++    # it is still this script's own output
++    hand_made = os.path.exists(easy_path) and not open(easy_path).readline().startswith('# Generated by')
++    if hand_made:
++        print('config/shelf_easy_boxes.yaml is kept as it is (edited by hand)')
++    with open(os.devnull if hand_made else easy_path, 'w') as f:
+         f.write('# Generated by scripts/generate_waypoints.py; do not edit by hand.\n'
+                 '# Boxes on rack shelves the robots pick (front-face grip, pulled straight out; warehouse_gripper pick.py).\n'
+                 '# husky1 (UR10e) and husky2 (UR5e): level 2, boxes up to 4 kg, 0.6 m wide.  jackal1 (UR3e): level 1, 2 kg boxes.\n'
+@@ -195,17 +210,17 @@ def main():
+                 '# (config/waypoints.yaml), then: pick.py <box> --robot <robot>\n')
+         yaml.safe_dump({k: sorted(v, key=lambda b: b['box']) for k, v in easy.items()}, f, sort_keys=False,
+                        default_flow_style=None, width=200)
+-    print('easy shelf boxes: ' + ', '.join(f'{k} {len(v)}' for k, v in easy.items()))
++    print(('kept by hand; this script found ' if hand_made else 'easy shelf boxes: ') + ', '.join(f'{k} {len(v)}' for k, v in easy.items()))
+     print(f'{len(racks)} racks written to config/racks.yaml; shelf places per level: {dict(sorted(shelf_levels.items()))}; '
+           f'{len(no_spot)} boxes on shelves with no place in front: {no_spot[:10]}')
+ 
+     # Fixed places: written as given; clearance is the measured distance to the nearest obstacle.
+     # A warning if a Husky could not get there from home (too close to obstacles or walled off).
+     obstacle_xs, obstacle_ys = gm.xy(*np.nonzero(gm.occupied))
+-    for name, (x, y, yaw, kind, info) in FIXED_PLACES.items():
++    for name, (x, y, yaw, kind, info, *target) in FIXED_PLACES.items():
+         room = float(np.min(np.hypot(obstacle_xs - x, obstacle_ys - y)))
+         entries[name] = {'x': x, 'y': y, 'yaw': yaw, 'kind': kind, 'clearance': math.floor(room * 100) / 100,
+-                         'distance_to_target': 0.0, 'description': info}
++                         'distance_to_target': target[0] if target else 0.0, 'description': info}
+         if not reach[gm.cell(x, y)]:
+             print(f'WARNING: {name} ({x}, {y}) is not reachable for a Husky from home '
+                   f'({room:.2f} m from the nearest obstacle)')
+diff --git a/Sim/ros_ws/src/warehouse_navigation/scripts/heartbeat_publisher.py b/Sim/ros_ws/src/warehouse_navigation/scripts/heartbeat_publisher.py
+new file mode 100755
+index 0000000..6d46ad8
+--- /dev/null
++++ b/Sim/ros_ws/src/warehouse_navigation/scripts/heartbeat_publisher.py
+@@ -0,0 +1,166 @@
++#!/usr/bin/env python3
++"""Publish the robot's simulation-time heartbeat at 1 Hz.
++
++Phase 5: one `std_msgs/msg/Header` per second on /{namespace}/heartbeat:
++  * ``stamp``    = the current SIMULATION timestamp (Gazebo /clock, via
++                   use_sim_time) - the orchestrator's liveness monitor checks
++                   timeouts against this, never the wall clock, so a slow
++                   real-time factor cannot produce false "robot is dead"
++                   positives;
++  * ``frame_id`` = the topological node ID nearest to the robot's AMCL pose
++                   (nearest node of backend/data/topo_graph.json; empty string
++                   until a pose arrives or while the graph file is missing).
++
++The AMCL pose (x, y, yaw) itself is published by AMCL on /{namespace}/amcl_pose
++(PoseWithCovarianceStamped); the orchestrator subscribes to that topic in
++parallel (rosbridge_client.py) for continuous pose and 0.5 m junction-arrival
++detection. The heartbeat only adds the simulation timestamp and the grounded
++node ID - exactly what the Header can carry.
++
++The node subscribes to the relative topic amcl_pose and publishes the relative
++topic heartbeat: run it under the robot's namespace (namespace:=husky1) so both
++resolve to /husky1/amcl_pose and /husky1/heartbeat.
++
++The topological graph is loaded once at start-up from (in order):
++  1. the ``topo_graph_path`` ROS parameter (absolute path; set by
++     multi_robot.launch.py),
++  2. the CYBERSCAPE_TOPO_GRAPH environment variable,
++  3. <project root>/backend/data/topo_graph.json, found relative to this
++     script (with colcon --symlink-install, __file__ is the source copy).
++
++Usage (inside the container, after multi_robot.launch.py or manually):
++  ros2 run warehouse_navigation heartbeat_publisher.py --ros-args -r __ns:=/husky1
++"""
++import json
++import math
++import os
++
++import rclpy
++from geometry_msgs.msg import PoseWithCovarianceStamped
++from rclpy.node import Node
++from rclpy.qos import QoSProfile, ReliabilityPolicy
++from std_msgs.msg import Header
++
++DEFAULT_RATE = 1.0
++UNKNOWN_NODE = ""
++
++
++def yaw_from_quaternion(q) -> float:
++    """Yaw (rad) of a geometry_msgs quaternion (x, y, z, w)."""
++    return math.atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z))
++
++
++def default_topo_graph_path() -> str:
++    """<project root>/backend/data/topo_graph.json, from this script's location.
++
++    Walks up from scripts/heartbeat_publisher.py until a directory holding
++    backend/data/topo_graph.json is found (the project root is five levels
++    above this script; with colcon --symlink-install, __file__ resolves to the
++    source copy, so this works from the install space too). Empty string when
++    no ancestor has the file - the launch file's topo_graph_path argument or
++    CYBERSCAPE_TOPO_GRAPH is the way to point at it in that case.
++    """
++    directory = os.path.dirname(os.path.realpath(__file__))
++    for _ in range(8):
++        candidate = os.path.join(directory, "backend", "data", "topo_graph.json")
++        if os.path.isfile(candidate):
++            return candidate
++        parent = os.path.dirname(directory)
++        if parent == directory:
++            break
++        directory = parent
++    return ""
++
++
++def load_topo_nodes(path: str) -> list[tuple[str, float, float]]:
++    """[(node_id, x, y)] of the topological graph, or [] if the file is missing."""
++    try:
++        with open(path, "r") as fh:
++            data = json.load(fh)
++    except (OSError, ValueError):
++        return []
++    nodes = data.get("nodes", {})
++    out = []
++    for node_id, node in nodes.items():
++        try:
++            out.append((str(node_id), float(node["x"]), float(node["y"])))
++        except (KeyError, TypeError, ValueError):
++            continue
++    return out
++
++
++def nearest_node(nodes: list[tuple[str, float, float]], x: float, y: float) -> str:
++    """Node ID of the graph node closest to (x, y) by straight-line distance."""
++    best, best_d = UNKNOWN_NODE, None
++    for node_id, nx, ny in nodes:
++        d = (nx - x) ** 2 + (ny - y) ** 2
++        if best_d is None or d < best_d:
++            best, best_d = node_id, d
++    return best
++
++
++class HeartbeatPublisher(Node):
++    """1 Hz std_msgs/Header heartbeat with sim time and nearest topo node."""
++
++    def __init__(self):
++        super().__init__("heartbeat_publisher")
++        self.declare_parameter("topo_graph_path", "")
++        self.declare_parameter("rate", DEFAULT_RATE)
++        self.declare_parameter("pose_topic", "amcl_pose")
++        self.declare_parameter("heartbeat_topic", "heartbeat")
++
++        path = str(self.get_parameter("topo_graph_path").value) or ""
++        if not path:
++            path = os.environ.get("CYBERSCAPE_TOPO_GRAPH", "") or default_topo_graph_path()
++        self.topo_nodes = load_topo_nodes(path)
++        if not self.topo_nodes:
++            self.get_logger().warning(
++                f"topological graph not loaded from {path!r}: heartbeat frame_id stays "
++                "empty until the graph file exists (generate_topo_graph.py)"
++            )
++        else:
++            self.get_logger().info(f"nearest-node source: {path} ({len(self.topo_nodes)} nodes)")
++
++        self.pose = None  # (x, y, yaw) of the last AMCL pose
++        # AMCL latches amcl_pose (transient local); a volatile subscriber is
++        # compatible with that and with a plain publisher either way.
++        self.create_subscription(
++            PoseWithCovarianceStamped, str(self.get_parameter("pose_topic").value),
++            self._on_pose, QoSProfile(depth=1, reliability=ReliabilityPolicy.RELIABLE),
++        )
++        self.pub = self.create_publisher(Header, str(self.get_parameter("heartbeat_topic").value), 10)
++        rate = float(self.get_parameter("rate").value) or DEFAULT_RATE
++        self.create_timer(1.0 / rate, self._publish_heartbeat)
++
++    # ---------------------------------------------------------------- inputs
++    def _on_pose(self, msg: PoseWithCovarianceStamped) -> None:
++        p = msg.pose.pose.position
++        q = msg.pose.pose.orientation
++        self.pose = (p.x, p.y, yaw_from_quaternion(q))
++
++    # ---------------------------------------------------------------- output
++    def _publish_heartbeat(self) -> None:
++        header = Header()
++        # Sim time: use_sim_time makes the node clock follow Gazebo /clock.
++        header.stamp = self.get_clock().now().to_msg()
++        header.frame_id = (
++            nearest_node(self.topo_nodes, self.pose[0], self.pose[1]) if self.pose else UNKNOWN_NODE
++        )
++        self.pub.publish(header)
++
++
++def main(args=None):
++    rclpy.init(args=args)
++    node = HeartbeatPublisher()
++    try:
++        rclpy.spin(node)
++    except KeyboardInterrupt:
++        pass
++    finally:
++        node.destroy_node()
++        if rclpy.ok():
++            rclpy.shutdown()
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/Sim/ros_ws/src/warehouse_navigation/scripts/other_robots.py b/Sim/ros_ws/src/warehouse_navigation/scripts/other_robots.py
+index 4705ee5..26e24f9 100755
+--- a/Sim/ros_ws/src/warehouse_navigation/scripts/other_robots.py
++++ b/Sim/ros_ws/src/warehouse_navigation/scripts/other_robots.py
+@@ -81,6 +81,7 @@ class OtherRobot:
+                                  self._on_footprint, 5)
+ 
+     def _on_tf(self, msg, static):
++        relay = getattr(self.node, 'relay_on', False)   # traffic_guard.py reuses this class: it never relays
+         relayed = []
+         for t in msg.transforms:
+             if '/' in t.header.frame_id or '/' in t.child_frame_id:
+@@ -89,12 +90,14 @@ class OtherRobot:
+                 self.tf.set_transform_static(t, 'other_robots')
+             else:
+                 self.tf.set_transform(t, 'other_robots')
++            if not relay:
++                continue
+             rt = deepcopy(t)
+             if rt.header.frame_id != 'map':
+                 rt.header.frame_id = f'{self.name}/{rt.header.frame_id}'
+             rt.child_frame_id = f'{self.name}/{rt.child_frame_id}'
+             relayed.append(rt)
+-        if relayed and hasattr(self.node, 'relay_tf'):
++        if relayed:
+             self.node.relay_tf(relayed, static)
+ 
+     def _on_footprint(self, msg):
+@@ -126,6 +129,11 @@ class OtherRobotsScan(Node):
+         super().__init__('other_robots',
+                          parameter_overrides=[rclpy.parameter.Parameter('use_sim_time', value=True)])
+         self.me = self.get_namespace().strip('/')
++        # Relaying the other robots' TF into this robot's tree is only for RViz (it draws their models). Off by
++        # default: it costs a lot, every robot's /<name>/tf then carries every other robot's frames too and each
++        # other_robots and traffic_guard node decodes all of them (load 22 on 16 threads). The name labels
++        # (other_robots_markers) still show. To draw the models, start the node with -p relay_tf:=true
++        self.relay_on = bool(self.declare_parameter('relay_tf', False).value)
+         self.tf = Buffer()
+         self.tf_listener = TransformListener(self.tf, self)   # /tf, remapped by the launch file to this robot's tree
+         self.others = {}
+diff --git a/Sim/ros_ws/src/warehouse_navigation/scripts/turn_boost.py b/Sim/ros_ws/src/warehouse_navigation/scripts/turn_boost.py
+new file mode 100755
+index 0000000..b754ad5
+--- /dev/null
++++ b/Sim/ros_ws/src/warehouse_navigation/scripts/turn_boost.py
+@@ -0,0 +1,44 @@
++#!/usr/bin/env python3
++"""Jackal and MiR: lift a slow turn on the spot to min_turn (navigation.launch.py puts this node between the controller
++and behaviors, which publish cmd_vel_turn, and the collision monitor, which reads cmd_vel_raw).
++
++In Gazebo the Jackal's skid-steer wheels do not turn it on the spot at 0.5 rad/s, and above that they turn it at
++about 30 % of the command (2026-12-14, in open floor: 0.6 -> 0.14 rad/s, 0.8 -> 0.22, 1.2 -> 0.39). Nav2's MPPI
++asks for about 0.5 rad/s to turn to the goal heading, so jackal1 stood 3 cm from its goal, facing 0.85 rad off,
++until the progress checker aborted the drive (S9, S9b). Driving forward it turns fine: only commands with
++|vx| < max_forward change, and only turns between min_command and min_turn (a near-zero turn stays zero).
++
++The MiR (0.35 rad/s from 0.04) does follow a slow turn, but with its UR10e it slides sideways meanwhile: asked for
++0.08 rad/s at a goal, it slid off the spot before it faced the right way, drove back and began again, for minutes
++(2026-12-15, D-006 and the dock: 150 s without arriving). A quicker turn ends before it has slid far.
++"""
++import math
++
++import rclpy
++from geometry_msgs.msg import Twist
++from rclpy.node import Node
++
++
++class TurnBoost(Node):
++    def __init__(self):
++        super().__init__('turn_boost')
++        self.min_turn = self.declare_parameter('min_turn', 0.8).value
++        self.min_command = self.declare_parameter('min_command', 0.1).value
++        self.max_forward = self.declare_parameter('max_forward', 0.05).value
++        self.pub = self.create_publisher(Twist, 'cmd_vel_raw', 10)
++        self.create_subscription(Twist, 'cmd_vel_turn', self.relay, 10)
++
++    def relay(self, msg):
++        turn = msg.angular.z
++        if abs(msg.linear.x) < self.max_forward and self.min_command <= abs(turn) < self.min_turn:
++            msg.angular.z = math.copysign(self.min_turn, turn)
++        self.pub.publish(msg)
++
++
++def main():
++    rclpy.init()
++    rclpy.spin(TurnBoost())
++
++
++if __name__ == '__main__':
++    main()
+diff --git a/Sim/ros_ws/src/warehouse_navigation/scripts/unstick.py b/Sim/ros_ws/src/warehouse_navigation/scripts/unstick.py
+new file mode 100755
+index 0000000..22a0453
+--- /dev/null
++++ b/Sim/ros_ws/src/warehouse_navigation/scripts/unstick.py
+@@ -0,0 +1,77 @@
++#!/usr/bin/env python3
++"""Get a stuck robot going again, for the backend (C7 US3): clear its Nav2 costmaps, then, if it stands inside
++the planner's keep-out zone near a wall or rack, drive it slowly to free space (RobotNavigator.escape_to_free_space,
++the same move go_to.py makes between its tries). The backend then sends its drive again.
++
++  ros2 run warehouse_navigation unstick.py --robot jackal1
++
++Prints one JSON line: {"status": "RECOVERED" | "NOT_RECOVERED", "cleared": [...], "escaped": bool | null,
++"moved_m": float, "error": str}. escaped is null when the robot was already in free space.
++"""
++import argparse
++import json
++import math
++
++import rclpy
++from nav2_msgs.srv import ClearEntireCostmap
++from rclpy.node import Node
++
++from warehouse_nav.navigator import RobotNavigator
++
++COSTMAPS = ('global_costmap/clear_entirely_global_costmap', 'local_costmap/clear_entirely_local_costmap')
++
++
++def clear_costmaps(robot):
++    """Both costmaps cleared through their services, on a node of its own (the navigator's executor must not get
++    new clients once it runs). Returns the ones that answered."""
++    node = Node('unstick_costmaps', namespace=robot)
++    cleared = []
++    for name in COSTMAPS:
++        client = node.create_client(ClearEntireCostmap, name)
++        if not client.wait_for_service(timeout_sec=5.0):
++            continue
++        future = client.call_async(ClearEntireCostmap.Request())
++        rclpy.spin_until_future_complete(node, future, timeout_sec=10.0)
++        if future.done():
++            cleared.append(name.split('/')[0])
++    node.destroy_node()
++    return cleared
++
++
++def main():
++    ap = argparse.ArgumentParser()
++    ap.add_argument('--robot', default='husky1')
++    ap.add_argument('--seconds', type=float, default=40.0, help='longest drive to free space')
++    args = ap.parse_args()
++    rclpy.init()
++    out = {'status': 'NOT_RECOVERED', 'cleared': [], 'escaped': None, 'moved_m': 0.0, 'error': ''}
++    nav = None
++    try:
++        out['cleared'] = clear_costmaps(args.robot)
++        nav = RobotNavigator(namespace=args.robot)
++        if not nav.wait_until_ready(timeout=60.0):
++            out['error'] = 'Nav2, the map or the robot position is not available'
++            return 2
++        start = nav.pose(2.0)
++        if start is not None and nav.in_keep_out(start):
++            nav.brake(False)
++            out['escaped'] = nav.escape_to_free_space(max_seconds=args.seconds)
++            if nav.holding or nav.carrying_behind():
++                nav.brake(True, park=True)
++        end = nav.pose(2.0)
++        if start is not None and end is not None:
++            out['moved_m'] = round(math.dist(start[:2], end[:2]), 2)
++        ok = bool(out['cleared']) and out['escaped'] is not False
++        out['status'] = 'RECOVERED' if ok else 'NOT_RECOVERED'
++        if not ok:
++            out['error'] = 'still inside the keep-out zone' if out['escaped'] is False else 'no costmap answered'
++        return 0 if ok else 1
++    finally:
++        print(json.dumps(out), flush=True)
++        if nav is not None:
++            nav.shutdown()
++        rclpy.try_shutdown()
++
++
++if __name__ == '__main__':
++    raise SystemExit(main())
+diff --git a/Sim/ros_ws/src/warehouse_navigation/test/smoke_mixed_fleet.py b/Sim/ros_ws/src/warehouse_navigation/test/smoke_mixed_fleet.py
+new file mode 100644
+index 0000000..6e54e5f
+--- /dev/null
++++ b/Sim/ros_ws/src/warehouse_navigation/test/smoke_mixed_fleet.py
+@@ -0,0 +1,224 @@
++"""Check the three-robot fleet with its arms, then drive all three concurrently in one Gazebo run.
++
++Run from the project root with the backend dependencies installed:
++
++    PYTHONPATH=backend/src python3 Sim/ros_ws/src/warehouse_navigation/test/smoke_mixed_fleet.py
++
++Launch the fleet first with multi_robot.launch.py at its defaults (robots husky1,mir1,jackal1 with arms
++husky1:ur10e,mir1:ur10e,jackal1:ur3e). Before any robot moves, the test requires, for every robot:
++  1. the arm in its robot_description is the expected one (UR meshes of that type),
++  2. its velocity controller and its arm_controller are active,
++  3. its arm has reached the travel (folded) pose.
++Then it sends one Nav2 goal to each robot at once and checks Gazebo ground truth.
++Use --url if rosbridge is exposed on a different host or port.
++
++With --checks-only it stops after the three checks, prints "PASS: fleet ready (checks only)" and sends no goal
++(the C1b acceptance runner uses this before an API mission, so the robots stay at their spawn poses):
++
++    PYTHONPATH=backend/src python3 Sim/ros_ws/src/warehouse_navigation/test/smoke_mixed_fleet.py --checks-only
++"""
++
++import argparse
++import asyncio
++import json
++import math
++
++import websockets
++from stores.ros.RosBridgeStore import RosBridgeStore, build_subscribe
++
++# Short, clear drives straight ahead from the default spawn poses.
++GOALS = {'husky1': (-0.60, 2.0), 'mir1': (-0.60, 4.0), 'jackal1': (4.90, 7.5)}
++TARGET_TOLERANCE_M = 0.55
++# Half the 0.9 m drive: a robot that arrives within TARGET_TOLERANCE_M may have moved only 0.35 m, and the MiR
++# stops early (0.51-0.56 m moved on 2026-12-12/13), so 0.55 failed it about every other run
++MIN_TRAVEL_M = 0.45
++
++# multi_robot.launch.py DEFAULT_ARMS
++EXPECTED_ARMS = {'husky1': 'ur10e', 'mir1': 'ur10e', 'jackal1': 'ur3e'}
++ARM_TYPES = ('ur3e', 'ur5e', 'ur10e')
++# warehouse_husky scripts/arm_pose.py POSES['travel'] (the launch files fold every arm into it)
++ARM_JOINTS = ['arm_shoulder_pan_joint', 'arm_shoulder_lift_joint', 'arm_elbow_joint',
++              'arm_wrist_1_joint', 'arm_wrist_2_joint', 'arm_wrist_3_joint']
++TRAVEL_POSE = [3.14, -3.14, 3.0, 2.094, -2.094, 1.571]
++FOLD_TOLERANCE_RAD = 0.15
++CONTROLLER_TIMEOUT_S = 60
++FOLD_TIMEOUT_S = 180     # real seconds: Gazebo can run far below real time while the warehouse settles
++
++
++def angle_error(a, b):
++    return abs(math.atan2(math.sin(a - b), math.cos(a - b)))
++
++
++def arm_in_description(urdf):
++    """The UR type whose meshes the robot_description uses, or None (no arm, or more than one type)."""
++    found = {arm for arm in ARM_TYPES if f'meshes/{arm}/' in urdf}
++    return found.pop() if len(found) == 1 else None
++
++
++class Telemetry:
++    """Reads one rosbridge socket: ground-truth positions, arm joint angles and service responses."""
++
++    def __init__(self, socket):
++        self.socket = socket
++        self.positions = {}
++        self.arm_joints = {}
++        self.pending = {}
++        self.next_id = 0
++
++    async def read(self):
++        async for message in self.socket:
++            event = json.loads(message)
++            if event.get('op') == 'publish':
++                parts = event['topic'].split('/')
++                robot, topic = parts[1], '/'.join(parts[2:])
++                if topic == 'joint_states':
++                    named = dict(zip(event['msg']['name'], event['msg']['position']))
++                    if all(joint in named for joint in ARM_JOINTS):
++                        self.arm_joints[robot] = [named[joint] for joint in ARM_JOINTS]
++                else:
++                    point = event['msg']['pose']['pose']['position']
++                    self.positions[robot] = (point['x'], point['y'])
++            elif event.get('op') == 'service_response':
++                response = self.pending.pop(event.get('id'), None)
++                if response is not None and not response.done():
++                    response.set_result(event)
++
++    async def call(self, service, args, timeout=10):
++        self.next_id += 1
++        call_id = f'smoke_{self.next_id}'
++        response = asyncio.get_running_loop().create_future()
++        self.pending[call_id] = response
++        await self.socket.send(json.dumps({'op': 'call_service', 'id': call_id, 'service': service, 'args': args}))
++        try:
++            return await asyncio.wait_for(response, timeout)
++        finally:
++            self.pending.pop(call_id, None)
++
++
++async def verify_arm_types(telemetry):
++    """Every robot's robot_description carries the expected UR arm."""
++    found = {}
++    for robot in GOALS:
++        event = await telemetry.call(f'/{robot}/robot_state_publisher/get_parameters',
++                                     {'names': ['robot_description']})
++        values = event.get('values', {}).get('values', [])
++        found[robot] = arm_in_description(values[0].get('string_value', '')) if values else None
++    if found != EXPECTED_ARMS:
++        raise AssertionError(f'Expected arms {EXPECTED_ARMS}; robot_description has {found}')
++    print(f'arms: {found}')
++
++
++async def verify_controllers(telemetry):
++    """Every robot's velocity controller and arm_controller are active."""
++    expected = {robot: (f'{robot.rstrip("0123456789")}_velocity_controller', 'arm_controller') for robot in GOALS}
++    states = {}
++
++    async def wait_for_controllers():
++        for robot, names in expected.items():
++            while True:
++                event = await telemetry.call(f'/{robot}/controller_manager/list_controllers', {})
++                controllers = event.get('values', {}).get('controller', [])
++                states[robot] = {c['name']: c['state'] for c in controllers}
++                if all(states[robot].get(name) == 'active' for name in names):
++                    break
++                await asyncio.sleep(1)
++
++    try:
++        await asyncio.wait_for(wait_for_controllers(), timeout=CONTROLLER_TIMEOUT_S)
++    except asyncio.TimeoutError as exc:
++        raise AssertionError(f'Expected active controllers {expected}; got {states}') from exc
++    print(f'controllers active: {sorted(expected)}')
++
++
++async def verify_arms_folded(telemetry):
++    """Every arm has reached the travel pose before anything drives."""
++    def error(robot):
++        joints = telemetry.arm_joints.get(robot)
++        return None if joints is None else max(map(angle_error, joints, TRAVEL_POSE))
++
++    async def wait_for_fold():
++        while not all(error(robot) is not None and error(robot) <= FOLD_TOLERANCE_RAD for robot in GOALS):
++            await asyncio.sleep(0.5)
++
++    try:
++        await asyncio.wait_for(wait_for_fold(), timeout=FOLD_TIMEOUT_S)
++    except asyncio.TimeoutError as exc:
++        errors = {robot: error(robot) for robot in GOALS}
++        raise AssertionError(f'Arms not in the travel pose (max joint error, rad): {errors}') from exc
++    print('arms folded: ' + ', '.join(f'{robot} {error(robot):.3f} rad' for robot in GOALS))
++
++
++async def smoke_test(url, checks_only=False):
++    first_heartbeat = {}
++    advancing = set()
++
++    def record_heartbeat(robot, sim_time, x, y, yaw):
++        initial_time = first_heartbeat.setdefault(robot, sim_time)
++        if sim_time > initial_time and x is not None and y is not None:
++            advancing.add(robot)
++
++    bridge = RosBridgeStore(url=url, on_heartbeat=record_heartbeat)
++    await bridge.connect()
++    try:
++        async with websockets.connect(url, max_size=None) as truth_socket:
++            telemetry = Telemetry(truth_socket)
++            for robot in GOALS:
++                await bridge.subscribe_pose(robot)
++                await bridge.subscribe_heartbeat(robot)
++                await truth_socket.send(json.dumps(build_subscribe(
++                    f'/{robot}/ground_truth/odom', 'nav_msgs/msg/Odometry',
++                )))
++                joint_states = build_subscribe(f'/{robot}/joint_states', 'sensor_msgs/msg/JointState')
++                joint_states['throttle_rate'] = 200   # ms; the fold check needs a few updates per second
++                await truth_socket.send(json.dumps(joint_states))
++            reader = asyncio.create_task(telemetry.read())
++
++            async def wait_for_robots():
++                while not GOALS.keys() <= telemetry.positions.keys() & advancing:
++                    await asyncio.sleep(0.1)
++
++            try:
++                try:
++                    await asyncio.wait_for(wait_for_robots(), timeout=90)
++                except asyncio.TimeoutError as exc:
++                    missing = GOALS.keys() - (telemetry.positions.keys() & advancing)
++                    raise AssertionError(f'Missing ground truth or advancing heartbeat: {sorted(missing)}') from exc
++
++                await verify_arm_types(telemetry)
++                await verify_controllers(telemetry)
++                await verify_arms_folded(telemetry)
++                if checks_only:
++                    print('PASS: fleet ready (checks only)')
++                    return
++
++                starts = telemetry.positions.copy()
++                results = await asyncio.gather(*(
++                    bridge.dispatch_navigate_to_pose(robot, x, y, timeout=150)
++                    for robot, (x, y) in GOALS.items()
++                ))
++                failures = []
++                for (robot, target), result in zip(GOALS.items(), results):
++                    final = telemetry.positions[robot]
++                    travel = math.dist(starts[robot], final)
++                    goal_error = math.dist(final, target)
++                    print(f'{robot}: Nav2 status={result.status}, Gazebo travel={travel:.2f} m, '
++                          f'goal error={goal_error:.2f} m')
++                    if not result.success or travel < MIN_TRAVEL_M or goal_error > TARGET_TOLERANCE_M:
++                        failures.append(robot)
++                if failures:
++                    raise AssertionError(f'Mixed fleet navigation failed: {", ".join(failures)}')
++                print('PASS: three robots with folded arms drove concurrently')
++            finally:
++                reader.cancel()
++                await asyncio.gather(reader, return_exceptions=True)
++    finally:
++        await bridge.disconnect()
++
++
++if __name__ == '__main__':
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument('--url', default='ws://127.0.0.1:9090')
++    parser.add_argument('--checks-only', action='store_true',
++                        help='verify arms, controllers and fold, then exit without sending any goal')
++    args = parser.parse_args()
++    asyncio.run(smoke_test(args.url, checks_only=args.checks_only))

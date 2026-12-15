@@ -14,6 +14,9 @@
 //   park            (std_srvs/SetBool)   true = park brake (also in place of a hard brake), false = no brake
 // SDF
 //   <base_link>     the base link (default base_link; Gazebo may have merged it, then its parent is used)
+//   <hold_idle>     true = never without a brake: "no brake" means the park brake, from the start (default false).
+//                   The MiR needs it: the shaking of its arm slides it while it stands, even with locked wheels
+//                   (2026-12-15: 22 cm in 30 s with the UR10e, 3 cm without an arm). A real MiR brakes at standstill.
 //   <drive_topic>   the wheel controller's velocity command (geometry_msgs/Twist), relative to the namespace
 #include <gazebo/common/Plugin.hh>
 #include <gazebo/physics/physics.hh>
@@ -46,17 +49,19 @@ public:
       RCLCPP_ERROR(node_->get_logger(), "parking_brake: no link %s on %s", name.c_str(), model->GetName().c_str());
       return;
     }
+    released_ = sdf->Get<bool>("hold_idle", false).first ? PARK : OFF;
+    mode_ = released_;
     hard_srv_ = node_->create_service<std_srvs::srv::SetBool>(
       "parking_brake",
       [this](std_srvs::srv::SetBool::Request::SharedPtr req, std_srvs::srv::SetBool::Response::SharedPtr res) {
-        mode_ = req->data ? HARD : OFF;
+        mode_ = req->data ? HARD : released_;
         res->success = true;
         res->message = req->data ? "brake on" : "brake off";
       });
     park_srv_ = node_->create_service<std_srvs::srv::SetBool>(
       "park",
       [this](std_srvs::srv::SetBool::Request::SharedPtr req, std_srvs::srv::SetBool::Response::SharedPtr res) {
-        mode_ = req->data ? PARK : OFF;
+        mode_ = req->data ? PARK : released_;
         res->success = true;
         res->message = req->data ? "parked" : "brake off";
       });
@@ -104,6 +109,7 @@ private:
   rclcpp::Service<std_srvs::srv::SetBool>::SharedPtr park_srv_;
   rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr drive_sub_;
   gazebo::event::ConnectionPtr update_;
+  Mode released_{OFF};            // the mode "no brake" stands for (hold_idle)
   std::atomic<Mode> mode_{OFF};
   std::atomic<unsigned> drive_count_{0};
   unsigned seen_count_{0};

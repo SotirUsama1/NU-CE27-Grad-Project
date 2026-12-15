@@ -13,6 +13,11 @@ Result:   {"id", "robot", "box", "mode", "status", "error"}: first STARTED (the 
           sends it again until then), then the status as pick.py prints it (CARRYING, PLACED, PLACED_BADLY,
           TOO_HEAVY, NOT_REACHABLE, DROPPED, NOT_HELD, ERROR; unstick: RECOVERED, NOT_RECOVERED), NOT_REACHABLE when the drive to the shelf_ place
           fails, or BUSY / ERROR from here. One request at a time per robot: another one meanwhile gets BUSY.
+Parking brake (Peter's warehouse_gripper parking_brake plugin, service /<robot>/park): the robot is parked after each
+request, whatever pick.py left the brake at. The backend releases it before its drives and parks idle robots
+(backend tasks/parking/brake.py), as Peter's navigator.py does around a trip. Parked, a robot is held while no drive
+command comes (the MiR circles by itself otherwise: 1 m loops at ~5 cm/s on dd6b88b); one parked while it drives
+freezes when Nav2 pauses its commands. Parking also replaces a hard brake pick.py left on.
 """
 import json
 import subprocess
@@ -21,6 +26,7 @@ import threading
 import rclpy
 from rclpy.node import Node
 from std_msgs.msg import String
+from std_srvs.srv import SetBool
 
 TIMEOUT_S = 1500.0   # wall seconds; pick.py waits up to 900 s (simulated) for a busy rack
 
@@ -77,6 +83,18 @@ class PickBridge(Node):
         self.lock = threading.Lock()
         self.pub = self.create_publisher(String, '/pick_result', 10)
         self.create_subscription(String, '/pick_request', self.on_request, 10)
+        self.park_clients = {}
+
+    def park(self, robot, done=None):
+        """Peter's park brake on for this robot (no wait: the answer is logged)"""
+        cli = self.park_clients.setdefault(robot, self.create_client(SetBool, f'/{robot}/park'))
+        if not cli.service_is_ready():
+            return False
+        future = cli.call_async(SetBool.Request(data=True))
+        future.add_done_callback(lambda f: (done or (lambda: None))() if f.result() and f.result().success else
+                                 self.get_logger().warning(f'could not park {robot}'))
+        return True
+
 
     def reply(self, request, status, error=''):
         out = {k: request.get(k) for k in ('id', 'robot', 'box', 'mode')}
@@ -123,6 +141,7 @@ class PickBridge(Node):
         except subprocess.TimeoutExpired:
             self.reply(request, 'ERROR', f'pick.py took longer than {TIMEOUT_S:.0f} s')
         finally:
+            self.park(request['robot'])     # held again where it stands, whatever pick.py left the brake at
             with self.lock:
                 self.busy.discard(request['robot'])
 

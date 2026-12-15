@@ -76,7 +76,7 @@
           <ode>
         <solver>
           <type>quick</type>
-          <iters>50</iters>
+          <iters>20</iters>
           <sor>1.3</sor>
         </solver>
       </ode>
@@ -131,6 +131,7 @@
       </link>
     </model>
     <model name='box_A_002'>
+      <static>1</static>
       <pose>-2.1451 -5.4469 1.152 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -153,6 +154,7 @@
       </link>
     </model>
     <model name='box_A_003'>
+      <static>1</static>
       <pose>-1.7351 -5.4469 2.052 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -197,6 +199,7 @@
       </link>
     </model>
     <model name='box_A_005'>
+      <static>1</static>
       <pose>-1.7351 -4.4977 1.152 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -241,6 +244,7 @@
       </link>
     </model>
     <model name='box_A_007'>
+      <static>1</static>
       <pose>-2.1451 -2.5644 0.252 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -263,6 +267,7 @@
       </link>
     </model>
     <model name='box_A_008'>
+      <static>1</static>
       <pose>-1.7351 -2.5644 1.602 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -285,6 +290,7 @@
       </link>
     </model>
     <model name='box_A_009'>
+      <static>1</static>
       <pose>-1.7351 -1.5977 0.252 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -329,6 +335,7 @@
       </link>
     </model>
     <model name='box_A_011'>
+      <static>1</static>
       <pose>-2.1451 -0.6485 1.152 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -351,6 +358,7 @@
       </link>
     </model>
     <model name='box_A_012'>
+      <static>1</static>
       <pose>-2.1451 -0.6485 2.052 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -378,6 +386,7 @@
       <pose>0.8599 -5.5477 0 0 0 0</pose>
     </include>
     <model name='box_A_013'>
+      <static>1</static>
       <pose>1.0649 -8.4445 0.252 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -422,6 +431,7 @@
       </link>
     </model>
     <model name='box_A_015'>
+      <static>1</static>
       <pose>1.0649 -8.4445 1.152 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -444,6 +454,7 @@
       </link>
     </model>
     <model name='box_A_016'>
+      <static>1</static>
       <pose>0.6549 -7.4906 1.152 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -466,6 +477,7 @@
       </link>
     </model>
     <model name='box_A_017'>
+      <static>1</static>
       <pose>1.0649 -7.4906 2.052 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -488,6 +500,7 @@
       </link>
     </model>
     <model name='box_A_018'>
+      <static>1</static>
       <pose>0.6549 -6.5191 0.252 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -510,6 +523,7 @@
       </link>
     </model>
     <model name='box_A_019'>
+      <static>1</static>
       <pose>0.6549 -6.5191 1.152 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -532,6 +546,7 @@
       </link>
     </model>
     <model name='box_A_020'>
+      <static>1</static>
       <pose>0.6549 -6.5191 2.052 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -576,6 +591,7 @@
       </link>
     </model>
     <model name='box_A_022'>
+      <static>1</static>
       <pose>0.6549 -5.5477 1.152 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -620,6 +636,7 @@
       </link>
     </model>
     <model name='box_A_024'>
+      <static>1</static>
       <pose>0.6549 -4.5763 1.152 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -642,6 +659,7 @@
       </link>
     </model>
     <model name='box_A_025'>
+      <static>1</static>
       <pose>1.0649 -4.5763 1.602 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -686,6 +704,7 @@
       </link>
     </model>
     <model name='box_A_027'>
+      <static>1</static>
       <pose>1.0649 -3.6049 1.602 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -708,6 +727,7 @@
       </link>
     </model>
     <model name='box_A_028'>
+      <static>1</static>
       <pose>1.0649 -3.6049 2.052 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -730,6 +750,7 @@
       </link>
     </model>
     <model name='box_A_029'>
+      <static>1</static>
       <pose>0.6549 -2.6509 1.152 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -752,6 +773,7 @@
       </link>
     </model>
     <model name='box_A_030'>
+      <static>1</static>
       <pose>1.0649 -2.6509 1.602 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -779,6 +801,7 @@
       <pose>0.8599 3.2523 0 0 0 0</pose>
     </include>
     <model name='box_A_031'>
+      <static>1</static>
       <pose>0.6549 0.3555 0.252 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -823,6 +846,7 @@
       </link>
     </model>
     <model name='box_A_033'>
+      <static>1</static>
       <pose>0.6549 0.3555 1.152 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -845,6 +869,7 @@
       </link>
     </model>
     <model name='box_A_034'>
+      <static>1</static>
       <pose>1.0649 0.3555 1.602 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -867,6 +892,7 @@
       </link>
     </model>
     <model name='box_A_035'>
+      <static>1</static>
       <pose>0.6549 1.3094 1.152 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -889,6 +915,7 @@
       </link>
     </model>
     <model name='box_A_036'>
+      <static>1</static>
       <pose>0.6549 1.3094 1.602 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -956,7 +983,6 @@
       </link>
     </model>
     <model name='box_A_039'>
-      <static>1</static>
       <pose>1.0649 3.2523 0.252 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -1025,7 +1051,6 @@
       </link>
     </model>
     <model name='box_A_042'>
-      <static>1</static>
       <pose>1.0649 4.2237 0.702 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -1048,7 +1073,6 @@
       </link>
     </model>
     <model name='box_A_043'>
-      <static>1</static>
       <pose>1.0649 5.1951 0.702 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -1168,7 +1192,6 @@
       <pose>3.6599 -5.5477 0 0 0 0</pose>
     </include>
     <model name='box_A_048'>
-      <static>1</static>
       <pose>3.8649 -8.4445 0.702 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -1237,7 +1260,6 @@
       </link>
     </model>
     <model name='box_A_051'>
-      <static>1</static>
       <pose>3.4549 -7.4906 0.252 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -1260,7 +1282,6 @@
       </link>
     </model>
     <model name='box_A_052'>
-      <static>1</static>
       <pose>3.8649 -6.5191 0.702 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -1306,7 +1327,6 @@
       </link>
     </model>
     <model name='box_A_054'>
-      <static>1</static>
       <pose>3.4549 -5.5477 0.702 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -1375,7 +1395,6 @@
       </link>
     </model>
     <model name='box_A_057'>
-      <static>1</static>
       <pose>3.4549 -4.5763 0.252 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -1398,7 +1417,6 @@
       </link>
     </model>
     <model name='box_A_058'>
-      <static>1</static>
       <pose>3.8649 -4.5763 0.252 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -1444,7 +1462,6 @@
       </link>
     </model>
     <model name='box_A_060'>
-      <static>1</static>
       <pose>3.4549 -3.6049 0.702 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -1513,7 +1530,6 @@
       </link>
     </model>
     <model name='box_A_063'>
-      <static>1</static>
       <pose>3.8649 -2.6509 0.252 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -1564,7 +1580,6 @@
       </link>
     </model>
     <model name='box_A_065'>
-      <static>1</static>
       <pose>3.8649 0.3555 0.252 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -1587,7 +1602,6 @@
       </link>
     </model>
     <model name='box_A_066'>
-      <static>1</static>
       <pose>3.4549 0.3555 0.702 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -1633,7 +1647,6 @@
       </link>
     </model>
     <model name='box_A_068'>
-      <static>1</static>
       <pose>3.8649 1.3094 0.702 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -1656,7 +1669,6 @@
       </link>
     </model>
     <model name='box_A_069'>
-      <static>1</static>
       <pose>3.8649 2.2809 0.252 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -1702,7 +1714,6 @@
       </link>
     </model>
     <model name='box_A_071'>
-      <static>1</static>
       <pose>3.4549 3.2523 0.252 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -1817,7 +1828,6 @@
       </link>
     </model>
     <model name='box_A_076'>
-      <static>1</static>
       <pose>3.8649 5.1951 0.702 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -1886,7 +1896,6 @@
       </link>
     </model>
     <model name='box_A_079'>
-      <static>1</static>
       <pose>3.8649 6.1491 0.702 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -2075,7 +2084,6 @@
       </link>
     </model>
     <model name='box_A_087'>
-      <static>1</static>
       <pose>6.6649 -3.6049 0.702 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -2126,7 +2134,6 @@
       <pose>6.4599 3.2523 0 0 0 0</pose>
     </include>
     <model name='box_A_089'>
-      <static>1</static>
       <pose>6.6649 0.3555 0.702 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -2218,7 +2225,6 @@
       </link>
     </model>
     <model name='box_A_093'>
-      <static>1</static>
       <pose>6.6649 1.3094 0.252 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -2287,7 +2293,6 @@
       </link>
     </model>
     <model name='box_A_096'>
-      <static>1</static>
       <pose>6.6649 2.2809 0.702 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -2333,7 +2338,6 @@
       </link>
     </model>
     <model name='box_A_098'>
-      <static>1</static>
       <pose>6.6649 3.2523 0.252 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -2379,7 +2383,6 @@
       </link>
     </model>
     <model name='box_A_100'>
-      <static>1</static>
       <pose>6.2549 4.2237 0.252 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -2425,7 +2428,6 @@
       </link>
     </model>
     <model name='box_A_102'>
-      <static>1</static>
       <pose>6.2549 5.1951 0.252 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -2494,7 +2496,6 @@
       </link>
     </model>
     <model name='box_A_105'>
-      <static>1</static>
       <pose>6.6649 6.1491 0.252 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -3077,7 +3078,6 @@
       </link>
     </model>
     <model name='box_A_130'>
-      <static>1</static>
       <pose>9.0549 2.2809 0.252 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -3260,7 +3260,6 @@
       </link>
     </model>
     <model name='box_A_138'>
-      <static>1</static>
       <pose>9.0549 4.2237 0.252 0 0 0</pose>
       <link name='link'>
         <inertial>
@@ -9727,6 +9726,7 @@
       </link>
     </model>
     <model name='box_C_085'>
+      <static>1</static>
       <pose>10.762 25.755 1.487 0 0 3.1416</pose>
       <link name='link'>
         <inertial>
@@ -9863,6 +9863,7 @@
       </link>
     </model>
     <model name='box_C_091'>
+      <static>1</static>
       <pose>10.762 22.858 0.907 0 0 3.1416</pose>
       <link name='link'>
         <inertial>
@@ -10801,7 +10802,6 @@
       </link>
     </model>
     <model name='box_D_017'>
-      <static>1</static>
       <pose>-6.6115 19.05 0.252 0 0 -1.5708</pose>
       <link name='link'>
         <inertial>
@@ -11174,7 +11174,6 @@
       </link>
     </model>
     <model name='box_D_033'>
-      <static>1</static>
       <pose>2.1885 19.05 0.252 0 0 -1.5708</pose>
       <link name='link'>
         <inertial>
@@ -11243,6 +11242,7 @@
       </link>
     </model>
     <model name='box_D_036'>
+      <static>1</static>
       <pose>3.1599 19.46 0.252 0 0 -1.5708</pose>
       <link name='link'>
         <inertial>

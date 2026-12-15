@@ -43,7 +43,7 @@
    },
    "label": "A-002",
    "mass_kg": 2.0,
-   "movable": true,
+   "movable": false,
    "pose": {
     "x": -2.1451,
     "y": -5.4469,
@@ -75,7 +75,7 @@
    },
    "label": "A-003",
    "mass_kg": 2.0,
-   "movable": true,
+   "movable": false,
    "pose": {
     "x": -1.7351,
     "y": -5.4469,
@@ -139,7 +139,7 @@
    },
    "label": "A-005",
    "mass_kg": 2.0,
-   "movable": true,
+   "movable": false,
    "pose": {
     "x": -1.7351,
     "y": -4.4977,
@@ -197,7 +197,7 @@
    "approach": null,
    "label": "A-007",
    "mass_kg": 2.0,
-   "movable": true,
+   "movable": false,
    "pose": {
     "x": -2.1451,
     "y": -2.5644,
@@ -229,7 +229,7 @@
    },
    "label": "A-008",
    "mass_kg": 2.0,
-   "movable": true,
+   "movable": false,
    "pose": {
     "x": -1.7351,
     "y": -2.5644,
@@ -261,7 +261,7 @@
    },
    "label": "A-009",
    "mass_kg": 2.0,
-   "movable": true,
+   "movable": false,
    "pose": {
     "x": -1.7351,
     "y": -1.5977,
@@ -325,7 +325,7 @@
    },
    "label": "A-011",
    "mass_kg": 2.0,
-   "movable": true,
+   "movable": false,
    "pose": {
     "x": -2.1451,
     "y": -0.6485,
@@ -357,7 +357,7 @@
    },
    "label": "A-012",
    "mass_kg": 2.0,
-   "movable": true,
+   "movable": false,
    "pose": {
     "x": -2.1451,
     "y": -0.6485,
@@ -389,7 +389,7 @@
    },
    "label": "A-013",
    "mass_kg": 2.0,
-   "movable": true,
+   "movable": false,
    "pose": {
     "x": 1.0649,
     "y": -8.4445,
@@ -453,7 +453,7 @@
    },
    "label": "A-015",
    "mass_kg": 2.0,
-   "movable": true,
+   "movable": false,
    "pose": {
     "x": 1.0649,
     "y": -8.4445,
@@ -485,7 +485,7 @@
    },
    "label": "A-016",
    "mass_kg": 2.0,
-   "movable": true,
+   "movable": false,
    "pose": {
     "x": 0.6549,
     "y": -7.4906,
@@ -517,7 +517,7 @@
    },
    "label": "A-017",
    "mass_kg": 2.0,
-   "movable": true,
+   "movable": false,
    "pose": {
     "x": 1.0649,
     "y": -7.4906,
@@ -549,7 +549,7 @@
    },
    "label": "A-018",
    "mass_kg": 2.0,
-   "movable": true,
+   "movable": false,
    "pose": {
     "x": 0.6549,
     "y": -6.5191,
@@ -581,7 +581,7 @@
    },
    "label": "A-019",
    "mass_kg": 2.0,
-   "movable": true,
+   "movable": false,
    "pose": {
     "x": 0.6549,
     "y": -6.5191,
@@ -613,7 +613,7 @@
    },
    "label": "A-020",
    "mass_kg": 2.0,
-   "movable": true,
+   "movable": false,
    "pose": {
     "x": 0.6549,
     "y": -6.5191,
@@ -677,7 +677,7 @@
    },
    "label": "A-022",
    "mass_kg": 2.0,
-   "movable": true,
+   "movable": false,
    "pose": {
     "x": 0.6549,
     "y": -5.5477,
@@ -741,7 +741,7 @@
    },
    "label": "A-024",
    "mass_kg": 2.0,
-   "movable": true,
+   "movable": false,
    "pose": {
     "x": 0.6549,
     "y": -4.5763,
@@ -773,7 +773,7 @@
    },
    "label": "A-025",
    "mass_kg": 2.0,
-   "movable": true,
+   "movable": false,
    "pose": {
     "x": 1.0649,
     "y": -4.5763,
@@ -837,7 +837,7 @@
    },
    "label": "A-027",
    "mass_kg": 2.0,
-   "movable": true,
+   "movable": false,
    "pose": {
     "x": 1.0649,
     "y": -3.6049,
@@ -869,7 +869,7 @@
    },
    "label": "A-028",
    "mass_kg": 2.0,
-   "movable": true,
+   "movable": false,
    "pose": {
     "x": 1.0649,
     "y": -3.6049,
@@ -901,7 +901,7 @@
    },
    "label": "A-029",
    "mass_kg": 2.0,
-   "movable": true,
+   "movable": false,
    "pose": {
     "x": 0.6549,
     "y": -2.6509,
@@ -933,7 +933,7 @@
    },
    "label": "A-030",
    "mass_kg": 2.0,
-   "movable": true,
+   "movable": false,
    "pose": {
     "x": 1.0649,
     "y": -2.6509,
@@ -965,7 +965,7 @@
    },
    "label": "A-031",
    "mass_kg": 2.0,
-   "movable": true,
+   "movable": false,
    "pose": {
     "x": 0.6549,
     "y": 0.3555,
@@ -1029,7 +1029,7 @@
    },
    "label": "A-033",
    "mass_kg": 2.0,
-   "movable": true,
+   "movable": false,
    "pose": {
     "x": 0.6549,
     "y": 0.3555,
@@ -1061,7 +1061,7 @@
    },
    "label": "A-034",
    "mass_kg": 2.0,
-   "movable": true,
+   "movable": false,
    "pose": {
     "x": 1.0649,
     "y": 0.3555,
@@ -1093,7 +1093,7 @@
    },
    "label": "A-035",
    "mass_kg": 2.0,
-   "movable": true,
+   "movable": false,
    "pose": {
     "x": 0.6549,
     "y": 1.3094,
@@ -1125,7 +1125,7 @@
    },
    "label": "A-036",
    "mass_kg": 2.0,
-   "movable": true,
+   "movable": false,
    "pose": {
     "x": 0.6549,
     "y": 1.3094,
@@ -1221,7 +1221,7 @@
    },
    "label": "A-039",
    "mass_kg": 2.0,
-   "movable": false,
+   "movable": true,
    "pose": {
     "x": 1.0649,
     "y": 3.2523,
@@ -1317,7 +1317,7 @@
    },
    "label": "A-042",
    "mass_kg": 2.0,
-   "movable": false,
+   "movable": true,
    "pose": {
     "x": 1.0649,
     "y": 4.2237,
@@ -1349,7 +1349,7 @@
    },
    "label": "A-043",
    "mass_kg": 2.0,
-   "movable": false,
+   "movable": true,
    "pose": {
     "x": 1.0649,
     "y": 5.1951,
@@ -1485,7 +1485,7 @@
    },
    "label": "A-048",
    "mass_kg": 2.0,
-   "movable": false,
+   "movable": true,
    "pose": {
     "x": 3.8649,
     "y": -8.4445,
@@ -1581,7 +1581,7 @@
    },
    "label": "A-051",
    "mass_kg": 2.0,
-   "movable": false,
+   "movable": true,
    "pose": {
     "x": 3.4549,
     "y": -7.4906,
@@ -1613,7 +1613,7 @@
    },
    "label": "A-052",
    "mass_kg": 2.0,
-   "movable": false,
+   "movable": true,
    "pose": {
     "x": 3.8649,
     "y": -6.5191,
@@ -1677,7 +1677,7 @@
    },
    "label": "A-054",
    "mass_kg": 2.0,
-   "movable": false,
+   "movable": true,
    "pose": {
     "x": 3.4549,
     "y": -5.5477,
@@ -1773,7 +1773,7 @@
    },
    "label": "A-057",
    "mass_kg": 2.0,
-   "movable": false,
+   "movable": true,
    "pose": {
     "x": 3.4549,
     "y": -4.5763,
@@ -1805,7 +1805,7 @@
    },
    "label": "A-058",
    "mass_kg": 2.0,
-   "movable": false,
+   "movable": true,
    "pose": {
     "x": 3.8649,
     "y": -4.5763,
@@ -1869,7 +1869,7 @@
    },
    "label": "A-060",
    "mass_kg": 2.0,
-   "movable": false,
+   "movable": true,
    "pose": {
     "x": 3.4549,
     "y": -3.6049,
@@ -1965,7 +1965,7 @@
    },
    "label": "A-063",
    "mass_kg": 2.0,
-   "movable": false,
+   "movable": true,
    "pose": {
     "x": 3.8649,
     "y": -2.6509,
@@ -2029,7 +2029,7 @@
    },
    "label": "A-065",
    "mass_kg": 2.0,
-   "movable": false,
+   "movable": true,
    "pose": {
     "x": 3.8649,
     "y": 0.3555,
@@ -2061,7 +2061,7 @@
    },
    "label": "A-066",
    "mass_kg": 2.0,
-   "movable": false,
+   "movable": true,
    "pose": {
     "x": 3.4549,
     "y": 0.3555,
@@ -2125,7 +2125,7 @@
    },
    "label": "A-068",
    "mass_kg": 2.0,
-   "movable": false,
+   "movable": true,
    "pose": {
     "x": 3.8649,
     "y": 1.3094,
@@ -2157,7 +2157,7 @@
    },
    "label": "A-069",
    "mass_kg": 2.0,
-   "movable": false,
+   "movable": true,
    "pose": {
     "x": 3.8649,
     "y": 2.2809,
@@ -2221,7 +2221,7 @@
    },
    "label": "A-071",
    "mass_kg": 2.0,
-   "movable": false,
+   "movable": true,
    "pose": {
     "x": 3.4549,
     "y": 3.2523,
@@ -2381,7 +2381,7 @@
    },
    "label": "A-076",
    "mass_kg": 2.0,
-   "movable": false,
+   "movable": true,
    "pose": {
     "x": 3.8649,
     "y": 5.1951,
@@ -2477,7 +2477,7 @@
    },
    "label": "A-079",
    "mass_kg": 2.0,
-   "movable": false,
+   "movable": true,
    "pose": {
     "x": 3.8649,
     "y": 6.1491,
@@ -2733,7 +2733,7 @@
    },
    "label": "A-087",
    "mass_kg": 2.0,
-   "movable": false,
+   "movable": true,
    "pose": {
     "x": 6.6649,
     "y": -3.6049,
@@ -2797,7 +2797,7 @@
    },
    "label": "A-089",
    "mass_kg": 2.0,
-   "movable": false,
+   "movable": true,
    "pose": {
     "x": 6.6649,
     "y": 0.3555,
@@ -2925,7 +2925,7 @@
    },
    "label": "A-093",
    "mass_kg": 2.0,
-   "movable": false,
+   "movable": true,
    "pose": {
     "x": 6.6649,
     "y": 1.3094,
@@ -3021,7 +3021,7 @@
    },
    "label": "A-096",
    "mass_kg": 2.0,
-   "movable": false,
+   "movable": true,
    "pose": {
     "x": 6.6649,
     "y": 2.2809,
@@ -3085,7 +3085,7 @@
    },
    "label": "A-098",
    "mass_kg": 2.0,
-   "movable": false,
+   "movable": true,
    "pose": {
     "x": 6.6649,
     "y": 3.2523,
@@ -3149,7 +3149,7 @@
    },
    "label": "A-100",
    "mass_kg": 2.0,
-   "movable": false,
+   "movable": true,
    "pose": {
     "x": 6.2549,
     "y": 4.2237,
@@ -3213,7 +3213,7 @@
    },
    "label": "A-102",
    "mass_kg": 2.0,
-   "movable": false,
+   "movable": true,
    "pose": {
     "x": 6.2549,
     "y": 5.1951,
@@ -3309,7 +3309,7 @@
    },
    "label": "A-105",
    "mass_kg": 2.0,
-   "movable": false,
+   "movable": true,
    "pose": {
     "x": 6.6649,
     "y": 6.1491,
@@ -4103,7 +4103,7 @@
    },
    "label": "A-130",
    "mass_kg": 2.0,
-   "movable": false,
+   "movable": true,
    "pose": {
     "x": 9.0549,
     "y": 2.2809,
@@ -4359,7 +4359,7 @@
    },
    "label": "A-138",
    "mass_kg": 2.0,
-   "movable": false,
+   "movable": true,
    "pose": {
     "x": 9.0549,
     "y": 4.2237,
@@ -12739,7 +12739,7 @@
    },
    "label": "C-085",
    "mass_kg": 8.0,
-   "movable": true,
+   "movable": false,
    "pose": {
     "x": 10.762,
     "y": 25.755,
@@ -12931,7 +12931,7 @@
    },
    "label": "C-091",
    "mass_kg": 8.0,
-   "movable": true,
+   "movable": false,
    "pose": {
     "x": 10.762,
     "y": 22.858,
@@ -14107,7 +14107,7 @@
    },
    "label": "D-017",
    "mass_kg": 2.0,
-   "movable": false,
+   "movable": true,
    "pose": {
     "x": -6.6115,
     "y": 19.05,
@@ -14619,7 +14619,7 @@
    },
    "label": "D-033",
    "mass_kg": 2.0,
-   "movable": false,
+   "movable": true,
    "pose": {
     "x": 2.1885,
     "y": 19.05,
@@ -14715,7 +14715,7 @@
    },
    "label": "D-036",
    "mass_kg": 2.0,
-   "movable": true,
+   "movable": false,
    "pose": {
     "x": 3.1599,
     "y": 19.46,
@@ -17778,6 +17778,6 @@
   "Sim/ros_ws/src/warehouse_navigation/config/waypoints.yaml": "1713cad7a93030da8a8dc2e5a7830e7b4d669292ab7c7298427b3fac6d329abd",
   "Sim/ros_ws/src/warehouse_navigation/maps/semantic.json": "790b1c1c2f7906806bee1108adaf5eba8e11171e4c1a71193fdce6bbd7c0927a",
   "Sim/ros_ws/src/warehouse_navigation/warehouse_nav/racks.py": "c7f63d566e68566083a03b311fa045e789db94b285376b15a0f3ab4ebcec5b30",
-  "Sim/worlds/Our_Structured_Warehouse/Our_Structured_Warehouse.world": "d05481ae1e202ba68732e03c7607db3b3c905229cd500cc71b525f67cbbc3204"
+  "Sim/worlds/Our_Structured_Warehouse/Our_Structured_Warehouse.world": "261ceb9f2ce2723c01ad074c1555f60d5cc32811d5103b133e41144aab4f13d6"
  }
 }

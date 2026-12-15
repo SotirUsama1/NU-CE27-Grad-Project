@@ -79,7 +79,7 @@ EASY_FIXTURE_FACTS = {
         "role": "cargo (EASY_PARALLEL, EASY_PARALLEL_TRUCK_GATE)",
     },
     "box_a_009": {
-        "yaml_list": "jackal_level_1",
+        "yaml_list": None,  # static since Peter's dd6b88b, off the pickable list; only inspected
         "rack": "rack_a1_0",
         "shelf_level": 1,
         "mass_kg": 2.0,

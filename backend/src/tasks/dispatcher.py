@@ -34,10 +34,12 @@ from stores.redis.RedisStore import (
 )
 from stores.ros.RosBridgeStore import GoalStatus, NavigationResult, SegmentLease, build_goal_pose
 from stores.topo.path_reservations import PathReservations, reaching
+from tasks.arrival import end_of_drive
 from tasks.assignment import Chooser, plan_segment
 from tasks.cargo import handle_cargo
 from tasks.drive_failure import failure_from_result, recover_stalled_drive
-from tasks.parking import Parker, add_seen, wait_for_goal
+from tasks.parking import Parker, add_seen, clear_costmaps, in_the_way, set_park, wait_for_goal
+from tasks.route_drive import RouteDrive
 
 if TYPE_CHECKING:  # the type only: C6 constitution §1
     from models import Database
@@ -47,6 +49,7 @@ logger = logging.getLogger(__name__)
 NAVIGATION_TIMEOUT_S = 600.0
 
 CHANNELS = (CHANNEL_MISSION_NEW, CHANNEL_ROBOT_IDLE, CHANNEL_SEGMENT_RELEASED)
+RELEASED = (CHANNEL_SEGMENT_RELEASED, CHANNEL_SEGMENT_RELEASED.encode())  # str or bytes
 
 
 class CorridorBusy(Exception):
@@ -86,8 +89,7 @@ class Dispatcher:
         default = get_settings().DISPATCH_SWEEP_INTERVAL_S
         self.sweep_interval = default if sweep_interval is None else sweep_interval
         self.retry_cooldown_s = get_settings().DISPATCH_RETRY_COOLDOWN_S
-        # Edge lock keys excluded from routing (wired to the heartbeat
-        # monitor's quarantine set by the application in main.py).
+        # Edge lock keys excluded from routing (the heartbeat monitor's quarantine set, main.py)
         self.excluded_edges: set[str] = excluded_edges if excluded_edges is not None else set()
         self.stats = {"dispatched": 0, "blocked": 0, "unroutable": 0}
         self._stopping = asyncio.Event()
@@ -370,10 +372,7 @@ class Dispatcher:
                     return
                 if message.get("type") != "message":
                     continue
-                if message.get("channel") in (
-                    CHANNEL_SEGMENT_RELEASED,
-                    CHANNEL_SEGMENT_RELEASED.encode(),
-                ):
+                if message.get("channel") in RELEASED:
                     self._deferred_until.clear()
                 try:
                     await self.dispatch_once()
@@ -488,6 +487,7 @@ class Dispatcher:
                     segment_lease=lease,
                     source_node=source_node,
                 )
+            result = await end_of_drive(self.rosbridge_client, robot_id, target_node, result)
             if not result.success or (
                 execution is not None and execution.cancel_requested.is_set()
             ):
@@ -622,6 +622,8 @@ class Dispatcher:
                 no_path = 0
             elif not plan.aborted or (no_path := no_path + 1) >= get_settings().NAV_NO_PATH_TRIES:
                 return plan
+            else:
+                await clear_costmaps(bridge, execution.robot_id)  # marks of a robot that has left
             # no valid path for now (a robot in the way?): retry in place, NAV_NO_PATH_TRIES in a row
             with contextlib.suppress(asyncio.TimeoutError, TimeoutError):
                 await asyncio.wait_for(
@@ -641,9 +643,9 @@ class Dispatcher:
         bridge = self.rosbridge_client
         assert bridge is not None and self._path_reservations is not None
         robot = execution.robot_id
-        cancel = execution.cancel_requested
         keys, junctions = await asyncio.to_thread(self._path_reservations.segments, path, xy)
-        if self.excluded_edges.intersection(keys) or not await self.redis.acquire_segment_lock(
+        blocked = in_the_way(self._parker, robot, keys) or self.excluded_edges.intersection(keys)
+        if blocked or not await self.redis.acquire_segment_lock(
             robot,
             keys,
             target,
@@ -662,21 +664,10 @@ class Dispatcher:
             len(keys),
             len(set(junctions) | {target}),
         )
-        result = await bridge.path_action(
-            robot,
-            "follow_path",
-            "FollowPath",
-            {
-                "path": path,
-                "controller_id": "FollowPath",
-                "goal_checker_id": "general_goal_checker",
-            },
-            deadline - time.monotonic(),
-            cancel,
-            execution.lease,
-        )
-        # path_action waits for a terminal controller result on cancel and timeout.
-        execution.stopped = True
+        await set_park(bridge, robot, False)  # only now: a refused route leaves the robot parked
+        drive = RouteDrive(self, execution, target, xy, path)
+        result = await drive.run(deadline - time.monotonic())
+        execution.stopped = True  # path_action waited for a terminal result, on cancel too
         return result
 
     async def _release_stopped_execution(self, execution: TaskExecution) -> None:

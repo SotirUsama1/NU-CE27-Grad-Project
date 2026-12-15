@@ -69,7 +69,7 @@ async def test_an_idle_robot_leaves_after_a_while_or_at_once_when_asked(monkeypa
     )
     monkeypatch.setattr(parker, "PARK_AFTER_S", 99.0)
     await asked.tick([{"id": "jackal1"}])
-    assert asked.started == [("jackal1", "wait_jackal1")]  # a CLEAR_WAY named it
+    assert asked.started == [("jackal1", "wait_b")]  # a CLEAR_WAY named it: the nearest free spot
 
 
 @pytest.mark.asyncio

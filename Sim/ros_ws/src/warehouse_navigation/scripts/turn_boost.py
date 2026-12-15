@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Jackal only: lift a slow turn on the spot to min_turn (navigation.launch.py puts this node between the controller
+"""Jackal and MiR: lift a slow turn on the spot to min_turn (navigation.launch.py puts this node between the controller
 and behaviors, which publish cmd_vel_turn, and the collision monitor, which reads cmd_vel_raw).
 
 In Gazebo the Jackal's skid-steer wheels do not turn it on the spot at 0.5 rad/s, and above that they turn it at
@@ -7,6 +7,10 @@ about 30 % of the command (2026-12-14, in open floor: 0.6 -> 0.14 rad/s, 0.8 -> 
 asks for about 0.5 rad/s to turn to the goal heading, so jackal1 stood 3 cm from its goal, facing 0.85 rad off,
 until the progress checker aborted the drive (S9, S9b). Driving forward it turns fine: only commands with
 |vx| < max_forward change, and only turns between min_command and min_turn (a near-zero turn stays zero).
+
+The MiR (0.35 rad/s from 0.04) does follow a slow turn, but with its UR10e it slides sideways meanwhile: asked for
+0.08 rad/s at a goal, it slid off the spot before it faced the right way, drove back and began again, for minutes
+(2026-12-15, D-006 and the dock: 150 s without arriving). A quicker turn ends before it has slid far.
 """
 import math
 
