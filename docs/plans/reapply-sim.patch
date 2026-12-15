@@ -589,10 +589,37 @@ index 23d7f00..17fc8c5 100644
 +        OpaqueFunction(function=_robot_actions),
      ])
 diff --git a/Sim/ros_ws/src/warehouse_mir/urdf/mir.urdf.xacro b/Sim/ros_ws/src/warehouse_mir/urdf/mir.urdf.xacro
-index 527d66d..b51d09b 100644
+index 527d66d..6c00496 100644
 --- a/Sim/ros_ws/src/warehouse_mir/urdf/mir.urdf.xacro
 +++ b/Sim/ros_ws/src/warehouse_mir/urdf/mir.urdf.xacro
-@@ -181,7 +181,9 @@
+@@ -21,6 +21,11 @@
+   <xacro:property name="mir_250_act_wheel_radius" value="0.100" />
+   <xacro:property name="mir_250_act_wheel_width" value="0.038" />
+   <xacro:property name="mir_250_act_wheel_mass" value="1.0" />
++  <!-- kg m2 about the axle, with the motor and gearbox behind the wheel. Gazebo sets the wheel speed at every step, so
++       this is what the drive pushes with. At 0.005 (the bare wheel) the weight of the UR10e pushed the robot about -
++       carrying a box it did 0.73 m of a 1.44 m reverse and slid 0.6 m in a slow turn (2026-12-15), now 1.39 m and 0.
++       (A Husky wheel has 0.044, and four of them drive.) -->
++  <xacro:property name="mir_250_act_wheel_inertia" value="0.2" />
+   <xacro:property name="mir_250_act_wheel_dx" value="-0.004485" />
+   <xacro:property name="mir_250_act_wheel_dy" value="0.2015" />
+ 
+@@ -101,9 +106,11 @@
+       <limit effort="250" velocity="20.0" />
+     </joint>
+     <link name="${locationprefix}_wheel_link">
+-      <xacro:cylinder_inertial mass="${mir_250_act_wheel_mass}" radius="${mir_250_act_wheel_radius}" length="${mir_250_act_wheel_width}">
+-        <origin xyz="0 0 0" rpy="${0.5 * pi} 0 0" />
+-      </xacro:cylinder_inertial>
++      <inertial>
++        <mass value="${mir_250_act_wheel_mass}" />
++        <inertia ixx="${0.6 * mir_250_act_wheel_inertia}" ixy="0" ixz="0" iyy="${mir_250_act_wheel_inertia}" iyz="0"
++                 izz="${0.6 * mir_250_act_wheel_inertia}" />
++      </inertial>
+       <visual>
+         <origin xyz="0 0 0" rpy="${pi/2} 0 0" />
+         <geometry>
+@@ -181,7 +188,9 @@
        <collision>
          <origin xyz="0 0 0" rpy="${pi/2} 0 0" />
          <geometry>
@@ -603,7 +630,7 @@ index 527d66d..b51d09b 100644
          </geometry>
        </collision>
      </link>
-@@ -247,7 +249,7 @@
+@@ -247,7 +256,7 @@
      <xacro:include filename="$(find warehouse_husky)/urdf/ur_arm.urdf.xacro" />
      <!-- Arm on the deck; shoulder pan reaches the rear for shelf picks (rear-to-rack approach). -->
      <xacro:ur_arm arm_type="$(arg arm)" parent="base_link"

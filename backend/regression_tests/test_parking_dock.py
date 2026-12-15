@@ -3,6 +3,8 @@ the others' reservations again and again, then it shuffled a few cm and husky1 s
 Now a robot that must clear a spot goes to the nearest free wait spot (wait_dock), and a waiting robot waits until the
 other one is CLEARED_M away (tasks/parking)."""
 
+import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -40,6 +42,16 @@ def test_the_waiting_robot_waits_until_the_other_has_really_left():
     )  # still too close to drive in
     gone = {"jackal1": (-4.0, 25.5, 0.0)}
     assert still_there(gone, "husky1", DOCK, "jackal1") is None
+
+
+def test_the_map_has_a_second_spot_near_the_dock_for_when_the_first_is_taken():
+    """S10e: jackal1 stood on wait_dock, so mir1 went home, against husky1 on its way to the dock."""
+    nodes = json.loads((Path(__file__).parents[1] / "data/topo_graph.json").read_text())["nodes"]
+    poses = {"mir1": (-1.85, 24.37, 0.0), "jackal1": (-4.0, 25.5, 0.0), "husky1": (-0.9, 2.4, 0.0)}
+    graph = SimpleNamespace(nodes=nodes)
+    assert choose_spot(graph, "mir1", poses, [], set(), near=True) == "wait_dock_2"
+    del poses["jackal1"]
+    assert choose_spot(graph, "mir1", poses, [], set(), near=True) == "wait_dock"
 
 
 async def _list(value):

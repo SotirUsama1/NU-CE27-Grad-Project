@@ -5865,6 +5865,13 @@
       "single_lane": true,
       "to": "dock",
       "weight": 2.521
+    },
+    {
+      "from": "wait_dock_2",
+      "key": "lock:edge:wait_dock_2_dock",
+      "single_lane": true,
+      "to": "dock",
+      "weight": 4.698
     }
   ],
   "nodes": {
@@ -12278,6 +12285,14 @@
       "x": -0.04,
       "y": 20.6,
       "zone": "D"
+    },
+    "wait_dock_2": {
+      "capacity": 1,
+      "label": "where a second robot waits near the dock",
+      "type": "wait",
+      "x": 2.5,
+      "y": 26.0,
+      "zone": "?"
     }
   }
 }
