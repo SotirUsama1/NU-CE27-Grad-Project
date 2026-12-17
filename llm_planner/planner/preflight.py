@@ -12,6 +12,7 @@ So, one `docker exec` reads three things and the mission only starts if all of t
 from __future__ import annotations
 
 import math
+import re
 from typing import Optional
 
 import yaml
@@ -20,9 +21,13 @@ ROBOT_TOL_M = 1.0        # m from the start place (a robot creeps a little; 1 m 
 BOX_XY_TOL_M = 1.6       # m from its shelf_box_ place: the place is 0.9-1.4 m in front of the box
 BOX_Z_TOL_M = 0.10       # m: a box on its shelf has its centre at shelf height + half its height
 SEP = '=====PREFLIGHT====='
+NUM = r'(-?[0-9.]+(?:e[-+]?[0-9]+)?)'
+POINT_RE = re.compile(rf'position=geometry_msgs\.msg\.Point\(x={NUM}, y={NUM}, z={NUM}\)')
 
 SCRIPT = (f'ros2 node list 2>/dev/null; echo {SEP}; ros2 action list 2>/dev/null; echo {SEP}; '
-          'timeout 15 ros2 topic echo --once /gazebo/model_states 2>/dev/null')
+          'timeout 20 ros2 topic echo --once --full-length /gazebo/model_states 2>/dev/null')
+# --full-length: without it ros2 topic echo cuts lists after 128 entries and ends them with '...' (2026-12-17:
+# ~600 models, the robots are spawned last, so they were missing and the '...' crashed the first parser)
 
 
 def gz_name(name: str) -> str:
@@ -37,9 +42,18 @@ def parse_model_states(text: str) -> dict[str, tuple[float, float, float]]:
         msg = yaml.safe_load(doc) or {}
     except yaml.YAMLError:
         return {}
+    if not isinstance(msg, dict):
+        return {}
     names, poses = msg.get('name') or [], msg.get('pose') or []
     out = {}
     for n, p in zip(names, poses):
+        if isinstance(p, str):
+            # '...' where ros2 topic echo cut the list; reprs in some ROS 2 versions:
+            # "geometry_msgs.msg.Pose(position=geometry_msgs.msg.Point(x=-1.5, y=2.0, z=0.13), orientation=...)"
+            m = POINT_RE.search(p)
+            if m:
+                out[n] = tuple(float(v) for v in m.groups())
+            continue
         pos = (p or {}).get('position') or {}
         out[n] = (float(pos.get('x', 0)), float(pos.get('y', 0)), float(pos.get('z', 0)))
     return out
@@ -104,4 +118,8 @@ async def run(runner, fleet, robots: list[str], states: dict, items: dict) -> tu
     text = out.decode(errors='replace')
     if proc.returncode not in (0, 124) and SEP not in text:
         return [f'docker exec failed: {err.decode(errors="replace").strip()[-200:]}'], text
-    return check(text, fleet, robots, states, items), text
+    try:
+        return check(text, fleet, robots, states, items), text
+    except Exception as e:                          # a format we have not seen: say so, do not crash
+        return [f'could not read the check output ({type(e).__name__}: {e}); run with --skip-check and tell '
+                f'the LLM side'], text

@@ -112,11 +112,27 @@ def continuation(result: MissionResult, plan: MissionPlan) -> MissionPlan:
                        multirobot_list=robots if seq else [], singlerobot_list=[] if seq else robots)
 
 
+BAN_AFTER_FAILURES = 2      # first Gazebo mission on Hetro-World (2026-12-18): the LLM gave mir1 the same
+                            # unreachable shelf 4 times (80 min) while husky1 stood idle
+
+
+def check_banned(plan: MissionPlan, banned: dict) -> list[str]:
+    """No step for a robot at a place where its task failed BAN_AFTER_FAILURES times."""
+    errors = []
+    for s in plan.steps:
+        n = banned.get((s.robot, s.location))
+        if n:
+            errors.append(f'step {s.id} ({s.robot}): {s.robot} failed {n} times at {s.location}; give that work to '
+                          f'another capable robot, or answer infeasible')
+    return errors
+
+
 async def run_mission_async(fleet: FleetConfig, tm: Optional[TaskManager], command: str, items: dict,
                             states: dict, faults: dict | None = None, script: list | None = None,
                             initial_plan: MissionPlan | None = None, max_replans: int = MAX_REPLANS,
                             pace: float = 0.0, extra_rules: list | None = None, clock=None,
-                            make_robot=None, mission_timeout: float | None = None) -> MissionOutcome:
+                            make_robot=None, mission_timeout: float | None = None,
+                            on_plan=None) -> MissionOutcome:
     """clock / make_robot: step 9 passes a RealClock and GazeboRobots (planner/gazebo_robot.py). With a real
     clock the LLM call runs in a thread (heartbeats go on) and its time is already real, so it is not added."""
     real_time = clock is not None
@@ -160,11 +176,14 @@ async def run_mission_async(fleet: FleetConfig, tm: Optional[TaskManager], comma
                     out.reason = 'no valid initial plan'
                     return
                 plan, plan_id = res.plan, res.plan_id
+                if on_plan:
+                    on_plan('plan', res)
             for robot in robots.values():
                 robot.start()
             dispatcher.start()
             injectors = [asyncio.ensure_future(inject(e)) for e in (script or [])]
             event_mark = 0
+            failures: dict[tuple[str, str], int] = {}      # (robot, place) -> failed tasks there
             while True:
                 result = await dispatcher.execute(plan, plan_id)
                 out.runs.append(result)
@@ -193,18 +212,28 @@ async def run_mission_async(fleet: FleetConfig, tm: Optional[TaskManager], comma
                     trigger, kind = result.trigger, 'event'
                 events = [e.text for e in dispatcher.events[event_mark:]]
                 event_mark = len(dispatcher.events)
+                failed = next((r for r in result.rows if r.step_id == result.trigger_row), None)
+                if kind == 'event' and failed is not None and failed.location:
+                    key = (failed.robot, failed.location)
+                    failures[key] = failures.get(key, 0) + 1
+                banned = {k: n for k, n in failures.items() if n >= BAN_AFTER_FAILURES}
+                events += [f'{r} failed {n} times at {loc}: do not give {r} any step at {loc} again'
+                           for (r, loc), n in banned.items()]
                 cur_states = world_states(world, states, dispatcher.offline)
                 snapshot, trigger_row, offline = result.snapshot, result.trigger_row, list(dispatcher.offline)
                 plan_kw = dict(kind=kind, items=world_items(world, items), states=cur_states,
                                task_table=result.snapshot_rows, events=events,
                                time_str=f'{clock.now():.0f} s' + ('' if real_time else ' (sim)'),
-                               extra_check=lambda p: check_replan(p, snapshot, trigger_row, offline, kind))
+                               extra_check=lambda p, banned=dict(banned): (
+                                   check_replan(p, snapshot, trigger_row, offline, kind) + check_banned(p, banned)))
                 if real_time:
                     res = await asyncio.to_thread(tm.plan, trigger, **plan_kw)
                 else:
                     res = tm.plan(trigger, **plan_kw)
                 out.replans += 1
                 out.plans.append(res)
+                if on_plan:
+                    on_plan(f'replan {out.replans} ({kind}: {trigger[:90]})', res)
                 out.replan_triggers.append(f'{kind}: {trigger}')
                 out.replan_llm_s.append(res.llm_latency_s)
                 out.replan_wait_s.append(res.rate_limit_wait_s)

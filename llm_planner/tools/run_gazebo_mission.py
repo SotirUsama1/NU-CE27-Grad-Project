@@ -101,10 +101,18 @@ def main():
     if initial is not None:
         show_plan('plan (reference)', initial)
 
+    def live(label, res):                                # printed the moment the LLM answers
+        print(f'  >>> {label}: first answer {res.first_outcome}, retries {res.retries}, '
+              f'LLM {res.llm_latency_s:.1f} s', flush=True)
+        if res.plan:
+            show_plan(label.split(' (')[0], res.plan)
+        elif res.attempts:
+            print('      ' + '; '.join(res.attempts[-1].errors)[:300])
+
     async def go():
         return await run_mission_async(fleet, tm, sc.command, sc.items, states, script=sc.script,
                                        initial_plan=initial, max_replans=a.max_replans, clock=RealClock(),
-                                       make_robot=make_robot, mission_timeout=GAZEBO_TIMEOUT_S)
+                                       make_robot=make_robot, mission_timeout=GAZEBO_TIMEOUT_S, on_plan=live)
     out = asyncio.run(go())
     print(f'\n  RESULT: mission {out.status}' + (f' ({out.reason})' if out.reason else '')
           + f' after {out.mission_time_s:.0f} s wall clock, replans {out.replans}', flush=True)

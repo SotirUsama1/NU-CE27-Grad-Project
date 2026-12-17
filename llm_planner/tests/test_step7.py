@@ -133,9 +133,16 @@ def test_gives_up_after_max_replans():
                             {'id': 2, 'mode': 'independent', 'robot': 'mir1', 'task': 'deliver again',
                              'skills': ['navigate', 'carry', 'place'], 'location': 'receiving_dock',
                              'item': 'box_d_006', 'resume': False}]})
-    _, out, _ = _mission('S1', [retry] * 2, faults={'mir1': {'no_path_to': 'receiving_dock'}}, max_replans=2)
+    _, out, _ = _mission('S1', [retry], faults={'mir1': {'no_path_to': 'receiving_dock'}}, max_replans=1)
     assert all(p.first_outcome == 'ok' for p in out.plans)
-    assert out.status == 'FAILED' and 'after 2 replans' in out.reason and out.replans == 2
+    assert out.status == 'FAILED' and 'after 1 replans' in out.reason and out.replans == 1
+    # the same plan after the second failure at the same place is rejected (Gazebo 2026-12-18: mir1 got its
+    # unreachable shelf 4 times while husky1 stood idle)
+    _, out, _ = _mission('S1', [retry] * 4, faults={'mir1': {'no_path_to': 'receiving_dock'}}, max_replans=3)
+    second = out.plans[1]
+    assert second.first_outcome == 'content_error'
+    assert any('mir1 failed 2 times at receiving_dock' in e for a in second.attempts for e in a.errors)
+    assert out.status == 'FAILED' and 'replanning failed' in out.reason
 
 
 def test_llm_time_is_added_to_mission_time():

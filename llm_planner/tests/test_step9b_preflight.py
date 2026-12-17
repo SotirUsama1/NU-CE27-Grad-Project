@@ -62,3 +62,23 @@ def test_navigation_or_gazebo_missing():
     assert preflight.check('garbage', sc_.fleet_config(), ['husky1'], {}, {})[0].startswith('could not read ROS')
     del m['mir1']
     assert 'mir1 is not in Gazebo' in run(m)
+
+
+def test_humble_repr_format():
+    """`ros2 topic echo --once /gazebo/model_states` on Humble prints the poses as reprs (2026-12-17)."""
+    text = ("name:\n- ground_plane\n- husky1\npose:\n"
+            "- geometry_msgs.msg.Pose(position=geometry_msgs.msg.Point(x=0.0, y=0.0, z=0.0), "
+            "orientation=geometry_msgs.msg.Quaternion(x=0.0, y=0.0, z=0.0, w=1.0))\n"
+            "- geometry_msgs.msg.Pose(position=geometry_msgs.msg.Point(x=-1.4987, y=2.0013, z=0.1323), "
+            "orientation=geometry_msgs.msg.Quaternion(x=0.0, y=0.0, z=1.2e-05, w=1.0))\n"
+            "twist:\n- geometry_msgs.msg.Twist(linear=geometry_msgs.msg.Vector3(x=0.0, y=0.0, z=0.0))\n---\n")
+    m = preflight.parse_model_states(text)
+    assert m['husky1'] == (-1.4987, 2.0013, 0.1323) and m['ground_plane'] == (0.0, 0.0, 0.0)
+    assert preflight.parse_model_states('not: [yaml') == {}
+
+
+def test_cut_list_does_not_crash_and_the_flag_is_used():
+    """Without --full-length the list ends in '...' (2026-12-17: the first check crashed on it)."""
+    text = "name:\n- ground_plane\n- '...'\npose:\n- position:\n    x: 1.0\n    y: 2.0\n    z: 0.0\n- '...'\n---\n"
+    assert preflight.parse_model_states(text) == {'ground_plane': (1.0, 2.0, 0.0)}
+    assert '--full-length' in preflight.SCRIPT

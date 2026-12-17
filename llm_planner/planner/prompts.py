@@ -108,6 +108,9 @@ REPLANNING_RULES = [
     # [ours] (S6 run 3: a cancel command dropped another robot's delivery)
     "A human command changes only the work it talks about. Keep every other task, and never leave a robot "
     "holding a box at the end of the plan: it must put the box down at a drop place, station or dock.",
+    # [ours] (Gazebo 2026-12-18: the same robot got the same unreachable place 4 times)
+    "If an event says a robot failed several times at a place, never give that robot a step at that place "
+    "again: give the work to another capable robot (an idle one first), or answer infeasible.",
 ]
 
 OUTPUT_FORMAT = """Answer with ONE JSON object and nothing else (no text before or after, no markdown):
