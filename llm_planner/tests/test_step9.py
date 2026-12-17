@@ -1,0 +1,177 @@
+"""Step 9: Gazebo robots, with a fake runner instead of docker (no Gazebo needed).
+
+The fake answers are the JSON lines go_to.py and pick.py printed in Gazebo on 2026-12-12."""
+import asyncio
+import json
+
+from benchmark.scenario import load_scenario, score_mission
+from planner.gazebo_robot import (ROS_SETUP, DockerRunner, DryRunner, GazeboRobot, RealClock, gazebo_box,
+                                  last_json, nav_event_kind)
+from planner.mission import run_mission_async
+from planner.task_manager import TaskManager
+from test_step7 import Fake
+
+STALLED = {"success": False, "status": "STALLED", "message": "robot made no progress", "place": "packing_station_1",
+           "final_error_m": 17.37, "duration_s": 57.8, "distance_m": 15.7, "attempts": 3, "recoveries": 1}
+PICK_ERROR = {"robot": "husky1", "box": "box_a_004", "action": "pick", "status": "ERROR",
+              "error": "no box shape and mass of box_a_004 from Gazebo (asked 5 times)"}
+
+
+class ScriptedRunner(DryRunner):
+    """Success like DryRunner, except the answers given for (robot, script, target) the first time."""
+
+    def __init__(self, special=None, hang=(), slow=None):
+        super().__init__(echo=lambda s: None)
+        self.special, self.hang, self.seen, self.interrupted = dict(special or {}), set(hang), [], []
+        self.slow = dict(slow or {})              # key -> seconds, the first time only
+
+    async def run(self, pkg, script, args):
+        key = (args[1], script, args[2])
+        self.seen.append(key)
+        if key in self.slow:
+            try:
+                await asyncio.sleep(self.slow.pop(key))
+            except asyncio.CancelledError:
+                await self.interrupt(script, args)
+                raise
+        if key in self.hang:
+            try:
+                await asyncio.sleep(3600)
+            except asyncio.CancelledError:
+                await self.interrupt(script, args)
+                raise
+        if key in self.special:
+            rec = self.special.pop(key)
+            return (1, (json.dumps(rec) + '\n') if rec else 'Nav2 ... not available\n', '')
+        return await super().run(pkg, script, args)
+
+    async def interrupt(self, script, args):
+        self.interrupted.append((script, args[1]))
+
+
+def mission(sid, runner, tm=None, reference=True, retries=0, **kw):
+    sc = load_scenario(sid)
+    fleet = sc.fleet_config()
+
+    def make_robot(name, spec, world, clock, bus, fault):
+        return GazeboRobot(name, spec, world, clock, bus, fault, runner=runner, local_retries=retries)
+
+    async def go():
+        return await run_mission_async(fleet, tm, sc.command, sc.items, sc.states(fleet), script=kw.get('script'),
+                                       initial_plan=sc.expected.reference_plans[0] if reference else None,
+                                       clock=RealClock(), make_robot=make_robot, mission_timeout=60)
+    return sc, asyncio.run(asyncio.wait_for(go(), 30))
+
+
+def test_names_and_parsing():
+    assert gazebo_box('box_a_004') == 'box_A_004' and gazebo_box('box_d_006') == 'box_D_006'
+    assert gazebo_box('box_A_004') == 'box_A_004'
+    assert last_json('[WARN] pinned\n{"status": "CARRYING"}\n[ros2run]: done\n') == {'status': 'CARRYING'}
+    assert last_json('Nav2, the map or the robot position is not available\n') is None
+    assert nav_event_kind(STALLED) == 'stalled'
+    assert nav_event_kind({'status': 'ABORTED', 'message': 'Failed to make a valid path'}) == 'no_path'
+    assert nav_event_kind({'status': 'ABORTED', 'message': 'goal was rejected'}) == 'nav_failed'
+    argv = DockerRunner('admiring_volhard').argv('warehouse_gripper', 'pick.py', ['--robot', 'husky1', 'box_A_004'])
+    assert argv[:5] == ['docker', 'exec', 'admiring_volhard', 'bash', '-c']
+    assert argv[5].startswith(ROS_SETUP) and argv[5].endswith('ros2 run warehouse_gripper pick.py --robot husky1 box_A_004')
+
+
+def test_dry_run_s1_completes_with_the_right_calls():
+    runner = ScriptedRunner()
+    sc, out = mission('S1', runner)
+    assert out.status == 'COMPLETED'
+    assert out.item_at == {'box_a_004': 'packing_station_1', 'box_d_006': 'receiving_dock'}
+    assert ('husky1', 'pick.py', 'box_A_004') in runner.seen and ('husky2', 'go_to.py', 'receiving_dock') in runner.seen
+    assert len(out.calls) == 8 and all(c['result'] for c in out.calls)
+    assert out.record()['calls'][0]['fn'] == 'navigate_to'
+
+
+def test_stalled_drive_interrupts_and_is_booked_at_its_start():
+    runner = ScriptedRunner({('husky1', 'go_to.py', 'packing_station_1'): STALLED})
+    sc, out = mission('S1', runner)                      # no LLM: the mission stops at the first trigger
+    assert out.status == 'FAILED' and 'no LLM' in out.reason
+    ev = [e for e in out.runs[0].events if e.robot == 'husky1']
+    assert ev and ev[0].kind == 'stalled' and 'robot made no progress' in ev[0].text
+    row = next(r for r in out.runs[0].rows if r.robot == 'husky1' and r.status == 'INTERRUPTED')
+    assert 'STALLED' in row.detail
+    assert out.robot_place['husky1'] == 'shelf_box_a_004' and out.held_by == {'box_a_004': 'husky1'}
+    assert ('go_to.py', 'husky2') in runner.interrupted or out.robot_place['husky2'] in (
+        'shelf_box_d_006', 'receiving_dock', 'home_husky2')
+
+
+def test_pick_error_and_missing_json_are_failures():
+    runner = ScriptedRunner({('husky1', 'pick.py', 'box_A_004'): PICK_ERROR})
+    sc, out = mission('S1', runner)
+    ev = [e for e in out.runs[0].events if e.robot == 'husky1'][0]
+    assert ev.kind == 'item_problem' and 'no box shape' in ev.text
+    runner = ScriptedRunner({('husky2', 'go_to.py', 'shelf_box_d_006'): None})     # Nav2 down: no JSON line
+    sc, out = mission('S1', runner)
+    ev = [e for e in out.runs[0].events if e.robot == 'husky2'][0]
+    assert ev.kind == 'other' and 'NO_RESULT' in ev.text
+
+
+def test_stop_sends_sigint_to_the_running_script():
+    runner = ScriptedRunner(hang={('husky2', 'go_to.py', 'shelf_box_d_006')})
+    sc, out = mission('S1', runner, script=[{'t': 0.2, 'kind': 'human', 'text': 'stop everything'}])
+    assert ('go_to.py', 'husky2') in runner.interrupted
+    assert out.robot_place['husky2'] == 'home_husky2'           # stopped on the way: booked at its start
+
+
+def test_replan_after_stall_in_real_time():
+    """S5B in 'Gazebo': husky1's carry stalls, the (fake) LLM replans in a thread, the mission completes."""
+    sc = load_scenario('S5B')
+    fleet = sc.fleet_config()
+    fake = Fake([p.model_dump_json() for p in sc.reference_replans])
+    tm = TaskManager(fleet, fake, extra_rules=sc.extra_rules)
+    runner = ScriptedRunner({('husky1', 'go_to.py', 'packing_station_1'): STALLED},
+                            slow={('husky2', 'go_to.py', 'shelf_box_d_006'): 1.0})   # husky2 still on its way
+    sc, out = mission('S5B', runner, tm=tm)
+    assert out.status == 'COMPLETED' and out.replans == 1, out.reason
+    assert score_mission(out, sc) == []
+    assert runner.seen.count(('husky1', 'go_to.py', 'packing_station_1')) == 2      # tried again after the replan
+
+
+NOT_REACHABLE = {"robot": "husky1", "box": "box_A_004", "action": "pick", "status": "NOT_REACHABLE",
+                 "error": "no arm pose to grip box_A_004 on its front face from here (it is +0.05 m to the side: "
+                          "drive to its shelf_ place again)"}
+
+
+class TwiceRunner(ScriptedRunner):
+    """Gives `rec` for the first `n` calls of `key`."""
+
+    def __init__(self, key, rec, n):
+        super().__init__()
+        self.key, self.rec, self.n = key, rec, n
+
+    async def run(self, pkg, script, args):
+        if (args[1], script, args[2]) == self.key and self.n > 0:
+            self.n -= 1
+            self.seen.append(self.key)
+            return 1, json.dumps(self.rec) + '\n', ''
+        return await super().run(pkg, script, args)
+
+
+def test_local_retry_after_a_stall_needs_no_llm_and_no_stop():
+    """The first LLM-driven Gazebo mission (2026-12-12): husky1 stalled, every stall stopped husky2 and cost a
+    replan. With one local retry a single stall is handled by the robot."""
+    runner = TwiceRunner(('husky1', 'go_to.py', 'shelf_box_a_004'), STALLED, 1)
+    sc, out = mission('S1', runner, retries=1)
+    assert out.status == 'COMPLETED' and out.replans == 0
+    assert not any(t[3] == 'STOP SENT' for t in out.timeline)
+    assert any(f[1].startswith('go_to.py STALLED') and not f[2] for f in out.filtered)     # local, filtered
+    assert runner.seen.count(('husky1', 'go_to.py', 'shelf_box_a_004')) == 2
+
+
+def test_two_stalls_still_go_to_the_dispatcher():
+    runner = TwiceRunner(('husky1', 'go_to.py', 'shelf_box_a_004'), STALLED, 2)
+    sc, out = mission('S1', runner, retries=1)
+    assert out.status == 'FAILED' and any(e.kind == 'stalled' for e in out.runs[0].events)
+
+
+def test_not_reachable_pick_drives_again_and_picks_again():
+    runner = TwiceRunner(('husky1', 'pick.py', 'box_A_004'), NOT_REACHABLE, 1)
+    sc, out = mission('S1', runner, retries=1)
+    assert out.status == 'COMPLETED' and out.replans == 0
+    calls = [(c['robot'], c['fn'], c['args'][-1]) for c in out.calls if c['robot'] == 'husky1']
+    assert calls[:4] == [('husky1', 'navigate_to', 'shelf_box_a_004'), ('husky1', 'pick', 'box_A_004'),
+                         ('husky1', 'navigate_to', 'shelf_box_a_004'), ('husky1', 'pick', 'box_A_004')]

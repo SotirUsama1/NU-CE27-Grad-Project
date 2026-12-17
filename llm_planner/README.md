@@ -8,6 +8,7 @@ Plain Python, no ROS yet. Built on branch `devvv` at 7cfedbf.
 - **Step 3:** the Task Manager: LLM client (Gemini, Groq), checks, retries, call log, `tools/plan.py`.
 - **Step 4:** metrics: prompt versions in the log, one summary line per run, `tools/metrics.py`.
 - **Step 5:** dispatcher + mock robots (no ROS): `tools/run_mission.py`.
+- **Step 9:** Gazebo robots (`planner/gazebo_robot.py`) and `tools/run_gazebo_mission.py`: the LLM's plan runs go_to.py / pick.py in the simulation container.
 - **Step 8:** offline benchmark runner `tools/run_benchmark.py` (resumable, N runs per scenario).
 - **Step 7:** replanning loop: triggers, relevance filter, resume rule, scenarios 5A/5B/5C/6.
 
@@ -45,6 +46,7 @@ python3 tools/build_boxes.py         # (from the repo root) only if the world ch
 | `planner/simclock.py` | Virtual sim-time clock: missions run instantly and always give the same timeline. |
 | `planner/mission.py` | The replanning loop: dispatch → trigger → replan (resume rule) → dispatch, until done. |
 | `planner/relevance.py` | Code filter for events before any LLM call (local recoveries and far-away events are dropped). |
+| `tools/run_gazebo_mission.py` | Step 9: plan a scenario and carry it out in Gazebo (`--container NAME`, `--robots`, `--dry-run`). |
 | `tools/run_benchmark.py` | Step 8: runs every scenario N times (default 20), resumable, writes `logs/bench/<model>-<prompt>.md/.csv`. |
 | `tools/run_mission.py` | Plan a scenario with the LLM (or `--reference`), run the whole mission on mock robots with replanning, grade it. |
 
