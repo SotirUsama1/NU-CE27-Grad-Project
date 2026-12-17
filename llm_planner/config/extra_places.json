@@ -1,4 +1,14 @@
 {
-  "_about": "Places the planner needs that are not in waypoints.yaml. Empty since devvv f0819a8 added packing_station_1, receiving_dock and the robot homes there. Same format if ever needed again.",
-  "places": {}
+  "_about": "Places the planner needs that are not in waypoints.yaml. home_mir1: Feature/Hetro-World spawns mir1 at (-1.5, 4.0), the pose of home_husky2 (runFleetConveyorDemo.sh).",
+  "places": {
+    "home_mir1": {
+      "x": -1.5,
+      "y": 4.0,
+      "yaw": 0.0,
+      "kind": "home",
+      "clearance": 1.45,
+      "distance_to_target": 0.0,
+      "description": "start pose of mir1"
+    }
+  }
 }

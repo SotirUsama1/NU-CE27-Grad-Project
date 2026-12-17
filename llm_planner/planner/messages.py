@@ -4,7 +4,7 @@ Phase 1 (mock robots): these objects go through asyncio queues in one Python pro
 Phase 2 (ROS 2): the same objects, as JSON in std_msgs/String, on the topics below. CoMuRoS also
 sends JSON strings on String topics (/robot_states, <robot>_task_status), so this keeps its pattern.
 
-  Robot names = ROS namespaces: husky1, husky2, jackal1.
+  Robot names = ROS namespaces: husky1, mir1, jackal1 (Feature/Hetro-World).
   Topic                    Direction                Message
   /<robot>/task            dispatcher -> robot      TaskAssignment, StopCommand
   /fleet/status            robots -> dispatcher     StatusUpdate

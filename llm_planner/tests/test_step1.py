@@ -18,7 +18,7 @@ SCENARIOS = ['S1', 'S2', 'S4']
 
 def test_fleet_loads_and_is_complete():
     fleet = load_fleet()
-    assert fleet.robot_names == ['husky1', 'husky2', 'jackal1']
+    assert fleet.robot_names == ['husky1', 'mir1', 'jackal1']
     for name in ('packing_station_1', 'receiving_dock', 'box_c_012', 'box_a_082'):
         assert name in fleet.locations
     for name, state in fleet.robot_states.items():
@@ -46,7 +46,7 @@ def test_every_box_has_its_pick_place():
     with_place = [b for b in fleet.items.values() if b['pick_location']]
     assert len(with_place) >= 560 and all(b['pick_location'] in fleet.locations for b in with_place)
     easy = {n: b for n, b in fleet.items.items() if b['easy_for']}
-    assert len(easy) == 15                                     # 9 for the Huskies, 6 for jackal1 (devvv 7480451)
+    assert len(easy) == 48                     # 25 for husky1/mir1 (level 2), 23 for jackal1 (Feature/Hetro-World dd6b88b)
     assert all(b['pick_location'] == 'shelf_' + n for n, b in easy.items())
 
 
@@ -169,12 +169,12 @@ def test_check_plan_pick_rules():
                                      'location': loc, 'item': item}
     assert any('not an easy shelf box' in e for e in errs(pick('husky1', 'box_a_082', 'shelf_box_a_082')))
     assert any('tall box on a shelf' in e for e in errs(pick('husky1', 'box_c_012', 'shelf_box_c_012')))
-    assert any('payload is 5' in e for e in errs(pick('husky2', 'box_c_012', 'shelf_box_c_012')))
+    assert any('payload is 3' in e for e in errs(pick('jackal1', 'box_c_012', 'shelf_box_c_012')))
     assert errs(pick('husky1', 'box_a_147', 'box_a_147')) == []                     # a floor box: fine
     assert errs(pick('jackal1', 'box_a_147', 'box_a_147')) == []                    # 2 kg floor box: jackal1 too
     two = errs(pick('husky1', 'box_a_147', 'box_a_147'), pick('husky1', 'box_c_012', 'shelf_box_c_012'))
     assert any('one box at a time' in e for e in two)
-    put = {'robot': 'husky2', 'task': 'put it down', 'skills': ['place'], 'location': None, 'item': 'box_a_147'}
+    put = {'robot': 'mir1', 'task': 'put it down', 'skills': ['place'], 'location': None, 'item': 'box_a_147'}
     assert any('holds nothing' in e for e in errs(put))
     states = copy.deepcopy(sc.states(fleet))
     states['husky1']['online'] = False
@@ -182,47 +182,65 @@ def test_check_plan_pick_rules():
                                                     items=items, states=states))
 
 
-def test_jackal_carry_limit_and_handoff_order():
+def handoff_plan():
+    """A handoff through the floor on the S2 box (still a valid plan on Feature/Hetro-World, only slower)."""
+    st = lambda i, robot, task, skills, loc: {'id': i, 'mode': 'sequential', 'robot': robot, 'task': task,
+                                              'skills': skills, 'location': loc, 'item': 'box_a_117' if 'pick' in skills
+                                              or 'place' in skills else None, 'resume': False}
+    return {'task_type': 'sequential', 'multirobot_list': ['jackal1', 'husky1'], 'singlerobot_list': [],
+            'steps': [st(1, 'jackal1', 'Pick box_a_117 from the bottom shelf.', ['navigate', 'pick'], 'shelf_box_a_117'),
+                      st(2, 'jackal1', 'Carry box_a_117 to jackal_drop_1, put it down.', ['navigate', 'carry', 'place'],
+                         'jackal_drop_1'),
+                      st(3, 'jackal1', 'Move away to home_jackal1.', ['navigate'], 'home_jackal1'),
+                      st(4, 'husky1', 'Pick box_a_117 from the floor.', ['navigate', 'pick'], 'jackal_drop_1'),
+                      st(5, 'husky1', 'Carry box_a_117 to packing_station_1, put it down.',
+                         ['navigate', 'carry', 'place'], 'packing_station_1')]}
+
+
+def test_handoff_plan_is_valid_and_its_mistakes_are_caught():
     sc = load_scenario('S2')
     fleet = sc.fleet_config()
-    ref = sc.expected.reference_plans[0].model_dump()
-    # jackal1 carries the box straight to the station (15 m > 8 m)
-    far = copy.deepcopy(ref)
-    far['steps'][1]['location'] = 'packing_station_1'
-    errors = check_plan(MissionPlan(**far), fleet, items=sc.items, states=sc.states(fleet))
-    assert any('at most 8 m per trip' in e for e in errors), errors
+    ok = handoff_plan()
+    assert check_plan(MissionPlan(**ok), fleet, items=sc.items, states=sc.states(fleet)) == []
     # husky1 picks at the drop place before jackal1 put the box there
-    early = copy.deepcopy(ref)
+    early = copy.deepcopy(ok)
     early['steps'] = [early['steps'][i] for i in (3, 4, 0, 1, 2)]
     for i, st in enumerate(early['steps'], 1):
         st['id'] = i
     errors = check_plan(MissionPlan(**early), fleet, items=sc.items, states=sc.states(fleet))
-    assert any('but the box is at shelf_box_a_009' in e for e in errors), errors
+    assert any('but the box is at shelf_box_a_117' in e for e in errors), errors
     # Groq's first S2 plan (2026-12-07): no "jackal1 moves away" step before husky1 comes
-    stay = copy.deepcopy(ref)
+    stay = copy.deepcopy(ok)
     stay['steps'] = [st for st in stay['steps'] if st['id'] != 3]
     for i, st in enumerate(stay['steps'], 1):
         st['id'] = i
     errors = check_plan(MissionPlan(**stay), fleet, items=sc.items, states=sc.states(fleet))
     assert any('while jackal1 still stands there' in e for e in errors), errors
-    # drop at a zone centre (Groq did this once; Gazebo 2026-12-08: zone_a is on 74 of 171 routes)
-    zone = copy.deepcopy(ref)
-    for st in zone['steps']:
-        if st['location'] == 'jackal_drop_1':
-            st['location'] = 'zone_a'
-    errors = check_plan(MissionPlan(**zone), fleet, items=sc.items, states=sc.states(fleet))
-    assert any('boxes go down only at a drop place' in e for e in errors), errors
+    # drop at a zone centre (Gazebo 2026-12-08: zone_a is on 74 of 171 routes) or a conveyor lineup slot
+    for bad in ('zone_a', 'conveyor_lineup_2'):
+        zone = copy.deepcopy(ok)
+        for st in zone['steps']:
+            if st['location'] == 'jackal_drop_1':
+                st['location'] = bad
+        errors = check_plan(MissionPlan(**zone), fleet, items=sc.items, states=sc.states(fleet))
+        assert any('boxes go down only at a drop place' in e for e in errors), (bad, errors)
 
 
-def test_score_catches_wrong_order():
+def test_jackal_carry_limit():
+    """45 m on Feature/Hetro-World; nothing in the world is that far, so the limit is lowered for the test."""
     sc = load_scenario('S2')
-    plan = sc.expected.reference_plans[0].model_dump()
-    steps = plan['steps']
-    plan['steps'] = [steps[i] for i in (3, 4, 0, 1, 2)]   # the Husky goes first
-    for i, st in enumerate(plan['steps'], 1):
-        st['id'] = i
-    problems = score(MissionPlan(**plan), sc)
-    assert any('must come before' in p for p in problems), problems
+    fleet = sc.fleet_config()
+    ref = sc.expected.reference_plans[0]
+    assert check_plan(ref, fleet, items=sc.items, states=sc.states(fleet)) == []      # 31.3 m to conveyor_south
+    fleet.robot_specs['jackal1'].max_carry_trip_m = 10.0
+    errors = check_plan(ref, fleet, items=sc.items, states=sc.states(fleet))
+    assert any('at most 10 m per trip' in e for e in errors), errors
+
+
+def test_score_catches_other_robot_and_wrong_place():
+    sc = load_scenario('S2')
+    problems = score(MissionPlan(**handoff_plan()), sc)
+    assert any('missing a step like' in p and 'conveyor_south' in p for p in problems), problems
 
 
 # ---------- messages ----------

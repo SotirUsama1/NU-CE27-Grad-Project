@@ -7,7 +7,7 @@ then on the host, in llm-venv:
     cd llm_planner
     python3 tools/run_gazebo_mission.py S1 --dry-run                      # print the commands only, no Gazebo
     python3 tools/run_gazebo_mission.py S1 --container admiring_volhard --provider groq
-    python3 tools/run_gazebo_mission.py S1 --container NAME --robots husky1 husky2   # only these are running
+    python3 tools/run_gazebo_mission.py S1 --container NAME --robots husky1 mir1     # only these are running
     python3 tools/run_gazebo_mission.py S2 --container NAME --reference   # the scenario's plan, LLM only to replan
 
 The container name changes at every start: `docker ps`, column NAMES.

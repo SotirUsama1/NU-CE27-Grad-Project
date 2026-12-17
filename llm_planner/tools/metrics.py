@@ -41,7 +41,7 @@ CATEGORIES = [
     ('no move-away (place occupied)', r'still stands there'),
     ('pick at wrong place', r'but the box is at'),
     ('not an easy shelf box', r'not an easy shelf box'),
-    ('jackal over 8 m', r'per trip'),
+    ('jackal over its carry limit', r'per trip'),
     ('drop at a non-drop place', r'boxes go down only'),
     ('carry/place without holding', r'but holds'),
     ('two boxes at once', r'one box at a time'),

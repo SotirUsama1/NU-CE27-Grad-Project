@@ -4,6 +4,7 @@ navigation side's real scripts in the simulation container:
     navigate_to(place)  ->  ros2 run warehouse_navigation go_to.py --robot R <place>
     pick(box)           ->  ros2 run warehouse_gripper pick.py --robot R <Box>
     place(box)          ->  ros2 run warehouse_gripper pick.py --robot R <Box> --place
+                            (+ --on-conveyor at conveyor_west / _east / _south, Feature/Hetro-World)
 
 The planner runs on the host (llm-venv); every script is started with
     docker exec <container> bash -c "source <the 4 setup files> && ros2 run ..."
@@ -37,7 +38,7 @@ Known limits of this first version
     seconds of every script are kept in `calls` (duration_s of go_to.py, time.sim_s of pick.py)
   * no offline detection: heartbeats come from this process, not from the robot's TF
   * after a failed drive the robot is booked at the place it started from (as the mock robots); Nav2 drives
-    from wherever it really is, so only the 8 m Jackal carry check can be off
+    from wherever it really is, so only the 45 m Jackal carry check can be off
   * a box put down is booked at the robot's place name; pick.py puts it on the floor behind the robot
 """
 from __future__ import annotations
@@ -235,11 +236,14 @@ class GazeboRobot(MockRobot):
         self.world.item_at[item] = None
 
     async def _place(self, item: str) -> None:
+        here = self.world.robot_place.get(self.name) or ''
+        on_belt = here.startswith('conveyor_') and not here.startswith('conveyor_lineup')
         rec = await self._call('place', 'warehouse_gripper', 'pick.py',
-                               ['--robot', self.name, gazebo_box(item), '--place'])
+                               ['--robot', self.name, gazebo_box(item), '--place'] + (['--on-conveyor'] if on_belt else []))
         if rec.get('status') not in PLACE_OK:
             raise ActionFailed(rec.get('status') or 'ERROR', rec.get('error') or rec.get('message') or str(rec),
                                'item_problem')
         self.world.held_by[item] = None
         self.world.item_at[item] = self.world.robot_place.get(self.name)
-        self.world.item_on_floor.add(item)
+        if not on_belt:
+            self.world.item_on_floor.add(item)

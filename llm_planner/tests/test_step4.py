@@ -31,10 +31,8 @@ class Fake(LLMClient):
 def _s2_texts():
     sc = load_scenario('S2')
     good = sc.expected.reference_plans[0].model_dump()
-    no_move = copy.deepcopy(good)
-    no_move['steps'] = [s for s in no_move['steps'] if s['id'] != 3]
-    for i, s in enumerate(no_move['steps'], 1):
-        s['id'] = i
+    no_move = copy.deepcopy(good)              # a content error: the box goes down at a parking slot
+    no_move['steps'][-1]['location'] = 'conveyor_lineup_2'
     return sc, json.dumps(good), json.dumps(no_move)
 
 
@@ -73,7 +71,7 @@ def test_run_records_and_metrics(tmp_path):
     v1 = rows[0]
     assert v1['runs'] == 3 and v1['pass'] == '2/3' and v1['halluc'] == 2 and v1['first_ok'] == 1
     assert v1['retries_mean'] == 1.0
-    assert ('no move-away (place occupied)', 2) in v1['top_errors']
+    assert ('drop at a non-drop place', 2) in v1['top_errors']
     assert v1['tokens_mean'] == round((3400 + 6800 + 10200) / 3) and v1['cached_share'] == 0.33
     assert rows[1]['pass'] == '1/1'
 

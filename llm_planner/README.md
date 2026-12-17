@@ -62,19 +62,21 @@ is an error. `devvv` (f0819a8) has the 5 places the planner needs (packing stati
   shelf_box_ places and box places are left out: each item line names its exact pick place and gives
   distances. (The 36 racks were dropped after the LLM picked at `rack_a1_0` instead of `shelf_box_a_004`.)
 
-## Fleet (devvv 51a60f4: three robots with UR arms and suction grippers)
+## Fleet (Feature/Hetro-World dd6b88b: three different robots with UR arms and suction grippers)
 
 | Robot (= ROS namespace) | Arm, payload | Shelf picks (easy boxes only) | Carry |
 |---|---|---|---|
 | husky1 | UR10e, 10 kg; the only one that lifts tall 8 kg boxes (floor only) | level 2, up to 4 kg, ≤ 0.6 m wide | above itself, any distance |
-| husky2 | UR5e, 5 kg | level 2, up to 4 kg, ≤ 0.6 m wide | above itself, any distance |
-| jackal1 | UR3e, 3 kg | level 1, 2 kg | behind itself, at most 8 m per trip |
+| mir1 | MiR-250 + UR10e, 10 kg (tall boxes: not tested on the MiR, so not allowed) | level 2, up to 4 kg, ≤ 0.6 m wide | above itself, any distance |
+| jackal1 | UR3e, 3 kg | level 1, 2 kg | behind itself, at most 45 m per trip |
 
 Rules come from `warehouse_gripper/scripts/pick.py` (PAYLOAD_KG, SHELF_LEVELS, TALL_BOX) and
 `warehouse_nav/navigator.py` (MAX_CARRY_BEHIND_M). `place` puts the box on the floor behind the robot,
-so a handoff goes through the floor: robot A puts it down, moves away, robot B picks it there.
-Easy shelf boxes: `config/shelf_easy_boxes.yaml` (9 for the Huskies, 6 for jackal1, since devvv c7f1f5a:
-shelf boxes over 0.6 m wide are refused).
+or, at `conveyor_west` / `conveyor_east` / `conveyor_south`, onto the belt (`--place --on-conveyor`).
+A handoff goes through the floor: robot A puts it down, moves away, robot B picks it there. `conveyor_lineup_*`
+are parking slots: never a drop place. mir1's home `home_mir1` (-1.5, 4.0) is in `config/extra_places.json`.
+Easy shelf boxes: `config/shelf_easy_boxes.yaml` (25 for husky1/mir1 on level 2, 23 for jackal1 on level 1; only
+these boxes are dynamic in the world, so only these can be picked).
 Speeds (about 0.5 m/s average, max 0.8 m/s) and footprints measured in Gazebo on 2026-11-21.
 
 ## What the checker replays (`check_plan`)
@@ -82,7 +84,7 @@ Speeds (about 0.5 m/s average, max 0.8 m/s) and footprints measured in Gazebo on
 Besides names and skills, the plan is replayed step by step (where each robot is, which box it holds):
 a pick happens at the box's current place (`shelf_box_...`, `box_...`, or where it was put down); only
 easy shelf boxes of the robot's level; payload; tall boxes; one box at a time; place/carry only a held
-box; no pick and place in one step; jackal1 at most 8 m per trip while holding a box; in a sequential plan, no
+box; no pick and place in one step; jackal1 at most 45 m per trip while holding a box; in a sequential plan, no
 robot drives to a place where another robot still stands (they would collide); boxes go down only at a
 drop place, station or dock (zone centres lie on 74 of 171 routes, and lidars can't see a box on the floor).
 
@@ -90,8 +92,8 @@ drop place, station or dock (zone centres lie on 74 of 171 routes, and lidars ca
 
 | | Command | Correct answer |
 |---|---|---|
-| S1 | box from shelf A1 (`box_a_004`) → Packing Station 1, box from shelf D1 (`box_d_006`) → Receiving Dock | independent: husky1 and husky2, one box each |
-| S2 | small box from the bottom shelf of rack A1 → Packing Station 1 | sequential handoff: jackal1 picks (level 1), puts it down at a drop place within 8 m, moves away; a Husky picks it there and delivers it (15.3 m) |
+| S1 | box from shelf A1 (`box_a_004`) → Packing Station 1, box from shelf D1 (`box_d_006`) → Receiving Dock | independent: husky1 and mir1, one box each |
+| S2 | small box from the bottom shelf of rack A5 (`box_a_117`) → south end of the shipping conveyor | jackal1 alone (only it reaches level 1; 31.3 m < 45 m), onto the belt at `conveyor_south`. (On devvv S2 was a handoff: the Jackal could carry only 8 m.) |
 | S4 | toolbox from the top shelf of rack A4 → the dock | infeasible: level 5 is not reachable by any arm |
 
 ## The plan JSON
@@ -226,7 +228,7 @@ python3 tools/run_mission.py S2 --provider groq          # LLM plan, then mock r
 python3 tools/run_mission.py S2 --reference              # the scenario's reference plan, no LLM call
 python3 tools/run_mission.py S2 --reference --fault jackal1:offline_at=60
 python3 tools/run_mission.py S2 --reference --fault husky1:stuck_on_step=5
-python3 tools/run_mission.py S1 --reference --fault husky2:no_path_to=receiving_dock
+python3 tools/run_mission.py S1 --reference --fault mir1:no_path_to=receiving_dock
 python3 tools/metrics.py                                 # second table: missions
 ```
 
@@ -272,9 +274,9 @@ re-evaluation count down (scenario 5A: 2 events, 0 LLM calls).
 | Scenario | Fault or event | Correct result |
 |---|---|---|
 | S5A | husky1 recovers locally from an obstacle; a person far away | 0 replans, both events filtered, +20 s |
-| S5B | husky1's Nav2 gives up while carrying its box | 1 replan; husky2 resumes; husky1 retries; both delivered |
-| S5C | husky2 offline at 20 s (heartbeat timeout) | 1 replan; husky1 resumes and takes over husky2's box |
-| S6 | human at 120 s: cancel the D1 delivery, husky2 home | 1 replan; box A delivered, box D stays, husky2 at home |
+| S5B | husky1's Nav2 gives up while carrying its box | 1 replan; mir1 resumes; husky1 retries; both delivered |
+| S5C | mir1 offline at 20 s (heartbeat timeout) | 1 replan; husky1 resumes and takes over mir1's box |
+| S6 | human at 120 s: cancel the D1 delivery, mir1 home | 1 replan; box A delivered, box D stays, mir1 at home |
 | S5C2 | jackal1 offline at 60 s on S2 (only it reaches level 1) | 1 replan answering infeasible; mission FAILED with the reason |
 
 New checks from this step: a robot may not be sent to a place where an OFFLINE robot stands (it never

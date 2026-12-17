@@ -10,7 +10,7 @@ Timing model, fitted to the Gazebo handoff test of 2026-12-07 (sim time):
                half speed while a box hangs behind (jackal1 5.8 m: 54 s vs 60.7 s)
     shelf pick 70 s (65-80 s measured)   floor pick 35 s (31 s)   place 28 s (17-35 s)
 Rules: the same as warehouse_gripper pick.py and check_plan (payload, easy shelf boxes per level,
-tall boxes, one box at a time, jackal1 8 m per trip with a box), plus: two robots cannot stand on one
+tall boxes, one box at a time, jackal1 45 m per trip with a box), plus: two robots cannot stand on one
 place (the Gazebo test, 2026-11-30).
 
 Faults for tests and the replanning scenarios (step 7), per robot:

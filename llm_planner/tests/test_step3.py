@@ -93,6 +93,7 @@ def test_hallucination_then_fixed():
     sc, fleet, good = _s2()
     bad = json.loads(good)
     bad['steps'][0]['robot'] = 'husky1'                  # husky1 cannot reach level 1 (jackal1's easy box)
+    bad['multirobot_list'] = ['husky1', 'jackal1']
     client = FakeClient([json.dumps(bad), good])
     res = _tm(sc, fleet, client).plan(sc.command, items=sc.items, states=sc.states(fleet))
     assert res.ok and res.first_outcome == 'content_error'

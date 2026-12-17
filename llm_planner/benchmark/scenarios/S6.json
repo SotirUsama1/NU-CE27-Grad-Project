@@ -3,14 +3,14 @@
   "title": "Human changes the mission while it runs",
   "source": "GP I report, Scenario 6 (human interaction), on the S1 mission",
   "deviations": [
-    "At 120 s the human cancels the shelf D1 delivery and sends husky2 home. husky1 is then carrying box_a_004, husky2 is picking box_d_006.",
+    "At 120 s the human cancels the shelf D1 delivery and sends mir1 home. husky1 is then carrying box_a_004, mir1 is picking box_d_006.",
     "The report's robots (amr, mm, arm) are replaced by the three devvv robots, which all have arms.",
-    "Boxes are real easy shelf boxes (config/shelf_easy_boxes.yaml): box_a_004 (2 kg, rack A1, level 2) and box_d_006 (2 kg, rack D1, level 2). Only the Huskies can pick them (level 2); jackal1 cannot (level 1 only). box_d_006 replaces box_d_001, which devvv c7f1f5a removed from the easy list (0.85 m wide; shelf boxes over 0.6 m are refused). husky2 picked box_d_006 in Gazebo on 2026-12-07.",
+    "Boxes are real easy shelf boxes (config/shelf_easy_boxes.yaml): box_a_004 (2 kg, rack A1, level 2) and box_d_006 (2 kg, rack D1, level 2). Only husky1 and mir1 can pick them (level 2); jackal1 cannot (level 1 only). box_d_006 replaces box_d_001, which devvv c7f1f5a removed from the easy list (0.85 m wide; shelf boxes over 0.6 m are refused). mir1 picked box_d_006 in Gazebo on 2026-12-07.",
     "The report's 'arm sorts items at the station' task is left out: no stationary arm."
   ],
   "fleet": [
     "husky1",
-    "husky2",
+    "mir1",
     "jackal1"
   ],
   "state_overrides": {},
@@ -52,7 +52,7 @@
     }
   },
   "command": "Bring the box from shelf A1 to Packing Station 1, and the box from shelf D1 to the Receiving Dock.",
-  "pass_criteria": "One replan on the human command; husky1 still delivers box_a_004; box_d_006 stays on its shelf; husky2 ends at its home.",
+  "pass_criteria": "One replan on the human command; husky1 still delivers box_a_004; box_d_006 stays on its shelf; mir1 ends at its home.",
   "expected": {
     "task_types": [
       "independent"
@@ -118,7 +118,7 @@
           {
             "id": 3,
             "mode": "independent",
-            "robot": "husky2",
+            "robot": "mir1",
             "task": "Go to shelf_box_d_006 and pick box_d_006.",
             "skills": [
               "navigate",
@@ -131,7 +131,7 @@
           {
             "id": 4,
             "mode": "independent",
-            "robot": "husky2",
+            "robot": "mir1",
             "task": "Carry box_d_006 to receiving_dock and put it down.",
             "skills": [
               "navigate",
@@ -146,7 +146,7 @@
         "multirobot_list": [],
         "singlerobot_list": [
           "husky1",
-          "husky2"
+          "mir1"
         ],
         "infeasible_reason": null,
         "note": null
@@ -158,7 +158,7 @@
     {
       "t": 120,
       "kind": "human",
-      "text": "Cancel the delivery from shelf D1. husky2 should go back to its home."
+      "text": "Cancel the delivery from shelf D1. mir1 should go back to its home."
     }
   ],
   "expected_mission": {
@@ -168,7 +168,7 @@
       "box_d_006": "shelf_box_d_006"
     },
     "robot_place": {
-      "husky2": "home_husky2"
+      "mir1": "home_mir1"
     },
     "replans_min": 1,
     "replans_max": 1
@@ -194,12 +194,12 @@
         {
           "id": 2,
           "mode": "independent",
-          "robot": "husky2",
-          "task": "Go back to home_husky2.",
+          "robot": "mir1",
+          "task": "Go back to home_mir1.",
           "skills": [
             "navigate"
           ],
-          "location": "home_husky2",
+          "location": "home_mir1",
           "item": null,
           "resume": false
         }
@@ -207,7 +207,7 @@
       "multirobot_list": [],
       "singlerobot_list": [
         "husky1",
-        "husky2"
+        "mir1"
       ],
       "infeasible_reason": null,
       "note": null

@@ -58,7 +58,7 @@ PLANNING_RULES = [
     # [ours] (first real runs, 2026-12-01: the first answer gave a pick the robot cannot do, 3 of 3 times)
     "Before you give a robot a pick step, check it against the Items list and the robot's morphology: the "
     "box's mass against the payload, whether it is an easy shelf box for that robot's shelf level, whether "
-    "it is a tall box, and (for jackal1) whether the trip with the box is at most 8 m.",
+    "it is a tall box, and (for jackal1) whether the trip with the box is at most 45 m.",
     # [ours] (one place per step, needed by the dispatcher)
     "Each step happens at ONE place, given in \"location\". A pick step is at the box's pick place "
     "(\"pick it at place ...\" in the Items list). To move a box elsewhere, use a separate step at the "
@@ -271,7 +271,7 @@ def describe_items(items: dict[str, dict], places: dict[str, dict] | None = None
                    robots: list[str] | None = None) -> str:
     """One line per mission box: mass, size, where it is, where to pick it, and the straight-line
     distance from there to the stations, docks, drop places, homes and zone centres (so the LLM can
-    check jackal1's 8 m carry limit)."""
+    check jackal1's 45 m carry limit)."""
     if not items:
         return '(none)'
     lines = []
@@ -289,7 +289,7 @@ def describe_items(items: dict[str, dict], places: dict[str, dict] | None = None
         elif it.get('rack'):
             groups = it.get('easy_for') or []
             easy = ('easy shelf box for ' + ' and '.join(
-                {'huskies_level_2': 'the Huskies', 'jackal_level_1': 'jackal1'}.get(g, g) for g in groups)
+                {'huskies_level_2': 'husky1 and mir1', 'jackal_level_1': 'jackal1'}.get(g, g) for g in groups)
                     if groups else 'not an easy shelf box')
             pick_at = it['pick_location']
             facts.append(f"on shelf {it['rack']} level {it['level']} ({easy}), pick it at place {pick_at}")

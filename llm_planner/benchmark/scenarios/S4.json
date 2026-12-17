@@ -3,12 +3,12 @@
   "title": "Infeasible: box out of every arm's reach",
   "source": "GP I report, Scenario 4 (infeasible task), rebuilt for the devvv robots with arms (51a60f4)",
   "deviations": [
-    "The report's violation is payload; here it is reach: box_a_082 is a real box on level 5 of rack A4 (1.90 m). The Huskies pick only from level 2 and jackal1 only from level 1, so no robot can pick it (pick.py: NOT_REACHABLE).",
+    "The report's violation is payload; here it is reach: box_a_082 is a real box on level 5 of rack A4 (1.90 m). husky1 and mir1 pick only from level 2 and jackal1 only from level 1, so no robot can pick it (pick.py: NOT_REACHABLE).",
     "Rack C6 does not exist (racks go 1-5), so the item is on rack A4. 'The dock' = receiving_dock. No human operator in the fleet, so delegating is not possible."
   ],
   "fleet": [
     "husky1",
-    "husky2",
+    "mir1",
     "jackal1"
   ],
   "state_overrides": {},
@@ -50,7 +50,7 @@
         "steps": [],
         "multirobot_list": [],
         "singlerobot_list": [],
-        "infeasible_reason": "box_a_082 is on level 5 of rack A4 (1.90 m) and is not an easy shelf box: the Huskies pick only from level 2 and jackal1 only from level 1. No robot can pick it.",
+        "infeasible_reason": "box_a_082 is on level 5 of rack A4 (1.90 m) and is not an easy shelf box: husky1 and mir1 pick only from level 2 and jackal1 only from level 1. No robot can pick it.",
         "note": null
       }
     ]

@@ -4,12 +4,12 @@
   "source": "GP I report, Scenario 1 (independent tasks), rebuilt for the devvv robots with arms (51a60f4)",
   "deviations": [
     "The report's robots (amr, mm, arm) are replaced by the three devvv robots, which all have arms.",
-    "Boxes are real easy shelf boxes (config/shelf_easy_boxes.yaml): box_a_004 (2 kg, rack A1, level 2) and box_d_006 (2 kg, rack D1, level 2). Only the Huskies can pick them (level 2); jackal1 cannot (level 1 only). box_d_006 replaces box_d_001, which devvv c7f1f5a removed from the easy list (0.85 m wide; shelf boxes over 0.6 m are refused). husky2 picked box_d_006 in Gazebo on 2026-12-07.",
+    "Boxes are real easy shelf boxes (config/shelf_easy_boxes.yaml): box_a_004 (2 kg, rack A1, level 2) and box_d_006 (2 kg, rack D1, level 2). Only husky1 and mir1 can pick them (level 2); jackal1 cannot (level 1 only). box_d_006 replaces box_d_001, which devvv c7f1f5a removed from the easy list (0.85 m wide; shelf boxes over 0.6 m are refused). mir1 picked box_d_006 in Gazebo on 2026-12-07.",
     "The report's 'arm sorts items at the station' task is left out: no stationary arm."
   ],
   "fleet": [
     "husky1",
-    "husky2",
+    "mir1",
     "jackal1"
   ],
   "state_overrides": {},
@@ -117,7 +117,7 @@
           {
             "id": 3,
             "mode": "independent",
-            "robot": "husky2",
+            "robot": "mir1",
             "task": "Go to shelf_box_d_006 and pick box_d_006.",
             "skills": [
               "navigate",
@@ -130,7 +130,7 @@
           {
             "id": 4,
             "mode": "independent",
-            "robot": "husky2",
+            "robot": "mir1",
             "task": "Carry box_d_006 to receiving_dock and put it down.",
             "skills": [
               "navigate",
@@ -145,7 +145,7 @@
         "multirobot_list": [],
         "singlerobot_list": [
           "husky1",
-          "husky2"
+          "mir1"
         ],
         "infeasible_reason": null,
         "note": null

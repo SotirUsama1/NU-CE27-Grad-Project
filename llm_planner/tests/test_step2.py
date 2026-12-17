@@ -22,7 +22,7 @@ def test_prompt_mentions_only_this_fleet(name):
     text = msgs[0]['content'] + msgs[1]['content']
     for robot in sc.fleet:
         assert robot in msgs[0]['content']
-    for robot in ['husky1', 'husky2', 'jackal1', 'ur_arm_1', 'operator']:
+    for robot in ['husky1', 'mir1', 'jackal1', 'ur_arm_1', 'operator']:
         if robot not in sc.fleet:
             assert robot not in text, f'{robot} is not in {name} but appears in the prompt'
 
@@ -96,8 +96,8 @@ def test_offline_robot_is_marked():
     sc = load_scenario('S4')
     fleet = sc.fleet_config()
     snap = snapshot_for(sc, fleet)
-    snap.robot_states['husky2']['online'] = False
-    assert 'husky2 (OFFLINE)' in build_dynamic_prompt(fleet, snap)
+    snap.robot_states['mir1']['online'] = False
+    assert 'mir1 (OFFLINE)' in build_dynamic_prompt(fleet, snap)
 
 
 @pytest.mark.parametrize('name', SCENARIOS)

@@ -81,7 +81,7 @@ def test_dry_run_s1_completes_with_the_right_calls():
     sc, out = mission('S1', runner)
     assert out.status == 'COMPLETED'
     assert out.item_at == {'box_a_004': 'packing_station_1', 'box_d_006': 'receiving_dock'}
-    assert ('husky1', 'pick.py', 'box_A_004') in runner.seen and ('husky2', 'go_to.py', 'receiving_dock') in runner.seen
+    assert ('husky1', 'pick.py', 'box_A_004') in runner.seen and ('mir1', 'go_to.py', 'receiving_dock') in runner.seen
     assert len(out.calls) == 8 and all(c['result'] for c in out.calls)
     assert out.record()['calls'][0]['fn'] == 'navigate_to'
 
@@ -95,8 +95,8 @@ def test_stalled_drive_interrupts_and_is_booked_at_its_start():
     row = next(r for r in out.runs[0].rows if r.robot == 'husky1' and r.status == 'INTERRUPTED')
     assert 'STALLED' in row.detail
     assert out.robot_place['husky1'] == 'shelf_box_a_004' and out.held_by == {'box_a_004': 'husky1'}
-    assert ('go_to.py', 'husky2') in runner.interrupted or out.robot_place['husky2'] in (
-        'shelf_box_d_006', 'receiving_dock', 'home_husky2')
+    assert ('go_to.py', 'mir1') in runner.interrupted or out.robot_place['mir1'] in (
+        'shelf_box_d_006', 'receiving_dock', 'home_mir1')
 
 
 def test_pick_error_and_missing_json_are_failures():
@@ -104,17 +104,17 @@ def test_pick_error_and_missing_json_are_failures():
     sc, out = mission('S1', runner)
     ev = [e for e in out.runs[0].events if e.robot == 'husky1'][0]
     assert ev.kind == 'item_problem' and 'no box shape' in ev.text
-    runner = ScriptedRunner({('husky2', 'go_to.py', 'shelf_box_d_006'): None})     # Nav2 down: no JSON line
+    runner = ScriptedRunner({('mir1', 'go_to.py', 'shelf_box_d_006'): None})     # Nav2 down: no JSON line
     sc, out = mission('S1', runner)
-    ev = [e for e in out.runs[0].events if e.robot == 'husky2'][0]
+    ev = [e for e in out.runs[0].events if e.robot == 'mir1'][0]
     assert ev.kind == 'other' and 'NO_RESULT' in ev.text
 
 
 def test_stop_sends_sigint_to_the_running_script():
-    runner = ScriptedRunner(hang={('husky2', 'go_to.py', 'shelf_box_d_006')})
+    runner = ScriptedRunner(hang={('mir1', 'go_to.py', 'shelf_box_d_006')})
     sc, out = mission('S1', runner, script=[{'t': 0.2, 'kind': 'human', 'text': 'stop everything'}])
-    assert ('go_to.py', 'husky2') in runner.interrupted
-    assert out.robot_place['husky2'] == 'home_husky2'           # stopped on the way: booked at its start
+    assert ('go_to.py', 'mir1') in runner.interrupted
+    assert out.robot_place['mir1'] == 'home_mir1'           # stopped on the way: booked at its start
 
 
 def test_replan_after_stall_in_real_time():
@@ -124,7 +124,7 @@ def test_replan_after_stall_in_real_time():
     fake = Fake([p.model_dump_json() for p in sc.reference_replans])
     tm = TaskManager(fleet, fake, extra_rules=sc.extra_rules)
     runner = ScriptedRunner({('husky1', 'go_to.py', 'packing_station_1'): STALLED},
-                            slow={('husky2', 'go_to.py', 'shelf_box_d_006'): 1.0})   # husky2 still on its way
+                            slow={('mir1', 'go_to.py', 'shelf_box_d_006'): 1.0})   # mir1 still on its way
     sc, out = mission('S5B', runner, tm=tm)
     assert out.status == 'COMPLETED' and out.replans == 1, out.reason
     assert score_mission(out, sc) == []
@@ -152,7 +152,7 @@ class TwiceRunner(ScriptedRunner):
 
 
 def test_local_retry_after_a_stall_needs_no_llm_and_no_stop():
-    """The first LLM-driven Gazebo mission (2026-12-12): husky1 stalled, every stall stopped husky2 and cost a
+    """The first LLM-driven Gazebo mission (2026-12-12): husky1 stalled, every stall stopped mir1 and cost a
     replan. With one local retry a single stall is handled by the robot."""
     runner = TwiceRunner(('husky1', 'go_to.py', 'shelf_box_a_004'), STALLED, 1)
     sc, out = mission('S1', runner, retries=1)

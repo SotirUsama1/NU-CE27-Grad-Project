@@ -61,7 +61,7 @@ def test_replan_prompt_has_task_table_world_and_command():
     sc = load_scenario('S5B')
     _, out, fake = _mission('S5B', [p.model_dump_json() for p in sc.reference_replans])
     user = fake.bodies[0]['messages'][1]['content']
-    assert '| husky1 | INTERRUPTED |' in user and '| husky2 | IN_PROGRESS |' in user and '| COMPLETED |' in user
+    assert '| husky1 | INTERRUPTED |' in user and '| mir1 | IN_PROGRESS |' in user and '| COMPLETED |' in user
     assert 'box_a_004: 2 kg, 0.4x0.5x0.3 m, held by husky1' in user
     assert sc.command in user and 'EVENT to handle now' in user
 
@@ -70,7 +70,7 @@ def test_missing_resume_is_caught_and_retried():
     sc = load_scenario('S5B')
     good = sc.reference_replans[0].model_dump()
     bad = json.loads(json.dumps(good))
-    bad['steps'][0]['resume'] = False                        # husky2 not resumed
+    bad['steps'][0]['resume'] = False                        # mir1 not resumed
     _, out, fake = _mission('S5B', [json.dumps(bad), json.dumps(good)])
     first = out.plans[0].attempts[0]
     assert first.outcome == 'content_error' and any('must continue that task' in e for e in first.errors)
@@ -80,17 +80,17 @@ def test_missing_resume_is_caught_and_retried():
 
 def test_resume_only_for_in_progress():
     snap = [Row(1, 'husky1', 'pick box one', 'independent', status='COMPLETED'),
-            Row(2, 'husky2', 'pick box two', 'independent', status='IN_PROGRESS')]
+            Row(2, 'mir1', 'pick box two', 'independent', status='IN_PROGRESS')]
     step = lambda i, robot, resume: {'id': i, 'mode': 'independent', 'robot': robot, 'task': 'do something',
-                                     'skills': ['navigate'], 'location': 'home_husky2', 'resume': resume}
-    both = MissionPlan(task_type='independent', singlerobot_list=['husky1', 'husky2'],
-                       steps=[step(1, 'husky2', True), step(2, 'husky1', True)])
+                                     'skills': ['navigate'], 'location': 'home_mir1', 'resume': resume}
+    both = MissionPlan(task_type='independent', singlerobot_list=['husky1', 'mir1'],
+                       steps=[step(1, 'mir1', True), step(2, 'husky1', True)])
     errors = check_replan(both, snap, trigger_row=None, offline=[], trigger_kind='event')
     assert len(errors) == 1 and 'husky1' in errors[0] and 'only for a task that was IN_PROGRESS' in errors[0]
-    home = MissionPlan(task_type='independent', singlerobot_list=['husky2'], steps=[step(1, 'husky2', False)])
-    assert any('husky2 was IN_PROGRESS' in e for e in check_replan(home, snap, None, [], 'event'))
+    home = MissionPlan(task_type='independent', singlerobot_list=['mir1'], steps=[step(1, 'mir1', False)])
+    assert any('mir1 was IN_PROGRESS' in e for e in check_replan(home, snap, None, [], 'event'))
     assert check_replan(home, snap, None, [], 'command') == []          # a human may change its task
-    assert check_replan(home, snap, None, ['husky2'], 'event') == []    # offline: nothing to resume
+    assert check_replan(home, snap, None, ['mir1'], 'event') == []    # offline: nothing to resume
     assert check_replan(home, snap, 2, [], 'event') == []               # its step is the one that failed
 
 
@@ -98,7 +98,7 @@ def test_offline_robot_blocks_its_place():
     sc = load_scenario('S1')
     fleet = sc.fleet_config()
     states = sc.states(fleet)
-    states['husky2'] = {**states['husky2'], 'location': 'shelf_box_d_006', 'online': False}
+    states['mir1'] = {**states['mir1'], 'location': 'shelf_box_d_006', 'online': False}
     plan = MissionPlan(task_type='independent', singlerobot_list=['husky1'], steps=[
         {'id': 1, 'mode': 'independent', 'robot': 'husky1', 'task': 'pick', 'skills': ['navigate', 'pick'],
          'location': 'shelf_box_d_006', 'item': 'box_d_006'}])
@@ -108,7 +108,7 @@ def test_offline_robot_blocks_its_place():
 
 def test_relevant_camera_event_and_no_action_continues():
     """A camera event at a place a remaining step uses triggers a replan; the LLM says no_action;
-    the interrupted plan continues (husky2 resumed) and the mission completes."""
+    the interrupted plan continues (mir1 resumed) and the mission completes."""
     script = [{'t': 60, 'kind': 'camera', 'event': 'obstacle_seen', 'location': 'receiving_dock',
                'text': 'a small cart near receiving_dock, not in the way of the drop spot'}]
     no_action = json.dumps({'task_type': 'no_action', 'steps': [], 'multirobot_list': [], 'singlerobot_list': [],
@@ -125,15 +125,15 @@ def test_relevant_camera_event_and_no_action_continues():
 def test_gives_up_after_max_replans():
     """A route that stays blocked: every replan fails again."""
     sc = load_scenario('S1')
-    retry = json.dumps({'task_type': 'independent', 'multirobot_list': [], 'singlerobot_list': ['husky1', 'husky2'],
+    retry = json.dumps({'task_type': 'independent', 'multirobot_list': [], 'singlerobot_list': ['husky1', 'mir1'],
                         'infeasible_reason': None, 'note': None, 'steps': [
                             {'id': 1, 'mode': 'independent', 'robot': 'husky1', 'task': 'continue the delivery',
                              'skills': ['navigate', 'carry', 'place'], 'location': 'packing_station_1',
                              'item': 'box_a_004', 'resume': True},
-                            {'id': 2, 'mode': 'independent', 'robot': 'husky2', 'task': 'deliver again',
+                            {'id': 2, 'mode': 'independent', 'robot': 'mir1', 'task': 'deliver again',
                              'skills': ['navigate', 'carry', 'place'], 'location': 'receiving_dock',
                              'item': 'box_d_006', 'resume': False}]})
-    _, out, _ = _mission('S1', [retry] * 2, faults={'husky2': {'no_path_to': 'receiving_dock'}}, max_replans=2)
+    _, out, _ = _mission('S1', [retry] * 2, faults={'mir1': {'no_path_to': 'receiving_dock'}}, max_replans=2)
     assert all(p.first_outcome == 'ok' for p in out.plans)
     assert out.status == 'FAILED' and 'after 2 replans' in out.reason and out.replans == 2
 
@@ -163,18 +163,18 @@ def test_mission_record():
     sc = load_scenario('S5C')
     _, out, _ = _mission('S5C', [p.model_dump_json() for p in sc.reference_replans])
     rec = json.loads(json.dumps(out.record('S5C-x-r1', scenario='S5C', source='fake', faults=sc.faults)))
-    assert rec['status'] == 'COMPLETED' and rec['replans'] == 1 and rec['offline'] == ['husky2']
-    assert rec['replan_triggers'][0].startswith('event: step 3 (husky2): robot offline')
+    assert rec['status'] == 'COMPLETED' and rec['replans'] == 1 and rec['offline'] == ['mir1']
+    assert rec['replan_triggers'][0].startswith('event: step 3 (mir1): robot offline')
 
 
 def test_failed_robot_gets_resume_false():
     """Groq S5B 2/3 first answers: resume true on the failed robot's own task (2026-12-08)."""
     snap = [Row(2, 'husky1', 'carry box one', 'independent', status='INTERRUPTED'),
-            Row(3, 'husky2', 'pick box two', 'independent', status='IN_PROGRESS')]
+            Row(3, 'mir1', 'pick box two', 'independent', status='IN_PROGRESS')]
     step = lambda i, robot, resume: {'id': i, 'mode': 'independent', 'robot': robot, 'task': 'do something',
                                      'skills': ['navigate'], 'location': 'home_' + robot, 'resume': resume}
-    plan = MissionPlan(task_type='independent', singlerobot_list=['husky1', 'husky2'],
-                       steps=[step(1, 'husky1', True), step(2, 'husky2', True)])
+    plan = MissionPlan(task_type='independent', singlerobot_list=['husky1', 'mir1'],
+                       steps=[step(1, 'husky1', True), step(2, 'mir1', True)])
     errors = check_replan(plan, snap, trigger_row=2, offline=[], trigger_kind='event')
     assert len(errors) == 1 and 'task failed (INTERRUPTED)' in errors[0] and '"resume": false' in errors[0]
 
@@ -185,18 +185,18 @@ def test_robot_left_holding_a_box_is_caught():
     fleet = sc.fleet_config()
     items = {k: dict(v) for k, v in sc.items.items()}
     items['box_a_004']['on'] = 'husky1'
-    home = {'id': 1, 'mode': 'independent', 'robot': 'husky2', 'task': 'Go to home_husky2.',
-            'skills': ['navigate'], 'location': 'home_husky2', 'resume': False}
-    plan = MissionPlan(task_type='independent', singlerobot_list=['husky2'], steps=[home])
+    home = {'id': 1, 'mode': 'independent', 'robot': 'mir1', 'task': 'Go to home_mir1.',
+            'skills': ['navigate'], 'location': 'home_mir1', 'resume': False}
+    plan = MissionPlan(task_type='independent', singlerobot_list=['mir1'], steps=[home])
     errors = check_plan(plan, fleet, items=items, states=sc.states(fleet))
     assert any('husky1 still holds box_a_004 at the end of the plan' in e for e in errors), errors
     deliver = {'id': 1, 'mode': 'independent', 'robot': 'husky1', 'task': 'Carry box_a_004 to the station.',
                'skills': ['navigate', 'carry', 'place'], 'location': 'packing_station_1', 'item': 'box_a_004',
                'resume': True}
-    plan = MissionPlan(task_type='independent', singlerobot_list=['husky1', 'husky2'],
+    plan = MissionPlan(task_type='independent', singlerobot_list=['husky1', 'mir1'],
                        steps=[deliver, {**home, 'id': 2}])
     assert check_plan(plan, fleet, items=items, states=sc.states(fleet)) == []
     states = sc.states(fleet)                       # an offline robot cannot put it down: no error for it
     states['husky1'] = {**states['husky1'], 'online': False}
-    plan = MissionPlan(task_type='independent', singlerobot_list=['husky2'], steps=[home])
+    plan = MissionPlan(task_type='independent', singlerobot_list=['mir1'], steps=[home])
     assert not any('still holds' in e for e in check_plan(plan, fleet, items=items, states=states))

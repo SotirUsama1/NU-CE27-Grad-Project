@@ -29,7 +29,7 @@ class RobotSpec(BaseModel):
     payload_kg: float
     shelf_group: Optional[str]            # group in shelf_easy_boxes.yaml this robot may pick from
     can_lift_tall: bool                   # pick.py: only the UR10e lifts the tall 8 kg boxes (floor only)
-    max_carry_trip_m: Optional[float]     # navigator.py MAX_CARRY_BEHIND_M (Jackal: 8 m); None = no limit
+    max_carry_trip_m: Optional[float]     # navigator.py MAX_CARRY_BEHIND_M (Jackal: 45 m on Feature/Hetro-World); None = no limit
     nav2_namespace: Optional[str]
     functions: list[str]
 
@@ -127,10 +127,10 @@ def check_plan(plan: MissionPlan, fleet: FleetConfig, items: dict[str, dict] | N
     Besides per-step checks (robot, skills, names), the plan is replayed in step order, tracking where
     each robot stands and which box it holds, with the rules of warehouse_gripper pick.py:
       - a pick happens at the box's current place (shelf_box_... / box_... / where it was put down)
-      - shelf boxes: only easy boxes of the robot's group (Huskies level 2, Jackal level 1)
+      - shelf boxes: only easy boxes of the robot's group (husky1 and mir1 level 2, Jackal level 1)
       - payload; tall (8 kg) boxes only by a robot that can lift them, and only from the floor
       - one box at a time; place / carry only a box the robot holds; a step does not pick and place
-      - a robot with max_carry_trip_m (jackal1, 8 m) drives at most that far per step while holding a box
+      - a robot with max_carry_trip_m (jackal1, 45 m) drives at most that far per step while holding a box
       - a box is put down only at a place of kind drop, station or dock (zone centres are on busy
         routes and lidars cannot see a box on the floor: Gazebo test 2026-12-08)
       - no robot drives to a place where an OFFLINE robot stands (it never moves away)
@@ -246,7 +246,7 @@ def check_plan(plan: MissionPlan, fleet: FleetConfig, items: dict[str, dict] | N
         if 'place' in skills:
             spot = robot_at.get(s.robot)
             kind = fleet.locations.get(spot, {}).get('kind') if spot else None
-            if spot and kind not in DROP_KINDS:
+            if spot and (kind not in DROP_KINDS or spot.startswith('conveyor_lineup')):
                 errors.append(f'{where}: puts {s.item} down at {spot} ({kind}); boxes go down only at a drop place, '
                               f'station or dock')
             if holding.get(s.robot) != s.item:
@@ -254,7 +254,8 @@ def check_plan(plan: MissionPlan, fleet: FleetConfig, items: dict[str, dict] | N
             else:
                 holding[s.robot] = None
                 item_at[s.item] = robot_at.get(s.robot)
-                on_floor.add(s.item)
+                if not (spot or '').startswith('conveyor_'):
+                    on_floor.add(s.item)          # on a conveyor belt: not a floor box any more
     # 3. end of plan: no online robot is left with a box in its gripper (S6 run 3, Groq 2026-12-08)
     if plan.task_type in ('independent', 'sequential'):
         for r, held in holding.items():
