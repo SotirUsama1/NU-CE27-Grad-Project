@@ -52,6 +52,7 @@ class MissionOutcome:
     offline: list[str] = field(default_factory=list)
     filtered: list = field(default_factory=list)              # (t, event, relevant, why)
     timeline: list = field(default_factory=list)
+    calls: list = field(default_factory=list)          # step 9: every Gazebo script call and its JSON result
 
     @property
     def events_filtered_out(self) -> int:
@@ -68,7 +69,8 @@ class MissionOutcome:
                 'steps': sum(len(r.rows) for r in self.runs),
                 'completed_steps': sum(sum(x.status == 'COMPLETED' for x in r.rows) for r in self.runs),
                 'parallelism': self.runs[0].parallelism if len(self.runs) == 1 else None,
-                'item_at': self.item_at, 'offline': self.offline, 'source': source, 'faults': faults or {}}
+                'item_at': self.item_at, 'offline': self.offline, 'source': source, 'faults': faults or {},
+                **({'calls': self.calls} if self.calls else {})}
 
 
 def world_items(world: MockWorld, items: dict[str, dict]) -> dict[str, dict]:
@@ -113,13 +115,19 @@ def continuation(result: MissionResult, plan: MissionPlan) -> MissionPlan:
 async def run_mission_async(fleet: FleetConfig, tm: Optional[TaskManager], command: str, items: dict,
                             states: dict, faults: dict | None = None, script: list | None = None,
                             initial_plan: MissionPlan | None = None, max_replans: int = MAX_REPLANS,
-                            pace: float = 0.0, extra_rules: list | None = None) -> MissionOutcome:
-    clock = VirtualClock(pace=pace)
+                            pace: float = 0.0, extra_rules: list | None = None, clock=None,
+                            make_robot=None, mission_timeout: float | None = None) -> MissionOutcome:
+    """clock / make_robot: step 9 passes a RealClock and GazeboRobots (planner/gazebo_robot.py). With a real
+    clock the LLM call runs in a thread (heartbeats go on) and its time is already real, so it is not added."""
+    real_time = clock is not None
+    clock = clock or VirtualClock(pace=pace)
     bus: asyncio.Queue = asyncio.Queue()
     world = MockWorld.create(fleet, items, states)
-    robots = {r: MockRobot(r, fleet.robot_specs[r], world, clock, bus, dict((faults or {}).get(r) or {}))
+    make_robot = make_robot or (lambda r, spec, world, clock, bus, fault: MockRobot(r, spec, world, clock, bus, fault))
+    robots = {r: make_robot(r, fleet.robot_specs[r], world, clock, bus, dict((faults or {}).get(r) or {}))
               for r in fleet.robot_names}
-    dispatcher = Dispatcher(fleet, clock, bus, robots)
+    dispatcher = Dispatcher(fleet, clock, bus, robots,
+                            **({'mission_timeout': mission_timeout} if mission_timeout else {}))
     out = MissionOutcome(status='FAILED')
     done = asyncio.Event()
     humans: list[str] = []
@@ -187,16 +195,21 @@ async def run_mission_async(fleet: FleetConfig, tm: Optional[TaskManager], comma
                 event_mark = len(dispatcher.events)
                 cur_states = world_states(world, states, dispatcher.offline)
                 snapshot, trigger_row, offline = result.snapshot, result.trigger_row, list(dispatcher.offline)
-                res = tm.plan(trigger, kind=kind, items=world_items(world, items), states=cur_states,
-                              task_table=result.snapshot_rows, events=events,
-                              time_str=f'{clock.now():.0f} s (sim)',
-                              extra_check=lambda p: check_replan(p, snapshot, trigger_row, offline, kind))
+                plan_kw = dict(kind=kind, items=world_items(world, items), states=cur_states,
+                               task_table=result.snapshot_rows, events=events,
+                               time_str=f'{clock.now():.0f} s' + ('' if real_time else ' (sim)'),
+                               extra_check=lambda p: check_replan(p, snapshot, trigger_row, offline, kind))
+                if real_time:
+                    res = await asyncio.to_thread(tm.plan, trigger, **plan_kw)
+                else:
+                    res = tm.plan(trigger, **plan_kw)
                 out.replans += 1
                 out.plans.append(res)
                 out.replan_triggers.append(f'{kind}: {trigger}')
                 out.replan_llm_s.append(res.llm_latency_s)
                 out.replan_wait_s.append(res.rate_limit_wait_s)
-                await clock.sleep(res.llm_latency_s + res.rate_limit_wait_s)   # robots wait for the new plan
+                if not real_time:
+                    await clock.sleep(res.llm_latency_s + res.rate_limit_wait_s)   # robots wait for the new plan
                 if not res.ok:
                     out.reason = 'replanning failed (no valid plan after retries)'
                     break
@@ -222,6 +235,7 @@ async def run_mission_async(fleet: FleetConfig, tm: Optional[TaskManager], comma
     out.offline = list(dispatcher.offline)
     out.filtered = list(dispatcher.filtered)
     out.timeline = list(dispatcher.timeline)
+    out.calls = [c for r in robots.values() for c in getattr(r, 'calls', [])]
     return out
 
 
