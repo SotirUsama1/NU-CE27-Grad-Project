@@ -2,7 +2,8 @@
 """Step 9: plan a scenario with the LLM and carry it out with the robots in Gazebo.
 
 Start Gazebo, the robots and their navigation first (a FRESH start: restart the launches, never Reset World),
-then on the host, in llm-venv:
+then on the host, in llm-venv. Before anything is sent, Gazebo is checked (planner/preflight.py): each robot
+launched once, its navigation up, standing at its start place, each mission box on its shelf.
 
     cd llm_planner
     python3 tools/run_gazebo_mission.py S1 --dry-run                      # print the commands only, no Gazebo
@@ -28,6 +29,7 @@ from planner.calllog import CallLog  # noqa: E402
 from planner.gazebo_robot import DockerRunner, DryRunner, GazeboRobot, RealClock  # noqa: E402
 from planner.llm_client import LLMClient, LLMError  # noqa: E402
 from planner.mission import run_mission_async  # noqa: E402
+from planner import preflight  # noqa: E402
 from planner.task_manager import TaskManager  # noqa: E402
 
 GAZEBO_TIMEOUT_S = 3 * 3600.0          # wall clock: Gazebo runs at about 0.28x real time on the test laptop
@@ -54,6 +56,8 @@ def main():
     ap.add_argument('--model')
     ap.add_argument('--reference', action='store_true', help="start from the scenario's reference plan")
     ap.add_argument('--max-replans', type=int, default=3)
+    ap.add_argument('--skip-check', action='store_true',
+                    help='do not check Gazebo first (duplicate launches, robots at home, boxes on shelves)')
     ap.add_argument('--local-retries', type=int, default=1,
                     help='tries a robot makes by itself before a failure goes to the LLM (0 = as CoMuRoS)')
     ap.add_argument('--log', default=os.path.join(HERE, '..', 'logs', time.strftime('%Y-%m-%d') + '.jsonl'))
@@ -79,8 +83,16 @@ def main():
     print(f'=== {sc.id} in Gazebo' + (' (DRY RUN)' if a.dry_run else f' (container {a.container})')
           + f'; robots {", ".join(running)}')
     print(f'  command: {sc.command}')
+    if not a.dry_run and not a.skip_check:
+        print('  checking Gazebo (launches, robots at home, boxes on their shelves)...', flush=True)
+        problems, _ = asyncio.run(preflight.run(runner, fleet, running, states, sc.items))
+        if problems:
+            print('  NOT READY, nothing was sent to the robots:')
+            print('\n'.join(f'   - {p}' for p in problems))
+            sys.exit(2)
+        print('  ready.')
     if not a.dry_run:
-        print('  (Gazebo must be freshly started: boxes on their shelves, robots at home. Ctrl+C stops the mission.)')
+        print('  Ctrl+C stops the mission.')
 
     def make_robot(name, spec, world, clock, bus, fault):
         return GazeboRobot(name, spec, world, clock, bus, fault, runner=runner, local_retries=a.local_retries)

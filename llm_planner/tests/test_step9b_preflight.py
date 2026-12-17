@@ -1,0 +1,64 @@
+"""The pre-mission Gazebo check (planner/preflight.py) on canned `ros2` output."""
+from benchmark.scenario import load_scenario
+from planner import preflight
+from planner.preflight import SEP
+
+NODES = '/husky1/ekf_filter_node\n/husky1/robot_state_publisher\n/mir1/ekf_filter_node\n'
+ACTIONS = '/husky1/navigate_to_pose\n/mir1/navigate_to_pose\n'
+
+
+def model_states(models):
+    names = ''.join(f'- {n}\n' for n in models)
+    poses = ''.join(f'- position:\n    x: {x}\n    y: {y}\n    z: {z}\n  orientation:\n    x: 0.0\n    y: 0.0\n'
+                    f'    z: 0.0\n    w: 1.0\n' for x, y, z in models.values())
+    return f'name:\n{names}pose:\n{poses}twist: []\n---\n'
+
+
+def good_world(sc, fleet):
+    L = fleet.locations
+    models = {'ground_plane': (0, 0, 0),
+              'husky1': (L['home_husky1']['x'] + 0.2, L['home_husky1']['y'], 0.1),
+              'mir1': (L['home_mir1']['x'], L['home_mir1']['y'] - 0.3, 0.1)}
+    for name, b in sc.items.items():
+        p = L[b['pick_location']]
+        models[preflight.gz_name(name)] = (p['x'] + 1.2, p['y'], b['z_bottom_m'] + b['size_m'][2] / 2)
+    return models
+
+
+def run(models, nodes=NODES, actions=ACTIONS):
+    sc = load_scenario('S1')
+    fleet = sc.fleet_config()
+    out = nodes + SEP + '\n' + actions + SEP + '\n' + model_states(models)
+    return preflight.check(out, fleet, ['husky1', 'mir1'], sc.states(fleet), sc.items)
+
+
+def test_fresh_world_is_ready():
+    sc = load_scenario('S1')
+    assert run(good_world(sc, sc.fleet_config())) == []
+
+
+def test_the_two_broken_runs_of_2026_12_12_are_caught():
+    sc = load_scenario('S1')
+    fleet = sc.fleet_config()
+    # 1: husky1 launched twice
+    problems = run(good_world(sc, fleet), nodes=NODES + '/husky1/ekf_filter_node\n')
+    assert len(problems) == 1 and 'launched twice' in problems[0]
+    # 2: world not restarted: box_D_006 on the floor at the receiving dock, mir1 there too
+    m = good_world(sc, fleet)
+    dock = fleet.locations['receiving_dock']
+    m['box_D_006'] = (dock['x'], dock['y'], 0.15)
+    m['mir1'] = (dock['x'] + 1, dock['y'], 0.1)
+    problems = run(m)
+    assert any('box_d_006 is not on its shelf' in p for p in problems)
+    assert any('mir1 stands' in p and 'home_mir1' in p for p in problems)
+
+
+def test_navigation_or_gazebo_missing():
+    sc = load_scenario('S1')
+    m = good_world(sc, sc.fleet_config())
+    assert any('no /mir1/navigate_to_pose' in p for p in run(m, actions='/husky1/navigate_to_pose\n'))
+    assert run({}) == ['no answer on /gazebo/model_states (is Gazebo running?)']
+    sc_ = load_scenario('S1')
+    assert preflight.check('garbage', sc_.fleet_config(), ['husky1'], {}, {})[0].startswith('could not read ROS')
+    del m['mir1']
+    assert 'mir1 is not in Gazebo' in run(m)
