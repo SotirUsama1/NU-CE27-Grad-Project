@@ -2,11 +2,15 @@
 """Run pick.py for the backend (C6 T021): requests on /pick_request, results on /pick_result (std_msgs/String,
 JSON), so the backend reaches the arm over rosbridge.
 
-Request:  {"id": "...", "robot": "husky2", "box": "box_a_037", "mode": "pick" | "floor" | "shelf" | "unstick", "spot": "..."}
+Request:  {"id": "...", "robot": "husky2", "box": "box_a_037", "mode": "pick" | "floor" | "shelf" | "conveyor" | "unstick", "spot": "..."}
           unstick (C7 US3, box ""): warehouse_navigation unstick.py, costmaps cleared and out of the keep-out zone;
           pick: from its own shelf spot, or (with `spot`, the place an earlier mission put it) where the robot is;
           floor: put the carried box down on the floor behind the robot; shelf: onto the shelf behind the robot,
-          at the spot of box `spot` when given (pick.py --spot), else at the nearest free spot.
+          at the spot of box `spot` when given (pick.py --spot), else at the nearest free spot;
+          conveyor: onto the belt of the shipping dock (pick.py --on-conveyor), from Peter's place conveyor_south, as
+          in his runFleetConveyorDemo.sh. Status PLACED_ON_CONVEYOR; PLACED when pick.py could not reach the belt and
+          put the box on the floor. Then unstick.py drives the robot out: it stands 9 cm from the belt, where Nav2
+          refuses pick.py's 0.3 m away and finds no path (S10_sonnet_belt: mir1 held the dock until it was driven out).
 Before a pick or a shelf put the robot drives the last metres to the shelf_ place in front of the box (or of
 `spot`) with go_to.py, as tests/run_robots.sh does: the backend's topo node of a box is the aisle point beside it.
 Result:   {"id", "robot", "box", "mode", "status", "error"}: first STARTED (the request arrived; the backend
@@ -29,6 +33,8 @@ from std_msgs.msg import String
 from std_srvs.srv import SetBool
 
 TIMEOUT_S = 1500.0   # wall seconds; pick.py waits up to 900 s (simulated) for a busy rack
+LEAVE_S = 120.0      # wall seconds for unstick.py after a put on the belt
+CONVEYOR_PLACE = 'conveyor_south'   # go_to.py place: the south end of the belt, the robot's rear to it
 
 
 def gazebo_name(box):
@@ -41,6 +47,8 @@ def approach(request):
     """go_to.py to the shelf_ place of the box (a pick from its own spot) or of the spot (shelf put), else None:
     a box an earlier mission put down elsewhere (pick with `spot` = that place) is picked where the robot is"""
     mode = request.get('mode', 'pick')
+    if mode == 'conveyor':
+        return ['ros2', 'run', 'warehouse_navigation', 'go_to.py', '--robot', request['robot'], CONVEYOR_PLACE]
     if mode == 'pick':
         target = request['box'] if request.get('spot') in (None, request['box']) else None
     else:
@@ -48,6 +56,11 @@ def approach(request):
     if not target:
         return None
     return ['ros2', 'run', 'warehouse_navigation', 'go_to.py', '--robot', request['robot'], f'shelf_{target}']
+
+
+def leave(request):
+    """unstick.py after a put on the belt (nothing to do for it when the robot stands in free space), else None"""
+    return command({**request, 'mode': 'unstick'}) if request.get('mode') == 'conveyor' else None
 
 
 def command(request):
@@ -59,6 +72,8 @@ def command(request):
     mode = request.get('mode', 'pick')
     if mode == 'floor':
         cmd.append('--place')
+    elif mode == 'conveyor':
+        cmd += ['--place', '--on-conveyor']
     elif mode == 'shelf':
         cmd += ['--place', '--onto-shelf'] + (['--spot', gazebo_name(request['spot'])] if request.get('spot') else [])
     return cmd
@@ -129,12 +144,19 @@ class PickBridge(Node):
             if drive is not None:
                 went = subprocess.run(drive, capture_output=True, text=True, timeout=TIMEOUT_S)
                 went_json = last_json(went.stdout)
-                if went.returncode != 0:
+                # at the belt pick.py turns and creeps into place itself: a drive that ends a little off is no failure
+                if went.returncode != 0 and request.get('mode') != 'conveyor':
                     self.record(request, went_json, {}, went.stderr)
                     error = (went_json.get('message') or went.stdout or went.stderr).strip()[-300:]
                     return self.reply(request, 'NOT_REACHABLE', f'could not drive to {drive[-1]}: {error}')
             done = subprocess.run(command(request), capture_output=True, text=True, timeout=TIMEOUT_S)
             result = last_json(done.stdout)
+            if leave(request) and result.get('status'):      # before the reply: then the backend drives it
+                try:
+                    out = subprocess.run(leave(request), capture_output=True, text=True, timeout=LEAVE_S)
+                    result['left_belt'] = last_json(out.stdout)
+                except subprocess.TimeoutExpired:            # the box is down all the same
+                    result['left_belt'] = {'status': 'NOT_RECOVERED', 'error': f'longer than {LEAVE_S:.0f} s'}
             self.record(request, went_json, result, done.stderr)
             error = result.get('error') or ('' if result else (done.stderr or '').strip()[-300:])
             self.reply(request, result.get('status', 'ERROR'), error)

@@ -7,7 +7,13 @@ import asyncio
 
 from helpers.config import get_settings
 
-DONE = {"pick": "CARRYING", "floor": "PLACED", "shelf": "PLACED", "unstick": "RECOVERED"}
+DONE = {
+    "pick": "CARRYING",
+    "floor": "PLACED",
+    "shelf": "PLACED",
+    "conveyor": "PLACED_ON_CONVEYOR",
+    "unstick": "RECOVERED",
+}
 
 
 class SimPicker:

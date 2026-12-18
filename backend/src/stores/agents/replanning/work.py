@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from helpers.box_catalog import box_catalog
-from stores.agents.prompts.supervisory import REPLAN_NOTE
+from stores.agents.prompts.replan import REPLAN_NOTE
 
 ENDS = ("_go", "_load", "_unload", "_check")  # the step keys compact/expand.py writes
 LOAD, UNLOAD, CHECK = "WAIT_FOR_LOAD", "WAIT_FOR_UNLOAD", "INSPECT_ZONE"

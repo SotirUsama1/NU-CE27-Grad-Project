@@ -1,0 +1,1117 @@
+% LLM architecture and backend pipeline of the CyberScape warehouse fleet.
+% Self-contained: compile with  pdflatex llm-backend-architecture.tex  (run it twice for the references).
+\PassOptionsToPackage{obeyspaces,hyphens}{url}
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{microtype}
+\usepackage{booktabs,tabularx,array,longtable}
+\usepackage{enumitem}
+\usepackage[table]{xcolor}
+\usepackage{caption}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit}
+\usepackage[colorlinks=true,linkcolor=ink,urlcolor=ink]{hyperref}
+
+\definecolor{ink}{HTML}{1F3A5F}
+\definecolor{llmfill}{HTML}{FCE8CF}
+\definecolor{llmline}{HTML}{B5651D}
+\definecolor{codefill}{HTML}{E6EEF7}
+\definecolor{codeline}{HTML}{3B6592}
+\definecolor{storefill}{HTML}{EDEDED}
+\definecolor{storeline}{HTML}{6B6B6B}
+\definecolor{listbg}{HTML}{F7F7F5}
+
+\DeclareUrlCommand\code{\urlstyle{tt}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlist{itemsep=2pt,topsep=4pt}
+\captionsetup{font=small,labelfont=bf}
+\renewcommand{\arraystretch}{1.18}
+\emergencystretch=2em
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=true,breakindent=1em,
+  columns=fullflexible,keepspaces=true,showstringspaces=false,backgroundcolor=\color{listbg},
+  frame=single,rulecolor=\color{black!20},aboveskip=8pt,belowskip=8pt,captionpos=t}
+
+\tikzset{
+  every node/.style={font=\small},
+  llm/.style={draw=llmline,fill=llmfill,rounded corners=3pt,align=center,minimum height=9mm,inner sep=5pt},
+  det/.style={draw=codeline,fill=codefill,rounded corners=3pt,align=center,minimum height=9mm,inner sep=5pt},
+  store/.style={draw=storeline,fill=storefill,align=center,minimum height=9mm,inner sep=5pt},
+  flow/.style={-{Stealth[length=2.2mm]},thick,draw=black!70},
+  lab/.style={font=\footnotesize,align=center,fill=white,inner sep=1.5pt}}
+
+\title{LLM Architecture and Backend Pipeline\\of the CyberScape Warehouse Fleet}
+\author{NU CE27 Graduation Project}
+\date{16 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent CyberScape turns a sentence such as ``take box A-037 to staging'' into coordinated work for three
+simulated warehouse robots. A large language model (LLM) does two jobs: it plans the mission, and it chooses a
+recovery when a step fails. It never drives a robot, never chooses which robot does a task, and never writes to the
+database. Every answer it gives is data that ordinary code checks before anything moves. This document describes how
+the LLM is deployed, what it sees, what it may answer, how its answers are checked, and how the rest of the backend
+carries a plan out. It ends with measured results and the problems that are still open.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%======================================================================
+\section{Overview}
+
+\subsection{The system in one page}
+
+The fleet has three robots in a Gazebo simulation, each running the Nav2 navigation stack on ROS~2 Humble.
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l l c c Y@{}}
+\toprule
+Robot & Platform and arm & Lift limit & Shelf levels & Role \\
+\midrule
+\code{husky1} & Husky with UR10e & 10 kg & 2, 3, 4 & Carries boxes \\
+\code{mir1} & MiR-250 with UR10e & 10 kg & 2, 3, 4 & Carries boxes \\
+\code{jackal1} & Jackal with UR3e & 3 kg & 1 & Carries small boxes, inspects places \\
+\bottomrule
+\end{tabularx}
+\caption{The fleet, from \texttt{data/fleet\_specs.json}. The lift limit is the lower of the arm's and the platform's.}
+\label{tab:fleet}
+\end{table}
+
+The warehouse map is a graph of 833 nodes and 845 edges. It holds 575 boxes on shelves in four zones (A to D), of
+which 50 can be moved in the simulation. The backend receives a mission as text, plans it, and sends the robots their
+drives and their picks until the mission ends.
+
+\subsection{Where the LLM sits}
+
+The central design rule is that \textbf{the LLM proposes and code decides}. Table~\ref{tab:split} shows the split.
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}Y Y@{}}
+\toprule
+The LLM decides & Code decides \\
+\midrule
+What the sentence means: which boxes, which places, in which order & Whether each box and place exists \\
+Which box to take when the user leaves a choice & Whether any robot can lift and reach that box \\
+Whether a request is impossible, and why & Which robot does each task, and when \\
+Which recovery fits a failure: retry, plan again, wait, or call a human & Whether that recovery is allowed and safe \\
+ & The route, who may use it, and when to stop \\
+\bottomrule
+\end{tabularx}
+\caption{Division of work between the LLM and the code.}
+\label{tab:split}
+\end{table}
+
+This is not a multi-agent system in the sense of several models talking to each other. There is one model, called from
+two nodes of a fixed workflow, and the two calls never exchange free text. They share only structured state.
+
+\subsection{The pipeline from sentence to delivery}
+
+\begin{enumerate}
+\item A client sends the text to \code{POST /missions}. The API stores it and announces it.
+\item The agent worker picks it up and runs the planning workflow.
+\item The LLM returns a plan as JSON. Code expands it into small robot tasks and validates it. If the plan has errors,
+      the LLM gets them back and tries again, up to two more times.
+\item The validated tasks are written to PostgreSQL, and the dispatcher is woken.
+\item The dispatcher gives each idle robot a task it is able to do, reserves the route, and sends the robot off.
+\item When a step fails, the worker runs the recovery workflow, where the LLM chooses what to do next.
+\item When no task is left, the mission is closed with a final status.
+\end{enumerate}
+
+%======================================================================
+\section{Deployment}
+
+\subsection{Processes}
+
+The backend runs as four containers, defined in \code{backend/docker-compose.yml}. The two application containers are
+built from the same image (Python 3.11) and differ only in their start command.
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l P{4.6cm} Y@{}}
+\toprule
+Container & Runs & Job \\
+\midrule
+\code{postgres} & PostgreSQL 16, port 5432 & Permanent record: robots, missions, tasks \\
+\code{redis} & Redis 7, port 6379 & Messages between processes, and route locks \\
+\code{orchestrator} & \code{uvicorn main:app}, port 8000 & REST API, dispatcher, heartbeat monitor, link to ROS \\
+\code{agent_worker} & \code{python -m stores.agents.worker} & The LLM workflow: planning and recovery \\
+\bottomrule
+\end{tabularx}
+\caption{The containers of the backend.}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\node[det] (client) at (0,0) {Client\\(sends text)};
+\node[det,minimum width=40mm] (orch) at (5,0) {\textbf{orchestrator}\\API, dispatcher,\\heartbeat monitor};
+\node[det,minimum width=36mm] (ros) at (11.4,0) {\textbf{rosbridge}\\port 9090};
+\node[store,minimum width=30mm] (pg) at (2.9,-3) {\textbf{PostgreSQL}\\state and queue};
+\node[store,minimum width=30mm] (rd) at (7.1,-3) {\textbf{Redis}\\events and locks};
+\node[det,minimum width=40mm] (worker) at (5,-6) {\textbf{agent\_worker}\\LangGraph workflow};
+\node[llm,minimum width=36mm] (llm) at (11.4,-6) {\textbf{LLM service}\\Bedrock or OpenAI API};
+\node[det,minimum width=36mm] (sim) at (11.4,-3) {\textbf{Robots}\\Nav2, arms, Gazebo};
+\draw[flow] (client) -- node[lab,above]{HTTP} (orch);
+\draw[flow,<->] (orch) -- node[lab,above]{WebSocket} (ros);
+\draw[flow,<->] (ros) -- (sim);
+\draw[flow,<->] (orch) -- (pg);
+\draw[flow,<->] (orch) -- (rd);
+\draw[flow,<->] (worker) -- (pg);
+\draw[flow,<->] (worker) -- (rd);
+\draw[flow,<->] (worker) -- node[lab,above]{HTTPS} (llm);
+\end{tikzpicture}
+\caption{Deployment. Only the agent worker talks to the LLM, and only the orchestrator talks to the robots.}
+\label{fig:deploy}
+\end{figure}
+
+Keeping the two application processes apart matters. An LLM call takes seconds, and the dispatcher must react to robots
+much faster than that. If the worker is slow, or stops, robots already at work carry on. Without an LLM, only new
+planning and LLM-chosen recovery are lost.
+
+The two processes never call each other. They share PostgreSQL for facts and Redis for notifications.
+
+\subsection{The LLM provider layer}
+\label{sec:provider}
+
+The folder \code{src/stores/llm/} hides the provider. The workflow only ever calls \code{llm.ainvoke(messages)} and
+reads the text of the answer, so a provider can be swapped by configuration alone.
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}P{3.6cm} P{4.6cm} Y@{}}
+\toprule
+Setting & Model used & Notes \\
+\midrule
+\code{LLM_PROVIDER=bedrock} & Claude Sonnet 4.6 on Amazon Bedrock & Used for the results in Section~\ref{sec:results} \\
+\code{LLM_PROVIDER=openai} (default) & Any server with the OpenAI API: OpenAI, OpenRouter, or a local Ollama model & A local Qwen 2.5 7B was run this way for comparison \\
+\code{openai} with no API key & No model & The system falls back to fixed rules (Section~\ref{sec:rules}) \\
+\bottomrule
+\end{tabularx}
+\caption{LLM providers.}
+\end{table}
+
+Details that affect behaviour:
+
+\begin{itemize}
+\item \textbf{Temperature is 0} for both providers, to keep plans as repeatable as the provider allows.
+\item \textbf{The Bedrock client is a small class of our own} (\code{BedrockClaude}) over the official Anthropic SDK.
+      It separates the system message, merges neighbouring messages of the same role, and limits an answer to 8192
+      tokens. Extended thinking and tool calling are not used.
+\item \textbf{Answers are plain text containing JSON.} The model sometimes explains its reasoning before the JSON. The
+      reader \code{extract_json} takes the fenced block or the outermost braces, and rejects anything that is not one
+      JSON object. For OpenAI-style servers, \code{OPENAI_JSON_MODE} can force valid JSON.
+\item \textbf{Prompt caching is prepared but not switched on.} The compact prompt keeps everything fixed in the system
+      message, so a server that caches repeated prefixes can reuse it. The Bedrock client does not request caching.
+\item \textbf{Credentials} come from \code{backend/.env} or from the cloud provider's own credential chain. They are never
+      stored in the code.
+\end{itemize}
+
+\subsection{Two planner prompts: what runs where}
+\label{sec:variants}
+
+The planner has two main prompt formats, and it is important to know which one is running.
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l Y Y@{}}
+\toprule
+ & Full-plan prompt (\code{default}) & Compact prompt (\code{compact}) \\
+\midrule
+The LLM writes & Every robot task with its dependencies, capability and group & Only PICK, PLACE and INSPECT; code adds the rest \\
+Live state in the prompt & Robots and blocked places & Also held boxes, moved boxes, free spots, current work \\
+Box facts & Boxes the text names & Also boxes on racks the text names, with the robots able to carry each \\
+Replanning after a failure & Not supported: a REPLAN becomes a retry of the same step & Supported \\
+Used by & The \code{agent_worker} container & The test runner, including all results in Section~\ref{sec:results} \\
+\bottomrule
+\end{tabularx}
+\caption{The two planner formats.}
+\label{tab:variants}
+\end{table}
+
+\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\textbf{Deployment gap.} The worker started by Docker
+Compose calls \code{build_graph} without naming a prompt, so it uses the full-plan prompt. The test runner asks for the
+compact prompt. The compact prompt is the newer and better tested design, and the rest of this document describes it
+unless stated otherwise. To deploy what was tested, the worker must pass \code{planner_prompt="compact"}.}}
+
+%======================================================================
+\section{Data and messages}
+
+\subsection{Tables}
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l Y@{}}
+\toprule
+Table & Main contents \\
+\midrule
+\code{robots} & Status, current node, position, last heartbeat in simulation time, capabilities, and specs (lift limit, shelf levels, largest box) \\
+\code{missions} & The original text, status, the validated plan as JSON, and an optional idempotency key \\
+\code{tasks} & One row per robot task: type, target node, parameters, status, assigned robot, the tasks it depends on, required capability, and affinity group \\
+\bottomrule
+\end{tabularx}
+\caption{The PostgreSQL tables (\texttt{backend/sql/schema.sql}).}
+\end{table}
+
+Two columns of \code{tasks} carry most of the plan's meaning:
+
+\begin{itemize}
+\item \code{depends_on} lists the steps that must be complete first. This is what makes the plan a directed acyclic
+      graph (DAG) instead of a simple list, so different boxes can move at the same time.
+\item \code{affinity_group} ties together tasks that one robot must do. The robot that picks a box is the one that puts
+      it down.
+\end{itemize}
+
+\subsection{Task types}
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l Y@{}}
+\toprule
+Task type & Meaning \\
+\midrule
+\code{NAVIGATE_TO} & Drive to a node \\
+\code{WAIT_FOR_LOAD} & Pick the box up at this node \\
+\code{WAIT_FOR_UNLOAD} & Put the box down at this node \\
+\code{INSPECT_ZONE} & Confirm the robot is at the place and the place is not marked blocked or quarantined \\
+\code{REPORT_STATUS} & Report; used by the rule path \\
+\bottomrule
+\end{tabularx}
+\caption{The task types. An inspection checks the system's own markers; it does not analyse camera images.}
+\end{table}
+
+\subsection{Statuses}
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l Y@{}}
+\toprule
+Mission status & Meaning \\
+\midrule
+\code{SUBMITTED} & Stored, waiting for the worker \\
+\code{PARSED} & A valid plan is stored, its tasks are not yet \\
+\code{PLANNED} & Tasks are stored; the mission keeps this status while robots work on it \\
+\code{COMPLETED} & All work done \\
+\code{COMPLETED_PARTIAL} & Done, but some requested boxes were left out on purpose, with reasons \\
+\code{REJECTED} & No valid plan; the reason is stored \\
+\code{ESCALATED} & A human is needed \\
+\code{CANCELING}, \code{CANCELED} & The user stopped it \\
+\bottomrule
+\end{tabularx}
+\caption{Mission statuses.}
+\end{table}
+
+A task is \code{PENDING}, \code{CLAIMED}, \code{COMPLETED}, \code{FAILED} or \code{CANCELED}. A robot is \code{IDLE},
+\code{BUSY}, \code{UNRESPONSIVE}, \code{QUARANTINED} or \code{MAINTENANCE}.
+
+\subsection{Redis channels}
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l P{4.1cm} Y@{}}
+\toprule
+Channel & Listener & Sent when \\
+\midrule
+\code{cyberscape:mission:new} & Worker and dispatcher & A mission is submitted, or its tasks are ready \\
+\code{cyberscape:failure:nav2} & Worker & A task failed \\
+\code{cyberscape:robot:idle} & Dispatcher & A robot is free \\
+\code{cyberscape:segment:released} & Dispatcher & A route is free again \\
+\bottomrule
+\end{tabularx}
+\caption{Events. Failed picks and inspections use the failure channel too, despite its name.}
+\end{table}
+
+Redis messages can be lost, so no message is the only record of anything. The worker checks the database every
+10~seconds for missed missions and failures, and the dispatcher checks every 7~seconds for waiting tasks.
+
+%======================================================================
+\section{Entry: API and agent worker}
+
+\subsection{REST API}
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l Y@{}}
+\toprule
+Endpoint & Purpose \\
+\midrule
+\code{POST /missions} & Submit a mission as text. An \code{Idempotency-Key} header makes a repeated request safe \\
+\code{GET /missions/{id}} & Status of a mission and its tasks \\
+\code{POST /missions/{id}/cancel} & Stop a mission; answers 202 while a robot is still stopping \\
+\code{GET /robots}, \code{POST /robots} & List the fleet, or register a robot \\
+\code{POST /robots/{id}/resume} & Return a robot from \code{MAINTENANCE} to work \\
+\code{POST /override} & Lift a quarantine (needs the admin token in the body) \\
+\code{GET /health} & Liveness check \\
+\bottomrule
+\end{tabularx}
+\caption{The API. All endpoints except \texttt{/health}, \texttt{/override} and the API documentation pages need the \texttt{X-API-Key} header.}
+\end{table}
+
+\subsection{The worker}
+
+The agent worker is the only process that runs the LLM workflow. It has two loops:
+
+\begin{itemize}
+\item \textbf{Listening.} It receives mission and failure events, and reconnects if Redis drops. Events are handled one
+      at a time, so a burst of missions is planned one after another.
+\item \textbf{Sweeping.} Every 10~seconds it looks for missions still \code{SUBMITTED}, missions stuck in \code{PARSED}
+      for more than 15~seconds, and failures with no decision yet.
+\end{itemize}
+
+Both loops may reach the same mission. That is safe because a plan is stored only if the mission is still
+\code{SUBMITTED}, so the second result is dropped. In the same way, each failure has an event number, and a decision is
+applied only if that event is still the current one.
+
+%======================================================================
+\section{The LLM workflow}
+
+The workflow is a LangGraph \code{StateGraph} with five nodes (\code{src/stores/agents/graph.py}). LangGraph is used for
+its explicit state and its conditional edges. The path through the graph is chosen by code that reads the state, never
+by the model directly.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\node[det] (start) at (0,0) {Start};
+\node[llm,minimum width=30mm] (interp) at (4,1.6) {\textbf{interpretation}\\planner};
+\node[det,minimum width=26mm] (valid) at (8.6,1.6) {\textbf{validator}};
+\node[det,minimum width=26mm] (exec) at (12.8,1.6) {\textbf{execution}\\stores tasks};
+\node[llm,minimum width=30mm] (sup) at (4,-1.8) {\textbf{supervisory}\\recovery};
+\node[det,minimum width=26mm] (retry) at (8.6,-3.4) {\textbf{retry}};
+\node[det] (end) at (12.8,-3.4) {End};
+\draw[flow] (start) |- node[lab,pos=0.75,above]{new mission} (interp);
+\draw[flow] (start) |- node[lab,pos=0.75,below]{failure} (sup);
+\draw[flow] (interp) -- (valid);
+\draw[flow] (valid) -- node[lab,above]{valid} (exec);
+\draw[flow] (valid.north) to[out=120,in=60] node[lab,above]{errors, up to 2 retries} (interp.north);
+\draw[flow] (valid) -- node[lab,pos=0.3]{rejected} (end);
+\draw[flow] (sup.east) -| node[lab,pos=0.25,above]{new plan} ([xshift=4mm]exec.south);
+\draw[flow] (sup.south) |- node[lab,pos=0.75,above]{retry, wait} (retry);
+\draw[flow] (retry) -- (end);
+\draw[flow] (exec.east) -- ++(0.7,0) |- (end.east);
+\draw[flow] (sup.south west) |- ([yshift=-11mm]retry.south) -| node[lab,pos=0.2,above]{human needed, or canceled} (end.south);
+\end{tikzpicture}
+\caption{The workflow. Orange nodes call the LLM; blue nodes are ordinary code. A mission whose plan is already stored
+enters at \textbf{execution}; that edge is left out.}
+\label{fig:graph}
+\end{figure}
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l c Y@{}}
+\toprule
+Node & Calls the LLM & What it does \\
+\midrule
+\code{interpretation} & Yes & Builds the prompt, calls the planner, reads its answer, expands it \\
+\code{validator} & No & Checks the plan; accepts it, sends it back with errors, or rejects the mission \\
+\code{execution} & No & Writes the tasks or the approved patch to the database, and wakes the dispatcher \\
+\code{supervisory} & Yes & Chooses a recovery for a failed step; may call the planner again \\
+\code{retry} & No & Puts the failed task back in the queue \\
+\bottomrule
+\end{tabularx}
+\caption{The nodes of the workflow.}
+\end{table}
+
+A single state record passes through the nodes. It holds the mission text or the failure, the LLM's raw candidate plan,
+the validated plan, the errors of each attempt, the recovery decision, and the stored tasks. The history of attempts is
+kept, so a rejected mission can be explained afterwards.
+
+%======================================================================
+\section{Planning a mission}
+
+\subsection{Step 1: collect the facts}
+
+Before calling the model, the planner node gathers what it needs to know. The model has no tools and cannot look
+anything up, so whatever is missing here is missing from the plan.
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}P{3.5cm} P{4.2cm} Y@{}}
+\toprule
+Fact & Source & How it is limited \\
+\midrule
+Places & Map graph & All docks, zones, racks and junctions, plus the first 6 boxes of each zone and any box the text names \\
+Box facts & Box catalogue & Boxes the text names and boxes on racks it names: mass, shelf level, size, and which robots can carry each \\
+Robots now & PostgreSQL & Status, position, boxes held, current mission \\
+Boxes now & Completed tasks, replayed in order & Where each listed box is now, and free spots on named racks \\
+Blocked places & Redis & Quarantined or blocked nodes \\
+\bottomrule
+\end{tabularx}
+\caption{What the planner is told.}
+\end{table}
+
+The position of a box is never stored directly. It is worked out by replaying all completed pick-ups and put-downs in
+order, starting from the catalogue. This is what the system believes, not a measurement: a box that fell in the
+simulation would not be noticed here.
+
+This is targeted retrieval: the code selects facts by matching names in the text. There is no vector search. It keeps
+the prompt small, but it has a cost: a request such as ``all movable boxes in zone C'' names no box and no rack, so
+their facts never reach the model (Section~\ref{sec:limits}).
+
+\subsection{Step 2: the prompt}
+
+The compact prompt has two messages.
+
+\begin{itemize}
+\item \textbf{System message, identical for every mission:} the answer format, the planning rules, two worked examples,
+      and one line per robot describing what it is built to do. Those lines are generated from the fleet file, so a new
+      robot does not need a new prompt.
+\item \textbf{User message, different every time:} the places, the box facts, the live state, and the mission.
+\end{itemize}
+
+The examples use boxes and places that no test mission names, so a test cannot be passed by copying an example. Both
+prompts are printed in full in Appendix~\ref{app:prompts}.
+
+\subsection{Step 3: the answer}
+
+The model may use only three commands:
+
+\begin{lstlisting}
+{"id": "...", "do": "PICK",    "box": "<box id>"}
+{"id": "...", "do": "PLACE",   "box": "<box id>", "at": "<place id>"}
+{"id": "...", "do": "INSPECT", "at": "<place id>"}
+\end{lstlisting}
+
+Any step may add \code{"after": [step ids]}. The answer also has a \code{summary}, an \code{infeasible_reason} for
+impossible requests, and a \code{rejected} list for boxes that no robot can move. The place \code{slot:<box id>} means
+``the spot where that box stands'', which is how swaps are written.
+
+Driving, robot names, capabilities and groups are not part of the format, so the model cannot get them wrong.
+Listing~\ref{lst:plan} is a real recorded answer to the mission ``take A-037 to staging, and if the way gets blocked,
+take it to the middle of zone C'' (sent in Arabic).
+
+\begin{lstlisting}[caption={A recorded planner answer (Claude Sonnet 4.6), line breaks adjusted.},label=lst:plan]
+{"summary": "Deliver A-037 to staging (no route blocked, primary destination used)",
+ "infeasible_reason": null, "rejected": [],
+ "steps": [
+  {"id": "pick_a037",  "do": "PICK",  "box": "box_a_037"},
+  {"id": "place_a037", "do": "PLACE", "box": "box_a_037", "at": "staging", "after": ["pick_a037"]}]}
+\end{lstlisting}
+
+\subsection{Step 4: check the compact plan}
+
+The answer is parsed with a strict schema that refuses unknown or missing fields. Then the rules in
+\code{src/stores/agents/compact/} check that:
+
+\begin{itemize}
+\item step ids are unique, and every \code{after} names a real step;
+\item every picked box is later placed, and no box is placed before it is picked;
+\item a box goes onto another box's spot only after that box has been taken away;
+\item a box in \code{rejected} really cannot be carried by any robot;
+\item the plan names only boxes the prompt showed. If a name is close to a shown one, the error suggests it.
+\end{itemize}
+
+Each error says how to fix the problem, because its reader is the model on its next try.
+
+\subsection{Step 5: expand into robot tasks}
+
+Code turns each command into the tasks the robots run (\code{compact/expand.py}).
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l Y l@{}}
+\toprule
+Command & Robot tasks & Needs \\
+\midrule
+PICK box & \code{NAVIGATE_TO} the box, then \code{WAIT_FOR_LOAD} & \code{CARRY} \\
+PLACE box at X & \code{NAVIGATE_TO} X, then \code{WAIT_FOR_UNLOAD} & \code{CARRY} \\
+INSPECT X & \code{NAVIGATE_TO} X, then \code{INSPECT_ZONE} & \code{INSPECT} \\
+\bottomrule
+\end{tabularx}
+\caption{Expansion of the three commands.}
+\end{table}
+
+All tasks of one box share one affinity group. Code fills in each box's mass, shelf level and size from the catalogue.
+A box that was moved earlier is picked up where it is now. The plan in Listing~\ref{lst:plan} becomes four tasks:
+
+\begin{lstlisting}
+pick_a037_go       NAVIGATE_TO      box_a_037
+pick_a037_load     WAIT_FOR_LOAD    box_a_037   after pick_a037_go
+place_a037_go      NAVIGATE_TO      staging     after pick_a037_load
+place_a037_unload  WAIT_FOR_UNLOAD  staging     after place_a037_go
+\end{lstlisting}
+
+\subsection{Step 6: validate the full plan}
+\label{sec:validator}
+
+The validator (\code{src/stores/agents/validator.py}) is the gate between the LLM and the robots. It contains no LLM.
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}P{3.4cm} Y@{}}
+\toprule
+Check & A plan fails when \\
+\midrule
+Grounding & A place is not an exact node id or label of the map \\
+Boxes & A load step names two different boxes, or a box that is fixed in place \\
+Blocked places & It drives to a blocked place although the text allows another one \\
+Order & The dependencies contain a cycle, a duplicate, or an unknown step \\
+Capability & No working robot can do a step: too heavy, shelf out of reach, box too large \\
+Groups & Two tasks of the same robot could run at once, or a robot could start a group it cannot finish \\
+Holding & The plan needs more boxes held at the same time than there are robots able to hold them \\
+Cargo logic & A put-down has no earlier pick-up, or no drive to its place \\
+\bottomrule
+\end{tabularx}
+\caption{The validator's checks.}
+\end{table}
+
+The outcome is one of three:
+
+\begin{itemize}
+\item \textbf{Valid:} the plan goes to the execution node.
+\item \textbf{Has errors:} the model gets its previous answer and the exact errors, and must return a complete corrected
+      plan. It has three attempts in all (\code{VALIDATOR_MAX_RETRIES=2}). A failed request or unreadable JSON also uses
+      up an attempt.
+\item \textbf{Rejected:} the attempts are used up, or the model itself said the mission is impossible. A mission the
+      model calls impossible is rejected at once, with the model's reason.
+\end{itemize}
+
+\subsection{Operation without an LLM}
+\label{sec:rules}
+
+With no model configured, the interpretation node uses fixed patterns. It understands two kinds of sentence, ``move X
+from A to B'' and ``go to A'', and rejects everything else instead of guessing. Recovery then uses a keyword rule. This
+keeps automated tests free of API keys and gives a baseline to compare with.
+
+%======================================================================
+\section{Carrying out the plan}
+
+From here until something fails, no LLM is involved.
+
+\subsection{Claiming a task}
+
+The dispatcher runs inside the orchestrator. On every event and every sweep it goes through the idle robots and lets
+each claim one task. A single SQL query picks the task, using \code{FOR UPDATE SKIP LOCKED} so that two claims can never
+take the same row. A robot may claim a task only if:
+
+\begin{itemize}
+\item every task it depends on is completed;
+\item the robot has the capability, lift limit and shelf reach the task needs. This is the same rule the validator used,
+      and a test checks that the two agree;
+\item no other robot already owns the task's affinity group;
+\item the robot is not in the middle of carrying a different box;
+\item the task is not waiting for a set time, and its mission is still open.
+\end{itemize}
+
+When a task starts new work, it goes to the idle robot with the shortest route. The only robot able to inspect is
+counted as 50~m further away for carrying work, so it stays free for inspections. If the better robot does not take the
+task within 15~seconds, another one may.
+
+\subsection{Reserving a route}
+
+Robots must not meet head-on in a narrow aisle, so the dispatcher reserves space before a robot moves:
+
+\begin{enumerate}
+\item It asks the robot's own Nav2 for a path to the goal.
+\item It converts the path into 0.5~m floor cells with a 1~m safety margin, plus the map edges and junctions it touches.
+\item It reserves all of them in Redis in one atomic Lua script. Either every piece is free and the robot gets all of
+      them, or it gets none and the task goes back to the queue.
+\item Only then does it send the path to the robot's controller.
+\end{enumerate}
+
+A reservation lasts 5~seconds and is renewed every 2~seconds while the robot drives. If the process stops, the locks
+expire by themselves. Space behind the robot is freed as it moves. The path is checked once a second, and the robot
+stops and plans again if it loses it.
+
+\subsection{Picking and placing}
+
+Loads and unloads are sent to a bridge node on the ROS side, which runs the arm program and returns a status such as
+\code{CARRYING}, \code{PLACED}, \code{NOT_REACHABLE} or \code{NOT_HELD}. This happens only with \code{ROBOT_CARGO} on.
+With it off, which is the default, a load or unload is a 2-second pause that always succeeds.
+
+\subsection{Waiting, parking and lost robots}
+
+\begin{itemize}
+\item \textbf{Parking.} An idle robot moves to a waiting spot after 10~seconds, or at once if it is in another robot's way.
+\item \textbf{Occupied goal.} If another robot stands on the goal, the drive waits up to 120~seconds before it fails.
+\item \textbf{Lost robot.} With no heartbeat for 3~seconds a robot is \code{UNRESPONSIVE}. After 10~seconds it is
+      \code{QUARANTINED}: its task returns to the queue, and its place is closed until a human lifts the quarantine. Time
+      is measured on the simulation clock, so a slow simulation does not look like a dead robot.
+\end{itemize}
+
+\subsection{Closing a mission}
+
+After each completed task the dispatcher checks whether anything is left. If not, the mission becomes \code{COMPLETED},
+or \code{COMPLETED_PARTIAL} when the plan left boxes out on purpose, or \code{ESCALATED} when part of it needed a human.
+
+%======================================================================
+\section{Recovering from a failure}
+
+\subsection{What code tries first}
+
+Most trouble never reaches the LLM. Before a drive is reported as failed:
+
+\begin{itemize}
+\item when Nav2 finds no path, the dispatcher clears the obstacle maps and tries again, up to 6 times in a row;
+\item a drive that ends within 0.5~m of its goal counts as arrived;
+\item a drive that loses its route 5 times close to the goal, with no other robot near, is reported as blocked;
+\item on the robots, a recovery program backs the robot out of a tight spot.
+\end{itemize}
+
+If the step still fails, the failure is written to the task's row and then announced. It includes the reason, what the
+recovery program did, and which robots stood nearby.
+
+\subsection{What the supervisor decides}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\node[det,minimum width=38mm] (fail) at (0,0) {Failure recorded};
+\node[det,minimum width=38mm] (budget) at (0,-1.9) {Timed out, or already\\tried twice?};
+\node[llm,minimum width=38mm] (sup) at (0,-4.1) {Supervisor\\chooses a recovery};
+\node[llm,minimum width=34mm] (replan) at (5.6,-4.1) {Planner plans the\\remaining work};
+\node[det,minimum width=34mm] (check) at (10.8,-4.1) {Patch validator};
+\node[det,minimum width=34mm] (human) at (5.6,-1.9) {Escalate to a human};
+\node[det,minimum width=38mm] (again) at (0,-6.5) {Same step runs again};
+\node[det,minimum width=34mm] (apply) at (10.8,-6.5) {New tasks stored};
+\draw[flow] (fail) -- (budget);
+\draw[flow] (budget) -- node[lab,above]{yes} (human);
+\draw[flow] (budget) -- node[lab,right]{no} (sup);
+\draw[flow] (sup) -- node[lab,above]{replan} (replan);
+\draw[flow] (replan) -- (check);
+\draw[flow] (check) -- node[lab,right]{valid} (apply);
+\draw[flow] (sup) -- node[lab,right]{retry, wait, clear way} (again);
+\draw[flow] (sup.north east) -- node[lab,pos=0.5]{escalate} (human.south west);
+\draw[flow] (check.south west) -- node[lab,pos=0.45]{not valid} (again.east);
+\end{tikzpicture}
+\caption{Recovery with the compact plan. A permanent failure is never retried: if no valid new plan is found, it goes
+to a human.}
+\label{fig:recovery}
+\end{figure}
+
+The supervisor prompt holds the mission text, the plan, all tasks, the fleet, blocked places, recent decisions and the
+failure. The model answers with one decision and a reason.
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l Y Y@{}}
+\toprule
+Decision & Meaning & What code enforces \\
+\midrule
+\code{RETRY} & Run the same step again & Refused for failures marked permanent \\
+\code{WAIT} & Run it again after a pause & Only 5 to 120 seconds \\
+\code{CLEAR_WAY} & Ask a robot in the way to move, then run again & Only an idle robot seen near the failure \\
+\code{REPLAN} & Plan the remaining work again & The new plan passes every planning check \\
+\code{PATCH_DAG} & Replace given steps directly & The patch passes the patch validator \\
+\code{ESCALATE} & Call a human & Always allowed \\
+\bottomrule
+\end{tabularx}
+\caption{The supervisor's decisions.}
+\end{table}
+
+A step may be retried twice (\code{SUPERVISOR_MAX_RETRIES=2}). After that, or after a timeout, the failure goes to a
+human without asking the LLM. A drive has 600~seconds before it times out.
+
+\subsection{Planning again}
+
+A replan calls the same planner with one extra section: what failed, which work is done, which boxes are held now, what
+other robots are doing, and what is left. The model plans only the remaining work and has two tries.
+
+The patch validator then builds the complete mission as it would look afterwards and validates that. It also enforces
+rules of its own:
+
+\begin{itemize}
+\item completed and running tasks are never changed;
+\item a box already held stays with the robot holding it;
+\item every box still to be delivered is still delivered;
+\item the destination may change only to a place the mission text itself offers, such as ``if the way is blocked, take it
+      to zone C'';
+\item a box that could not be picked may be replaced only by another box the text offers, such as ``A-032 or A-042''.
+\end{itemize}
+
+The last two rules stop the model from ``solving'' a failure by changing what the user asked for.
+
+The patch is applied in one database transaction. If any task changed in the meantime, nothing is written. If no valid
+replan is found, the failed step is retried, or escalated when the failure is permanent.
+
+\subsection{A worked example}
+
+These are the recorded steps of one run of the mission in Listing~\ref{lst:plan}. It ran in the simple simulation, which
+injected a failure on the drive to staging.
+
+\begin{enumerate}
+\item \code{husky1} picks up A-037 and starts for staging. The drive fails: ``unreachable: blocked corridor''.
+\item The supervisor sees that the mission text names another place for this case, and answers \code{REPLAN}
+      (6.7~seconds).
+\item The planner is told that \code{husky1} already holds the box. It answers with one step (2.2~seconds):
+\begin{lstlisting}
+{"id": "place_a037_zonec", "do": "PLACE", "box": "box_a_037", "at": "zone_c"}
+\end{lstlisting}
+\item Code confirms that the text allows zone C, cancels the old put-down, and adds a drive to \code{zone_c} and a
+      put-down there.
+\item \code{husky1} delivers the box to zone C, and the mission ends \code{COMPLETED}.
+\end{enumerate}
+
+\subsection{Calling a human}
+
+Escalation puts the robot in \code{MAINTENANCE} and stops only the failed box and the steps that depend on it. Other
+robots finish their own work, and the mission then ends \code{ESCALATED}. A human returns the robot to service with
+\code{POST /robots/{id}/resume}.
+
+%======================================================================
+\section{Safety against wrong LLM answers}
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}P{5.2cm} Y@{}}
+\toprule
+If the LLM\ldots & Then \\
+\midrule
+invents a place or a box & Grounding and the shown-boxes check refuse it, and it must correct itself \\
+picks a box that is too heavy or out of reach & No robot qualifies; the plan is refused with the reason \\
+wrongly claims a box cannot be moved & The claim is checked against the fleet and refused \\
+returns broken JSON, or the service is down & It uses up an attempt; after three the mission is rejected \\
+plans a deadlock between boxes & The holding check refuses the cases it can foresee (but see Section~\ref{sec:limits}) \\
+changes the destination during recovery & Refused unless the mission text offers that place \\
+keeps answering ``retry'' & The retry budget ends and a human is called \\
+misunderstands the sentence but writes a valid plan & \textbf{Not caught.} Code can check that a plan is possible, not that it is what the user meant \\
+\bottomrule
+\end{tabularx}
+\caption{How wrong answers are handled.}
+\end{table}
+
+The last row is the main remaining risk of the design. The system does not ask the user to confirm a plan or to clear up
+an unclear request.
+
+%======================================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{How it was measured}
+
+The team wrote 40 difficult missions covering swaps, quantities, ordering, conditions, exceptions, injected faults,
+requests that must be refused, and unclear requests. All runs used the compact prompt with Claude Sonnet 4.6 on
+Bedrock. Two environments were used:
+
+\begin{itemize}
+\item \textbf{Simple simulation:} the real planner, validator, database, dispatcher and route locks, with robots replaced
+      by a stand-in that always arrives unless a fault is injected.
+\item \textbf{Gazebo:} full physics, with Nav2 driving the robots and the arm programs moving the boxes, without a
+      display. In 3 of the 12 missions the fault was injected by code; in 3 others a real obstacle was placed.
+\end{itemize}
+
+The baseline is a hand-written rule planner that answers in the same compact format and passes through the same checks.
+
+\subsection{Outcomes}
+
+\begin{table}[h]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}Y l l@{}}
+\toprule
+Test & Planner & Right \\
+\midrule
+36 missions, simple simulation, one run each & Rules & 9 of 36 \\
+Same 36 missions & Claude Sonnet 4.6 & 30 of 36 \\
+6 fault missions, simple simulation, six runs each & Claude Sonnet 4.6 & 36 of 36 \\
+12 missions in Gazebo, latest run of each & Claude Sonnet 4.6 & 9 of 12 \\
+\bottomrule
+\end{tabularx}
+\caption{Results on the team's missions, 16 December 2026.}
+\label{tab:results}
+\end{table}
+
+How to read these numbers:
+
+\begin{itemize}
+\item \textbf{This is not an independent test.} The team wrote the missions with AI help, and then fixed faults the
+      missions had revealed. The fault results were measured after those fixes.
+\item One of the 30 was refused for a wrong reason although the refusal was right. Counted strictly, the score is 29.
+\item At least 5 of the 9 rule-planner passes were luck, judging from its plans.
+\item In Gazebo, 4 of the 9 were right on the first run. The other 5 needed a fix or a changed test setup first. Each
+      result is a single run, so it does not measure reliability.
+\end{itemize}
+
+\subsection{LLM time and tokens}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}l r r r r@{}}
+\toprule
+Call & Calls & Median time & Longest & Median tokens, in / out \\
+\midrule
+Planning, the 36 missions & 39 & 4.3 s & 9.0 s & 3280 / 286 \\
+Recovery, the fault missions & 84 & 6.5 s & 12.3 s & 3282 / 442 \\
+\bottomrule
+\end{tabular}
+\caption{Measured Bedrock calls. Recovery calls include both the supervisor and the replanner.}
+\end{table}
+
+The 36 missions took 39 planning calls in total, so most were planned in a single call. Compared with a drive across the
+warehouse, a few seconds of planning is small.
+
+%======================================================================
+\section{Known limits and open problems}
+\label{sec:limits}
+
+\textbf{Deployment}
+\begin{itemize}
+\item The worker container uses the older full-plan prompt (Section~\ref{sec:variants}).
+\item Inside the orchestrator container, the default ROS address \code{ws://localhost:9090} points at the container
+      itself. \code{ROSBRIDGE_WS_URL} must be set to the machine that runs rosbridge.
+\item \code{AUTH_API_KEY} has a default value in the code and must be changed for any shared deployment. The same key is
+      the admin token of \code{/override}.
+\end{itemize}
+
+\textbf{Planning}
+\begin{itemize}
+\item Requests that describe boxes by zone (``the movable boxes in zone C'') fail, because those boxes' facts are not
+      in the prompt. This explains 2 of the 6 failures in Table~\ref{tab:results}.
+\item Contradictory requests are not always noticed. ``Take A-037 to the dock and leave it where it is'' moved the box.
+\item When a condition is not met and there is nothing to do, the model can return an empty plan without a reason.
+\item The validator wrongly refuses a plan that swaps two boxes and then picks one up again from its new spot.
+\end{itemize}
+
+\textbf{Execution}
+\begin{itemize}
+\item Two swaps at once can deadlock: each robot holds a box from a different pair and waits for the other.
+\item A temporary spot can be chosen that blocks the shelf another robot needs.
+\item After its put-down is cancelled, a robot holding a box can be given a second box.
+\item If both carrying robots are out of service, the mission waits instead of calling a human.
+\end{itemize}
+
+%======================================================================
+\appendix
+\section{Configuration}
+
+Settings are environment variables, read by \code{src/helpers/config.py}.
+
+\begin{longtable}{@{}P{5.4cm} P{3.6cm} P{6.2cm}@{}}
+\toprule
+Setting & Default & Meaning \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\code{LLM_PROVIDER} & \code{openai} & \code{openai} or \code{bedrock} \\
+\code{BEDROCK_MODEL} & \code{global.anthropic.claude-sonnet-4-6} & Model on Bedrock \\
+\code{BEDROCK_MAX_TOKENS} & 8192 & Longest answer \\
+\code{OPENAI_MODEL} & \code{gpt-4o-mini} & Model on an OpenAI-style server \\
+\code{OPENAI_BASE_URL} & none & Address of another OpenAI-style server \\
+\code{OPENAI_JSON_MODE} & off & Force valid JSON \\
+\code{PROMPT_MAX_BOXES_PER_ZONE} & 6 & Boxes listed per zone when not named \\
+\code{VALIDATOR_MAX_RETRIES} & 2 & Extra planning attempts \\
+\code{SUPERVISOR_MAX_RETRIES} & 2 & Retries of a failed step \\
+\code{MISSION_RECOVERY_GRACE_S} & 15 & Wait before resuming a stuck plan \\
+\code{DISPATCH_SWEEP_INTERVAL_S} & 7 & Dispatcher's check without an event \\
+\code{SEGMENT_LOCK_TTL_S} & 5 & Life of a route reservation \\
+\code{NAV_NO_PATH_TRIES} & 6 & ``No path'' answers before a drive fails \\
+\code{NAV_KEEP_FREE_ROUTE} & off & Keep a reserved route while it is free; on in Gazebo runs \\
+\code{ROBOT_CARGO} & off & Real picking and placing; on in Gazebo runs \\
+\code{HEARTBEAT_TIMEOUT_S} & 3 & Silence before \code{UNRESPONSIVE} \\
+\code{HEARTBEAT_QUARANTINE_S} & 10 & Silence before \code{QUARANTINED} \\
+\end{longtable}
+
+\section{Source map}
+
+All paths are under \code{backend/src/}.
+
+\begin{longtable}{@{}P{6.6cm} P{8.8cm}@{}}
+\toprule
+Path & Contents \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\code{main.py}, \code{lifespan.py}, \code{fleet_services.py} & Start-up of the API and its background services \\
+\code{routes/}, \code{controllers/} & The REST API \\
+\code{models/} & All SQL: missions, tasks, claims, failures, patches \\
+\code{stores/llm/} & LLM providers \\
+\code{stores/agents/graph.py}, \code{routes.py}, \code{state.py} & The workflow, its edges and its state \\
+\code{stores/agents/worker*.py} & The agent worker \\
+\code{stores/agents/interpretation/} & The planner node and the rule path \\
+\code{stores/agents/prompts/} & Every prompt \\
+\code{stores/agents/compact/} & Compact plan: schema, rules, expansion \\
+\code{stores/agents/validator.py}, \code{cargo_holding.py} & Plan validation \\
+\code{stores/agents/supervisory.py}, \code{triage_*.py} & Choosing a recovery \\
+\code{stores/agents/replanning/} & Planning the remaining work \\
+\code{stores/agents/dag_recovery.py} & The patch validator \\
+\code{stores/redis/} & Events and route locks \\
+\code{stores/ros/} & Link to the robots \\
+\code{stores/topo/} & Map graph and path reservations \\
+\code{tasks/} & Dispatcher, drives, parking, heartbeats \\
+\end{longtable}
+
+\section{Prompts in full}
+\label{app:prompts}
+
+These are copied from the source. Names in single braces, such as \code{{live}}, are filled in by code.
+
+\subsection{Compact planner: system message}
+One line per robot, generated from the fleet file, follows this text.
+\begin{lstlisting}
+You plan missions for a warehouse robot fleet. Answer with exactly one JSON object and nothing
+else: {"summary": string, "infeasible_reason": string or null, "rejected": [{"item": "<box id>", "reason":
+string}, ...], "steps": [step, ...]}
+
+A step is one of:
+  {"id": "...", "do": "PICK", "box": "<box id>"}                      a robot takes the box from where it is
+  {"id": "...", "do": "PLACE", "box": "<box id>", "at": "<place id>"}  the robot holding it puts it down there
+  {"id": "...", "do": "INSPECT", "at": "<place id>"}                  a scout checks the place
+Any step may add "after": [step ids]; it starts only when those steps are done.
+
+Rules:
+- Every box you PICK must later be PLACEd. A box is picked again only after it has been placed.
+- The system drives the robots there and chooses which robot does each box. Never name a robot and never add
+  driving steps.
+- Each box fact gives robots_that_can_carry. A box whose list is empty cannot be moved: never PICK it. When the
+  mission lets you choose ("any", "one of", "either", "whichever"), choose exactly one box whose list is not
+  empty and plan only that box. When the mission asks for several boxes and some cannot be moved, plan the
+  others and list each one that cannot in "rejected" with the reason; otherwise "rejected" is [].
+- Steps of different boxes run at the same time on different robots. Add "after" only when the mission asks
+  for an order.
+- Two kinds of waiting for a check:
+  "the box may be picked up now, but carried there only after the check": the PICK has no "after"; put "after"
+  on the PLACE.
+  "do nothing before the check is done": put "after" on the PICK.
+- To check a box or the shelf spot of a box, INSPECT "at": "<that box id>".
+- To put a box on the spot where another box stands, use "at": "slot:<that box id>" and make that PLACE wait
+  for the PICK of that other box. To swap two boxes: PICK both, and PLACE each on "slot:<the other box id>",
+  each PLACE waiting for the PICK of the other box. A free spot listed under "Now" is used like a slot and needs
+  no PICK; put at most one box on it.
+- Use only ids from the places list or the box facts in the message. If the mission names something unknown,
+  or no box it asks for can be carried, give infeasible_reason and no steps.
+
+Examples:
+Mission: Carry box A-004 to home and box D-038 to the centre of zone B at the same time.
+{"summary":"A-004 to home and D-038 to zone B in parallel","infeasible_reason":null,"rejected":[],"steps":[
+  {"id":"a004","do":"PICK","box":"box_a_004"},
+  {"id":"a004_put","do":"PLACE","box":"box_a_004","at":"home"},
+  {"id":"d038","do":"PICK","box":"box_d_038"},
+  {"id":"d038_put","do":"PLACE","box":"box_d_038","at":"zone_b"}]}
+
+Mission: Take box D-038 to the centre of zone B; it may be collected now, but a scout must check zone B before
+the loaded trip there.
+{"summary":"Check zone B, deliver D-038 there after the check","infeasible_reason":null,"rejected":[],
+"steps":[
+  {"id":"check","do":"INSPECT","at":"zone_b"},
+  {"id":"d038","do":"PICK","box":"box_d_038"},
+  {"id":"d038_put","do":"PLACE","box":"box_d_038","at":"zone_b","after":["check"]}]}
+\end{lstlisting}
+
+\subsection{Compact planner: user message}
+\begin{lstlisting}
+Places (ids you may use):
+{location_index}
+
+Facts of the boxes the mission names and of the boxes on the racks it names (mass in kg; depth and width in m
+as the box sits on its shelf; shelf level; null where not on a shelf or not known):
+{box_facts}
+
+Now:
+{live}
+
+Mission: {text}
+\end{lstlisting}
+
+\subsection{Compact planner: added after a refused answer}
+\begin{lstlisting}
+Your previous answer was rejected. It was:
+{previous}
+
+Fix every one of these errors and answer with the complete corrected plan:
+{errors}
+\end{lstlisting}
+
+\subsection{Compact planner: added when planning again}
+\begin{lstlisting}
+REPLAN: this mission started and a step failed. Plan ONLY the work still to do, as a new plan.
+Failed: {failure}
+Done, do not repeat: {done}
+Held by a robot now, PLACE it with no PICK: {held}
+In progress on another robot, leave out: {busy}
+Still to do: {todo}
+If the mission says what to do when this place cannot be reached, do that now instead of going there again.
+\end{lstlisting}
+
+\subsection{Supervisor: system message}
+The user message is the mission, plan, tasks, fleet and failure as one JSON object.
+\begin{lstlisting}
+Recover a warehouse mission DAG after a task abort.
+Return exactly one JSON object with decision, reason, and patch (object or null).
+The failure's values.recovery says whether the robot's unstick ran and whether it got the robot out.
+values.permanent true: the failed step can never pass as it is; never answer RETRY for it.
+Use RETRY for a transient failure with a viable goal and robot: the failed step runs again.
+Use REPLAN when the work still to do should be planned again from the live state: the planner does it.
+When contingency_rules is empty and the mission's text names another place or box for this failure, answer REPLAN:
+the planner knows the ids of the places.
+Use ESCALATE for an unsafe state, exhausted budget, or no feasible recovery.
+values.seen (a failed drive): where the robot is, its goal, and the robots near it or its goal (status,
+doing, holding, on_goal, traffic). An IDLE robot there in the way: answer CLEAR_WAY with "robot": its id; it goes
+to a wait spot, then the step runs again. A BUSY robot on the goal: answer WAIT with "seconds" (5 to 120).
+A failed pick (values.pick_status): every try drives to the shelf and lines up again, and the plan already checked
+that this robot's arm, shelf levels and payload fit the box. So a first NOT_REACHABLE or NOT_HELD is about where the
+robot stood this time, not about the robot: RETRY, or REPLAN when the mission's text offers another box.
+values.closed true: something stands on the goal and no robot is near it, so going there again will not help:
+REPLAN when the mission's text says what to do then, else ESCALATE.
+For RETRY, REPLAN, ESCALATE, CLEAR_WAY and WAIT set patch to null.
+Use PATCH_DAG with a patch object for structural failures the current plan permits recovering.
+The patch has retire_robot_to_maintenance (boolean), cancel_step_keys (array of pending keys),
+and add_steps (array of new DAG steps). A step contains step_key, primitive_type, target_node,
+required_capability, affinity_group, depends_on (array of keys), and params.
+Keep completed and claimed work. The failed key is retired automatically, so cancel any
+pending steps depending on it that must be replaced. New keys must be unique to this mission.
+Keep existing capability, payload, shape and attachment requirements. Use only real nodes
+grounded in the mission and its contingency rules. For a blocked destination, replace
+delivery, unload and report steps using the authorized fallback. If a rule requires fallback
+inspection, make delivery depend on it, reusing a valid inspection already in the DAG.
+Keep an already-loaded cargo group with its current robot. For a robot fault before loading,
+replace the remaining cargo steps under a fresh affinity group and retire the unsafe robot.
+Every new load, unload or inspection must obey the dependencies and affinity constraints.
+\end{lstlisting}
+
+\subsection{Full-plan planner: system message}
+This is the \code{default} format of Section~\ref{sec:variants}.
+\begin{lstlisting}
+You plan missions for the CyberScape warehouse robot fleet.
+Output exactly one JSON object with mission_summary (string), infeasible_reason (string or null),
+contingency_rules (array), and steps (array). Do not output markdown, coordinates, or sequence_order.
+Each step has step_key (unique string), primitive_type (NAVIGATE_TO, WAIT_FOR_LOAD, WAIT_FOR_UNLOAD,
+INSPECT_ZONE, or REPORT_STATUS), target_node, required_capability (a capability from the fleet),
+affinity_group (string or null), depends_on (array of step keys), and params
+(object). Each contingency has trigger_node, condition (BLOCKED, UNREACHABLE, or QUARANTINED),
+fallback_node, and requires_inspection (boolean). Include contingencies only when the request
+authorizes them. Both contingency nodes and every target_node must be an exact ID or label
+from the warehouse index. When the user names an unknown location, mark the mission infeasible.
+
+Use fleet capabilities and availability. If no IDLE or BUSY robot has a required capability,
+supply an infeasible_reason and an empty steps array. Use the robot's specs for load limits,
+arm attachments and supported shapes. Put any extra capabilities in params.required_capabilities
+(array of strings), cargo weight in params.min_payload_kg (number), and the exact shape in
+params.required_shape (string). For a catalog box the system adds the box's weight, shelf
+level and size itself. Only use capabilities listed by the fleet. Include relevant
+constraints from the first step of the affinity group so every robot that can claim it can
+complete the group.
+When the user allows a choice of destinations, select an available node and avoid any
+quarantined or blocked alternatives.
+
+Use parallel roots for independent work and join them with dependencies before work that needs
+both results. Serialize all steps in the same affinity group through dependency paths.
+An INSPECT_ZONE step directly depends on NAVIGATE_TO to the same node. Both steps must use
+INSPECT and share a non-null affinity group.
+For transport, chain NAVIGATE_TO(source), WAIT_FOR_LOAD(source), NAVIGATE_TO(destination),
+WAIT_FOR_UNLOAD(destination) in the same non-null affinity group with CARRY.
+Put the cargo identifier in params.item for load and unload steps.
+
+Examples of the output:
+{examples}
+
+Warehouse landmark index:
+{location_index}
+
+Fleet state:
+{fleet_state}
+
+Quarantined or blocked node IDs:
+{quarantined_nodes}
+\end{lstlisting}
+
+\end{document}

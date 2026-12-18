@@ -31,7 +31,8 @@ def task(primitive, target, item="box_a_037"):
 def test_pick_request_modes():
     assert pick_request("WAIT_FOR_LOAD", "box_a_037", "box_a_037") == ("pick", None)
     assert pick_request("WAIT_FOR_LOAD", "dock", "box_a_037") == ("pick", "dock")
-    assert pick_request("WAIT_FOR_UNLOAD", "dock", "box_a_037") == ("floor", None)
+    assert pick_request("WAIT_FOR_UNLOAD", "dock", "box_a_037") == ("conveyor", None)
+    assert pick_request("WAIT_FOR_UNLOAD", "staging", "box_a_037") == ("floor", None)
     assert pick_request("WAIT_FOR_UNLOAD", "box_d_006", "box_a_037") == ("shelf", "box_d_006")
 
 

@@ -7,7 +7,9 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from helpers.box_catalog import LOAD, SHELF_KEYS, box_requirements, load_boxes, planner_payload
+from stores.agents.box_choice import not_replaced
 from stores.agents.interpretation import DAGStepSpec, NonEmptyString, PlannedMissionDAG
+from stores.agents.text_fallback import text_rules
 from stores.agents.validator import planner_steps, validate_dag
 from stores.topo.TopoGraphStore import TopoGraphStore
 
@@ -252,13 +254,10 @@ def validate_patch(
     added = [step for step in grounded["steps"] if step["step_key"] in added_keys]
     grounded_kept = [step for step in grounded["steps"] if step["step_key"] not in added_keys]
     removed = [failed, *(by_key[key] for key in patch.cancel_step_keys)]
-    errors = _cargo_patch_errors(
-        removed,
-        grounded_kept,
-        added,
-        [rule for rule in grounded["contingency_rules"] if rule["condition"] in conditions],
-        failed,
-    )
+    removed = not_replaced(mission["text"], tasks, failure, removed, added)
+    rules = [rule for rule in grounded["contingency_rules"] if rule["condition"] in conditions]
+    rules = rules or text_rules(mission["text"], failed, added, topo)
+    errors = _cargo_patch_errors(removed, grounded_kept, added, rules, failed)
     if errors:
         return None, errors
     # The validated DAG re-derives the box requirements of every kept step (a box added to a group raises the

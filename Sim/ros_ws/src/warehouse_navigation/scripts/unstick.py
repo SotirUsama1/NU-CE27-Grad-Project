@@ -7,11 +7,16 @@ the same move go_to.py makes between its tries). The backend then sends its driv
 
 Prints one JSON line: {"status": "RECOVERED" | "NOT_RECOVERED", "cleared": [...], "escaped": bool | null,
 "moved_m": float, "error": str}. escaped is null when the robot was already in free space.
+
+The keep-out zone knows the map only. Something that is not on the map (hard-40 H26: a block on the staging place) is
+seen by the lidar alone: with it closer than TOUCH_M to the body, Nav2's controller finds no motion free of collision,
+so the robot first drives straight for up to STEP_M, forwards or backwards, whichever leaves more room.
 """
 import argparse
 import json
 import math
 
+import numpy as np
 import rclpy
 from nav2_msgs.srv import ClearEntireCostmap
 from rclpy.node import Node
@@ -19,6 +24,42 @@ from rclpy.node import Node
 from warehouse_nav.navigator import RobotNavigator
 
 COSTMAPS = ('global_costmap/clear_entirely_global_costmap', 'local_costmap/clear_entirely_local_costmap')
+
+TOUCH_M, STEP_M, SPEED = 0.20, 0.6, 0.15
+
+
+def room(points, ahead, half_length, half_width):
+    """Distance (m) from the robot's body to the nearest lidar point, once it has driven `ahead` m straight on."""
+    dx = np.maximum(np.abs(points[:, 0] - ahead) - half_length, 0.0)
+    dy = np.maximum(np.abs(points[:, 1]) - half_width, 0.0)
+    return float(np.min(np.hypot(dx, dy))) if len(points) else math.inf
+
+
+def scan_points(nav):
+    """The lidar's points in base_link, without those well inside the body: its own arm or box
+    (navigator._clear_along finds laser_x)."""
+    nav._clear_ahead()
+    s = nav.scan
+    if s is None:
+        return np.empty((0, 2))
+    r = np.array(s.ranges)
+    ang = s.angle_min + np.arange(len(r)) * s.angle_increment
+    good = np.isfinite(r) & (r > s.range_min)
+    x, y = (nav.laser_x or 0.0) + r * np.cos(ang), r * np.sin(ang)
+    own = (np.abs(x) < nav.half_length - 0.05) & (np.abs(y) < nav.half_width - 0.05)
+    return np.column_stack((x, y))[good & ~own]
+
+
+def step_away(nav):
+    """Drives straight away from what the lidar sees closer than TOUCH_M; False when nothing is that close."""
+    points, body = scan_points(nav), (nav.half_length, nav.half_width)
+    if room(points, 0.0, *body) >= TOUCH_M:
+        return False
+    ways = {1.0: nav._clear_ahead(), -1.0: nav._clear_behind()}
+    sign = max(ways, key=lambda way: (round(room(points, way * STEP_M, *body), 1), ways[way]))
+    nav.brake(False)
+    nav._drive(sign * SPEED, STEP_M)
+    return True
 
 
 def clear_costmaps(robot):
@@ -58,6 +99,8 @@ def main():
             out['escaped'] = nav.escape_to_free_space(max_seconds=args.seconds)
             if nav.holding or nav.carrying_behind():
                 nav.brake(True, park=True)
+        elif start is not None and step_away(nav) and (nav.holding or nav.carrying_behind()):
+            nav.brake(True, park=True)
         end = nav.pose(2.0)
         if start is not None and end is not None:
             out['moved_m'] = round(math.dist(start[:2], end[:2]), 2)

@@ -10,7 +10,7 @@ from stores.ros.RosBridgeStore import GoalStatus, NavigationResult, SegmentLease
 from stores.topo.path_reservations import PathReservations
 from tasks import route_drive
 from tasks.dispatcher import TaskExecution
-from tasks.parking import goal_wait
+from tasks.parking import Parker, goal_wait
 
 NODES = {
     "dock": {"type": "dock", "x": 0.0, "y": 0.0},
@@ -88,8 +88,8 @@ async def test_a_robot_at_work_on_the_goal_is_waited_for(monkeypatch):
     monkeypatch.setattr(goal_wait, "SPOT_WAIT_S", 0.02)
     runs = {"t": SimpleNamespace(robot_id="mir1")}
     bridge = SimpleNamespace(poses={"mir1": (0.1, 0.0, 0.0)}, node_xy=lambda t: (0.0, 0.0))
-    d = SimpleNamespace(rosbridge_client=bridge, _executions=runs)
-    park = SimpleNamespace(d=d, drives={}, wanted={}, poses=lambda: bridge.poses)
+    topo = SimpleNamespace(ensure_loaded=lambda: GRAPH)
+    park = Parker(SimpleNamespace(rosbridge_client=bridge, _executions=runs, topo_graph=topo))
     waiting = asyncio.create_task(
         goal_wait.wait_for_goal(park, TaskExecution("m", "h", None), "dock")
     )

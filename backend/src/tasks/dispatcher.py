@@ -40,6 +40,7 @@ from tasks.cargo import handle_cargo
 from tasks.drive_failure import failure_from_result, recover_stalled_drive
 from tasks.parking import Parker, add_seen, clear_costmaps, in_the_way, set_park, wait_for_goal
 from tasks.route_drive import RouteDrive
+from tasks.route_losses import RouteLosses, stopped
 
 if TYPE_CHECKING:  # the type only: C6 constitution §1
     from models import Database
@@ -607,6 +608,7 @@ class Dispatcher:
         if (held := await wait_for_goal(self._parker, execution, target)) is not None:
             return held  # another robot stood on the goal for SPOT_WAIT_S (tasks/parking)
         delay, no_path = 1.0, 0
+        losses = RouteLosses(bridge, execution.robot_id, target, xy)
         while True:
             plan = await (execution.initial_plan or self._compute_path(execution, target))
             execution.initial_plan, plan = None, reaching(plan, xy)
@@ -617,11 +619,13 @@ class Dispatcher:
                     execution, target, xy, capacity, plan.values["path"], deadline
                 )
                 if not result.values.get("invalid_path") or cancel.is_set():
-                    return result
+                    return losses.explain(result)
                 await self._release_stopped_execution(execution)
                 no_path = 0
+                if closed := losses.lost(result):
+                    return closed
             elif not plan.aborted or (no_path := no_path + 1) >= get_settings().NAV_NO_PATH_TRIES:
-                return plan
+                return losses.explain(plan)
             else:
                 await clear_costmaps(bridge, execution.robot_id)  # marks of a robot that has left
             # no valid path for now (a robot in the way?): retry in place, NAV_NO_PATH_TRIES in a row
@@ -630,13 +634,9 @@ class Dispatcher:
                     cancel.wait(), min(delay, max(0, deadline - time.monotonic()))
                 )
             if cancel.is_set():
-                return NavigationResult(
-                    plan.goal_id, plan.action, GoalStatus.STATUS_CANCELED, False
-                )
+                return stopped(plan, timed_out=False)
             if time.monotonic() >= deadline:
-                return NavigationResult(
-                    plan.goal_id, plan.action, GoalStatus.STATUS_UNKNOWN, False, timed_out=True
-                )
+                return stopped(plan, timed_out=True)
             delay = min(5.0, delay * 2)
 
     async def _follow_reserved(self, execution, target, xy, capacity, path, deadline):

@@ -6,7 +6,7 @@ from dataclasses import replace
 
 from benchmarks.scenarios.easy import EASY_SCENARIOS
 from benchmarks.scenarios.ladder import LADDER_SCENARIOS
-from benchmarks.scenarios.model import Fault, load, unload
+from benchmarks.scenarios.model import Fault, Goal, Scenario, inspect, load, unload
 
 # S1–S9 of the ladder, one text each (S5 = EASY_SEQUENTIAL). S8's pick_fail is replaced by husky1's maintenance
 COPIED = ("S1_1", "S2_1", "S3_1", "S4_1", "EASY_SEQUENTIAL", "S6_1", "S7_1", "S8_1", "S9_1")
@@ -31,4 +31,19 @@ GAZEBO_SCENARIOS = tuple(
     if case.id.endswith("_S4_1")
     else case
     for case in GAZEBO_SCENARIOS
+)
+# S10 with an order (the truck gate lets both carriers start at once): the check first, then both carriers. Its goals
+# take any robot that delivers the box (the husky-only ones of unload() cannot count mir1's deliveries)
+BOXES = ("box_a_037", "box_d_006")
+GAZEBO_SCENARIOS += (
+    Scenario(
+        "LH_CHECK_THEN_BOTH",
+        "First have the scout inspect the shipping dock conveyor. Only after that inspection is complete, send two "
+        "transport robots at the same time: one collects A-037 and the other collects D-006. Both boxes are "
+        "delivered to the shipping dock conveyor.",
+        (inspect("dock"), *(Goal("WAIT_FOR_UNLOAD", "dock", box) for box in BOXES)),
+        tuple((inspect("dock"), Goal("NAVIGATE_TO", box)) for box in BOXES),
+        parallel_robots=2,
+        opt_in=True,
+    ),
 )

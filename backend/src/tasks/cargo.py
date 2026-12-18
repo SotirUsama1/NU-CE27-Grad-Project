@@ -1,8 +1,9 @@
 """WAIT_FOR_LOAD / WAIT_FOR_UNLOAD of a claimed task: a pause without robots (sim_mock), PICK / PLACE by pick.py
 through stores.ros.pick_store on robots (C6 T021).
 
-A PLACE at a box's node puts the box onto that box's shelf spot (an exchange, pick.py --spot); elsewhere on the
-floor. A failed pick or place comes back as a NavigationResult of action "pick" with pick.py's status in its
+A PLACE at a box's node puts the box onto that box's shelf spot (an exchange, pick.py --spot), at the dock onto
+the conveyor, whose belt carries it to the truck; elsewhere on the floor. A box meant for the conveyor that ends
+on the floor beside it is not a verified delivery. A failed pick or place comes back as a NavigationResult of action "pick" with pick.py's status in its
 reason, as benchmarks.faults does in sim_mock, for the supervisory step.
 """
 
@@ -13,7 +14,12 @@ import asyncio
 from helpers.config import get_settings
 from stores.ros.RosBridgeStore import GoalStatus, NavigationResult
 
-DONE = {"WAIT_FOR_LOAD": ("CARRYING",), "WAIT_FOR_UNLOAD": ("PLACED", "PLACED_BADLY")}
+ON_CONVEYOR = "PLACED_ON_CONVEYOR"
+DONE = {
+    "WAIT_FOR_LOAD": ("CARRYING",),
+    "WAIT_FOR_UNLOAD": ("PLACED", ON_CONVEYOR, "PLACED_BADLY"),
+}
+CONVEYOR_NODE = "dock"  # "shipping dock conveyor", also the truck
 
 
 def pick_request(primitive: str, target: str | None, item: str | None) -> tuple[str, str | None]:
@@ -22,6 +28,8 @@ def pick_request(primitive: str, target: str | None, item: str | None) -> tuple[
         return "pick", None if target == item else target
     if target and target.startswith("box_"):
         return "shelf", target
+    if target == CONVEYOR_NODE:
+        return "conveyor", None
     return "floor", None
 
 
@@ -43,7 +51,8 @@ async def handle_cargo(picker, robot_id: str, task: dict) -> tuple[NavigationRes
     result = await picker.run(robot_id, item, mode, spot)
     status = str(result.get("status") or "ERROR")
     if status in DONE[primitive]:
-        return None, {**params, "pick_status": status, "cargo_verified": status != "PLACED_BADLY"}
+        verified = status == ON_CONVEYOR if mode == "conveyor" else status != "PLACED_BADLY"
+        return None, {**params, "pick_status": status, "cargo_verified": verified}
     values = {
         "reason": f"{status}: {result.get('error') or ''}".strip(),
         "pick_status": status,

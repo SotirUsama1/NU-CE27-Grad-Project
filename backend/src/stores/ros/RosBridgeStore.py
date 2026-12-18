@@ -45,7 +45,7 @@ from redis.exceptions import RedisError
 from websockets.exceptions import WebSocketException
 
 from helpers.config import get_settings
-from stores.topo.path_reservations import path_cells
+from stores.ros.path_watch import watch_path
 
 logger = logging.getLogger(__name__)
 
@@ -687,28 +687,6 @@ class RosBridgeStore:
         finally:
             self._pending.pop(request_id, None)
 
-    async def _watch_path(self, namespace: str, path: dict) -> None:
-        """Probe Nav2 for a changed remaining route without commanding any motion."""
-        # Allow sub-cell path jitter. Only the originally leased path is sent
-        # to the controller, even if the planner suggests a nearby alternative.
-        corridor = await asyncio.to_thread(path_cells, path, 0.35)
-        goal = {**path["poses"][-1], "header": {"frame_id": "map"}}
-        while True:
-            await asyncio.sleep(1)
-            plan = await self.path_action(
-                namespace,
-                "compute_path_to_pose",
-                "ComputePathToPose",
-                {"goal": goal, "use_start": False},
-                10,
-                asyncio.Event(),
-            )
-            if not plan.success:
-                return
-            proposed = await asyncio.to_thread(path_cells, plan.values["path"], 0)
-            if not proposed.issubset(corridor):
-                return
-
     async def _stop_disconnected_controller(self, namespace: str) -> None:
         """The rosbridge goal ID is connection-local. Recover via the ROS action server."""
         idle = asyncio.Event()
@@ -766,7 +744,7 @@ class RosBridgeStore:
             await self._send(frame)
             if lease is not None:
                 renewal = asyncio.create_task(self._renew_lease_loop(lease, stop, lost))
-                validity = asyncio.create_task(self._watch_path(namespace, args["path"]))
+                validity = asyncio.create_task(watch_path(self, namespace, args["path"]))
             done, _ = await asyncio.wait(
                 {future, cancel, lost_wait, *([validity] if validity else [])},
                 timeout=max(0, timeout),

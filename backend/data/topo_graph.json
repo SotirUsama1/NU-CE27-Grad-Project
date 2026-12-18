@@ -5872,6 +5872,48 @@
       "single_lane": true,
       "to": "dock",
       "weight": 4.698
+    },
+    {
+      "from": "wait_dock_3",
+      "key": "lock:edge:wait_dock_3_cross_D_v5_n171",
+      "single_lane": true,
+      "to": "cross_D_v5_n171",
+      "weight": 2.898
+    },
+    {
+      "from": "wait_middle",
+      "key": "lock:edge:wait_middle_cross_A_h8_n45",
+      "single_lane": true,
+      "to": "cross_A_h8_n45",
+      "weight": 1.765
+    },
+    {
+      "from": "wait_east",
+      "key": "lock:edge:wait_east_spine_C_v21_n111",
+      "single_lane": true,
+      "to": "spine_C_v21_n111",
+      "weight": 1.576
+    },
+    {
+      "from": "wait_north_east",
+      "key": "lock:edge:wait_north_east_spine_C_v21_n112",
+      "single_lane": true,
+      "to": "spine_C_v21_n112",
+      "weight": 6.584
+    },
+    {
+      "from": "wait_south_east",
+      "key": "lock:edge:wait_south_east_spine_B_h0_n46",
+      "single_lane": true,
+      "to": "spine_B_h0_n46",
+      "weight": 8.561
+    },
+    {
+      "from": "wait_south_west",
+      "key": "lock:edge:wait_south_west_home",
+      "single_lane": true,
+      "to": "home",
+      "weight": 7.004
     }
   ],
   "nodes": {
@@ -12292,6 +12334,54 @@
       "type": "wait",
       "x": 2.5,
       "y": 26.0,
+      "zone": "?"
+    },
+    "wait_dock_3": {
+      "capacity": 1,
+      "label": "where a third robot waits near the dock",
+      "type": "wait",
+      "x": 7.4,
+      "y": 26.1,
+      "zone": "?"
+    },
+    "wait_middle": {
+      "capacity": 1,
+      "label": "open floor in the middle",
+      "type": "wait",
+      "x": 9.4,
+      "y": 9.4,
+      "zone": "?"
+    },
+    "wait_east": {
+      "capacity": 1,
+      "label": "open floor in the east",
+      "type": "wait",
+      "x": 22.0,
+      "y": 17.2,
+      "zone": "?"
+    },
+    "wait_north_east": {
+      "capacity": 1,
+      "label": "open floor in the north east",
+      "type": "wait",
+      "x": 26.4,
+      "y": 21.6,
+      "zone": "?"
+    },
+    "wait_south_east": {
+      "capacity": 1,
+      "label": "open floor in the south east",
+      "type": "wait",
+      "x": 23.6,
+      "y": -6.4,
+      "zone": "?"
+    },
+    "wait_south_west": {
+      "capacity": 1,
+      "label": "open floor in the south west",
+      "type": "wait",
+      "x": -6.6,
+      "y": -2.8,
       "zone": "?"
     }
   }

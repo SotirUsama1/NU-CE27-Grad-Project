@@ -346,14 +346,14 @@ def pose_matrix(p):
 def state_pose(model):
     """pose of `model` from the next /gazebo/model_states message (so it is newer than this call), or None"""
     node = STATES['node']
-    if node is None or STATES['absent']:
+    if node is None or (STATES['absent'] and STATES['msg'] is None):
         return None
     n0, end = STATES['count'], time.time() + 2.0
     while STATES['count'] == n0 and time.time() < end:
         rclpy.spin_once(node, timeout_sec=0.05)
     if STATES['count'] == n0:
         if STATES['msg'] is None:
-            STATES['absent'] = True              # never heard: no such topic here, use `gz` from now on
+            STATES['absent'] = True              # not heard yet: use `gz`, until a late first message comes
         return None
     m = STATES['msg']
     try:

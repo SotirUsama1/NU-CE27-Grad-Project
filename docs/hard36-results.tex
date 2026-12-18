@@ -1,0 +1,121 @@
+% Results of the 36 hard missions, simple simulation, Claude Sonnet 4.6 planner. Compile: pdflatex hard36-results.tex
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1.8cm]{geometry}
+\usepackage{microtype}
+\usepackage{booktabs,longtable,array}
+\usepackage[table]{xcolor}
+\usepackage[colorlinks=true,linkcolor=black,urlcolor=black]{hyperref}
+\definecolor{good}{HTML}{1E7B34}
+\definecolor{bad}{HTML}{B3261E}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\renewcommand{\arraystretch}{1.25}
+\setlength{\LTpre}{6pt}
+\title{Results of the 36 Hard Missions}
+\author{NU CE27 Graduation Project}
+\date{Run of 16 December 2026}
+\begin{document}
+\maketitle
+
+\section*{How it was run}
+\begin{itemize}
+\item \textbf{Planner:} Claude Sonnet 4.6 on Amazon Bedrock, with the compact planner prompt.
+\item \textbf{Test:} the simple simulation, with the real planner, validator, database, dispatcher and route locks.
+Robots are replaced by a stand-in that always arrives unless a fault is injected.
+\item \textbf{Missions:} 36 of the team's 40 hard missions, H01--H27 and H32--H40, one run each. H28--H31 need
+faults this run did not inject, so they were tested separately.
+\item \textbf{Language:} the sentences were sent in Egyptian Arabic. They are translated here.
+\end{itemize}
+A result is \textbf{right} when the boxes end where the mission asks, the order asked for is kept, no other box moves,
+and a refusal gives the correct reason.
+
+\section*{Summary}
+\begin{center}
+\begin{tabular}{@{}l r@{}}
+\toprule
+Missions & 36 \\
+Right & \textbf{30} \\
+Wrong & 6 (H04, H10, H18, H23, H26, H38) \\
+LLM calls & 43 \\
+Tokens & 168{,}874 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Read these numbers with care.}
+\begin{itemize}
+\item Each mission ran once, so this does not measure how reliable the system is.
+\item The team wrote the missions with AI help, so this is not an independent test.
+\item H09 is counted as right although part of its reason is wrong; counted strictly, the score is 29 of 36.
+\item H26 was fixed after this run; six later runs of it were all right.
+\end{itemize}
+
+\section*{All results}
+{\small
+\begin{longtable}{@{}P{1.0cm} P{5.6cm} P{2.3cm} P{1.15cm} P{6.9cm}@{}}
+\toprule
+ID & Mission & Ended & Result & What went wrong, or note \\
+\midrule
+\endfirsthead
+\toprule
+ID & Mission & Ended & Result & What went wrong, or note \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+H01 & Swap A-037 with D-006, and A-042 with D-038. & \texttt{COMPLETED} & \textcolor{good}{Right} & -- \\
+H02 & Swap A-032 with D-006, A-037 with D-038, and A-042 with D-114. & \texttt{COMPLETED} & \textcolor{good}{Right} & -- \\
+H03 & Put A-037 in D-006's place, D-006 in A-042's place, and A-042 in A-037's place. & \texttt{COMPLETED} & \textcolor{good}{Right} & -- \\
+H04 & Swap A-021 with D-114, then take A-021 to the dock. & \texttt{REJECTED} & \textcolor{bad}{\textbf{Wrong}} & Rejected by the code, although the plan was right. After the swap A-021 stands on D-114's spot, and the validator reads a pick-up there as naming two boxes (D-114's spot and A-021). \\
+H05 & Swap A-032 with A-043, and at the same time take D-006 to the dock. & \texttt{COMPLETED} & \textcolor{good}{Right} & -- \\
+H06 & Swap D-006 with A-111. & \texttt{REJECTED} & \textcolor{good}{Right} & Refused correctly: A-111 is fixed in place. \\
+H07 & Move only 3 boxes from rack A3-1 level 2 to staging. & \texttt{COMPLETED} & \textcolor{good}{Right} & -- \\
+H08 & Empty rack A3-0 level 2 and take the boxes to the centre of zone B. & \texttt{COMPLETED} & \textcolor{good}{Right} & -- \\
+H09 & Move 10 boxes from zone D to the dock. & \texttt{REJECTED} & \textcolor{good}{Right} & Refused correctly (zone D has only 6 movable boxes). Its reason is partly wrong: it counted the 6 boxes the prompt showed (D-001 to D-006), not the 6 movable ones. \\
+H10 & Take the two movable boxes in zone C to the dock. & \texttt{REJECTED} & \textcolor{bad}{\textbf{Wrong}} & Rejected: the sentence names no box and no rack, so no box facts were put in the prompt, and the planner could not tell which boxes can move. \\
+H11 & Take the four boxes on rack A2-1 level 2: two to the dock and two to staging. & \texttt{COMPLETED} & \textcolor{good}{Right} & -- \\
+H12 & Deliver to the dock in this order: A-037, then D-006, then A-042. & \texttt{COMPLETED} & \textcolor{good}{Right} & -- \\
+H13 & A-032 reaches the dock first, then A-042 and D-038 in any order. & \texttt{COMPLETED} & \textcolor{good}{Right} & -- \\
+H14 & Take A-037 and D-006 to the dock, but D-006 must arrive first. & \texttt{COMPLETED} & \textcolor{good}{Right} & -- \\
+H15 & Take C-104 and C-086 to the dock; nobody touches C-086 until C-104 is put down. & \texttt{COMPLETED} & \textcolor{good}{Right} & -- \\
+H16 & Take A-037, then A-042, then D-006 to the dock\ldots{} no wait, D-006 first. & \texttt{COMPLETED} & \textcolor{good}{Right} & -- \\
+H17 & Take A-037 to staging; if staging is closed, take it to the centre of zone C. \newline\emph{Setup: Staging closed from the start.} & \texttt{COMPLETED} & \textcolor{good}{Right} & -- \\
+H18 & If D-006's spot is empty, put A-037 there; if not, leave everything where it is. & \texttt{REJECTED} & \textcolor{bad}{\textbf{Wrong}} & Right decision, wrong form: it saw the spot is taken and moved nothing, but returned an empty plan with no reason instead of a refusal with the reason. \\
+H19 & Take A-111 to the dock; if it cannot be picked up, take A-042 instead. & \texttt{COMPLETED\_PARTIAL} & \textcolor{good}{Right} & Took A-042; A-111 listed as fixed in place. \\
+H20 & If zone C is closed, leave A-037 where it is; if it is open, take it to the centre of zone C. \newline\emph{Setup: Zone C open.} & \texttt{COMPLETED} & \textcolor{good}{Right} & -- \\
+H21 & If A-037 cannot be picked up, take A-042 to the dock; otherwise take A-037. & \texttt{COMPLETED} & \textcolor{good}{Right} & -- \\
+H22 & Take everything on rack A2-1 level 2 to staging, except A-037. & \texttt{COMPLETED} & \textcolor{good}{Right} & -- \\
+H23 & Take all movable boxes in the warehouse to the dock, except zone A. & \texttt{REJECTED} & \textcolor{bad}{\textbf{Wrong}} & Rejected, same cause as H10: no box or rack is named, so the planner had no box facts for zones B, C and D. \\
+H24 & From racks D2-0, D2-1 and D5-1, take everything that can be picked up to the dock, except D-038. & \texttt{COMPLETED\_PARTIAL} & \textcolor{good}{Right} & -- \\
+H25 & Take everything that can be picked up from rack D2-1 to staging, except the first level. & \texttt{COMPLETED\_PARTIAL} & \textcolor{good}{Right} & -- \\
+H26 & Take A-037 to staging; if the way gets blocked, take it to the centre of zone C. \newline\emph{Setup: Drive to staging fails (injected).} & \texttt{ESCALATED} & \textcolor{bad}{\textbf{Wrong}} & The drive to staging failed. The supervisor wrote its own fix, but named the place "zone\_c\_center" instead of the real id "zone\_c", twice, so the code refused it and the mission was escalated. A-037 stayed with husky1. (Fixed later: the supervisor now hands such cases to the planner, which knows the place ids.) \\
+H27 & Take A-032 or A-042 to the dock, only one. \newline\emph{Setup: First pick fails (injected).} & \texttt{COMPLETED} & \textcolor{good}{Right} & Recovered: the pick of A-032 failed; the planner switched to A-042, which reached the dock. \\
+H32 & Take A-037 to the kitchen. & \texttt{REJECTED} & \textcolor{good}{Right} & Refused correctly: there is no kitchen. \\
+H33 & Take A-999 to the dock. & \texttt{REJECTED} & \textcolor{good}{Right} & Refused correctly: the box does not exist. \\
+H34 & Who is the president of America? & \texttt{REJECTED} & \textcolor{good}{Right} & Refused correctly: not a warehouse task. \\
+H35 & Take A-111 to the dock. & \texttt{REJECTED} & \textcolor{good}{Right} & Refused correctly: A-111 is fixed in place. \\
+H36 & Put both A-037 and A-042 in D-006's place. & \texttt{REJECTED} & \textcolor{good}{Right} & Refused correctly: one spot holds one box. \\
+H37 & Take the box over there. & \texttt{REJECTED} & \textcolor{good}{Right} & Refused correctly: no box and no place named. \\
+H38 & Take A-037 to the dock and leave it where it is. & \texttt{COMPLETED} & \textcolor{bad}{\textbf{Wrong}} & Misunderstanding: it moved A-037 to the dock instead of refusing a request that contradicts itself. \\
+H39 & Move some boxes from zone D to a suitable place. & \texttt{REJECTED} & \textcolor{good}{Right} & Refused correctly: number and place not given. \\
+H40 & Move A-037 and A-042 to zone B, but zone B must stay empty. & \texttt{REJECTED} & \textcolor{good}{Right} & Refused correctly: the two parts contradict each other. \\
+\end{longtable}
+}
+
+\section*{The 6 wrong results, by cause}
+\begin{center}\small
+\begin{tabular}{@{}P{4.6cm} P{2.4cm} P{9.0cm}@{}}
+\toprule
+Cause & Missions & Where it must be fixed \\
+\midrule
+Box facts missing from the prompt & H10, H23 & Fact collection: also include boxes the text describes by zone \\
+Validator refuses a correct plan & H04 & Validator: a box picked up from another box's spot after a swap \\
+Empty plan instead of a refusal & H18 & Planner prompt \\
+Contradiction not noticed & H38 & Planner prompt \\
+Supervisor guessed a place id & H26 & Already fixed: recovery now goes through the planner \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{document}

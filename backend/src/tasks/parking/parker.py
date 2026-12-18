@@ -9,6 +9,7 @@ import logging
 import time
 
 from tasks.parking.brake import set_park
+from tasks.parking.closer import Closer
 from tasks.parking.park_drive import drive_to_spot
 from tasks.parking.spots import HOLD_M, PARK_AFTER_S, choose_spot, node_near
 
@@ -33,7 +34,14 @@ class Parker:
         self.blocked_since: dict[
             tuple[str, str], float
         ] = {}  # (robot, robot on its route) -> since
+        self.closer: dict[str, Closer] = {}  # robot waiting for its goal -> its wait near it
         self._next = 0.0
+
+    def taken(self, robot: str) -> set:
+        """The wait spots the other robots drive to or wait at."""
+        spots = {r: entry[2] for r, entry in self.drives.items()}
+        spots |= {r: mine.spot for r, mine in self.closer.items()}
+        return {spot for r, spot in spots.items() if r != robot}
 
     def poses(self) -> dict:
         return getattr(self.d.rosbridge_client, "poses", None) or {}
@@ -70,8 +78,9 @@ class Parker:
                 node_near(graph, t, pose or (1e9, 1e9), HOLD_M) for t in queued
             ):
                 continue  # its next drive goes where it stands
-            taken = {spot for _, _, spot in self.drives.values()}
-            spot = choose_spot(graph, robot, self.poses(), queued, taken, near=robot in asked)
+            spot = choose_spot(
+                graph, robot, self.poses(), queued, self.taken(robot), near=robot in asked
+            )
             if spot is not None:
                 self._start(robot, spot)
 

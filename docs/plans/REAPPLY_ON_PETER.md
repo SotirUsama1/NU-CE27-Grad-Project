@@ -3,7 +3,7 @@
 Written 2026-12-15 for Claude, for when Peter pushes again to `origin/Feature/Hetro-World`.
 Base of everything here: Peter's `dd6b88b`, our save point `3f17780` (branch `final_final_final`, pushed).
 The work itself: folder `/mnt/docker-extra/work/peter-merge`, branch `peter_dd6b88b_merge` (pushed; merge commit `1cb0fae`,
-M5 and B10 come after it).
+M5 and B10 are in `2575fec`, after it).
 
 `CHANGES.md` describes the older changes (LLM pipeline, fleet, parking, Bedrock) and the merge of 2026-12-14. This file
 adds what came after that merge and says how to carry everything over.
@@ -30,7 +30,7 @@ adds what came after that merge and says how to carry everything over.
 
 | File | Whose | Rule |
 |---|---|---|
-| `warehouse_gripper/scripts/pick.py` | Peter | his, byte for byte |
+| `warehouse_gripper/scripts/pick.py` | Peter, 1 edit of ours (approved 2026-12-15) | M6 below; otherwise his, byte for byte |
 | `nav2_params.yaml`, world, demo scripts, `shelf_easy_boxes.yaml` | Peter | his |
 | `warehouse_mir/urdf/mir.urdf.xacro` | Peter, 3 edits of ours | M1, M2 and M5 below. The user allows changes to Peter's files in our branch when clearly better and the fleet flow is unaffected |
 | `warehouse_navigation/scripts/other_robots.py` | Peter, 1 edit of ours (approved) | TF relay off by default (`CHANGES.md`) |
@@ -47,6 +47,7 @@ adds what came after that merge and says how to carry everything over.
 | M3 | `navigation.launch.py`, `turn_boost.py` | turn boost for the MiR too: `min_turn` 0.35, `min_command` 0.04 (Jackal 0.8 / 0.1) | slow turns at a goal slid it off the spot |
 | M4 | `pick_bridge.py` | parks the robot after each request; the timer that parked it again every 5 s is gone | a robot parked while it drives froze (2 of 6 drives arrived) |
 | M5 | `mir.urdf.xacro`, `mir_250_act_wheel_inertia` | drive wheels' inertia about the axle 0.005 -> 0.2 kg m2 (motor and gearbox) | the MiR barely reversed with a box. Gazebo sets wheel speeds directly, so a wheel pushes only as hard as its inertia; the simulated weight of the UR10e pushes the robot about, depending on the arm pose, and the near-weightless wheels gave way. Recorded carry pose, reverse 1.44 m: 0.73 m before, 1.39 m after; slow turn slid 0.60 m, now 0.00 m. With a weightless arm the fault was gone too |
+| M6 | `pick.py`, `state_pose` | a first `/gazebo/model_states` message that comes after the 2 s wait is used; before, the pick asked `gz model` to its end | husky1's pick took 197 s (S10c), 282 s (S10d), 358 s (S10_sonnet) when it was late, else ~99 s. `S10_sonnet_pickfix`: late, 17 `gz` calls, then 505 topic reads, 128 s |
 
 M5 test: arm pose while carrying D-006 = [-2.818, -3.896, 2.144, 4.893, -1.871, -1.571]. Other poses hide the fault.
 M1 to M3 together: 9 of 9 trips with the fleet; brake only 6 of 9; none 2 of 9 (one round each).
@@ -82,10 +83,25 @@ Tests: `test_arrival.py`, `test_park_brake.py`, `test_parking_dock.py`, `test_cl
 
 - S10e (with M5 too): COMPLETED in 520 s, both boxes delivered, no failed drive. mir1's pick 81 s (S10d 121 s), its dock
   drive 8 s (S10d 37 s), the back-out straight (0.57 m, ~4 s instead of ~52 s).
+- S10f (with B10 too): COMPLETED in 467 s, both boxes delivered, no failed task. mir1 went to `wait_dock_2`, and husky1 had
+  its route 13 s after mir1 set off from the dock (S10e: 79 s). One run each, so the totals are only a guide.
+- `S10_sonnet` (same code, planner Claude Sonnet 4.6 on Bedrock): COMPLETED in 558 s, both boxes delivered. The plan is
+  right on the first try: only D-006 waits for the truck check (qwen2.5:7b also makes A-037 wait). Plan 5.6 s, qwen 25.4 s.
+- Every finished S10 run scores SR 0, and that is the benchmark, not the planner: `unload()` in `benchmarks/scenarios/model.py`
+  accepts a delivery only by a robot of type `husky`, and mir1 delivers D-006. Read `plan_accepted` and `runtime` instead.
+- `S10_sonnet_pickfix` (with M6): not finished, gzserver died while husky1 put A-037 down (see below).
+- `S10_sonnet_pickfix2` (M6, and the pose log of `tests/run_gazebo_l.sh` from the topic instead of `gz model`): COMPLETED in
+  441 s, both boxes delivered, no failed task, right plan. The first message was on time here (5 `gz` calls, 104 s pick).
+  mir1 got the route before jackal1, so it had to leave the dock area with D-006, let jackal1 check, and come back.
 
 ## Still open
 
-- B10 is unit-tested; its S10 (`S10f`) was still running when this was written.
+- The benchmark goals ask for type `husky`, so S10 cannot score SR 1 while mir1 carries a box (see Results).
+- gzserver can die by itself: `boost::shared_ptr<gazebo::transport::Connection>` assertion, exit code -6. Seen on
+  2026-12-13, 2026-12-14 (also S9d) and in `S10_sonnet_pickfix`, so it is older than the 2026-12-15 changes. Suspected, not
+  proven: the many short `gz model` calls (`pick.py`, and the old pose log of `tests/run_gazebo_l.sh`, 5 every 3 s).
+- S10f: jackal1's drive to `wait_dock` ended with status 6, about 0.4 m from the spot. It was out of the way there, but
+  mir1 got its route ~22 s after jackal1 set off (S10e: ~11 s).
 - S9 has not been run on the merged code.
 - A robot whose next step waits for a retry can be sent to park (seen in S9d).
 - `CHANGES.md`, `PLAN.md` and `changes.patch` do not cover the 2026-12-15 changes yet.

@@ -3,6 +3,7 @@ experiment cases (C5; their plan/runtime/parallelism evaluation is in planning.p
 
 from benchmarks.scenarios.easy import EASY_SCENARIOS
 from benchmarks.scenarios.gazebo_l import GAZEBO_SCENARIOS
+from benchmarks.scenarios.hard40 import HARD40_SCENARIOS
 from benchmarks.scenarios.heldout_claude import HELDOUT_CLAUDE_SCENARIOS
 from benchmarks.scenarios.ladder import LADDER_SCENARIOS
 from benchmarks.scenarios.model import Fault, Goal, Scenario, deliver, inspect, load, unload
@@ -23,6 +24,7 @@ ALL_SCENARIOS = (
     + HELDOUT_CLAUDE_SCENARIOS
     + GAZEBO_SCENARIOS
     + STALL_SCENARIOS
+    + HARD40_SCENARIOS
 )
 
 __all__ = [

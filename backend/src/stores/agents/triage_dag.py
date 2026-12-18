@@ -24,6 +24,14 @@ async def triage_dag(db, llm, topo, redis_client, mission, failure, attempts, bu
         "quarantined_nodes": blocked,
         "supervisory_history": history,
     }
+
+    async def replan(reason: str, permanent: bool) -> dict:
+        why = (reason, history, permanent)
+        return await replan_outcome(db, llm, topo, mission, tasks, failure, fleet, blocked, *why)
+
+    # a permanent failure (drive_failure.PERMANENT) can never pass as it is: a RETRY becomes a REPLAN
+    permanent = bool((failure.get("values") or {}).get("permanent"))
+    refused = None  # the reason of a patch that was not valid and keeps its robot in service
     errors: list[str] = []
     for attempt in (1, 2):
         try:
@@ -37,14 +45,9 @@ async def triage_dag(db, llm, topo, redis_client, mission, failure, attempts, bu
                 if outcome is not None:
                     return outcome
                 continue
-            # a permanent failure (drive_failure.PERMANENT) can never pass as it is: a RETRY becomes a REPLAN
-            permanent = bool((failure.get("values") or {}).get("permanent"))
             if decision.decision == Decision.REPLAN or (permanent and decision.decision == "RETRY"):
                 if is_compact(tasks):
-                    why = (decision.reason, history, permanent)
-                    return await replan_outcome(
-                        db, llm, topo, mission, tasks, failure, fleet, blocked, *why
-                    )
+                    return await replan(decision.reason, permanent)
                 if permanent:
                     return escalate(f"{decision.reason} (permanent failure, no replan)", history)
             if decision.decision != Decision.PATCH_DAG:
@@ -68,8 +71,12 @@ async def triage_dag(db, llm, topo, redis_client, mission, failure, attempts, bu
                     "validation_errors": [],
                     "supervisory_history": history,
                 }
+            refused = None if decision.patch.retire_robot_to_maintenance else decision.reason
         except Exception as exc:  # noqa: BLE001 - malformed output or transport failure
             errors = [f"Could not validate supervisory response: {exc}"]
+    # the planner sees the places and their ids, the supervisor does not (hard-40 H26: it guessed zone_c_centre)
+    if refused and is_compact(tasks):
+        return await replan(f"{refused} (patch not valid: {' '.join(errors)})", permanent)
     return {
         "decision": Decision.ESCALATE,
         "decision_reason": "No valid recovery patch: " + " ".join(errors),

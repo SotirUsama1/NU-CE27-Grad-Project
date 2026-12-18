@@ -45,6 +45,9 @@ class Settings(BaseSettings):
     # Nav2 "no valid path" answers in a row before a drive fails (~17 s: retries after 1, 2, 4, 5, 5 s); the
     # failure then gets the unstick and the supervisory step instead of waiting to the 600 s deadline
     NAV_NO_PATH_TRIES: int = Field(default=6, ge=1)
+    # Nav2 draws another route while a robot drives its reserved one: keep driving while the reserved one is free
+    # (Nav2's is_path_valid; stores/ros/path_watch.py). Off: stop and plan again. tests/run_gazebo_l.sh sets it.
+    NAV_KEEP_FREE_ROUTE: bool = False
     # benchmarks.run_benchmark's logging level; tests/run_gazebo_l.sh sets INFO so the run folder keeps the
     # backend's own log (dispatcher, supervisory decisions, recoveries)
     BENCH_LOG_LEVEL: str = "ERROR"

@@ -60,7 +60,7 @@ class PickStore:
             future.set_result(result)
 
     async def run(self, robot: str, box: str, mode: str, spot: str | None = None) -> dict:
-        """mode pick | floor | shelf (onto the spot of box ``spot``); the bridge's result, status ERROR when
+        """mode pick | floor | conveyor | shelf (onto the spot of box ``spot``); the bridge's result, status ERROR when
         nothing answers."""
         request = {"id": str(uuid4()), "robot": robot, "box": box, "mode": mode}
         if spot:

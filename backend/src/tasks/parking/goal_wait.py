@@ -11,6 +11,7 @@ import time
 
 from stores.ros.RosBridgeStore import GoalStatus, NavigationResult
 from tasks.parking.clear_path import at_work
+from tasks.parking.closer import come_closer, stop_closer
 from tasks.parking.costmaps import clear_costmaps
 from tasks.parking.spots import CLEARED_M, SPOT_WAIT_S, holder
 
@@ -21,8 +22,11 @@ async def wait_for_goal(parker, execution, target: str) -> NavigationResult | No
     """None once no other robot stands within HOLD_M of the goal; a failure, with the reason, once a robot with
     nothing to do has held it for SPOT_WAIT_S. One that works there (S10c: mir1 unloading on the dock, 124 s) is
     waited for until the drive's own deadline, unless it waits for a goal itself.
-    While it waits, ``parker.wanted`` names the robot on the goal, so an idle one leaves at once."""
+    While it waits, ``parker.wanted`` names the robot on the goal, so an idle one leaves at once, and it drives to a
+    wait spot near the goal (closer.py)."""
     bridge, robot = parker.d.rosbridge_client, execution.robot_id
+    if robot in parker.closer:
+        return None  # this is that drive to the wait spot
     xy = bridge.node_xy(target) if hasattr(bridge, "node_xy") else None
     deadline, cancel = time.monotonic() + SPOT_WAIT_S, execution.cancel_requested
     other = None
@@ -37,6 +41,7 @@ async def wait_for_goal(parker, execution, target: str) -> NavigationResult | No
                 return NavigationResult(
                     f"wait:{target}", "navigate", GoalStatus.STATUS_CANCELED, False
                 )
+            come_closer(parker, execution, xy, other)
             now = time.monotonic()
             if other in at_work(parker) and other not in parker.wanted:
                 deadline = now + SPOT_WAIT_S
@@ -47,10 +52,12 @@ async def wait_for_goal(parker, execution, target: str) -> NavigationResult | No
                 )
             with contextlib.suppress(asyncio.TimeoutError, TimeoutError):
                 await asyncio.wait_for(cancel.wait(), 1.0)
+        await stop_closer(parker, robot)
         if robot in parker.wanted:  # it did wait
             await clear_costmaps(bridge, robot)
         return None
     finally:
+        await stop_closer(parker, robot)
         parker.wanted.pop(robot, None)
 
 

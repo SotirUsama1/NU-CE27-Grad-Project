@@ -1,30 +1,3 @@
-diff --git a/.gitignore b/.gitignore
-index b2cd19c..69c93e1 100644
---- a/.gitignore
-+++ b/.gitignore
-@@ -4,6 +4,22 @@ Sim/ros_ws/install/
- Sim/ros_ws/log/
- __pycache__/
- Sim/gzScripts/cyclonedds-local.xml
-+
-+# Backend orchestrator local environment and build artifacts (not committed)
-+backend/.env
-+backend/__pycache__/
-+backend/*.egg-info/
-+backend/src/*.egg-info/
-+backend/.ruff_cache/
-+backend/dist/
-+backend/build/
-+backend/.pytest_cache/
-+backend/tests/
-+
-+# Local working documents — reports, plans, designs (kept out of the repo)
-+/*.md
-+/docs/
-+Sim/**/README.md
- Sim/ros2_ws/build/
- Sim/ros2_ws/install/
- Sim/ros2_ws/log/
 diff --git a/Sim/gzScripts/runFleetBridge b/Sim/gzScripts/runFleetBridge
 new file mode 100755
 index 0000000..20e0097
@@ -120,6 +93,27 @@ index eb323f0..d74062c 100644
 +install(PROGRAMS scripts/pick.py scripts/pick_bridge.py DESTINATION lib/${PROJECT_NAME})
  
  ament_package()
+diff --git a/Sim/ros_ws/src/warehouse_gripper/scripts/pick.py b/Sim/ros_ws/src/warehouse_gripper/scripts/pick.py
+index ae95621..482f462 100755
+--- a/Sim/ros_ws/src/warehouse_gripper/scripts/pick.py
++++ b/Sim/ros_ws/src/warehouse_gripper/scripts/pick.py
+@@ -346,14 +346,14 @@ def pose_matrix(p):
+ def state_pose(model):
+     """pose of `model` from the next /gazebo/model_states message (so it is newer than this call), or None"""
+     node = STATES['node']
+-    if node is None or STATES['absent']:
++    if node is None or (STATES['absent'] and STATES['msg'] is None):
+         return None
+     n0, end = STATES['count'], time.time() + 2.0
+     while STATES['count'] == n0 and time.time() < end:
+         rclpy.spin_once(node, timeout_sec=0.05)
+     if STATES['count'] == n0:
+         if STATES['msg'] is None:
+-            STATES['absent'] = True              # never heard: no such topic here, use `gz` from now on
++            STATES['absent'] = True              # not heard yet: use `gz`, until a late first message comes
+         return None
+     m = STATES['msg']
+     try:
 diff --git a/Sim/ros_ws/src/warehouse_gripper/scripts/pick_bridge.py b/Sim/ros_ws/src/warehouse_gripper/scripts/pick_bridge.py
 new file mode 100755
 index 0000000..4222706

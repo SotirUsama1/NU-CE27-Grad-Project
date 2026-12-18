@@ -8,6 +8,7 @@ from stores.ros.pick_store import PickStore
 from stores.ros.RosBridgeStore import GoalStatus, NavigationResult
 from tasks.dispatcher import Dispatcher
 
+from .live_faults import LiveFaults
 from .scenarios import Fault
 from .sim_picker import SimPicker
 
@@ -37,6 +38,7 @@ class FaultDispatcher(Dispatcher):
         self.gazebo = gazebo
         self.pick_failed = False
         self.stalled = False
+        self.live = LiveFaults(fault)
 
     def _pick_failure(self, task) -> NavigationResult | None:
         """C6 US7: the first WAIT_FOR_LOAD of the mission fails once, as pick.py reports NOT_REACHABLE."""
@@ -57,7 +59,7 @@ class FaultDispatcher(Dispatcher):
 
     async def _run_primitive(self, robot_id, task, lease, source_node, execution):
         fault = self.fault
-        if failed := self._pick_failure(task):
+        if failed := self._pick_failure(task) or self.live.check(robot_id, task):
             return failed
         if fault and task["target_node"] == fault.node:
             if fault.kind == "block_inspection" and task["primitive_type"] == "INSPECT_ZONE":

@@ -11,6 +11,7 @@
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 . "$ROOT/tests/lib/services.sh"
+. "$ROOT/tests/lib/close_place.sh"
 OUT=${OUT:-$ROOT/tests/runs/$(date +%Y%m%d-%H%M%S)-gazebo-l}
 ARMS=${ARMS:-M0_PLUS LLM_COMPACT}
 CASES=${CASES:-L_S1_1,L_EASY_SEQUENTIAL,L_S6_1}
@@ -37,7 +38,9 @@ fleet_up() {  # a fresh fleet for every case: robots at their spawn places, ever
     # stop each other ("STOP jackal1 0.18 m away beside me"); a fresh goal gets husky1 out (scenarios 5 and 6, 2026-12-11)
     # jackal1 ends the smoke drive 0.9 m ahead of its start; send it back home (Peter's spawn (4.0, 7.5)) first
     docker exec cyberscape-fleet bash -c "$GO_TO --robot jackal1 home_jackal1" 2>&1 | grep '^{' | sed 's/^/jackal1 home: /' >> "$OUT/fleet-$1.txt"
-    [[ $1 == L_* ]] || return 0   # LH_ cases: husky1 works, nothing to park
+    # LH_ cases: husky1 works, nothing to park. H28: the first robot breaks down; husky1 starts 0.3 m from A-037's
+    # shelf, where it would block the box for the other robot too, so it starts from the packing station instead
+    [[ $1 == L_* || $1 == H28-* ]] || return 0
     for try in 1 2 3; do
         docker exec cyberscape-fleet bash -c "$GO_TO --robot husky1 packing_station_1" 2>&1 | grep '^{' >> "$OUT/fleet-$1.txt"
         tail -1 "$OUT/fleet-$1.txt" | grep -q '"place": "packing_station_1".*"success": true\|"success": true.*"place": "packing_station_1"' && return 0
@@ -45,15 +48,36 @@ fleet_up() {  # a fresh fleet for every case: robots at their spawn places, ever
     done
     return 1
 }
-poses_up() {  # every 3 s: Gazebo's true pose (x y z roll pitch yaw) of each robot and of the boxes in POSE_BOXES
-    local log="$OUT/poses-$1.log"
-    ( while docker ps --format '{{.Names}}' | grep -qx cyberscape-fleet; do
-        line="$(date +%T)"
-        for m in husky1 mir1 jackal1 ${POSE_BOXES:-}; do
-            line+=" | $m $(docker exec cyberscape-fleet bash -c "timeout 5 gz model -m $m -p 2>/dev/null" | tr '\n' ' ')"
-        done
-        echo "$line" >> "$log"; sleep 3
-    done ) &
+# every 3 s: Gazebo's true pose (x y z roll pitch yaw) of each robot and of the boxes in POSE_BOXES, from
+# /gazebo/model_states. `gz model -p` (used before) opens a connection to gzserver for each model, and gzserver died
+# on 2026-12-15 (S10_sonnet_pickfix) with an assertion about a connection; whether those calls did it is not proven.
+POSE_WATCH='
+import math, time, rclpy
+from gazebo_msgs.msg import ModelStates
+rclpy.init(); node = rclpy.create_node("run_pose_watch"); last = {}
+def got(msg):
+    last.update(msg=msg, at=time.time())
+node.create_subscription(ModelStates, "/gazebo/model_states", got, 1)
+def text(p):
+    x, y, z, w = p.orientation.x, p.orientation.y, p.orientation.z, p.orientation.w
+    rpy = (math.atan2(2 * (w * x + y * z), 1 - 2 * (x * x + y * y)), math.asin(max(-1, min(1, 2 * (w * y - z * x)))),
+           math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z)))
+    return " ".join("%.6g" % v for v in (p.position.x, p.position.y, p.position.z, *rpy))
+end = time.time() + 3
+while rclpy.ok():
+    rclpy.spin_once(node, timeout_sec=0.1)
+    if time.time() < end:
+        continue
+    end = time.time() + 3; line = ""
+    for m in MODELS.split():
+        there = last and time.time() - last["at"] < 5 and m in last["msg"].name
+        line += f" | {m} " + (text(last["msg"].pose[last["msg"].name.index(m)]) if there else "-")
+    print(line, flush=True)
+'
+poses_up() {  # the POSE_WATCH above, inside the fleet container, into $OUT/poses-<case>.log with this machine's time
+    ( docker exec cyberscape-fleet bash -c "source /opt/ros/humble/setup.bash; python3 -c \"\$0\"" \
+        "MODELS = 'husky1 mir1 jackal1 ${POSE_BOXES:-}'${POSE_WATCH}" 2>&1 |
+        while IFS= read -r line; do echo "$(date +%T)$line"; done > "$OUT/poses-$1.log" ) &
     POSES_PID=$!
 }
 # every 1 s, per robot: AMCL's map pose, the controller's command (cmd_vel_raw) and what the collision monitor lets
@@ -102,6 +126,7 @@ nav_up() {  # the NAV_WATCH above, inside the fleet container, into $OUT/nav-<ca
 fleet_down() {  # the container goes with --rm: wait until it is gone, or the next fleet finds the name taken
     [ -n "${POSES_PID:-}" ] && kill "$POSES_PID" 2>/dev/null; POSES_PID=
     [ -n "${NAV_PID:-}" ] && kill "$NAV_PID" 2>/dev/null; NAV_PID=
+    [ -n "${CLOSE_PID:-}" ] && kill "$CLOSE_PID" 2>/dev/null; CLOSE_PID=
     docker logs cyberscape-fleet > "$OUT/fleet-$1.log" 2>&1; docker stop cyberscape-fleet >/dev/null 2>&1
     # every pick / put the backend asked for, with go_to.py's and pick.py's full results (pick_bridge.py record)
     grep -ao 'PICK_RESULT {.*' "$OUT/fleet-$1.log" | sed -e 's/^PICK_RESULT //' -e 's/\x1b\[[0-9;]*m//g' > "$OUT/pick-$1.jsonl"
@@ -118,7 +143,11 @@ for case in ${CASES//,/ }; do
         echo "[gazebo-l] $case $label $(date +%T)"
         fleet_up "$case-$label" || { echo "  the fleet did not come up (fleet-$case-$label.txt)"; fleet_down "$case-$label"; continue; }
         poses_up "$case-$label"; nav_up "$case-$label"
-        in_backend env ROBOT_CARGO=1 FIXED_BOXES_UNPICKABLE=1 BENCH_LOG_LEVEL=INFO ROSBRIDGE_WS_URL=ws://localhost:9090 \
+        case $case in 
+            LH_H26 | LH_H30) close_after_picks "$case-$label" 1 0.36 26.4 1.4 ;;  # staging
+            LH_H29) close_after_picks "$case-$label" 2 -0.66 2.3 0.9 ;;            # the aisle at A-037's spot
+        esac
+        in_backend env ROBOT_CARGO=1 NAV_KEEP_FREE_ROUTE=1 FIXED_BOXES_UNPICKABLE=1 BENCH_LOG_LEVEL=INFO ROSBRIDGE_WS_URL=ws://localhost:9090 \
             "${LLM_ENV[@]}" \
             python3 -m benchmarks.run_benchmark --mode gazebo --runs 1 --llm-timeout 240 \
             --execution-timeout "$EXEC_TIMEOUT" --scenarios "$case" --output "$OUT/$case-$label.json" "${args[@]}" \

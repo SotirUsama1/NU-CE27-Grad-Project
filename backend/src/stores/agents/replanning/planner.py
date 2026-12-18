@@ -12,6 +12,7 @@ from pydantic import ValidationError
 
 from helpers.config import get_settings
 from helpers.rack_lookup import mission_box_facts
+from stores.agents.box_choice import failed_box, without_rejection
 from stores.agents.compact.expand import expand_steps
 from stores.agents.compact.read import schema_errors
 from stores.agents.compact.rules import compact_errors
@@ -78,7 +79,7 @@ async def replan_compact(db, llm, topo, mission, tasks, failure, fleet, blocked)
         messages[-1] = ("user", messages[-1][1] + note)
         try:
             data = extract_json((await llm.ainvoke(messages)).content)
-            plan = CompactPlan.model_validate(data)
+            plan = without_rejection(CompactPlan.model_validate(data), failed_box(tasks, failure))
             errors = plan_errors(plan, work, live.free_spots, shown_boxes(summary, facts, live))
             if not errors:
                 steps = renamed(expand_steps(plan, live.moved, work.held), prefix_for(tasks))
