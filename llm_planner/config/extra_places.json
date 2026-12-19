@@ -1,5 +1,5 @@
 {
-  "_about": "Places the planner needs that are not in waypoints.yaml. home_mir1: Feature/Hetro-World spawns mir1 at (-1.5, 4.0), the pose of home_husky2 (runFleetConveyorDemo.sh).",
+  "_about": "Places the planner needs that are not in waypoints.yaml. home_mir1: Feature/Hetro-World spawns mir1 at (-1.5, 4.0), the pose of home_husky2 (runFleetConveyorDemo.sh). go_to_as: the waypoints.yaml name go_to.py is given for it (it knows only those; same pose).",
   "places": {
     "home_mir1": {
       "x": -1.5,
@@ -8,7 +8,8 @@
       "kind": "home",
       "clearance": 1.45,
       "distance_to_target": 0.0,
-      "description": "start pose of mir1"
+      "description": "start pose of mir1",
+      "go_to_as": "home_husky2"
     }
   }
 }

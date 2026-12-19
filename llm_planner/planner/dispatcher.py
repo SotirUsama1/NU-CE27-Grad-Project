@@ -34,6 +34,7 @@ from .simclock import VirtualClock
 WATCHDOG_PERIOD_S = 0.5
 MISSION_TIMEOUT_S = 3600.0
 STOP_SETTLE_S = 1.0
+STOP_WAIT_S = 900.0        # longest wait for a stopped robot to finish its pick/place (wall s in Gazebo)
 
 
 @dataclass
@@ -252,6 +253,13 @@ class Dispatcher:
                                                                      stamp=self.clock.now()))
                     self._note(row.robot, row.step_id, 'STOP SENT')
             await self.clock.sleep(STOP_SETTLE_S)               # let them report
+            # a robot in the middle of a pick or place finishes it first (Gazebo 2026-12-19: a STOP 39 s into
+            # mir1's put-down dropped box_d_006); wait until every stopped robot has reported, up to STOP_WAIT_S
+            waited = 0.0
+            while (any(r.status == 'IN_PROGRESS' and r.robot not in self.offline for r in self.rows.values())
+                   and waited < STOP_WAIT_S):
+                await self.clock.sleep(1.0)
+                waited += 1.0
         elif not work_task.done():
             status = 'TIMEOUT'
         for t in (work_task, stop_task, timeout_task):

@@ -29,7 +29,7 @@ from planner.calllog import CallLog  # noqa: E402
 from planner.gazebo_robot import DockerRunner, DryRunner, GazeboRobot, RealClock  # noqa: E402
 from planner.llm_client import LLMClient, LLMError  # noqa: E402
 from planner.mission import run_mission_async  # noqa: E402
-from planner import preflight  # noqa: E402
+from planner import gazebo_sync, preflight  # noqa: E402
 from planner.task_manager import TaskManager  # noqa: E402
 
 GAZEBO_TIMEOUT_S = 3 * 3600.0          # wall clock: Gazebo runs at about 0.28x real time on the test laptop
@@ -85,7 +85,13 @@ def main():
     print(f'  command: {sc.command}')
     if not a.dry_run and not a.skip_check:
         print('  checking Gazebo (launches, robots at home, boxes on their shelves)...', flush=True)
-        problems, _ = asyncio.run(preflight.run(runner, fleet, running, states, sc.items))
+        for attempt in range(3):           # one read can miss nodes that are still being discovered
+            problems, _ = asyncio.run(preflight.run(runner, fleet, running, states, sc.items))
+            if not problems:
+                break
+            if attempt < 2:
+                print(f'  not ready yet ({len(problems)} problems), asking again in 5 s...', flush=True)
+                time.sleep(5)
         if problems:
             print('  NOT READY, nothing was sent to the robots:')
             print('\n'.join(f'   - {p}' for p in problems))
@@ -109,10 +115,17 @@ def main():
         elif res.attempts:
             print('      ' + '; '.join(res.attempts[-1].errors)[:300])
 
+    async def resync(world):                             # the real world before every replan
+        notes = await gazebo_sync.sync(runner, world, fleet, sc.items, running)
+        for n in notes:
+            print(f'  ... {n}', flush=True)
+        return notes
+
     async def go():
         return await run_mission_async(fleet, tm, sc.command, sc.items, states, script=sc.script,
                                        initial_plan=initial, max_replans=a.max_replans, clock=RealClock(),
-                                       make_robot=make_robot, mission_timeout=GAZEBO_TIMEOUT_S, on_plan=live)
+                                       make_robot=make_robot, mission_timeout=GAZEBO_TIMEOUT_S, on_plan=live,
+                                       before_replan=None if a.dry_run else resync)
     out = asyncio.run(go())
     print(f'\n  RESULT: mission {out.status}' + (f' ({out.reason})' if out.reason else '')
           + f' after {out.mission_time_s:.0f} s wall clock, replans {out.replans}', flush=True)

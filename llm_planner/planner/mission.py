@@ -122,8 +122,8 @@ def check_banned(plan: MissionPlan, banned: dict) -> list[str]:
     for s in plan.steps:
         n = banned.get((s.robot, s.location))
         if n:
-            errors.append(f'step {s.id} ({s.robot}): {s.robot} failed {n} times at {s.location}; give that work to '
-                          f'another capable robot, or answer infeasible')
+            errors.append(f'step {s.id} ({s.robot}): {s.robot} already failed at {s.location}; give that work to '
+                          f'another capable robot or another place, or answer infeasible')
     return errors
 
 
@@ -132,7 +132,7 @@ async def run_mission_async(fleet: FleetConfig, tm: Optional[TaskManager], comma
                             initial_plan: MissionPlan | None = None, max_replans: int = MAX_REPLANS,
                             pace: float = 0.0, extra_rules: list | None = None, clock=None,
                             make_robot=None, mission_timeout: float | None = None,
-                            on_plan=None) -> MissionOutcome:
+                            on_plan=None, before_replan=None) -> MissionOutcome:
     """clock / make_robot: step 9 passes a RealClock and GazeboRobots (planner/gazebo_robot.py). With a real
     clock the LLM call runs in a thread (heartbeats go on) and its time is already real, so it is not added."""
     real_time = clock is not None
@@ -210,14 +210,22 @@ async def run_mission_async(fleet: FleetConfig, tm: Optional[TaskManager], comma
                     trigger, kind = humans.pop(0), 'command'
                 else:
                     trigger, kind = result.trigger, 'event'
-                events = [e.text for e in dispatcher.events[event_mark:]]
+                new_events = dispatcher.events[event_mark:]
+                events = [e.text for e in new_events]
                 event_mark = len(dispatcher.events)
+                if before_replan is not None:
+                    events += await before_replan(world)
                 failed = next((r for r in result.rows if r.step_id == result.trigger_row), None)
                 if kind == 'event' and failed is not None and failed.location:
                     key = (failed.robot, failed.location)
-                    failures[key] = failures.get(key, 0) + 1
+                    last = next((e for e in reversed(new_events) if e.robot == failed.robot), None)
+                    # a failed pick or place is not tried again by the same robot at the same place: the arm
+                    # gives the same answer from the same spot (Gazebo 2026-12-19: "place at packing_station_1"
+                    # failed twice the same way); a failed drive gets one more try (stalls are often chance)
+                    failures[key] = failures.get(key, 0) + (
+                        BAN_AFTER_FAILURES if last is not None and last.kind == 'item_problem' else 1)
                 banned = {k: n for k, n in failures.items() if n >= BAN_AFTER_FAILURES}
-                events += [f'{r} failed {n} times at {loc}: do not give {r} any step at {loc} again'
+                events += [f'{r} failed at {loc}: do not give {r} any step at {loc} again'
                            for (r, loc), n in banned.items()]
                 cur_states = world_states(world, states, dispatcher.offline)
                 snapshot, trigger_row, offline = result.snapshot, result.trigger_row, list(dispatcher.offline)

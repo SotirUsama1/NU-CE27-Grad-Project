@@ -29,9 +29,10 @@ Local retry (ours, not in CoMuRoS; first Gazebo mission 2026-12-12): before a fa
 Each retry is a 'recovery_started' event: local, so the relevance filter drops it (no LLM call) and it shows
 in the timeline. Only when the retry fails too does the step become INTERRUPTED.
 
-STOP: the dispatcher's StopCommand cancels the step; the running script gets SIGINT inside the container
-(go_to.py then cancels its Nav2 goal and stops the robot, like Ctrl+C). What pick.py does when stopped in the
-middle of an arm move is NOT verified yet.
+STOP: the dispatcher's StopCommand cancels the step. A drive is cancelled at once: go_to.py gets SIGINT inside
+the container (it cancels its Nav2 goal and stops the robot, like Ctrl+C). A pick or a place is NEVER cut
+off: it finishes first (its result is booked), then the robot reports STOPPED (Gazebo 2026-12-19: a STOP 39 s
+into mir1's put-down dropped box_d_006 on the floor).
 
 Known limits of this first version
   * mission time is wall-clock time (Gazebo runs at about 0.28x real time on the test laptop); the sim
@@ -187,7 +188,8 @@ class GazeboRobot(MockRobot):
         """go_to.py, retried locally; raises ActionFailed when the last try fails."""
         tries = 0
         while True:
-            rec = await self._call('navigate_to', 'warehouse_navigation', 'go_to.py', ['--robot', self.name, target])
+            name = (self.world.fleet.locations.get(target) or {}).get('go_to_as') or target   # home_mir1 -> home_husky2
+            rec = await self._call('navigate_to', 'warehouse_navigation', 'go_to.py', ['--robot', self.name, name])
             if rec.get('success'):
                 return rec
             kind = nav_event_kind(rec)
@@ -215,10 +217,26 @@ class GazeboRobot(MockRobot):
                                        stamp=self.clock.now(),
                                        text=f"{rec['recoveries']} Nav2 recoveries on the way to {target}; arrived"))
 
+    async def _arm_call(self, fn: str, args: list[str]) -> tuple[dict, bool]:
+        """pick.py, shielded from STOP: (result, stopped). A stop waits for the arm to finish."""
+        job = asyncio.ensure_future(self._call(fn, 'warehouse_gripper', 'pick.py', args))
+        try:
+            return await asyncio.shield(job), False
+        except asyncio.CancelledError:
+            self.runner.echo(f'  [{self.clock.now():7.1f} s] {self.name:8s} stop  waits for {fn} to finish')
+            try:
+                return await job, True
+            except ActionFailed as e:
+                return {'status': e.code, 'error': str(e)}, True
+
     async def _pick(self, item: str) -> None:
         tries = 0
         while True:
-            rec = await self._call('pick', 'warehouse_gripper', 'pick.py', ['--robot', self.name, gazebo_box(item)])
+            rec, stopped = await self._arm_call('pick', ['--robot', self.name, gazebo_box(item)])
+            if stopped:
+                if rec.get('status') in PICK_OK:
+                    self.world.held_by[item], self.world.item_at[item] = self.name, None
+                raise asyncio.CancelledError()
             text = rec.get('error') or rec.get('message') or ''
             here = self.world.robot_place.get(self.name)
             if (rec.get('status') == 'NOT_REACHABLE' and 'drive to its shelf_ place again' in text and here
@@ -238,8 +256,15 @@ class GazeboRobot(MockRobot):
     async def _place(self, item: str) -> None:
         here = self.world.robot_place.get(self.name) or ''
         on_belt = here.startswith('conveyor_') and not here.startswith('conveyor_lineup')
-        rec = await self._call('place', 'warehouse_gripper', 'pick.py',
-                               ['--robot', self.name, gazebo_box(item), '--place'] + (['--on-conveyor'] if on_belt else []))
+        rec, stopped = await self._arm_call('place', ['--robot', self.name, gazebo_box(item), '--place']
+                                            + (['--on-conveyor'] if on_belt else []))
+        if stopped:
+            if rec.get('status') in PLACE_OK:
+                self.world.held_by[item] = None
+                self.world.item_at[item] = here or None
+                if not on_belt:
+                    self.world.item_on_floor.add(item)
+            raise asyncio.CancelledError()
         if rec.get('status') not in PLACE_OK:
             raise ActionFailed(rec.get('status') or 'ERROR', rec.get('error') or rec.get('message') or str(rec),
                                'item_problem')

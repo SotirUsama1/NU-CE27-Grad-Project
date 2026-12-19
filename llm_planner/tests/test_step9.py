@@ -199,3 +199,17 @@ def test_conveyor_drop_is_a_success_and_offline_robots_stay_offline():
     w = MockWorld.create(fleet, sc.items, base)
     assert world_states(w, base, offline=[])['mir1']['online'] is False
     assert world_states(w, base, offline=[])['jackal1']['online'] is True
+
+
+def test_planner_only_place_is_driven_under_its_waypoints_name():
+    """go_to.py knows only waypoints.yaml names; home_mir1 (extra_places.json) is home_husky2's pose
+    (Gazebo 2026-12-19: go_to.py home_mir1 failed)."""
+    from planner.mock_robot import MockWorld
+    sc = load_scenario('S1')
+    fleet = sc.fleet_config()
+    world = MockWorld.create(fleet, sc.items, sc.states(fleet))
+    world.robot_place['mir1'] = 'receiving_dock'
+    runner = ScriptedRunner()
+    robot = GazeboRobot('mir1', fleet.robot_specs['mir1'], world, RealClock(), asyncio.Queue(), {}, runner=runner)
+    asyncio.run(robot._navigate('home_mir1', None))
+    assert ('mir1', 'go_to.py', 'home_husky2') in runner.seen and world.robot_place['mir1'] == 'home_mir1'

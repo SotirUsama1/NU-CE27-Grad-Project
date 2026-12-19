@@ -141,7 +141,7 @@ def test_gives_up_after_max_replans():
     _, out, _ = _mission('S1', [retry] * 4, faults={'mir1': {'no_path_to': 'receiving_dock'}}, max_replans=3)
     second = out.plans[1]
     assert second.first_outcome == 'content_error'
-    assert any('mir1 failed 2 times at receiving_dock' in e for a in second.attempts for e in a.errors)
+    assert any('mir1 already failed at receiving_dock' in e for a in second.attempts for e in a.errors)
     assert out.status == 'FAILED' and 'replanning failed' in out.reason
 
 
