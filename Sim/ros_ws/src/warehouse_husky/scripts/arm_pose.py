@@ -96,14 +96,17 @@ def move(robot, pose, timeout=60.0):
         print(f'{robot}: arm {"reached" if ok else "did not reach"} {pose}')
         return ok
     finally:
-        brake(node, False)
+        # parked, not released (drive commands still move it): released at the start, the MiR drifted more than 1 m
+        # from its place within two minutes, before its first trip
+        brake(node, True, 'park')
         node.destroy_node()
 
 
-def brake(node, on):
-    """The robot's parking brake (warehouse_gripper parking_brake plugin), if it has one"""
+def brake(node, on, service='parking_brake'):
+    """The robot's parking brake (warehouse_gripper parking_brake plugin), if it has one. service 'park': held while
+    it stands, but drive commands move it"""
     from std_srvs.srv import SetBool
-    cli = node.create_client(SetBool, 'parking_brake')
+    cli = node.create_client(SetBool, service)
     if cli.wait_for_service(timeout_sec=3.0):
         f = cli.call_async(SetBool.Request(data=on))
         rclpy.spin_until_future_complete(node, f, timeout_sec=5.0)

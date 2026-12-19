@@ -91,6 +91,7 @@ OUTLINE = {'husky': (0.50, 0.345), 'jackal': (0.26, 0.22), 'mir': (0.40, 0.29)}
 HOLD_KPA = 10.0         # a gripper with at least this much vacuum is holding something
 LIDAR_CLEAR = 0.08      # a carried box hangs with its bottom this far above the lidar, inside the outline
 PLACE_GAP = 0.06        # a placed box goes down this far behind the robot's rear
+PLACE_GAPS = (PLACE_GAP, 0.12, 0.20)   # or further, if there is no way down that near
 AWAY_M = 0.30           # then the robot drives this far forward, away from it: the box is lower than the lidar,
                         # so Nav2 does not see it, and a robot turning on the spot right next to it (a Husky's
                         # corners sweep 0.61 m from its centre, the box stood 0.56 m away) drove into it and got stuck
@@ -100,6 +101,14 @@ AWAY_M = 0.30           # then the robot drives this far forward, away from it: 
 TALL_BOX = 0.35                  # m: boxes at least this tall follow the rule
 TALL_GAP = (0.38, 0.47, 0.42)    # m: smallest, largest, wanted gap between the robot's end and the box
 NEAR_GAP = (-1.0, 0.25, 0.10)    # the same for other boxes: any gap up to 0.25 m is fine, further: back up to 0.10
+# Where a robot must stand for a floor pick: the box behind it, m between the robot's rear and the box (smallest,
+# largest, wanted), and at most FLOOR_SIDE off its centre line. Mapped offline for boxes turned 0, 45 and 90 degrees
+# (2026-12-19): the UR10e on a Husky picks and carries from 0.10-0.60 m, on the MiR from 0.20-0.40 m (nearer, the
+# lifted box cannot be swung clear of the robot; further, it does not reach). Other arms: NEAR_GAP.
+FLOOR_GAP = {('husky', 'ur10e'): (0.10, 0.60, 0.30), ('mir', 'ur10e'): (0.20, 0.40, 0.30)}
+FLOOR_SIDE = 0.20
+APPROACH_MAX_M = 3.0    # m from the robot's centre to the box: pick.py drives up to a floor box this near itself
+TURN_SPARE = 0.10       # m kept between the corners of the turning robot and the box (the lidar does not see it)
 BEHIND_GAP = 0.08       # a box carried behind the robot (short arms) hangs this far behind its rear,
 CARRY_LOW = 0.08        # with its bottom this high above the floor
 # Boxes on rack shelves (warehouse_navigation config/racks.yaml) are gripped on their front face, with the plate
@@ -154,6 +163,12 @@ SHELF_LIFT = 0.02       # m: the plate rises this much before the box is pulled 
 # big swing, and the arm lagging its plan) brush the box: the box was pushed 2.5-13 cm before the grip (NOT_HELD).
 APPROACH_MARGIN = 0.06
 APPROACH_CHECKS = 61
+# Robots that must keep the arm in the travel pose while they move. The MiR carries its arm high in the middle: with
+# the folded arm turned forward it rolls backwards at 0.2 m/s without any command (0.27 m in 1.5 s; -1.6 m with the
+# arm to the side; 0.03 m in the travel pose), even against a forward command. At a rack it rolled into the post.
+# The travel pose stays 0.32 m inside its rear; folding from it to FRONT_PAN reaches 0.13 m behind the rear.
+MOVE_IN_TRAVEL = ('mir',)
+FOLD_REACH = 0.13       # m
 PRE_OUT = 0.10          # m: the plate first stops this far in front of the box, then goes straight in
 PULL_EXTRA = 0.08       # m: pulled this much further than the box is deep (room to swing it away)
 BOARD_MARGIN = 0.015    # m between the plate's edges and the shelf boards below and above it
@@ -471,9 +486,13 @@ class Arm:
         cli = self.node.create_client(GetParameters, 'robot_state_publisher/get_parameters')
         if not cli.wait_for_service(timeout_sec=20):
             raise RuntimeError('no robot_state_publisher')
-        f = cli.call_async(GetParameters.Request(names=['robot_description']))
-        rclpy.spin_until_future_complete(self.node, f, timeout_sec=20)
-        return f.result().values[0].string_value
+        for _ in range(4):       # on a busy computer an answer can get lost or take long: ask again
+            f = cli.call_async(GetParameters.Request(names=['robot_description']))
+            rclpy.spin_until_future_complete(self.node, f, timeout_sec=20)
+            if f.done() and f.result() is not None and f.result().values:
+                return f.result().values[0].string_value
+            cli.remove_pending_request(f)
+        raise RuntimeError('robot_state_publisher did not answer (asked 4 times)')
 
     def on_joints(self, m):
         if JOINTS[0] in m.name:
@@ -634,7 +653,8 @@ class Arm:
         x0, y0, yaw0 = self.where()
         sign = 1.0 if distance >= 0 else -1.0
         least = CREEP_V.get(self.robot_name, 0.02)
-        yaw_gain = CREEP_YAW_GAIN.get(self.robot_name, 1.5)
+        steer = self.robot_name not in MOVE_IN_TRAVEL or self.in_travel()
+        yaw_gain = CREEP_YAW_GAIN['husky'] if steer else 0.0
         drift_lim = PULL_DRIFT.get(self.robot_name, 0.20) if isinstance(PULL_DRIFT, dict) else PULL_DRIFT
         # MiR is slow/noisy: allow more sim time so a short creep is not reported as blocked.
         budget = abs(distance) / (0.015 if self.robot_name == 'mir' else 0.02) + (25 if self.robot_name == 'mir' else 10)
@@ -648,8 +668,10 @@ class Arm:
             side = -(x - x0) * math.sin(yaw0) + (y - y0) * math.cos(yaw0)
             if abs(side) > drift_lim:
                 raise RuntimeError(f'drive {distance:+.2f} m pushed {side:+.2f} m sideways: stopped')
-            # MiR: no yaw while rolling (casters crab left/right if steered).
-            w = 0.0 if self.robot_name == 'mir' else yaw_gain * turn
+            # MiR with the arm out (a box on it): no yaw while rolling (casters crab left/right if steered). With
+            # the arm in the travel pose it holds its heading like the others (unsteered, it turned 0.33 rad and
+            # went 0.1 m sideways in 0.5 m).
+            w = yaw_gain * turn if steer else 0.0
             return left, sign * max(least, min(speed, 0.8 * max(abs(left), 0.05))), w
         self._run(f'drive {distance:+.2f} m', step, budget)
 
@@ -675,6 +697,10 @@ class Arm:
                 return None
             return err, 0.0, math.copysign(min(most, max(least, 2.0 * abs(err))), err)
         self._run(f'turn {math.degrees(angle):+.0f} deg', step, abs(angle) / 0.1 + 15)
+
+    def in_travel(self):
+        """the arm is in the travel pose"""
+        return max(abs(a - b) for a, b in zip(self.joints(), TRAVEL)) <= 0.1
 
     def clear_costmaps(self):
         """Forget what Nav2's costmaps marked: the arm reaching behind the robot into the lidar's plane is marked
@@ -824,10 +850,10 @@ class Task:
         t[:3, 3] = point - z * PLATE
         return t
 
-    def arm_clear_of_box(self, q, plate=True):
-        """no part of the arm (and with plate, of the gripper plate) inside the standing box or CLEARANCE above it"""
+    def arm_clear_of_box(self, q, plate=True, clearance=CLEARANCE):
+        """no part of the arm (and with plate, of the gripper plate) inside the standing box or `clearance` above it"""
         inv = np.linalg.inv(self.frame)
-        half = np.array(self.size) / 2 + CLEARANCE
+        half = np.array(self.size) / 2 + clearance
         pts = [self.kin.pose(l, q)[:3, 3] for l in ARM_LINKS]
         pts = [a + (b - a) * s for a, b in zip(pts, pts[1:]) for s in np.linspace(0, 1, 6)]
         if plate:
@@ -839,9 +865,23 @@ class Task:
     def held_box_points(self, q):
         """corners and edge middles of the held box (by default hanging under the plate, its long side along x)"""
         m = self.kin.tool(q)
-        c, e = self.held()
+        if self.grip is not None:      # its true corners: a box turned 1.7 degrees on the cups, taken as a straight
+            # one large enough to hold it, was 1 cm too near the robot at every spot it could be put down
+            m, c, e = m @ self.grip_T, np.zeros(3), np.array(self.size) / 2
+        else:
+            c, e = self.held()
         return [(m @ np.append(c + e * [sx, sy, sz], 1))[:3]
                 for sx in (-1, 0, 1) for sy in (-1, 0, 1) for sz in (-1, 1)]
+
+    def arm_gap(self, q):
+        """distance from the held box to the nearest point of the arm's links (to their centre lines), m"""
+        if self.grip is not None:      # the box as it really sits on the cups (see held_box_points)
+            inv, c, e = np.linalg.inv(self.kin.tool(q) @ self.grip_T), np.zeros(3), np.array(self.size) / 2
+        else:
+            inv, (c, e) = np.linalg.inv(self.kin.tool(q)), self.held()
+        pts = [self.kin.pose(l, q)[:3, 3] for l in ['arm_base_link', 'arm_shoulder_link'] + ARM_LINKS[:3]]
+        return min(float((np.abs((inv @ np.append(a + (b - a) * s, 1))[:3] - c) - e).max())
+                   for a, b in zip(pts, pts[1:]) for s in np.linspace(0, 1, 8))
 
     def held_box_clear(self, q, floor_margin=0.03):
         """the carried box is above the floor, not in the robot's body (its outline up to the lidar), and not
@@ -851,15 +891,7 @@ class Task:
                 return False
             if abs(p[0]) <= self.hx + 0.05 and abs(p[1]) <= self.hy + 0.05 and p[2] <= self.lidar + 0.05:
                 return False
-        inv = np.linalg.inv(self.kin.tool(q))
-        c, e = self.held()
-        pts = [self.kin.pose(l, q)[:3, 3] for l in ['arm_base_link', 'arm_shoulder_link'] + ARM_LINKS[:3]]
-        for a, b in zip(pts, pts[1:]):
-            for s in np.linspace(0, 1, 8):
-                p = (inv @ np.append(a + (b - a) * s, 1))[:3]      # in the tool frame
-                if (np.abs(p - c) <= e + (CLEARANCE if self.grip is None else SIDE_CLEARANCE)).all():
-                    return False
-        return True
+        return self.arm_gap(q) > (CLEARANCE if self.grip is None else SIDE_CLEARANCE)
 
     def path_clear(self, q0, q1, check, n=21):
         return all(check(np.asarray(q0) + (np.asarray(q1) - q0) * s) for s in np.linspace(0, 1, n))
@@ -879,10 +911,13 @@ class Task:
 
     def carry_behind_targets(self):
         """tool poses holding the box low just behind the robot (for arms that cannot lift it over the robot)"""
-        x = -(self.hx + BEHIND_GAP + self.long_side / 2)
         z = self.floor + CARRY_LOW + self.height
-        for xa in ([1, 0, 0], [-1, 0, 0]):
-            yield self.tool_at(np.array([x, 0.0, z]), xa)
+        for gap in (BEHIND_GAP, 0.15, 0.25):
+            # the box's long side along the robot, or across it
+            for half, axes in ((self.long_side / 2, ([1, 0, 0], [-1, 0, 0])),
+                               (self.short_side / 2, ([0, 1, 0], [0, -1, 0]))):
+                for xa in axes:
+                    yield self.tool_at(np.array([-(self.hx + gap + half), 0.0, z]), xa)
 
     def on_plate(self, q, tol=0.03):
         """The box hangs on the gripper: the centre of its upper face is at the cup faces (within `tol` along the
@@ -912,6 +947,14 @@ class Task:
 
     def footprint(self):
         return [(self.hx, self.hy), (self.hx, -self.hy), (-self.hx, -self.hy), (-self.hx, self.hy)]
+
+    def fits_over(self):
+        """False if a box held from above cannot be carried over the robot: at carry height it would be in the
+        arm's own base wherever it hangs. The MiR's arm stands in the middle of it, 0.79 m up, the box would hang
+        0.50-0.80 m up; and higher, over its own base, an arm does not reach with the gripper pointing down."""
+        low, base = self.lidar + LIDAR_CLEAR, self.kin.pose('arm_base_link')[:3, 3]
+        free_x = self.hx - 0.02 - self.long_side / 2
+        return low >= base[2] or free_x - base[0] > self.long_side / 2
 
     def carry_targets(self):
         """tool poses holding the box over the robot: inside its outline, its bottom LIDAR_CLEAR above the lidar"""
@@ -960,20 +1003,64 @@ def plan_approach(kin, task):
     return None
 
 
-def stand_off_move(task):
-    """How far the robot must drive (+ away from the box, - towards it) so the box is at a good distance from it:
-    a tall box at TALL_GAP; another box no further than NEAR_GAP (a box the robot put down itself is AWAY_M
-    further: too far for the UR3e, and too far for the UR5e to swing it over the robot). 0 if the box is
-    already at a good distance, or not in front of or behind the robot."""
-    b = task.frame[:3, 3]
-    if abs(b[1]) > task.hy:                               # beside the robot: driving along it would not help
-        return 0.0
-    half = abs(task.frame[0, 0]) * task.size[0] / 2 + abs(task.frame[0, 1]) * task.size[1] / 2   # along the robot
-    gap = abs(b[0]) - half - task.hx                    # between the robot's end and the box
-    if gap > 0.8 and task.height < TALL_BOX:            # not a box next to the robot: do not drive towards it
-        return 0.0
-    smallest, largest, wanted = TALL_GAP if task.height >= TALL_BOX else NEAR_GAP
-    return 0.0 if smallest <= gap <= largest else wanted - gap
+def floor_window(task):
+    """(smallest, largest, wanted) gap between the robot's rear and the box for a floor pick"""
+    if task.height >= TALL_BOX:
+        return TALL_GAP
+    return FLOOR_GAP.get((task.robot_name, task.kin.arm_type()), NEAR_GAP)
+
+
+def behind_gap(task):
+    """(m between the robot's rear and the box, m the box is to the side of the robot's centre line)"""
+    half = abs(task.frame[0, 0]) * task.size[0] / 2 + abs(task.frame[0, 1]) * task.size[1] / 2
+    return float(-task.frame[0, 3] - half - task.hx), float(task.frame[1, 3])
+
+
+def well_behind(task):
+    """the box is where floor_window wants it"""
+    gap, side = behind_gap(task)
+    smallest, largest, _ = floor_window(task)
+    return smallest <= gap <= largest and abs(side) <= FLOOR_SIDE
+
+
+def stand_here(task):
+    """in words, where the robot must stand for this box"""
+    smallest, largest, wanted = floor_window(task)
+    return (f'for a floor pick the robot stands with its rear to the box, {max(smallest, 0.0):.2f}-{largest:.2f} m from '
+            f'it (best {wanted:.2f}) and at most {FLOOR_SIDE:.2f} m to the side')
+
+
+def approach_floor_box(arm, task, result):
+    """Drive up to a box on the floor until it is well behind the robot (floor_window): away from it first if it is
+    too near to turn, turn the rear to it, back up; measured again and repeated, as turning shifts the robot. The
+    moves are Nav2's spin, backup and drive_on_heading, which stop before obstacles the lidar sees; the box is
+    lower than the lidar, so the room to it is worked out here from its pose."""
+    _, _, wanted = floor_window(task)
+    # centre to centre, what turning on the spot needs: the robot's corner and the box's corner
+    to_turn = math.hypot(task.hx, task.hy) + math.hypot(task.size[0], task.size[1]) / 2 + TURN_SPARE
+    moves = result['approach'] = []
+    for _ in range(8):
+        task.relocate()
+        x, y = float(task.frame[0, 3]), float(task.frame[1, 3])
+        gap, side = behind_gap(task)
+        if well_behind(task):
+            return
+        if x < 0 and abs(side) <= 0.75 * FLOOR_SIDE and gap > 0:             # lined up: only the distance is wrong
+            moves.append(f'drive {wanted - gap:+.2f} m')
+            arm.drive(abs(wanted - gap), forward=wanted > gap)
+            continue
+        if math.hypot(x, y) < to_turn - 0.01:                             # too near to turn: straight away from it
+            away = math.sqrt(max(to_turn ** 2 - y ** 2, 0.0)) - abs(x) + 0.03
+            moves.append(f'drive {away if x <= 0 else -away:+.2f} m')
+            arm.drive(away, forward=x <= 0)
+            continue
+        turn = math.atan2(y, x) + math.pi                                 # the rear to the box
+        turn = math.atan2(math.sin(turn), math.cos(turn))
+        moves.append(f'turn {math.degrees(turn):+.0f} deg')
+        arm.turn(turn)
+    task.relocate()
+    if not well_behind(task):
+        raise RuntimeError('did not get the box behind the robot')
 
 
 def plan_carry(kin, task, top, xa, up, lift):
@@ -982,7 +1069,7 @@ def plan_carry(kin, task, top, xa, up, lift):
     moves = [(points, min_step), ...]; (None, None) if there is no carry pose."""
     lifted = task.tool_at(top + [0, 0, lift], xa)
     raise_to = max(task.lidar + LIDAR_CLEAR + task.height + 0.05, top[2] + lift)
-    raised = straight(kin, up[-1], lifted, task.tool_at(np.append(top[:2], raise_to), xa), 8)
+    raised = straight(kin, up[-1], lifted, task.tool_at(np.append(top[:2], raise_to), xa), 8) if task.fits_over() else None
     if raised is not None:
         for target in task.carry_targets():
             q = next((q for q in solutions(kin, target, raised[-1])[:4]
@@ -1253,8 +1340,13 @@ def pick_shelf(arm, task, args, result, trace):
                            f'(drive to its shelf_ place first; yaw_err={shelf.yaw_error():+.2f} '
                            f'box_x={task.frame[0, 3]:+.2f} pose={x:.2f},{y:.2f},{yaw:.2f})')
     # fold the arm and turn it forward, over the robot, while still out in the aisle
+    late_fold = task.robot_name in MOVE_IN_TRAVEL                # folded only once it stands in front of the box
     arm.brake(True)
-    arm.move([[arm.joints()[0]] + TUCK, [FRONT_PAN] + TUCK])
+    if late_fold:
+        if not arm.in_travel():
+            arm.move([[arm.joints()[0]] + TUCK, [TRAVEL[0]] + TUCK, TRAVEL])
+    else:
+        arm.move([[arm.joints()[0]] + TUCK, [FRONT_PAN] + TUCK])
     # face straight out of the rack, at SHELF_GAP from it (it arrives up to 0.5 m and 30 degrees off). These
     # small moves are driven directly (creep, rotate), with the room checked against the rack here.
     arm.brake(False)
@@ -1294,59 +1386,83 @@ def pick_shelf(arm, task, args, result, trace):
     # drive that much further (the turn back shifts it back along the rack about as much); then measure again
     # and repeat. The turn back can lose more (a UR5e Husky lost 0.37-0.6 m each time): measure it, and the next
     # try drives that much further. The side limit below still holds.
-    # MiR: skip 90° aisle slides when already within SHELF_SIDE_MAX — those turns make it crab and stall.
-    lost = None                                               # m the last turn back lost along the rack
-    side_fix_lim = SHELF_SIDE_MAX if task.robot_name == 'mir' else SHELF_SIDE_FIX.get(task.robot_name, 0.15)
-    for _ in range(3):
-        e = shelf.side_error()
-        if abs(e) <= side_fix_lim:
-            break
-        room_to_turn()
-        x0, y0, _ = arm.where()
-        out = shelf.out_yaw()
-        sign = 1.0 if e > 0 else -1.0
-        arm.turn_to(out + sign * math.pi / 2)                 # facing along the rack, towards the box
-        refresh()
-        x1, y1, _ = arm.where()
-        shift = -((x1 - x0) * math.cos(out) + (y1 - y0) * math.sin(out))     # backwards from facing out
-        shift = min(max(shift if lost is None else lost, 0.0), 0.6)
-        try:
-            arm.creep(sign * shelf.side_error() + shift, speed=0.22)
-        except RuntimeError as err:                           # blocked (another robot): measure where it got to
-            result['line_up_note'] = str(err)
-        refresh()
-        x2, y2, h = arm.where()
-        arm.turn_to(shelf.out_yaw())
-        refresh()
-        x3, y3, _ = arm.where()
-        lost = -((x3 - x2) * math.cos(h) + (y3 - y2) * math.sin(h))      # backwards along the drive
-        result.setdefault('line_up_lost_m', []).append(round(lost, 3))
-    for _ in range(3):                                            # (the Jackal stopped 11 cm off once)
-        gap_now = shelf.gap()
-        target_gap = SHELF_GAP.get(task.robot_name, SHELF_GAP[kin.arm_type()])
-        move = target_gap - gap_now
-        if abs(move) <= GAP_TOL.get(task.robot_name, 0.03):
-            break
-        # MiR outward creeps (+move) roll the wrong way into the rack — never command them.
-        if task.robot_name == 'mir' and move > 0:
-            result['gap_accept_close_m'] = round(gap_now, 3)
-            break
-        # MiR: do not creep closer than ~34 cm; vacuum seals fail when jammed against the face.
-        if task.robot_name == 'mir' and move < 0 and gap_now + move < 0.34:
-            move = 0.34 - gap_now
+    def line_up_sideways():
+        lost = None                                               # m the last turn back lost along the rack
+        side_fix_lim = SHELF_SIDE_FIX.get(task.robot_name, 0.15)
+        for _ in range(3):
+            e = shelf.side_error()
+            if abs(e) <= side_fix_lim:
+                break
+            room_to_turn()
+            x0, y0, _ = arm.where()
+            out = shelf.out_yaw()
+            sign = 1.0 if e > 0 else -1.0
+            arm.turn_to(out + sign * math.pi / 2)                 # facing along the rack, towards the box
+            refresh()
+            x1, y1, _ = arm.where()
+            shift = -((x1 - x0) * math.cos(out) + (y1 - y0) * math.sin(out))     # backwards from facing out
+            shift = min(max(shift if lost is None else lost, 0.0), 0.6)
+            try:
+                arm.creep(sign * shelf.side_error() + shift, speed=0.22)
+            except RuntimeError as err:                           # blocked (another robot): measure where it got to
+                result['line_up_note'] = str(err)
+            refresh()
+            x2, y2, h = arm.where()
+            arm.turn_to(shelf.out_yaw())
+            refresh()
+            x3, y3, _ = arm.where()
+            lost = -((x3 - x2) * math.cos(h) + (y3 - y2) * math.sin(h))      # backwards along the drive
+            result.setdefault('line_up_lost_m', []).append(round(lost, 3))
+
+    def line_up_gap():
+        for _ in range(3):                                            # (the Jackal stopped 11 cm off once)
+            gap_now = shelf.gap()
+            target_gap = SHELF_GAP.get(task.robot_name, SHELF_GAP[kin.arm_type()])
+            move = target_gap - gap_now
             if abs(move) <= GAP_TOL.get(task.robot_name, 0.03):
                 break
-        try:
-            arm.creep(move, speed=0.10 if task.robot_name == 'mir' else 0.08)
-        except RuntimeError as err:
-            result['gap_creep_note'] = str(err)
-            break
-        refresh()
+            # MiR: a little close is fine (it grips from 0.25 m); closer, out again (its arm is in the travel pose here:
+            # folded forward, outward creeps rolled it into the rack instead).
+            if task.robot_name == 'mir' and move > 0 and gap_now >= 0.25:
+                result['gap_accept_close_m'] = round(gap_now, 3)
+                break
+            # MiR: do not creep closer than ~34 cm; vacuum seals fail when jammed against the face.
+            if task.robot_name == 'mir' and move < 0 and gap_now + move < 0.34:
+                move = 0.34 - gap_now
+                if abs(move) <= GAP_TOL.get(task.robot_name, 0.03):
+                    break
+            try:
+                arm.creep(move, speed=0.10 if task.robot_name == 'mir' else 0.08)
+            except RuntimeError as err:
+                result['gap_creep_note'] = str(err)
+                break
+            refresh()
+
+    if late_fold:
+        # The MiR goes sideways when it backs up, heading held or not (0.27 m left in 0.5 m, every time): first the
+        # gap, then sideways from there (it has the room: corners sweep 0.49 m, its centre is 0.76 m out), then trim.
+        line_up_gap()
+        if shelf.out(np.zeros(3)) >= sweep + 0.10:
+            line_up_sideways()
+            line_up_gap()
+        if abs(arm.yaw_off(shelf.out_yaw())) > SHELF_YAW_TOL:
+            arm.turn_to(shelf.out_yaw())
+            refresh()
+    else:
+        line_up_sideways()
+        line_up_gap()
     result['gap_to_rack_m'] = round(shelf.gap(), 3)
     result['side_error_m'] = round(shelf.side_error(), 3)
     if abs(shelf.side_error()) > SHELF_SIDE_MAX:
         raise NotReachable(f'{task.box} is {shelf.side_error():+.2f} m to the side of the robot (at most '
                            f'{SHELF_SIDE_MAX} m): drive to its shelf_ place again')
+    if late_fold:
+        arm.brake(True)                                   # from here on it stands still until the box is gripped
+        refresh()
+        if shelf.gap() < FOLD_REACH + APPROACH_MARGIN:
+            raise NotReachable(f'the robot stands {shelf.gap():.2f} m from the rack, too near to unfold its arm: '
+                               f'drive to its shelf_ place again')
+        arm.move([[TRAVEL[0]] + TUCK, [FRONT_PAN] + TUCK])
     wake(task.box)
     task.read_box()
     best = planning(plan_shelf_grip, kin, task, shelf)
@@ -1365,6 +1481,9 @@ def pick_shelf(arm, task, args, result, trace):
         task.read_box()
         best = planning(plan_shelf_grip, kin, task, shelf)
     if best is None:
+        # back to the travel pose: left folded forward, the MiR could not drive off again (STUCK at the rack)
+        arm.brake(True)
+        arm.move([[TRAVEL[0]] + TUCK, TRAVEL])
         raise NotReachable(f'no arm pose to grip {task.box} on its front face from here (it is '
                            f'{shelf.side_error():+.2f} m to the side: drive to its shelf_ place again)')
     target, way_there, way_in, lift = best
@@ -1564,10 +1683,11 @@ def plan_side_place(kin, task, q_now):
         if way_down is not None:
             return 'where it hung', q_now, way_down
     carry_z = task.lidar + LIDAR_CLEAR + h + 0.05
-    for name, spot in (('behind', lambda ex, ey: [-(task.hx + PLACE_GAP + ex), 0.0]),
-                       ('left', lambda ex, ey: [0.0, task.hy + PLACE_GAP + ey]),
-                       ('right', lambda ex, ey: [0.0, -(task.hy + PLACE_GAP + ey)]),
-                       ('in front', lambda ex, ey: [task.hx + PLACE_GAP + ex, 0.0])):
+    for name, spot in [s for g in PLACE_GAPS for s in (
+            ('behind', lambda ex, ey, g=g: [-(task.hx + g + ex), 0.0]),
+            ('left', lambda ex, ey, g=g: [0.0, task.hy + g + ey]),
+            ('right', lambda ex, ey, g=g: [0.0, -(task.hy + g + ey)]),
+            ('in front', lambda ex, ey, g=g: [task.hx + g + ex, 0.0]))]:
         for floor_t in held_targets(task, lambda ex, ey: [np.array(spot(ex, ey) + [z])]):
             above = floor_t.copy()
             above[2, 3] += max(0.0, carry_z - z)
@@ -1578,6 +1698,45 @@ def plan_side_place(kin, task, q_now):
                 if way_down is not None and all(task.held_box_clear(qq, floor_margin=0.0) for qq in way_down[:-1]):
                     return name, q, way_down
     return None
+
+
+def plan_fold(kin, task, q, backed_off):
+    """(way up, joint points back to the tuck) folding the arm from q, where it let go of a standing box, without
+    sweeping arm or plate through that box; None if there is none. Folding straight from 15 cm up, the UR10e's
+    plate went 6-9 cm into the box and knocked it over after it had been put down. Tried: higher and higher, then
+    also with the raised arm first turned sideways away from over the box. The straight rise keeps the distance the
+    plate backed off from the box face (`backed_off`, 1 cm less for pressed cups); the fold keeps CLEARANCE."""
+    here = kin.tool(np.array(q))
+    raised = []
+    for rise in (0.15, 0.30, 0.45, 0.60, 0.08):
+        up = here.copy()
+        up[2, 3] += rise
+        way_up = straight(kin, q, here, up, max(6, int(rise / 0.03)))
+        if way_up is not None and all(task.arm_clear_of_box(qq, clearance=min(CLEARANCE, backed_off - 0.01))
+                                      for qq in way_up):
+            raised.append(way_up)
+    for turn in (0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6):
+        for way_up in raised:
+            top = np.array(way_up[-1])
+            aside = top + np.array([turn, 0, 0, 0, 0, 0])
+            if not kin.lo[0] <= aside[0] <= kin.hi[0] or not task.path_clear(top, aside, task.arm_clear_of_box):
+                continue
+            from_tuck = task.approach(aside)                   # tuck -> there, clear of the box; driven backwards
+            if from_tuck is not None:
+                return way_up, (list(reversed(from_tuck)) if turn else list(reversed(from_tuck[:-1]))) + \
+                    [[aside[0]] + TUCK]
+    return None
+
+
+def box_stands(task, result):
+    """where the box is now, and whether it stands on the floor"""
+    b = gz_pose(task.box)
+    tilt = math.degrees(math.acos(min(1.0, abs(b[2, 2]))))
+    result['box_on_floor'] = bool(abs(b[2, 3] - task.height / 2) < 0.03 and tilt < 5)
+    result['box_at'] = [round(b[0, 3], 3), round(b[1, 3], 3), round(b[2, 3], 3)]
+    result['status'] = 'PLACED' if result['box_on_floor'] else 'PLACED_BADLY'
+    if not result['box_on_floor']:
+        result['error'] = f'the box does not stand on the floor (centre at z {b[2, 3]:.2f} m, tilted {tilt:.0f} deg)'
 
 
 def place_side(arm, task, args, result, trace, q_now):
@@ -1596,27 +1755,27 @@ def place_side(arm, task, args, result, trace, q_now):
     note(arm, task, trace, 'down', args.trace)
     arm.vacuum(False)
     arm.spin(RELEASE_S)
-    # back off the box face, then up, then fold
+    # back off the box face, then up, then fold, clear of the box
     here = kin.tool(np.array(way_down[-1]))
-    off = here.copy()
-    off[:3, 3] -= here[:3, 2] * 0.08
-    way_off = planning(straight, kin, way_down[-1], here, off, 4) or []
-    if way_off:
-        arm.move(way_off, min_step=LINE_STEP)
-        up = off.copy()
-        up[2, 3] += 0.15
-        way_up = planning(straight, kin, way_off[-1], off, up, 6)
-        if way_up:
-            arm.move(way_up, min_step=LINE_STEP)
-            way_off = way_up
+    way_off, backed = [], 0.0
+    for back in (0.10, 0.085, 0.06):       # as far as the arm reaches (a MiR's does not get to 10 cm)
+        off = here.copy()
+        off[:3, 3] -= here[:3, 2] * back
+        way_off = planning(straight, kin, way_down[-1], here, off, 5) or []
+        if way_off:
+            arm.move(way_off, min_step=LINE_STEP)
+            backed = back
+            break
     last = way_off[-1] if way_off else way_down[-1]
-    b = gz_pose(task.box)
-    tilt = math.degrees(math.acos(min(1.0, abs(b[2, 2]))))
-    result['box_on_floor'] = bool(abs(b[2, 3] - task.height / 2) < 0.03 and tilt < 5)
-    result['box_at'] = [round(b[0, 3], 3), round(b[1, 3], 3), round(b[2, 3], 3)]
-    arm.move([[last[0]] + TUCK, [TRAVEL[0]] + TUCK, TRAVEL])
+    task.read_box()                        # where it stands now: the fold is planned around it
+    fold = planning(plan_fold, kin, task, last, backed)
+    if fold is None:
+        raise RuntimeError('the box is put down and let go, but there is no way to fold the arm clear of it')
+    way_up, way_home = fold
+    result['fold_rise_m'] = round(float(kin.tool(np.array(way_up[-1]))[2, 3] - kin.tool(np.array(last))[2, 3]), 2)
+    arm.move(way_up, min_step=LINE_STEP)
+    arm.move(way_home + [[TRAVEL[0]] + TUCK, TRAVEL])
     arm.footprint(task.footprint())
-    result['status'] = 'PLACED' if result['box_on_floor'] else 'PLACED_BADLY'
     if result['placed'] in ('behind', 'where it hung'):
         arm.brake(False)
         try:
@@ -1625,6 +1784,7 @@ def place_side(arm, task, args, result, trace, q_now):
         except RuntimeError as e:
             result['moved_away_m'] = 0.0
             result['move_away_note'] = str(e)
+    box_stands(task, result)               # last: folding the arm or driving off may have touched it
 
 
 # ---------------------------------------------------------------- putting a box onto a shelf
@@ -1934,19 +2094,25 @@ def pick(arm, task, args, result, trace):
             raise RuntimeError('--test is for boxes on the floor')
         with arm.rack_lock(result):
             return pick_shelf(arm, task, args, result, trace)
-    move = stand_off_move(task)
-    if abs(move) > 0.02:
-        # at the wrong distance: drive to a good one (slowly; Nav2 checks for obstacles)
-        box_behind = task.frame[0, 3] < 0
-        arm.drive(abs(move), forward=(move > 0) == box_behind)   # away from a box behind = forward
-        result['moved_m'] = round(move, 2)
-        task.__init__(arm, task.box)                             # where everything is now
+    far = math.hypot(task.frame[0, 3], task.frame[1, 3])
+    if far > APPROACH_MAX_M:
+        raise NotReachable(f'{task.box} is {far:.1f} m away; pick.py drives up to a floor box at most '
+                           f'{APPROACH_MAX_M:g} m away: drive nearer first ({stand_here(task)})')
+    if not well_behind(task):
+        try:
+            approach_floor_box(arm, task, result)
+        except RuntimeError as e:                        # no room: it may still reach the box from where it stands
+            result['approach_note'] = str(e)
+        task.__init__(arm, task.box)                     # where everything is now
+    result['gap_to_box_m'], result['side_m'] = (round(v, 3) for v in behind_gap(task))
     best = planning(plan_approach, kin, task)
     if best is None:
         pan = math.atan2(task.top[1] - kin.pose('arm_base_link')[1, 3], task.top[0] - kin.pose('arm_base_link')[0, 3])
+        why = 'box out of reach, or no way to get above it and down to it clear of the box'
         if not any(task.arm_clear_of_box(np.array([p] + TUCK)) for p in pan + np.linspace(-1.0, 1.0, 9)):
-            raise RuntimeError('box too close to the robot: the folded arm would hit it while turning towards it')
-        raise RuntimeError('box out of reach, or no way to get above it and down to it clear of the box')
+            why = 'box too close to the robot: the folded arm would hit it while turning towards it'
+        x, y = task.frame[0, 3], task.frame[1, 3]
+        raise NotReachable(f'{why}; the box is at x {x:+.2f}, y {y:+.2f} m in the robot\'s frame, {stand_here(task)}')
     top = task.top
     result['box_top_in_base_link'] = [round(v, 3) for v in top]
     q_above, xa, high, way_there = best
@@ -2217,10 +2383,7 @@ def place(arm, task, args, result, trace):
     arm.vacuum(False)
     arm.spin(RELEASE_S)
     arm.move(list(reversed(way_down))[1:] + [list(q_above)], min_step=LINE_STEP)
-    b = gz_pose(task.box)
-    tilt = math.degrees(math.acos(min(1.0, abs(b[2, 2]))))
-    result['box_on_floor'] = bool(abs(b[2, 3] - task.height / 2) < 0.03 and tilt < 5)
-    result['box_at'] = [round(b[0, 3], 3), round(b[1, 3], 3), round(b[2, 3], 3)]
+    task.read_box()                        # where it stands now: the fold is planned around it
     # straight up off the box first, so folding the arm does not sweep through it
     here = kin.tool(np.array(q_above))
     for rise in (0.25, 0.15):
@@ -2232,9 +2395,12 @@ def place(arm, task, args, result, trace):
             q_above = way_up[-1]
             break
     pan = q_above[0]
-    arm.move([[pan] + TUCK, [TRAVEL[0]] + TUCK, TRAVEL])                           # tuck, turn, travel
+    from_tuck = planning(task.approach, np.array(q_above))         # the way a pick goes there, driven backwards
+    if from_tuck is None:
+        result['fold_note'] = 'no way found to fold the arm that is sure to miss the box'
+    arm.move((list(reversed(from_tuck[:-1])) if from_tuck else []) +
+             [[pan] + TUCK, [TRAVEL[0]] + TUCK, TRAVEL])                           # tuck, turn, travel
     arm.footprint(task.footprint())        # back to the robot's own outline
-    result['status'] = 'PLACED' if result['box_on_floor'] else 'PLACED_BADLY'
     # move away from the box (behind the robot) before anything else; Nav2 checks there is room in front
     if result['placed'] in ('behind', 'where it hung'):
         arm.brake(False)
@@ -2244,6 +2410,7 @@ def place(arm, task, args, result, trace):
         except RuntimeError as e:      # no Nav2 running, or no room: it stays where it is
             result['moved_away_m'] = 0.0
             result['move_away_note'] = str(e)
+    box_stands(task, result)               # last: folding the arm or driving off may have touched it
 
 
 def plan_place(kin, task, q_now):
@@ -2253,10 +2420,11 @@ def plan_place(kin, task, q_now):
     carried behind the robot goes straight down where it hangs."""
     z = task.floor + 0.01 + task.height                 # cup faces when the box stands 1 cm above the floor
     carry_z = task.lidar + LIDAR_CLEAR + task.height + 0.05
-    back = task.hx + PLACE_GAP + task.long_side / 2
-    side = task.hy + PLACE_GAP + task.short_side / 2
-    spots = [('behind', [-back, 0.0, z], [1, 0, 0]), ('left', [0.0, side, z], [1, 0, 0]),
-             ('right', [0.0, -side, z], [1, 0, 0]), ('in front', [back, 0.0, z], [1, 0, 0])]
+    spots = []
+    for gap in PLACE_GAPS:
+        back, side = task.hx + gap + task.long_side / 2, task.hy + gap + task.short_side / 2
+        spots += [('behind', [-back, 0.0, z], [1, 0, 0]), ('left', [0.0, side, z], [1, 0, 0]),
+                  ('right', [0.0, -side, z], [1, 0, 0]), ('in front', [back, 0.0, z], [1, 0, 0])]
     best = None
     if task.outside_outline(q_now):
         # carried behind the robot: straight down where it hangs
@@ -2315,16 +2483,16 @@ def main():
     except Exception as e:   # noqa: BLE001 - report every failure as a result
         result['status'] = 'ERROR'
         result['error'] = str(e)
-    # A robot left holding a box stays parked: standing still with a box, a robot slides away on its own,
-    # wheels not turning (the Jackal 3 m while waiting its turn, the Husky with the UR10e 10 m: the wheels are
-    # driven by setting their speed, outside Gazebo's physics, and with a heavy arm holding a load that leaks
-    # motion into the robot). Parked, not braked: it still drives when told to (traffic guard backing away);
-    # go_to.py releases it while it drives.
-    keep_parked = result.get('status') == 'CARRYING'
-    try:
-        arm.brake(keep_parked, park=keep_parked)
-    except Exception:   # noqa: BLE001
-        pass
+    # The robot stays parked, whatever the outcome: standing still it slides away on its own, wheels not turning
+    # (holding a box: the Jackal 3 m while waiting its turn, the Husky with the UR10e 10 m; empty, after a pick
+    # that failed, the MiR drove circles 1.5 m wide for 3 minutes next to the rack, and after a place it would
+    # run into the box it had just put down). The wheels are driven by setting their speed, outside Gazebo's
+    # physics. Parked, not braked: it still drives when told to (Nav2, the traffic guard backing it away).
+    for on, park in ((False, False), (True, True)):       # the hard brake off, then the park brake on
+        try:
+            arm.brake(on, park=park)
+        except Exception:   # noqa: BLE001
+            pass
     if trace:
         result['trace'] = trace
     # where the time went: real seconds in all, deciding (inverse kinematics and collision checks) and asking
