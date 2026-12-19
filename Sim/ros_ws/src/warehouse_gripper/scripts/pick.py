@@ -55,6 +55,7 @@ from builtin_interfaces.msg import Duration
 from control_msgs.action import FollowJointTrajectory
 from rcl_interfaces.srv import GetParameters
 from rclpy.action import ActionClient
+from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import JointState
 from geometry_msgs.msg import Twist
 from nav_msgs.msg import Odometry
@@ -109,6 +110,9 @@ FLOOR_GAP = {('husky', 'ur10e'): (0.10, 0.60, 0.30), ('mir', 'ur10e'): (0.20, 0.
 FLOOR_SIDE = 0.20
 APPROACH_MAX_M = 3.0    # m from the robot's centre to the box: pick.py drives up to a floor box this near itself
 TURN_SPARE = 0.10       # m kept between the corners of the turning robot and the box (the lidar does not see it)
+BELT_SIDE = 0.15        # m a robot may stand to the side of where it should at the conveyor: the UR3e reaches the belt
+                        # from up to 0.30 m off (offline, 2026-12-20); turning on the spot slid the Jackal 0.32 m off
+BELT_RUN = 0.60         # m it drives out to get back in line
 BEHIND_GAP = 0.08       # a box carried behind the robot (short arms) hangs this far behind its rear,
 CARRY_LOW = 0.08        # with its bottom this high above the floor
 # Boxes on rack shelves (warehouse_navigation config/racks.yaml) are gripped on their front face, with the plate
@@ -483,16 +487,41 @@ class Arm:
             self.lock_pub.publish(String(data=json.dumps({'robot': self.robot, 'since': None, 'x': x, 'y': y})))
 
     def description(self):
+        """the robot description (URDF), from robot_state_publisher. That node can stop answering for good while it
+        runs on (the Jackal's, 2026-12-20, after some 10 scripts had asked): then from the parameter file it was
+        started with, which holds the same text."""
         cli = self.node.create_client(GetParameters, 'robot_state_publisher/get_parameters')
-        if not cli.wait_for_service(timeout_sec=20):
-            raise RuntimeError('no robot_state_publisher')
-        for _ in range(4):       # on a busy computer an answer can get lost or take long: ask again
-            f = cli.call_async(GetParameters.Request(names=['robot_description']))
-            rclpy.spin_until_future_complete(self.node, f, timeout_sec=20)
-            if f.done() and f.result() is not None and f.result().values:
-                return f.result().values[0].string_value
-            cli.remove_pending_request(f)
-        raise RuntimeError('robot_state_publisher did not answer (asked 4 times)')
+        if cli.wait_for_service(timeout_sec=20):
+            for _ in range(2):       # on a busy computer an answer can get lost or take long: ask again
+                f = cli.call_async(GetParameters.Request(names=['robot_description']))
+                rclpy.spin_until_future_complete(self.node, f, timeout_sec=10)
+                if f.done() and f.result() is not None and f.result().values:
+                    return f.result().values[0].string_value
+                cli.remove_pending_request(f)
+        urdf = self.description_from_file()
+        if urdf is None:
+            raise RuntimeError('robot_state_publisher does not answer, and its parameter file was not found')
+        return urdf
+
+    def description_from_file(self):
+        """robot_description from the --params-file of this robot's running robot_state_publisher (None: not found)"""
+        import yaml
+        for pid in filter(str.isdigit, os.listdir('/proc')):
+            try:
+                with open(f'/proc/{pid}/cmdline') as f:
+                    args = f.read().split('\0')
+                if not args[0].endswith('/robot_state_publisher') or f'__ns:=/{self.robot}' not in args:
+                    continue
+                for k, a in enumerate(args[:-1]):
+                    if a == '--params-file':
+                        with open(args[k + 1]) as f:
+                            for node in yaml.safe_load(f).values():
+                                urdf = node.get('ros__parameters', {}).get('robot_description')
+                                if urdf:
+                                    return urdf
+            except (OSError, yaml.YAMLError, AttributeError):
+                continue
+        return None
 
     def on_joints(self, m):
         if JOINTS[0] in m.name:
@@ -583,6 +612,44 @@ class Arm:
         r = self.wait(h.get_result_async(), allowance + 10)
         if r is None or r.status != 4:                                                   # 4 = SUCCEEDED
             raise RuntimeError(f'Nav2 {name} could not move the robot {distance:.2f} m away from the box')
+
+    def lidar_room(self, half_width):
+        """m of free floor straight ahead of the robot's front, `half_width` to both sides, in a scan taken now"""
+        from sensor_msgs.msg import LaserScan
+        scans = []
+        sub = self.node.create_subscription(LaserScan, 'scan', scans.append, qos_profile_sensor_data)
+        end = time.time() + 5.0
+        while len(scans) < 2 and time.time() < end:       # the second one: surely after the robot stood still
+            rclpy.spin_once(self.node, timeout_sec=0.2)
+        self.node.destroy_subscription(sub)
+        if len(scans) < 2:
+            raise RuntimeError('no lidar scan')
+        m = scans[-1]
+        r = np.array(m.ranges)
+        a = m.angle_min + np.arange(len(r)) * m.angle_increment
+        ok = np.isfinite(r) & (r >= m.range_min) & (r <= m.range_max)
+        pts = np.stack([r[ok] * np.cos(a[ok]), r[ok] * np.sin(a[ok]), np.zeros(ok.sum()), np.ones(ok.sum())])
+        x, y = (self.kin.pose(next(l for l in self.kin.joint_of if 'laser' in l)) @ pts)[:2]
+        front = OUTLINE[self.robot_name][0]
+        ahead = x[(x > front) & (np.abs(y) <= half_width)]
+        return float(ahead.min() - front) if len(ahead) else float('inf')
+
+    def drive_out(self, distance, half_width):
+        """Forward by `distance` m with Nav2's drive_on_heading. Nav2 refuses next to the conveyor with a box carried
+        behind ("Collision Ahead" on free floor: the lidar sees the box, on the edge of the robot's own outline).
+        Then by creep, at most 0.25 m at a time, each after the lidar saw the strip ahead free."""
+        try:
+            return self.drive(distance, forward=True, wait_s=5)
+        except RuntimeError as e:
+            refused = str(e)
+        left = distance
+        while left > 0.01:
+            step = min(left, 0.25)
+            room = self.lidar_room(half_width)
+            if room < step + 0.20:
+                raise RuntimeError(f'{refused}; the lidar sees only {room:.2f} m free ahead')
+            self.creep(step, speed=0.15)
+            left -= step
 
     def turn(self, angle, wait_s=30):
         """turn on the spot by `angle` rad (+ = left) with Nav2's spin behaviour"""
@@ -1680,7 +1747,7 @@ def plan_side_place(kin, task, q_now):
         down = here.copy()
         down[2, 3] -= bottom - (task.floor + 0.01)
         way_down = straight(kin, q_now, here, down, 8)
-        if way_down is not None:
+        if way_down is not None and can_let_go(kin, task, way_down[-1]):
             return 'where it hung', q_now, way_down
     carry_z = task.lidar + LIDAR_CLEAR + h + 0.05
     for name, spot in [s for g in PLACE_GAPS for s in (
@@ -1695,9 +1762,37 @@ def plan_side_place(kin, task, q_now):
                 if not task.path_clear(q_now, q, task.held_box_clear):
                     continue
                 way_down = straight(kin, q, above, floor_t, 14)
-                if way_down is not None and all(task.held_box_clear(qq, floor_margin=0.0) for qq in way_down[:-1]):
+                if way_down is not None and all(task.held_box_clear(qq, floor_margin=0.0) for qq in way_down[:-1]) \
+                        and can_let_go(kin, task, way_down[-1]):
                     return name, q, way_down
     return None
+
+
+def plan_back_off(kin, q):
+    """(joint points taking the plate straight back off the box face, how far): as far as the arm reaches (a MiR's
+    does not get to 10 cm); ([], 0) if it cannot"""
+    here = kin.tool(np.array(q))
+    for back in (0.10, 0.085, 0.06):
+        off = here.copy()
+        off[:3, 3] -= here[:3, 2] * back
+        way_off = straight(kin, q, here, off, 5)
+        if way_off:
+            return way_off, back
+    return [], 0.0
+
+
+def can_let_go(kin, task, q):
+    """True if the arm, having put the box down with joints q, can back off it and fold without touching it. (A
+    Jackal's UR3e put a box down 8 cm beside the robot: the plate was wedged between the two, the arm stayed out.)"""
+    way_off, backed = plan_back_off(kin, q)
+    if not way_off:
+        return False
+    frame = task.frame
+    task.frame = kin.tool(np.array(q)) @ task.grip_T           # the box as it would stand there
+    try:
+        return plan_fold(kin, task, way_off[-1], backed) is not None
+    finally:
+        task.frame = frame
 
 
 def plan_fold(kin, task, q, backed_off):
@@ -1756,16 +1851,9 @@ def place_side(arm, task, args, result, trace, q_now):
     arm.vacuum(False)
     arm.spin(RELEASE_S)
     # back off the box face, then up, then fold, clear of the box
-    here = kin.tool(np.array(way_down[-1]))
-    way_off, backed = [], 0.0
-    for back in (0.10, 0.085, 0.06):       # as far as the arm reaches (a MiR's does not get to 10 cm)
-        off = here.copy()
-        off[:3, 3] -= here[:3, 2] * back
-        way_off = planning(straight, kin, way_down[-1], here, off, 5) or []
-        if way_off:
-            arm.move(way_off, min_step=LINE_STEP)
-            backed = back
-            break
+    way_off, backed = planning(plan_back_off, kin, way_down[-1])
+    if way_off:
+        arm.move(way_off, min_step=LINE_STEP)
     last = way_off[-1] if way_off else way_down[-1]
     task.read_box()                        # where it stands now: the fold is planned around it
     fold = planning(plan_fold, kin, task, last, backed)
@@ -2223,19 +2311,47 @@ def place_on_conveyor(arm, task, args, result, trace, q_now):
             side_name = 'conveyor_east'
         return side_name, want_yaw, want_rx, want_ry, drop_w
 
-    side_name, want_yaw, want_rx, want_ry, drop_w = align_pose()
-    wb = task.world_base
-    cur_yaw = math.atan2(wb[1, 0], wb[0, 0])
-    if abs(math.atan2(math.sin(want_yaw - cur_yaw), math.cos(want_yaw - cur_yaw))) > math.radians(8):
+    def face_away():
+        """turn the rear to the belt"""
+        yaw = align_pose()[1]
+        if abs(arm.yaw_off(yaw)) > math.radians(8):
+            arm.brake(False)
+            try:
+                arm.turn_to(yaw)
+            except RuntimeError as e:
+                result['belt_turn_note'] = str(e)
+        task.relocate()
+
+    def side_off():
+        """(m the robot must go to its left to stand in line with its spot on the belt, its wanted heading)"""
+        _, yaw, rx, ry, _ = align_pose()
+        wb = task.world_base
+        return -(rx - float(wb[0, 3])) * math.sin(yaw) + (ry - float(wb[1, 3])) * math.cos(yaw), yaw
+
+    # the strip the robot needs to drive out: itself and the box it holds, and 8 cm
+    half_width = max([task.hy] + [abs(p[1]) for p in task.held_box_points(q_now)]) + 0.08
+    face_away()
+    # A robot that arrives turned away from the belt (go_to.py does not check the heading) slides while it turns here,
+    # out of the arm's reach. Back in line: out from the belt at an angle (Nav2 checks the way), then face it again.
+    for _ in range(3):
+        off, yaw = side_off()
+        if abs(off) <= BELT_SIDE:
+            break
+        result.setdefault('belt_side_m', []).append(round(off, 3))
         arm.brake(False)
         try:
-            arm.turn_to(want_yaw)
-        except RuntimeError:
-            pass
-        task.relocate()
+            arm.turn_to(yaw + math.atan2(off, BELT_RUN))
+            arm.drive_out(math.hypot(off, BELT_RUN), half_width)
+        except RuntimeError as e:
+            result['belt_side_note'] = str(e)
+            face_away()
+            break
+        face_away()
+    result['belt_side_end_m'] = round(side_off()[0], 3)
     # Lift the carried box above conveyor/rail height BEFORE creeping toward the belt so a box
     # carried low behind the robot (MiR, Jackal) never slides under or lifts through the conveyor.
     arm.brake(True)
+    side_name = align_pose()[0]
     box_z_now = float(gz_pose(task.box)[2, 3])
     need_z = (belt_top + 0.06 + h) if side_name == 'conveyor_south' else (rail_top + 0.08 + h)
     if box_z_now < need_z - 0.02:
@@ -2341,7 +2457,7 @@ def place_on_conveyor(arm, task, args, result, trace, q_now):
     result['status'] = 'PLACED_ON_CONVEYOR' if result['box_on_conveyor'] else 'PLACED_BADLY'
     arm.brake(False)
     try:
-        arm.drive(AWAY_M, forward=True, wait_s=5)
+        arm.drive_out(AWAY_M, task.hy + 0.08)
         result['moved_away_m'] = AWAY_M
     except RuntimeError as e:
         result['moved_away_m'] = 0.0
@@ -2469,11 +2585,16 @@ def main():
 
     wall0 = time.time()
     rclpy.init()
-    arm = Arm(args.robot)
-    arm.spin(0.0)                     # until the simulation clock is known
-    sim0 = arm.now()
     result = {'robot': args.robot, 'box': args.box, 'action': ('place_on_shelf' if args.onto_shelf else 'place') if args.place else 'pick'}
     trace = []
+    try:
+        arm = Arm(args.robot)
+        arm.spin(0.0)                     # until the simulation clock is known
+    except Exception as e:   # noqa: BLE001 - every run ends with a result line
+        print(json.dumps({**result, 'status': 'ERROR', 'error': str(e)}))
+        rclpy.try_shutdown()
+        return 1
+    sim0 = arm.now()
     try:
         task = Task(arm, args.box)
         (place if args.place else pick)(arm, task, args, result, trace)

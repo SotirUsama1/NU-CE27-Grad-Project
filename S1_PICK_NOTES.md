@@ -65,3 +65,43 @@ Runs 8 onwards use the final code.
 * After a NO_RESULT the failed step was shown as IN_PROGRESS and given `resume`: the event is handled before the step is marked INTERRUPTED.
 * `go_to.py home_mir1` is sent, but waypoints.yaml has no such place (only the planner's extra_places.json).
 * The start check reads the action list and /gazebo/model_states once; on a busy machine it refuses good worlds (missions 5, 6, 10). Asking two or three times would do.
+
+# 2026-12-20: combined test with the LLM side's fixes (llm-hetro 8655e8c), S1 and S2
+
+## Runs (each on a fresh world)
+| Run | pick.py | Result |
+|---|---|---|
+| S1 run 1 | f5684e1 | COMPLETED, 385 s, 0 replans |
+| S1 run 2 | f5684e1 | COMPLETED, 398 s, 0 replans |
+| S2 try 1 | f5684e1 | FAILED, 504 s, 1 replan: belt out of reach, then the arm could not fold |
+| S2 try 2 | half-done fix | FAILED, 358 s, 1 replan: a mistake in that fix (side_name used before it was set) |
+| S2 run 1 | final | COMPLETED, 576 s, 0 replans |
+| S2 run 2 | final | COMPLETED, 377 s, 0 replans |
+| S1 regression | final | COMPLETED, 378 s, 0 replans |
+
+## Causes found in S2 (jackal1, box_A_117 onto the belt) and what changed in pick.py
+1. Belt out of reach. go_to.py no longer checks the heading, so jackal1 arrives turned about 90 degrees, turns on the
+   spot at the belt and slides 0.25-0.33 m sideways. The UR3e reaches the belt up to 0.30 m off (offline map); it stood
+   0.32 m off. Now: if more than 0.15 m off, it drives out at an angle and lines up again (up to 3 times).
+2. Nav2 refuses that drive, and the drive away afterwards ("Collision Ahead" on free floor: the lidar sees the carried
+   box on the edge of the robot's outline; clearing the costmaps does not help). Nav2 is still asked first. If it
+   refuses: at most 0.25 m at a time, each step only after a new lidar scan shows the strip ahead free.
+3. Falling back to the floor, it put the box 8 cm beside itself: the plate was wedged between robot and box and the arm
+   stayed out. Now a floor spot only counts if the arm can let go, back off and fold there.
+4. No JSON line (NO_RESULT): robot_state_publisher stopped answering for good while still running. Now pick.py reads the
+   description from the parameter file that process was started with. Every failure at start-up also gives a JSON line.
+   Why the publisher stops is not known.
+
+## Open: jackal1 stands still about 70 s on its first trip
+On the way from home to shelf_box_a_117, at about (-0.07, -1.0), Nav2 commands a turn on the spot at 0.34 rad/s. The
+Jackal's wheels only drag at that speed (it needs about 0.8 rad/s). Seen in the pose log of S2 try 2; try 1 stalled at
+the same distance from the goal, and runs 1 and 2 needed 3 recoveries too. The trip ended STALLED once and the planner's
+local retry saved it. The fix belongs in nav2_params.yaml (or the wheel controller), so it was not made.
+
+## Planner side (not changed)
+* gazebo_sync.py books a box jackal1 still holds as "on the floor" (S2 try 2: box at z 0.23, 0.7 m from the robot, still
+  on the gripper). The floor limit is half the box height + 0.10 m = 0.25 m; the Jackal carries its box 0.08 m up.
+* After one failed place, the only robot online is refused that place, so the plan is "infeasible" and the mission ends
+  with no second try (S2 tries 1 and 2).
+* pick.py --on-conveyor that cannot reach the belt puts the box on the floor and reports PLACED with a
+  `conveyor_fallback` field. gazebo_robot.py counts that as delivered onto the belt. Not seen in a run; from the code.
