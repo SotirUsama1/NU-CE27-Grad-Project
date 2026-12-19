@@ -107,7 +107,7 @@ def test_pick_error_and_missing_json_are_failures():
     runner = ScriptedRunner({('mir1', 'go_to.py', 'shelf_box_d_006'): None})     # Nav2 down: no JSON line
     sc, out = mission('S1', runner)
     ev = [e for e in out.runs[0].events if e.robot == 'mir1'][0]
-    assert ev.kind == 'other' and 'NO_RESULT' in ev.text
+    assert ev.kind == 'nav_failed' and 'NO_RESULT' in ev.text
 
 
 def test_stop_sends_sigint_to_the_running_script():
@@ -213,3 +213,15 @@ def test_planner_only_place_is_driven_under_its_waypoints_name():
     robot = GazeboRobot('mir1', fleet.robot_specs['mir1'], world, RealClock(), asyncio.Queue(), {}, runner=runner)
     asyncio.run(robot._navigate('home_mir1', None))
     assert ('mir1', 'go_to.py', 'home_husky2') in runner.seen and world.robot_place['mir1'] == 'home_mir1'
+
+
+def test_no_result_waits_for_the_step_status_before_replanning():
+    """Gazebo 2026-12-19: pick.py crashed without a result; the replan saw husky1 still IN_PROGRESS."""
+    runner = ScriptedRunner({('husky1', 'pick.py', 'box_A_004'): None})
+    sc, out = mission('S1', runner)
+    run = out.runs[0]
+    ev = [e for e in run.events if e.robot == 'husky1'][0]
+    assert ev.kind == 'item_problem' and 'NO_RESULT' in ev.text
+    assert run.trigger_row == 1                                   # the replan names the failed step
+    row = next(r for r in run.snapshot if r.step_id == 1)
+    assert row.status == 'INTERRUPTED'                            # not IN_PROGRESS: no "resume" asked for it

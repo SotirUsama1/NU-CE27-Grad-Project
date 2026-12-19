@@ -17,7 +17,7 @@ tested 2026-12-12). Each script prints one JSON line with its result; that line 
                any other failure                     -> INTERRUPTED, event 'nav_failed'
     pick.py    CARRYING / PICKED / PLACED / PLACED_ON_CONVEYOR -> done
                TOO_HEAVY / NOT_REACHABLE / NOT_HELD / ERROR -> INTERRUPTED, event 'item_problem'
-    no JSON line (Nav2 down, container gone)         -> INTERRUPTED, event 'other'
+    no JSON line (a crash, Nav2 down, container gone) -> INTERRUPTED, event 'nav_failed' / 'item_problem'
 
 Box names: Gazebo models have the rack letter in capitals (box_A_004, config/shelf_easy_boxes.yaml);
 the planner's names are lowercase (box_a_004). Places stay lowercase (shelf_box_a_004).
@@ -175,7 +175,11 @@ class GazeboRobot(MockRobot):
                          + f'  ({wall:.0f} s)')
         if rec is None:
             tail = ' | '.join((err or out).strip().splitlines()[-2:])
-            raise ActionFailed('NO_RESULT', f'{script} printed no result (exit {code}): {tail}', 'other')
+            # a failure kind that comes with a status (relevance.WITH_STATUS): the dispatcher then waits for the
+            # INTERRUPTED of this step before it replans. With 'other' it replanned at once, while the step was
+            # still IN_PROGRESS, and the resume rule asked to "continue" the failed step (Gazebo 2026-12-19)
+            raise ActionFailed('NO_RESULT', f'{script} printed no result (exit {code}): {tail}',
+                               'nav_failed' if fn == 'navigate_to' else 'item_problem')
         return rec
 
     async def _retry_event(self, text: str, location: Optional[str]) -> None:
