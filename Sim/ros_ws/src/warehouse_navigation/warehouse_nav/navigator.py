@@ -47,6 +47,10 @@ MAX_CARRY_BEHIND_M = 45.0     # max trip distance when carrying a box hanging be
 NEAR_STALL_S = 2.0            # simulated s: standing still (under 3 cm, 0.05 rad) within CLOSE_ENOUGH_M of the goal
                               # this long ends the trip as arrived. Else it stood ~10 s until Nav2's progress check
                               # gave up, then a recovery: trips ending close enough took ~20 s longer (31 s, not 11 s)
+ARRIVE_M = 0.25               # within this of the goal the trip ends as arrived, whatever the heading: Nav2's own
+                              # check (0.20 m and 0.12 rad, nav2_params.yaml) was never met by a MiR circling
+                              # shelf_box_d_006 (8 trips timed out); warehouse_gripper pick.py squares the robot to the
+                              # rack itself, and turning on the spot here slid the robots 0.2-1.5 m away again
 STALL_SECONDS = 25.0          # no 0.15 m or 0.15 rad of movement for this long means the robot is pinned
 PINNED_RECOVERIES = 2         # recoveries tried inside the planner's keep-out zone before getting out at once
 CONTACT_WHEELS = ('front_left_wheel', 'front_right_wheel', 'rear_left_wheel', 'rear_right_wheel')
@@ -348,6 +352,13 @@ class RobotNavigator:
                     handle.cancel_goal_async()
                     self._wait(result, 5.0)
                     return 'STALLED'
+            # Close enough: arrived on position alone (the heading is left to whoever works here next)
+            if now is not None and math.dist(now[:2], (x, y)) <= ARRIVE_M:
+                handle.cancel_goal_async()
+                self._wait(result, 5.0)
+                self._active_goal = None
+                stats['arrived_on_position'] = True
+                return 'SUCCEEDED'
             # Close to the goal and not moving any more: Nav2 cannot make the last small correction; arrived
             if now is not None and math.dist(now[:2], (x, y)) <= CLOSE_ENOUGH_M:
                 sim_now = self.node.get_clock().now().nanoseconds * 1e-9
@@ -566,14 +577,19 @@ class RobotNavigator:
                 stats['close_enough'] = round(math.dist(near[:2], (x, y)), 2)
                 status = 'SUCCEEDED'
                 break
-        if self.holding or self.carrying_behind():
-            self.brake(True, park=True)
+        # Park every robot that has a brake at the end of every trip, not only one carrying a box: an idle MiR
+        # left unbraked drove in circles on its own (0.5 m and 0.7 rad every 12 s, no velocity command), and the
+        # Jackal and the Huskies creep. The park brake still lets drive commands through (the traffic guard can
+        # move a parked robot), and the next trip releases it.
+        self.brake(True, park=True)
         here = self.pose(0.5)
         if status == 'SUCCEEDED' and here is not None and math.dist(here[:2], (x, y)) > 0.6:
             status = 'ABORTED'      # reported success but the position estimate says otherwise
         messages = {'SUCCEEDED': 'arrived', 'ABORTED': 'Nav2 gave up after all attempts',
                     'TIMEOUT': 'did not arrive in time', 'CANCELED': 'cancelled',
                     'STUCK': 'robot is stuck and could not back out', 'STALLED': 'robot made no progress'}
+        if status == 'SUCCEEDED' and stats.get('arrived_on_position'):
+            messages['SUCCEEDED'] = f'arrived (within {ARRIVE_M:.2f} m of the goal; heading not checked)'
         if status == 'SUCCEEDED' and 'close_enough' in stats:
             messages['SUCCEEDED'] = f'arrived ({stats["close_enough"]:.2f} m from the goal: close enough)'
         return self._result(status == 'SUCCEEDED', place, goal, status, messages.get(status, status), stats)
@@ -590,6 +606,8 @@ class RobotNavigator:
             'duration_s': round(sim_dt, 1), 'distance_m': round(stats.get('distance', 0.0), 1),
             'attempts': stats.get('attempts', 0), 'recoveries': stats.get('recoveries', 0),
             'unsticks': stats.get('unsticks', 0),
+            'final_yaw_error_rad': None if (here is None or goal is None) else
+            round(math.atan2(math.sin(goal[2] - here[2]), math.cos(goal[2] - here[2])), 3),
             'collisions': episodes - stats.get('collisions0', episodes), 'touched': sorted(k for k, v in with_.items() if v > stats.get('touched0', with_).get(k, 0)),
         }
 
