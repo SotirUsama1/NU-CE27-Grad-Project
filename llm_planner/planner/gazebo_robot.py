@@ -15,7 +15,7 @@ tested 2026-12-12). Each script prints one JSON line with its result; that line 
                status STALLED                        -> INTERRUPTED, event 'stalled'      (replanning)
                message about a path                  -> INTERRUPTED, event 'no_path'
                any other failure                     -> INTERRUPTED, event 'nav_failed'
-    pick.py    CARRYING / PICKED / PLACED            -> done
+    pick.py    CARRYING / PICKED / PLACED / PLACED_ON_CONVEYOR -> done
                TOO_HEAVY / NOT_REACHABLE / NOT_HELD / ERROR -> INTERRUPTED, event 'item_problem'
     no JSON line (Nav2 down, container gone)         -> INTERRUPTED, event 'other'
 
@@ -55,7 +55,7 @@ from .mock_robot import ActionFailed, MockRobot
 ROS_SETUP = ('source /usr/share/gazebo/setup.sh && source /opt/ros/humble/setup.bash && '
              'source /opt/ros2_robots/install/setup.bash && source /main/ros_ws/install/setup.bash')
 PICK_OK = ('CARRYING', 'PICKED')
-PLACE_OK = ('PLACED',)
+PLACE_OK = ('PLACED', 'PLACED_ON_CONVEYOR')      # the second: --on-conveyor (Gazebo 2026-12-18)
 
 
 def gazebo_box(name: str) -> str:

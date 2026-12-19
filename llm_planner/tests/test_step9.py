@@ -175,3 +175,27 @@ def test_not_reachable_pick_drives_again_and_picks_again():
     calls = [(c['robot'], c['fn'], c['args'][-1]) for c in out.calls if c['robot'] == 'husky1']
     assert calls[:4] == [('husky1', 'navigate_to', 'shelf_box_a_004'), ('husky1', 'pick', 'box_A_004'),
                          ('husky1', 'navigate_to', 'shelf_box_a_004'), ('husky1', 'pick', 'box_A_004')]
+
+
+def test_conveyor_drop_is_a_success_and_offline_robots_stay_offline():
+    """Gazebo S2, 2026-12-18: pick.py --on-conveyor answered PLACED_ON_CONVEYOR, which was taken as a failure;
+    the replans then used mir1, which was not launched (--robots jackal1)."""
+    class Belt(ScriptedRunner):
+        async def run(self, pkg, script, args):
+            if '--on-conveyor' in args:
+                self.seen.append((args[1], script, args[2]))
+                return 0, json.dumps({'robot': args[1], 'box': args[2], 'status': 'PLACED_ON_CONVEYOR',
+                                      'box_on_conveyor': True}) + '\n', ''
+            return await super().run(pkg, script, args)
+    runner = Belt()
+    sc, out = mission('S2', runner)
+    assert out.status == 'COMPLETED' and out.item_at == {'box_a_117': 'conveyor_south'}
+    assert ('jackal1', 'pick.py', 'box_A_117') in runner.seen
+    from planner.mission import world_states
+    from planner.mock_robot import MockWorld
+    fleet = sc.fleet_config()
+    base = sc.states(fleet)
+    base['mir1'] = {**base['mir1'], 'online': False}
+    w = MockWorld.create(fleet, sc.items, base)
+    assert world_states(w, base, offline=[])['mir1']['online'] is False
+    assert world_states(w, base, offline=[])['jackal1']['online'] is True

@@ -93,7 +93,7 @@ def world_states(world: MockWorld, base: dict[str, dict], offline: list[str]) ->
         held = world.holding(robot)
         out[robot] = {**st, 'location': world.robot_place.get(robot) or st.get('location'),
                       'mobility_state': 'stopped', 'carry_state': f'holding {held}' if held else 'empty',
-                      'online': robot not in offline}
+                      'online': robot not in offline and st.get('online', True)}   # --robots: not launched = offline
     return out
 
 
