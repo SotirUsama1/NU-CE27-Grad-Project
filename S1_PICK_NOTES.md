@@ -92,11 +92,15 @@ Runs 8 onwards use the final code.
    description from the parameter file that process was started with. Every failure at start-up also gives a JSON line.
    Why the publisher stops is not known.
 
-## Open: jackal1 stands still about 70 s on its first trip
-On the way from home to shelf_box_a_117, at about (-0.07, -1.0), Nav2 commands a turn on the spot at 0.34 rad/s. The
-Jackal's wheels only drag at that speed (it needs about 0.8 rad/s). Seen in the pose log of S2 try 2; try 1 stalled at
-the same distance from the goal, and runs 1 and 2 needed 3 recoveries too. The trip ended STALLED once and the planner's
-local retry saved it. The fix belongs in nav2_params.yaml (or the wheel controller), so it was not made.
+## Fixed: jackal1 stood still about 70 s on its first trip
+On the way from home to shelf_box_a_117, at about (-0.07, -1.0), Nav2 asked for a turn on the spot at 0.34 rad/s. The
+Jackal's wheels only drag at that speed: on the spot it stands still below about 0.55 rad/s, and turns at 0.45 when asked
+for 0.8. Now the Jackal alone gets wider turn rates (TURNING in warehouse_nav/nav2_launch.py: wz_std 0.4, wz_max 1.5);
+nav2_params.yaml is unchanged, and the settings made for husky and mir are identical to before.
+* Home to shelf_box_a_117, fresh world each: before 105, 129, 111 s with 3, 4, 3 recoveries; after 44, 43, 43 s with none.
+* S2 with it: COMPLETED, 445 s, 0 replans, no recoveries. jackal1 stopped 0.38 m from its goal at the belt, 0.48 m off
+  the belt line, and lined up twice.
+* The box tips over at the far end of the belt, against the stop. It does so without any robot too.
 
 ## Planner side (not changed)
 * gazebo_sync.py books a box jackal1 still holds as "on the floor" (S2 try 2: box at z 0.23, 0.7 m from the robot, still
