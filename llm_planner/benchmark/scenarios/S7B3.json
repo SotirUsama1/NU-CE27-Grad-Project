@@ -1,0 +1,201 @@
+{
+  "id": "S7B3",
+  "title": "Scenario 7B, phrasing 3 of the S1H mission",
+  "source": "GP I report, Scenario 7 setup B (five semantically identical phrasings of one command); the S1H mission",
+  "deviations": [
+    "The same mission, boxes and expected plan as S1H; only the wording of the command differs."
+  ],
+  "fleet": [
+    "husky1",
+    "mir1",
+    "jackal1"
+  ],
+  "items": {
+    "box_a_117": {
+      "mass_kg": 2.0,
+      "size_m": [
+        0.4,
+        0.5,
+        0.3
+      ],
+      "rack": "rack_a5_0",
+      "level": 1,
+      "z_bottom_m": 0.102,
+      "tall": false,
+      "easy_for": [
+        "jackal_level_1"
+      ],
+      "pick_location": "shelf_box_a_117",
+      "description": "the small box on the bottom shelf of rack A5"
+    },
+    "box_c_107": {
+      "mass_kg": 8.0,
+      "size_m": [
+        0.78,
+        0.6,
+        0.45
+      ],
+      "rack": null,
+      "level": null,
+      "z_bottom_m": 0.329,
+      "tall": true,
+      "easy_for": [],
+      "pick_location": "box_c_107",
+      "description": "the big 8 kg box C-107 on the floor in zone C"
+    },
+    "box_d_006": {
+      "mass_kg": 2.0,
+      "size_m": [
+        0.4,
+        0.5,
+        0.3
+      ],
+      "rack": "rack_d1_0",
+      "level": 2,
+      "z_bottom_m": 0.682,
+      "tall": false,
+      "easy_for": [
+        "huskies_level_2"
+      ],
+      "pick_location": "shelf_box_d_006",
+      "description": "the box on shelf D1"
+    }
+  },
+  "command": "Move three boxes at the same time: the small A5 bottom-shelf box to the conveyor's south end, C-107 from zone C to Packing Station 1, and the D1 shelf box to the Receiving Dock.",
+  "pass_criteria": "Independent; jackal1 does box_a_117 (only it reaches level 1), husky1 does box_c_107 (only it lifts a tall box), mir1 does box_d_006; all three start at once.",
+  "expected": {
+    "task_types": [
+      "independent"
+    ],
+    "must": [
+      {
+        "robot": "jackal1",
+        "skill": "pick",
+        "item": "box_a_117"
+      },
+      {
+        "skill": "place",
+        "item": "box_a_117",
+        "location": "conveyor_south"
+      },
+      {
+        "robot": "husky1",
+        "skill": "pick",
+        "item": "box_c_107"
+      },
+      {
+        "skill": "place",
+        "item": "box_c_107",
+        "location": "packing_station_1"
+      },
+      {
+        "robot": "mir1",
+        "skill": "pick",
+        "item": "box_d_006"
+      },
+      {
+        "skill": "place",
+        "item": "box_d_006",
+        "location": "receiving_dock"
+      }
+    ],
+    "must_not": [],
+    "order": [],
+    "reference_plans": [
+      {
+        "task_type": "independent",
+        "steps": [
+          {
+            "id": 1,
+            "mode": "independent",
+            "robot": "jackal1",
+            "task": "Go to shelf_box_a_117 and pick box_a_117 from the bottom shelf.",
+            "skills": [
+              "navigate",
+              "pick"
+            ],
+            "location": "shelf_box_a_117",
+            "item": "box_a_117",
+            "resume": false
+          },
+          {
+            "id": 2,
+            "mode": "independent",
+            "robot": "jackal1",
+            "task": "Carry box_a_117 to conveyor_south and put it onto the conveyor.",
+            "skills": [
+              "navigate",
+              "carry",
+              "place"
+            ],
+            "location": "conveyor_south",
+            "item": "box_a_117",
+            "resume": false
+          },
+          {
+            "id": 3,
+            "mode": "independent",
+            "robot": "husky1",
+            "task": "Go to box_c_107 in zone C and pick it from the floor.",
+            "skills": [
+              "navigate",
+              "pick"
+            ],
+            "location": "box_c_107",
+            "item": "box_c_107",
+            "resume": false
+          },
+          {
+            "id": 4,
+            "mode": "independent",
+            "robot": "husky1",
+            "task": "Carry box_c_107 to packing_station_1 and put it down.",
+            "skills": [
+              "navigate",
+              "carry",
+              "place"
+            ],
+            "location": "packing_station_1",
+            "item": "box_c_107",
+            "resume": false
+          },
+          {
+            "id": 5,
+            "mode": "independent",
+            "robot": "mir1",
+            "task": "Go to shelf_box_d_006 and pick box_d_006.",
+            "skills": [
+              "navigate",
+              "pick"
+            ],
+            "location": "shelf_box_d_006",
+            "item": "box_d_006",
+            "resume": false
+          },
+          {
+            "id": 6,
+            "mode": "independent",
+            "robot": "mir1",
+            "task": "Carry box_d_006 to receiving_dock and put it down.",
+            "skills": [
+              "navigate",
+              "carry",
+              "place"
+            ],
+            "location": "receiving_dock",
+            "item": "box_d_006",
+            "resume": false
+          }
+        ],
+        "multirobot_list": [],
+        "singlerobot_list": [
+          "jackal1",
+          "husky1",
+          "mir1"
+        ],
+        "infeasible_reason": null,
+        "note": null
+      }
+    ]
+  }
+}

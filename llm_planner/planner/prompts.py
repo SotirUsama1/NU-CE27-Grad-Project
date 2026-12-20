@@ -176,6 +176,16 @@ EXAMPLE_SETS = {'v1': EXAMPLES_V1, 'v2': EXAMPLES_V2}
 EXAMPLES = EXAMPLES_V1        # kept for old imports
 
 
+def _join(names: list[str]) -> str:
+    return names[0] if len(names) == 1 else ', '.join(names[:-1]) + ' and ' + names[-1]
+
+
+def _group_robots(fleet: FleetConfig, group: str) -> str:
+    """'huskies_level_2' -> 'husky1 and mir1' (the robots of the fleet with that shelf_group)."""
+    names = [r for r in fleet.robot_names if fleet.robot_specs[r].shelf_group == group]
+    return _join(names) if names else group
+
+
 def build_static_prompt(fleet: FleetConfig, extra_rules: list[str] | None = None, examples: str = 'v1') -> str:
     """System message. Depends only on the fleet config (+ scenario rules), not on the live state."""
     robots = []
@@ -277,7 +287,7 @@ DISTANCE_KINDS = ('station', 'dock', 'drop', 'home', 'zone')   # places listed w
 
 
 def describe_items(items: dict[str, dict], places: dict[str, dict] | None = None,
-                   robots: list[str] | None = None) -> str:
+                   robots: list[str] | None = None, fleet: FleetConfig | None = None) -> str:
     """One line per mission box: mass, size, where it is, where to pick it, and the straight-line
     distance from there to the stations, docks, drop places, homes and zone centres (so the LLM can
     check jackal1's 45 m carry limit)."""
@@ -298,7 +308,8 @@ def describe_items(items: dict[str, dict], places: dict[str, dict] | None = None
         elif it.get('rack'):
             groups = it.get('easy_for') or []
             easy = ('easy shelf box for ' + ' and '.join(
-                {'huskies_level_2': 'husky1 and mir1', 'jackal_level_1': 'jackal1'}.get(g, g) for g in groups)
+                _group_robots(fleet, g) if fleet else {'huskies_level_2': 'husky1 and mir1',
+                                                       'jackal_level_1': 'jackal1'}.get(g, g) for g in groups)
                     if groups else 'not an easy shelf box')
             pick_at = it['pick_location']
             facts.append(f"on shelf {it['rack']} level {it['level']} ({easy}), pick it at place {pick_at}")
@@ -342,7 +353,7 @@ def build_dynamic_prompt(fleet: FleetConfig, snap: Snapshot) -> str:
     parts = [
         f'Current time: {snap.time}',
         '## Places\n' + describe_places(fleet),
-        '## Items\n' + describe_items(snap.items, fleet.locations, fleet.robot_names),
+        '## Items\n' + describe_items(snap.items, fleet.locations, fleet.robot_names, fleet),
         '## Robot states\n' + describe_states(snap.robot_states),
         '## CURRENT TASK TABLE\n' + describe_task_table(snap.task_table),
         '## Events since the last plan\n' + ('\n'.join(f'- {e}' for e in snap.events) or '(none)'),

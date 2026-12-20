@@ -36,6 +36,7 @@ from planner.prompts import prompt_version  # noqa: E402
 
 PLAN_SCENARIOS = ['S1', 'S2', 'S4', 'S1H', 'S2H', 'S3', 'S4P']   # the LLM makes the first plan
 MISSION_SCENARIOS = ['S5A', 'S5B', 'S5C', 'S5C2', 'S6', 'S6R']   # reference plan + fault, the LLM replans
+PHRASINGS = ['S7B1', 'S7B2', 'S7B3', 'S7B4', 'S7B5']   # Scenario 7B: only with --scenarios (not in the default set)
 ALL = PLAN_SCENARIOS + MISSION_SCENARIOS
 
 
@@ -49,7 +50,7 @@ def done_counts(path: str) -> dict[str, int]:
             continue
         rec = json.loads(line)
         sid = rec.get('scenario')
-        kind = 'run' if sid in PLAN_SCENARIOS else 'mission'
+        kind = 'run' if sid in PLAN_SCENARIOS + PHRASINGS else 'mission'
         if rec.get('type') == kind and not rec.get('replan'):
             counts[sid] = counts.get(sid, 0) + 1
     return counts
@@ -104,7 +105,7 @@ def main():
                 print(f'\nstopped after {new} runs (--max-runs). Run the same command again to continue.')
                 return finish(path, name)
             size = os.path.getsize(path) if os.path.exists(path) else 0
-            if sid in PLAN_SCENARIOS:
+            if sid in PLAN_SCENARIOS + PHRASINGS:
                 cmd = [py, os.path.join(HERE, 'plan.py'), sid, '--runs', '1']
             else:
                 cmd = [py, os.path.join(HERE, 'run_mission.py'), sid, '--reference', '--runs', '1']
@@ -113,7 +114,7 @@ def main():
                 cmd += ['--provider', a.provider]
             if a.model:
                 cmd += ['--model', a.model]
-            if a.examples and sid in PLAN_SCENARIOS:
+            if a.examples and sid in PLAN_SCENARIOS + PHRASINGS:
                 cmd += ['--examples', a.examples]
             t0 = time.time()
             res = subprocess.run(cmd, capture_output=True, text=True, cwd=ROOT)
