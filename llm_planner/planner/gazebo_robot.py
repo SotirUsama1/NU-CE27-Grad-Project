@@ -272,6 +272,15 @@ class GazeboRobot(MockRobot):
         if rec.get('status') not in PLACE_OK:
             raise ActionFailed(rec.get('status') or 'ERROR', rec.get('error') or rec.get('message') or str(rec),
                                'item_problem')
+        if on_belt and (rec.get('conveyor_fallback') or rec.get('status') != 'PLACED_ON_CONVEYOR'):
+            # pick.py could not reach the belt and put the box on the floor instead (it says PLACED with a
+            # conveyor_fallback field): the box is down, but not delivered
+            self.world.held_by[item] = None
+            self.world.item_at[item] = here
+            self.world.item_on_floor.add(item)
+            raise ActionFailed('CONVEYOR_FALLBACK', f'could not reach the belt at {here}; {item} was put down on '
+                               f'the floor next to it instead ({rec.get("conveyor_fallback") or rec.get("status")})',
+                               'item_problem')
         self.world.held_by[item] = None
         self.world.item_at[item] = self.world.robot_place.get(self.name)
         if not on_belt:

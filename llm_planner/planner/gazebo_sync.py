@@ -21,7 +21,8 @@ from .preflight import BOX_XY_TOL_M, BOX_Z_TOL_M, gz_name, parse_model_states
 ECHO = 'timeout 20 ros2 topic echo --once --full-length /gazebo/model_states 2>/dev/null'
 FLOOR_KINDS = ('drop', 'station', 'dock', 'zone', 'home')
 HELD_NEAR_M = 1.6           # a held box is within this of its robot's centre
-FLOOR_Z_SLACK_M = 0.10      # floor box: centre within half its height + this
+FLOOR_Z_SLACK_M = 0.04      # floor box: centre within half its height + this. Not 0.10: jackal1 carries box_a_117
+                            # (0.30 m high) with its centre at 0.23 m, 8 cm above the floor (Gazebo 2026-12-20)
 CONVEYOR_NEAR_M = 1.6
 BELT_Z = (0.55, 1.05)       # centre height of a box on the belt (box_at z 0.78, Gazebo 2026-12-18)
 

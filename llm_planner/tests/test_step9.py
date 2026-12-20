@@ -57,7 +57,10 @@ def mission(sid, runner, tm=None, reference=True, retries=0, **kw):
         return GazeboRobot(name, spec, world, clock, bus, fault, runner=runner, local_retries=retries)
 
     async def go():
-        return await run_mission_async(fleet, tm, sc.command, sc.items, sc.states(fleet), script=kw.get('script'),
+        states = sc.states(fleet)
+        for r in kw.get('offline', ()):                              # like --robots: not launched = offline
+            states[r] = {**states[r], 'online': False}
+        return await run_mission_async(fleet, tm, sc.command, sc.items, states, script=kw.get('script'),
                                        initial_plan=sc.expected.reference_plans[0] if reference else None,
                                        clock=RealClock(), make_robot=make_robot, mission_timeout=60)
     return sc, asyncio.run(asyncio.wait_for(go(), 30))

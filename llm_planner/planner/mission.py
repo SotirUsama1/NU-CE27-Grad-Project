@@ -222,8 +222,13 @@ async def run_mission_async(fleet: FleetConfig, tm: Optional[TaskManager], comma
                     # a failed pick or place is not tried again by the same robot at the same place: the arm
                     # gives the same answer from the same spot (Gazebo 2026-12-19: "place at packing_station_1"
                     # failed twice the same way); a failed drive gets one more try (stalls are often chance)
+                    # ... but only when another online robot could take over: with jackal1 alone, banning it from
+                    # conveyor_south after one failed place left no valid plan (Gazebo 2026-12-20); it gets one
+                    # more try, like a drive
+                    online = world_states(world, states, dispatcher.offline)
+                    others = [r for r in fleet.robot_names if r != failed.robot and online[r].get('online', True)]
                     failures[key] = failures.get(key, 0) + (
-                        BAN_AFTER_FAILURES if last is not None and last.kind == 'item_problem' else 1)
+                        BAN_AFTER_FAILURES if last is not None and last.kind == 'item_problem' and others else 1)
                 banned = {k: n for k, n in failures.items() if n >= BAN_AFTER_FAILURES}
                 events += [f'{r} failed at {loc}: do not give {r} any step at {loc} again'
                            for (r, loc), n in banned.items()]

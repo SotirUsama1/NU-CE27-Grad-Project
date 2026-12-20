@@ -94,3 +94,62 @@ def test_resync_keeps_a_box_that_is_still_held():
     models = {'husky1': (p['x'], p['y'], 0.1), 'box_A_004': (p['x'] - 0.3, p['y'], 1.2)}
     assert gazebo_sync.apply(models, w, fleet, sc.items, ['husky1']) == []
     assert w.held_by['box_a_004'] == 'husky1'
+
+
+def test_jackal_carry_height_is_held_not_floor():
+    """Gazebo 2026-12-20: jackal1 carries box_a_117 (0.30 m high) at z 0.23; it was booked 'on the floor'."""
+    sc = load_scenario('S2')
+    fleet = sc.fleet_config()
+    w = MockWorld.create(fleet, sc.items, sc.states(fleet))
+    w.held_by['box_a_117'], w.item_at['box_a_117'] = 'jackal1', None
+    p = fleet.locations['conveyor_south']
+    w.robot_place['jackal1'] = 'conveyor_south'
+    models = {'jackal1': (p['x'], p['y'], 0.06), 'box_A_117': (p['x'] - 0.5, p['y'], 0.23)}
+    assert gazebo_sync.apply(models, w, fleet, sc.items, ['jackal1']) == []
+    assert w.held_by['box_a_117'] == 'jackal1'
+    models['box_A_117'] = (p['x'] - 0.5, p['y'], 0.15)                 # really on the floor
+    assert any('on the floor' in n for n in gazebo_sync.apply(models, w, fleet, sc.items, ['jackal1']))
+
+
+def test_only_robot_keeps_one_more_try_after_a_failed_place():
+    """Gazebo 2026-12-20: with jackal1 alone, one failed place at conveyor_south banned it there: no valid plan."""
+    sc = load_scenario('S2')
+    fleet = sc.fleet_config()
+    ref = sc.expected.reference_plans[0]
+    again = json.loads(ref.model_dump_json())
+    again['steps'] = [dict(again['steps'][1], id=1, task='Put box_a_117 onto the conveyor at conveyor_south.')]
+
+    class BeltFails(ScriptedRunner):
+        def __init__(self):
+            super().__init__()
+            self.left = 1
+
+        async def run(self, pkg, script, args):
+            if '--on-conveyor' in args and self.left:
+                self.left -= 1
+                self.seen.append(('jackal1', 'belt fail', args[2]))
+                return 1, json.dumps({'status': 'ERROR', 'error': 'belt out of reach'}) + '\n', ''
+            if '--on-conveyor' in args:
+                return 0, json.dumps({'status': 'PLACED_ON_CONVEYOR'}) + '\n', ''
+            return await super().run(pkg, script, args)
+    tm = TaskManager(fleet, Fake([json.dumps(again)] * 3), extra_rules=sc.extra_rules)
+    sc2, out = mission('S2', BeltFails(), tm=tm, offline=['husky1', 'mir1'])     # --robots jackal1
+    assert out.status == 'COMPLETED', out.reason
+    assert out.plans[0].first_outcome == 'ok'                     # the retry by jackal1 itself was allowed
+    tm = TaskManager(fleet, Fake([json.dumps(again)] * 3), extra_rules=sc.extra_rules)
+    sc2, out = mission('S2', BeltFails(), tm=tm)                  # husky1 and mir1 online: jackal1 is banned
+    assert out.plans[0].first_outcome == 'content_error'
+
+
+def test_conveyor_fallback_is_not_a_delivery():
+    """pick.py puts the box on the floor and says PLACED + conveyor_fallback when it cannot reach the belt."""
+    class Fallback(ScriptedRunner):
+        async def run(self, pkg, script, args):
+            if '--on-conveyor' in args:
+                return 0, json.dumps({'status': 'PLACED', 'conveyor_fallback': 'belt out of reach'}) + '\n', ''
+            return await super().run(pkg, script, args)
+    sc, out = mission('S2', Fallback())                           # no LLM: the failure ends it
+    ev = [e for e in out.runs[0].events if e.robot == 'jackal1'][0]
+    assert ev.kind == 'item_problem' and 'CONVEYOR_FALLBACK' in ev.text
+    assert out.item_at['box_a_117'] == 'conveyor_south' and 'box_a_117' not in out.held_by
+    assert out.status == 'FAILED'
