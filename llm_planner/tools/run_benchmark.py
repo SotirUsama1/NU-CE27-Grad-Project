@@ -34,8 +34,8 @@ from benchmark.scenario import load_scenario  # noqa: E402
 from planner.llm_client import LLMClient  # noqa: E402
 from planner.prompts import prompt_version  # noqa: E402
 
-PLAN_SCENARIOS = ['S1', 'S2', 'S4']                       # the LLM makes the first plan
-MISSION_SCENARIOS = ['S5A', 'S5B', 'S5C', 'S5C2', 'S6']   # reference plan + fault, the LLM replans
+PLAN_SCENARIOS = ['S1', 'S2', 'S4', 'S1H', 'S2H', 'S3', 'S4P']   # the LLM makes the first plan
+MISSION_SCENARIOS = ['S5A', 'S5B', 'S5C', 'S5C2', 'S6', 'S6R']   # reference plan + fault, the LLM replans
 ALL = PLAN_SCENARIOS + MISSION_SCENARIOS
 
 

@@ -75,6 +75,8 @@ class Scenario(BaseModel):
     deviations: list[str] = Field(default_factory=list)
     fleet: list[str]
     state_overrides: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    spec_overrides: dict[str, dict[str, Any]] = Field(default_factory=dict, description='per robot, e.g. '
+                                                      '{"jackal1": {"max_carry_trip_m": 20}} (a scenario condition)')
     extra_rules: list[str] = Field(default_factory=list, description='added to task_specific_rules for this scenario')
     items: dict[str, dict[str, Any]] = Field(description='items of this mission; may copy a world box')
     command: str
@@ -87,7 +89,18 @@ class Scenario(BaseModel):
     reference_replans: list[MissionPlan] = Field(default_factory=list)
 
     def fleet_config(self) -> FleetConfig:
-        return load_fleet(robots=self.fleet)
+        fleet = load_fleet(robots=self.fleet)
+        for robot, over in self.spec_overrides.items():
+            spec = fleet.robot_specs[robot]
+            if 'max_carry_trip_m' in over:          # keep the robot's description and the rule in step with it
+                old, new = f'{spec.max_carry_trip_m:g} m', f'{over["max_carry_trip_m"]:g} m'
+                fleet.robot_capabilities[robot] = fleet.robot_capabilities[robot].replace(old, new)
+                fleet.robot_morphology[robot] = fleet.robot_morphology[robot].replace(old, new)
+                fleet.task_specific_rules = [r.replace(old, new) if r.startswith(robot) else r
+                                             for r in fleet.task_specific_rules]
+            for k, v in over.items():
+                setattr(spec, k, v)
+        return fleet
 
     def states(self, fleet: FleetConfig) -> dict[str, dict]:
         states = {k: dict(v) for k, v in fleet.robot_states.items()}

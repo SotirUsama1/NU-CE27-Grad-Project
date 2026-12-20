@@ -231,7 +231,8 @@ def check_plan(plan: MissionPlan, fleet: FleetConfig, items: dict[str, dict] | N
             if it.get('mass_kg', 0) > spec.payload_kg:
                 errors.append(f'{where}: {s.item} is {it["mass_kg"]} kg, payload is {spec.payload_kg:g} kg')
             if it.get('tall') and not spec.can_lift_tall:
-                errors.append(f'{where}: {s.item} is a tall box; only a robot with a UR10e arm lifts it')
+                lifters = [r for r, sp in fleet.robot_specs.items() if getattr(sp, 'can_lift_tall', False)]
+                errors.append(f'{where}: {s.item} is a tall box; only {" or ".join(lifters) or "no robot"} may lift it')
             if s.item not in on_floor and it.get('rack'):
                 if it.get('tall'):
                     errors.append(f'{where}: {s.item} is a tall box on a shelf; tall boxes are lifted from the floor only')

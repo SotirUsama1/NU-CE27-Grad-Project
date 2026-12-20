@@ -196,7 +196,13 @@ def build_static_prompt(fleet: FleetConfig, extra_rules: list[str] | None = None
         "## Output format\n" + OUTPUT_FORMAT,
         EXAMPLE_SETS[examples],
     ]
-    return "\n\n".join(parts)   # sections: [C header], [C9], [C11], [ours]+[C1,2,6,7], [C0], [ours], [ours]
+    text = "\n\n".join(parts)   # sections: [C header], [C9], [C11], [ours]+[C1,2,6,7], [C0], [ours], [ours]
+    # the carry limit in the planning rules follows the fleet (a scenario may lower it, S2H: 20 m)
+    limit = fleet.robot_specs.get('jackal1').max_carry_trip_m if 'jackal1' in fleet.robot_specs else None
+    if limit:
+        text = text.replace('whether the trip with the box is at most 45 m.',
+                            f'whether the trip with the box is at most {limit:g} m.')
+    return text
 
 
 def _bullets(lines: list[str]) -> str:

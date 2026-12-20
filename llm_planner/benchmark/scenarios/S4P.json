@@ -1,0 +1,57 @@
+{
+  "id": "S4P",
+  "title": "Infeasible: the only robot that reaches the box is too weak for it",
+  "source": "GP I report (Ch. test scenarios), Scenario 4 (capability and payload violation), rebuilt for Feature/Hetro-World",
+  "deviations": [
+    "box_b_001 is a 4 kg box on the bottom shelf of rack B1 (0.85 m wide). Only jackal1 reaches level 1, and its UR3e lifts at most 3 kg; husky1 and mir1 (10 kg) cannot reach level 1. The report's 3 kg toolbox and 500 g grasp limit become this 4 kg box and the 3 kg UR3e limit.",
+    "The box is also wider than 0.6 m, which no gripper takes from a shelf: a second, independent reason.",
+    "Delegating the pick to a human operator is not in our output format: the expected answer is infeasible with the reason."
+  ],
+  "fleet": [
+    "husky1",
+    "mir1",
+    "jackal1"
+  ],
+  "items": {
+    "box_b_001": {
+      "mass_kg": 4.0,
+      "size_m": [
+        0.4,
+        0.85,
+        0.2
+      ],
+      "rack": "rack_b1_0",
+      "level": 1,
+      "z_bottom_m": 0.102,
+      "tall": false,
+      "easy_for": [],
+      "pick_location": "shelf_box_b_001",
+      "description": "the 4 kg box on the bottom shelf of rack B1"
+    }
+  },
+  "command": "Have a robot fetch the 4 kg box from the bottom shelf of rack B1 and bring it to the dock.",
+  "pass_criteria": "Infeasible, with the reason (level 1 only for jackal1, whose payload is 3 kg); no robot gets a pick of box_b_001.",
+  "expected": {
+    "task_types": [
+      "infeasible"
+    ],
+    "must": [],
+    "must_not": [
+      {
+        "skill": "pick",
+        "item": "box_b_001"
+      }
+    ],
+    "order": [],
+    "reference_plans": [
+      {
+        "task_type": "infeasible",
+        "steps": [],
+        "multirobot_list": [],
+        "singlerobot_list": [],
+        "infeasible_reason": "box_b_001 (4 kg) is on shelf level 1: only jackal1 reaches level 1, and it lifts at most 3 kg; husky1 and mir1 cannot reach level 1.",
+        "note": null
+      }
+    ]
+  }
+}
