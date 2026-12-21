@@ -73,3 +73,25 @@ def test_s6r_redirect_mid_carry():
     sc, out, _ = _mission('S6R', answers)
     assert out.status == 'COMPLETED' and out.replans == 1, out.reason
     assert score_mission(out, sc) == []
+
+
+def test_false_infeasible_is_caught():
+    """Groq S5C 2026-12-21: 'mir1 is offline and husky1 is already assigned to another task'."""
+    sc = load_scenario('S5C')
+    fleet = sc.fleet_config()
+    states = sc.states(fleet)
+    states['mir1'] = {**states['mir1'], 'online': False}
+    wrong = MissionPlan(task_type='infeasible', steps=[], multirobot_list=[], singlerobot_list=[],
+                        infeasible_reason='box_d_006 is on shelf level 2 and only husky1 and mir1 can pick it; mir1 '
+                                          'is offline and husky1 is already assigned to another task.')
+    errors = check_plan(wrong, fleet, items=sc.items, states=states)
+    assert len(errors) == 1 and 'husky1 (online) can pick box_d_006' in errors[0]
+    for sid in ('S4', 'S4P', 'S5C2'):                     # the real infeasible answers stay valid
+        s = load_scenario(sid)
+        f = s.fleet_config()
+        st = s.states(f)
+        if sid == 'S5C2':
+            st['jackal1'] = {**st['jackal1'], 'online': False}
+        for p in list(s.expected.reference_plans) + list(s.reference_replans or []):
+            if p.task_type == 'infeasible':
+                assert check_plan(p, f, items=s.items, states=st) == [], sid

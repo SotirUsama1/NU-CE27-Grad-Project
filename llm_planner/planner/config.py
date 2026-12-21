@@ -116,6 +116,17 @@ def load_places(places_path: str, extra_path: str) -> dict[str, dict[str, Any]]:
 DROP_KINDS = ('drop', 'station', 'dock')     # where a box may be put down on the floor
 
 
+def can_pick(spec, it: dict, on_floor: bool) -> bool:
+    """The pick rules of check_plan for one robot and one box (payload, tall boxes, easy shelf boxes)."""
+    if it.get('mass_kg', 0) > spec.payload_kg:
+        return False
+    if it.get('tall'):
+        return bool(spec.can_lift_tall) and (on_floor or not it.get('rack'))
+    if it.get('rack') and not on_floor:
+        return spec.shelf_group in (it.get('easy_for') or [])
+    return True
+
+
 def check_plan(plan: MissionPlan, fleet: FleetConfig, items: dict[str, dict] | None = None,
                states: dict[str, dict] | None = None) -> list[str]:
     """Errors in a schema-valid plan, checked against the fleet. Empty list = OK.
@@ -258,6 +269,21 @@ def check_plan(plan: MissionPlan, fleet: FleetConfig, items: dict[str, dict] | N
                 if not (spot or '').startswith('conveyor_'):
                     on_floor.add(s.item)          # on a conveyor belt: not a floor box any more
     # 3. end of plan: no online robot is left with a box in its gripper (S6 run 3, Groq 2026-12-08)
+    # 4. a false "infeasible" (Groq S5C, 2026-12-21: "mir1 is offline and husky1 is already assigned to another
+    #    task" - but husky1 can take that box after its own): a box the reason names, which an online robot
+    #    could pick and carry any distance, is not a reason
+    if plan.task_type == 'infeasible' and plan.infeasible_reason:
+        import re
+        for name in dict.fromkeys(re.findall(r'box_[a-z]_\d{3}', plan.infeasible_reason.lower())):
+            it = items.get(name)
+            if not it:
+                continue
+            able = [r for r in fleet.robot_names if states.get(r, {}).get('online', True)
+                    and fleet.robot_specs[r].max_carry_trip_m is None and can_pick(fleet.robot_specs[r], it, name in on_floor)]
+            if able:
+                errors.append(f'infeasible, but {" and ".join(able)} (online) can pick {name} and carry it any '
+                              f'distance; a robot that is busy can do more work after its current task. Answer '
+                              f'infeasible only when no online robot can ever do it')
     if plan.task_type in ('independent', 'sequential'):
         for r, held in holding.items():
             if held and states.get(r, {}).get('online', True):
