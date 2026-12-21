@@ -16,8 +16,10 @@ own costmap footprints, so a Jackal carrying a box behind it counts with the box
          in at an angle, each was outside the other's strip until they touched.
   YIELD  a robot of higher priority comes closer and is within YIELD_DIST: wait until it moves away.
   AWAY   a robot of higher priority is stopped because of this one (its traffic_state says "STOP <this robot>")
-         and has been for AWAY_AFTER_S: get out of its way. This robot drives straight forward or backward (no
-         turning, so its corners do not swing into a rack), to the nearest spot, AWAY_STEP apart and at most
+         and has been for AWAY_AFTER_S (short GOs between its STOPs, up to BLOCK_GAP_S, do not restart that
+         count), and this robot is not picking or putting a box (pick.py running in its namespace): get out of
+         its way. This robot drives straight forward or backward (no turning, so its corners do not swing into
+         a rack), to the nearest spot, AWAY_STEP apart and at most
          AWAY_MAX away, that leaves the other robot's planned route (/<name>/plan) clear by the other robot's
          half width plus AWAY_CLEAR, and only through a strip the scan shows free. If no spot clears the route,
          it moves straight away from the other robot as far as the scan allows (up to AWAY_FALLBACK). Then not
@@ -61,6 +63,9 @@ TURN_MARGIN = 0.15     # m: turning on the spot, another robot this close to the
 CORRIDOR_MARGIN = 0.1  # m beside this robot's outline: the strip in front of it that counts as "on my way"
 YIELD_DIST = 1.5       # m between outlines: a higher-priority robot coming closer than this, wait
 AWAY_AFTER_S = 3.0     # s a higher-priority robot must be stopped by this one before this one gets out of its way
+BLOCK_GAP_S = 1.5      # s: a GO this short between the other's STOPs is no break (it creeps 2 cm and stops
+                       # again, every ~2.5 s: husky1 at A-037 in H12 of 2026-12-21 waited 120 s and mir1, idle
+                       # 0.5 m away, never moved)
 AWAY_SPEED = 0.15      # m/s getting out of the way
 AWAY_STEP = 0.25       # m between the spots tried
 AWAY_MAX = 1.5         # m: the furthest spot tried
@@ -85,6 +90,22 @@ def edge_points(poly, step=0.05):
     return np.vstack(pts)
 
 
+class BlockClock:
+    """How long each other robot has said it is stopped because of me, a GO shorter than BLOCK_GAP_S not counting."""
+
+    def __init__(self):
+        self.since, self.last = {}, {}
+
+    def update(self, name, blocks, t):
+        """seconds `name` has been blocked by me at time t, counted through short GOs (0.0 while it is not)"""
+        if blocks:
+            self.last[name] = t
+            self.since.setdefault(name, t)
+        elif t - self.last.get(name, float('-inf')) > BLOCK_GAP_S:
+            self.since.pop(name, None)
+        return t - self.since[name] if blocks and name in self.since else 0.0
+
+
 class TrafficGuard(Node):
     def __init__(self):
         super().__init__('traffic_guard',
@@ -104,7 +125,8 @@ class TrafficGuard(Node):
         self.away_after = 0.0
         self.plans = {}                 # name -> its planned route (N x 2, map), from /<name>/plan
         self.their_state = {}
-        self.blocking_since = {}
+        self.blocked = BlockClock()
+        self.picking = False            # pick.py runs for this robot (arm at work): never drive away then
         self.last_debug = 0.0
         self.last_report = {}
         self.create_subscription(PolygonStamped, 'local_costmap/published_footprint', self.on_footprint, 5)
@@ -120,6 +142,8 @@ class TrafficGuard(Node):
 
     # ------------------------------------------------------------------ inputs
     def discover(self):
+        self.picking = any(n == 'pick' and ns == f'/{self.me}'
+                           for n, ns in self.get_node_names_and_namespaces())
         for topic, _ in self.get_topic_names_and_types():
             m = re.fullmatch(r'/([A-Za-z0-9_]+)/tf', topic)
             if m and m.group(1) != self.me and m.group(1) not in self.others:
@@ -264,12 +288,9 @@ class TrafficGuard(Node):
             # AWAY: it is stopped because of me (it says so), for a while: get out of its way
             said, said_t = self.their_state.get(name, ('', 0.0))
             blocks = said.startswith(f'STOP {self.me} ') and t - said_t < 1.0
-            if not blocks:
-                self.blocking_since.pop(name, None)
-            elif name not in self.blocking_since:
-                self.blocking_since[name] = t
-            if (higher and blocks and t - self.blocking_since[name] > AWAY_AFTER_S and t >= self.away_after
-                    and self.away is None):
+            held = self.blocked.update(name, blocks, t)
+            if (higher and blocks and held > AWAY_AFTER_S and t >= self.away_after and self.away is None
+                    and not self.picking):
                 pts = self.scan_points()
                 d = self.choose_away(name, other, me, ahead, pts) if pts is not None else 0.0
                 if d != 0.0:

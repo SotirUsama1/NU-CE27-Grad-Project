@@ -8,10 +8,13 @@ Needs the simulation and navigation.launch.py running. Then:
   ros2 run warehouse_navigation go_to.py --robot husky2 dock           (another robot; default husky1)
 """
 import argparse
+import gc
 import json
 import os
 import sys
+import threading
 
+import rclpy
 from warehouse_nav.navigator import RobotNavigator
 from warehouse_nav.places import Places
 
@@ -44,6 +47,19 @@ def main():
         code = 130
     sys.stdout.flush()
     sys.stderr.flush()
+    # Leave ROS properly before exiting: when this process just vanished, /gazebo/model_states often went silent for
+    # everyone as the next one (pick.py) started. os._exit all the same: a normal exit printed "terminate called".
+    late = threading.Timer(5.0, os._exit, (code,))      # never hang here
+    late.daemon = True
+    late.start()
+    context = rclpy.get_default_context()
+    nav.executor.shutdown()
+    nav._spin_thread.join(3.0)
+    nav.node.destroy_node()
+    rclpy.try_shutdown()
+    del nav
+    gc.collect()                                        # the last handles, or the context stays open
+    context.destroy()
     os._exit(code)
 
 

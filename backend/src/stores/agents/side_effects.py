@@ -13,7 +13,12 @@ logger = logging.getLogger(__name__)
 async def hold_robot_for_human(db, failure: dict) -> None:
     """ESCALATE side effects: robot to MAINTENANCE, mission to ESCALATED."""
     if failure.get("event_id"):
-        await db.resolve_task_failure(failure, Decision.ESCALATE)
+        camera = (failure.get("values") or {}).get(
+            "camera"
+        )  # the obstacle's picture, for the human
+        await db.resolve_task_failure(
+            failure, Decision.ESCALATE, {"camera": camera} if camera else None
+        )
         return
     robot_id = failure.get("robot_id")
     mission_id = failure.get("mission_id")

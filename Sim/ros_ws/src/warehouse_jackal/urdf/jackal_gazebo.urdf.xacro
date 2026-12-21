@@ -188,4 +188,8 @@
     </plugin>
   </gazebo>
 
+  <!-- Front camera on top of the lidar (front_camera.urdf.xacro) -->
+  <xacro:include filename="$(find warehouse_husky)/urdf/front_camera.urdf.xacro" />
+  <xacro:front_camera parent="laser_link" xyz="0.05 0 0.06" />
+
 </robot>

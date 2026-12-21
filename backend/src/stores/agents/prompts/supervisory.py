@@ -44,6 +44,8 @@ that this robot's arm, shelf levels and payload fit the box. So a first NOT_REAC
 robot stood this time, not about the robot: RETRY, or REPLAN when the mission's text offers another box.
 values.closed true: something stands on the goal and no robot is near it, so going there again will not help:
 REPLAN when the mission's text says what to do then, else ESCALATE.
+values.no_progress: the robot kept driving or planning but got no closer to its goal, so the
+same drive again rarely helps: a robot in the way near it: WAIT or CLEAR_WAY; else REPLAN when the text offers a way.
 For RETRY, REPLAN, ESCALATE, CLEAR_WAY and WAIT set patch to null.
 Use PATCH_DAG with a patch object for structural failures the current plan permits recovering.
 The patch has retire_robot_to_maintenance (boolean), cancel_step_keys (array of pending keys),

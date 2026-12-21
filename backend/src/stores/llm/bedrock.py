@@ -10,39 +10,16 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import Any
 
-ROLES = {
-    "system": "system",
-    "human": "user",
-    "user": "user",
-    "ai": "assistant",
-    "assistant": "assistant",
-}
+from stores.llm.messages import split_messages
 
-
-def split_messages(messages) -> tuple[str, list[dict]]:
-    """LangChain-style messages (``(role, text)`` pairs, message objects or ``{role, content}`` dicts) -> the
-    system text and the alternating user / assistant turns of the Messages API (same-role neighbours merged)."""
-    system: list[str] = []
-    turns: list[dict] = []
-    for message in messages:
-        if isinstance(message, (tuple, list)):
-            role, text = message
-        elif isinstance(message, dict):
-            role, text = message["role"], message["content"]
-        else:
-            role, text = message.type, message.content
-        role = ROLES[role]
-        if role == "system":
-            system.append(text)
-        elif turns and turns[-1]["role"] == role:
-            turns[-1]["content"] += "\n\n" + text
-        else:
-            turns.append({"role": role, "content": text})
-    return "\n\n".join(system), turns
+__all__ = ["BedrockClaude", "split_messages"]
 
 
 class BedrockClaude:
-    """The workflow's chat model on Bedrock: temperature 0, no thinking, text answers (the prompts ask for JSON)."""
+    """The workflow's chat model on Bedrock: temperature 0, no thinking, text answers (the prompts ask for JSON).
+    A user message may also carry pictures (messages.py)."""
+
+    accepts_pictures = True  # stores/agents/picture_prompt.py
 
     def __init__(self, settings, client: Any = None):
         if client is None:

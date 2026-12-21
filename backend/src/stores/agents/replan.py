@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 
+from stores.agents.side_effects import hold_robot_for_human
 from stores.agents.state import Decision, WorkflowState
 from stores.agents.steps import ordered_tasks, plan_steps
 
@@ -27,7 +28,7 @@ async def replan(
         reason = "replan impossible: no grounded mission plan available"
         logger.warning("Mission %s: %s", mission_id, reason)
         if db is not None and failure.get("event_id"):
-            await db.resolve_task_failure(failure, Decision.ESCALATE)
+            await hold_robot_for_human(db, failure)  # keeps the camera picture
             return {
                 "tasks": [],
                 "decision": Decision.ESCALATE,
@@ -43,7 +44,7 @@ async def replan(
     if not remaining:
         if recorded:
             reason = "replan impossible: failed step is outside the grounded plan"
-            await db.resolve_task_failure(failure, Decision.ESCALATE)
+            await hold_robot_for_human(db, failure)  # keeps the camera picture
             return {
                 "tasks": [],
                 "decision": Decision.ESCALATE,

@@ -1,0 +1,44 @@
+<?xml version="1.0"?>
+<!-- A small front camera, used by all three robots. It sits just above the lidar and looks forward.
+     The backend takes one picture from it only when a drive has failed for good, to show the obstacle
+     to the supervisor and to a human. It has no collision, so it cannot block the lidar or change
+     the contact sensors. Images on /(namespace)/camera/image_raw, 480x360, 2 per second.
+     Comments in this file must not contain a colon followed by a space or a line end, because
+     Gazebo passes the whole text on as a ROS parameter. -->
+<robot xmlns:xacro="http://ros.org/wiki/xacro">
+  <xacro:macro name="front_camera" params="parent xyz">
+    <link name="camera_link">
+      <visual>
+        <geometry><box size="0.03 0.06 0.03"/></geometry>
+        <material name="camera_grey"><color rgba="0.3 0.3 0.3 1"/></material>
+      </visual>
+      <inertial>
+        <mass value="0.05"/>
+        <inertia ixx="0.00001" ixy="0" ixz="0" iyy="0.00001" iyz="0" izz="0.00001"/>
+      </inertial>
+    </link>
+    <joint name="camera_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="camera_link"/>
+      <origin xyz="${xyz}" rpy="0 0.15 0"/>
+    </joint>
+
+    <gazebo reference="camera_link">
+      <sensor name="front_camera" type="camera">
+        <always_on>true</always_on>
+        <update_rate>2</update_rate>
+        <visualize>false</visualize>
+        <camera>
+          <horizontal_fov>1.3</horizontal_fov>
+          <image><width>480</width><height>360</height><format>R8G8B8</format></image>
+          <clip><near>0.05</near><far>20.0</far></clip>
+        </camera>
+        <plugin name="front_camera_plugin" filename="libgazebo_ros_camera.so">
+          <ros><namespace>$(arg namespace)</namespace><remapping>__ns:=/$(arg namespace)</remapping></ros>
+          <camera_name>camera</camera_name>
+          <frame_name>camera_link</frame_name>
+        </plugin>
+      </sensor>
+    </gazebo>
+  </xacro:macro>
+</robot>

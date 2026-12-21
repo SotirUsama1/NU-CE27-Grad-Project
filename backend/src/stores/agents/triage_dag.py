@@ -6,6 +6,7 @@ from __future__ import annotations
 from stores.agents.clear_way import MOVES, TriageDecision, move_outcome
 from stores.agents.dag_recovery import validate_patch
 from stores.agents.interpretation import extract_json, get_planning_world_state
+from stores.agents.picture_prompt import with_picture
 from stores.agents.prompts import build_supervisory_messages
 from stores.agents.replanning import escalate, is_compact, replan_outcome
 from stores.agents.state import Decision
@@ -38,6 +39,7 @@ async def triage_dag(db, llm, topo, redis_client, mission, failure, attempts, bu
             messages = build_supervisory_messages(
                 failure, attempts, budget, mission_context=context, validation_feedback=errors
             )
+            messages = await with_picture(messages, llm, redis_client, failure)
             response = await llm.ainvoke(messages)
             decision = TriageDecision.model_validate(extract_json(response.content))
             if decision.decision in MOVES:  # CLEAR_WAY / WAIT: a RETRY with task params

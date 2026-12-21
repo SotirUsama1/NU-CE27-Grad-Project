@@ -23,3 +23,7 @@ Sim/**/README.md
 Sim/ros2_ws/build/
 Sim/ros2_ws/install/
 Sim/ros2_ws/log/
+
+# Front-camera pictures of failed drives (CAMERA_PICTURE_DIR, tasks/obstacle_picture.py)
+backend/camera_pictures/*
+!backend/camera_pictures/.gitkeep

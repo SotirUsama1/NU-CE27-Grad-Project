@@ -37,8 +37,9 @@ from stores.topo.path_reservations import PathReservations, reaching
 from tasks.arrival import end_of_drive
 from tasks.assignment import Chooser, plan_segment
 from tasks.cargo import handle_cargo
-from tasks.drive_failure import failure_from_result, recover_stalled_drive
-from tasks.parking import Parker, add_seen, clear_costmaps, in_the_way, set_park, wait_for_goal
+from tasks.drive_progress import watched_drive
+from tasks.obstacle_picture import failed_drive
+from tasks.parking import Parker, clear_costmaps, in_the_way, set_park, wait_for_goal
 from tasks.route_drive import RouteDrive
 from tasks.route_losses import RouteLosses, stopped
 
@@ -403,10 +404,7 @@ class Dispatcher:
                 source_node,
                 execution,
             )
-            failure = failure_from_result(result, task)
-            if failure is not None and not cancel.is_set():
-                await recover_stalled_drive(self.picker, robot_id, task, result, failure)
-                await add_seen(self, robot_id, task, failure)
+            failure = await failed_drive(self, robot_id, task, result, cancel)
         except CorridorBusy:
             if cancel.is_set():
                 return
@@ -480,7 +478,7 @@ class Dispatcher:
         extra_params = {}
         if primitive == "NAVIGATE_TO" and target_node and self.rosbridge_client is not None:
             if execution is not None:
-                result = await self._navigate_reserved(execution, target_node)
+                result = await watched_drive(self, execution, target_node)
             else:
                 result = await self.rosbridge_client.dispatch_navigate_to_node(
                     namespace=robot_id,

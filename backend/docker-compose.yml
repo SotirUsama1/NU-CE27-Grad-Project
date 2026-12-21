@@ -32,6 +32,9 @@ services:
       dockerfile: Dockerfile
       target: runtime
     command: uvicorn main:app --host 0.0.0.0 --port 8000
+    # the dispatcher saves the front-camera pictures of failed drives (tasks/obstacle_picture.py) into
+    # backend/camera_pictures on the host; it runs as your user so the files are yours and the folder is writable
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     ports:
       - "8000:8000"
     env_file:
@@ -39,6 +42,9 @@ services:
     environment:
       DATABASE_URL: postgresql://cyberscape:cyberscape@postgres:5432/cyberscape
       REDIS_URL: redis://redis:6379/0
+      CAMERA_PICTURE_DIR: /app/camera_pictures
+    volumes:
+      - ./camera_pictures:/app/camera_pictures
     depends_on:
       postgres:
         condition: service_healthy

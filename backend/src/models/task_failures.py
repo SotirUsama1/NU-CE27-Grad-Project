@@ -40,7 +40,8 @@ class TaskFailureModel(BaseDataModel):
     async def resolve_task_failure(
         self, failure: dict[str, Any], decision: str, extra: dict | None = None
     ) -> bool:
-        """Apply a decision only to the current failure event and release its assignment."""
+        """Apply a decision only to the current failure event and release its assignment. ``extra`` goes into the
+        task's params: a RETRY's task params, an ESCALATE's camera picture (side_effects.py)."""
         pool = self._require_pool()
         mission_id, robot_id = failure["mission_id"], failure["robot_id"]
         retry = decision == "RETRY"
@@ -64,7 +65,7 @@ class TaskFailureModel(BaseDataModel):
                 robot_id,
                 failure["event_id"],
                 "PENDING" if retry else ("CANCELED" if canceled else "FAILED"),
-                {"attempts": failure["attempts"] + 1, **(extra or {})} if retry else {},
+                {"attempts": failure["attempts"] + 1, **(extra or {})} if retry else (extra or {}),
             )
             if sequence is None:
                 return False

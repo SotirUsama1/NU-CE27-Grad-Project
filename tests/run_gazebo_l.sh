@@ -12,6 +12,7 @@ set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 . "$ROOT/tests/lib/services.sh"
 . "$ROOT/tests/lib/close_place.sh"
+. "$ROOT/tests/lib/swing_gates.sh"
 OUT=${OUT:-$ROOT/tests/runs/$(date +%Y%m%d-%H%M%S)-gazebo-l}
 ARMS=${ARMS:-M0_PLUS LLM_COMPACT}
 CASES=${CASES:-L_S1_1,L_EASY_SEQUENTIAL,L_S6_1}
@@ -144,10 +145,15 @@ for case in ${CASES//,/ }; do
         fleet_up "$case-$label" || { echo "  the fleet did not come up (fleet-$case-$label.txt)"; fleet_down "$case-$label"; continue; }
         poses_up "$case-$label"; nav_up "$case-$label"
         case $case in 
-            LH_H26 | LH_H30) close_after_picks "$case-$label" 1 0.36 26.4 1.4 ;;  # staging
+            # CLOSE_AT="x y size": the block somewhere else, e.g. on the way instead of on staging
+            # GATES=1: instead, a fence with two gates that swing as husky1 comes (no-progress test, swing_gates.sh)
+            LH_H26 | LH_H30) if [ "${GATES:-0}" = 1 ]; then swing_gates_after_picks "$case-$label" 1
+                             else close_after_picks "$case-$label" 1 ${CLOSE_AT:-0.36 26.4 1.4}; fi ;;  # staging
             LH_H29) close_after_picks "$case-$label" 2 -0.66 2.3 0.9 ;;            # the aisle at A-037's spot
         esac
+        # CAMERA_PICTURE_DIR: the front-camera pictures of drives that failed for good (tasks/obstacle_picture.py)
         in_backend env ROBOT_CARGO=1 NAV_KEEP_FREE_ROUTE=1 FIXED_BOXES_UNPICKABLE=1 BENCH_LOG_LEVEL=INFO ROSBRIDGE_WS_URL=ws://localhost:9090 \
+            CAMERA_PICTURE_DIR="$OUT/camera-$case-$label" \
             "${LLM_ENV[@]}" \
             python3 -m benchmarks.run_benchmark --mode gazebo --runs 1 --llm-timeout 240 \
             --execution-timeout "$EXEC_TIMEOUT" --scenarios "$case" --output "$OUT/$case-$label.json" "${args[@]}" \

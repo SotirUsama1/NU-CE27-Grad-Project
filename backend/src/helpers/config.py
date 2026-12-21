@@ -42,9 +42,21 @@ class Settings(BaseSettings):
     # before the supervisory step decides; needs the robots' pick bridge (ROBOT_CARGO)
     NAV_STALL_RECOVERY: bool = True
     NAV_STALL_RECOVERY_TIMEOUT_S: float = Field(default=90.0, gt=0)
+    # A drive that failed for good (tasks/obstacle_picture.py): one front-camera picture for the supervisor, kept in
+    # Redis this long (the worker reads it from there), and as a PNG file in CAMERA_PICTURE_DIR for a human
+    CAMERA_PICTURES: bool = True
+    CAMERA_PICTURE_TTL_S: int = Field(default=86400, gt=0)
+    CAMERA_PICTURE_DIR: str = "camera_pictures"
+    # longest wait for the picture: connect, subscribe, one frame (0.1-0.3 s idle; more than 3 s with the fleet busy)
+    CAMERA_PICTURE_TIMEOUT_S: float = Field(default=8.0, gt=0)
     # Nav2 "no valid path" answers in a row before a drive fails (~17 s: retries after 1, 2, 4, 5, 5 s); the
     # failure then gets the unstick and the supervisory step instead of waiting to the 600 s deadline
     NAV_NO_PATH_TRIES: int = Field(default=6, ge=1)
+    # A drive that gets no closer to its goal (tasks/drive_progress.py): this many m in this many s of driving (0: off),
+    # and at most this much waiting for other robots; then it fails and goes to the supervisor
+    NAV_NO_PROGRESS_M: float = Field(default=1.0, gt=0)
+    NAV_NO_PROGRESS_S: float = Field(default=120.0, ge=0)
+    NAV_WAIT_LIMIT_S: float = Field(default=300.0, gt=0)
     # Nav2 draws another route while a robot drives its reserved one: keep driving while the reserved one is free
     # (Nav2's is_path_valid; stores/ros/path_watch.py). Off: stop and plan again. tests/run_gazebo_l.sh sets it.
     NAV_KEEP_FREE_ROUTE: bool = False
