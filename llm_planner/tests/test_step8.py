@@ -75,3 +75,16 @@ def test_max_runs_and_api_error_stop(monkeypatch, tmp_path, capsys):
     calls = run_main(monkeypatch, tmp2, ['--runs', '5', '--scenarios', 'S2'], bad)
     assert len(calls) == 2                                           # stops after 2 failing runs in a row
     assert 'stopped: 2 runs in a row failed' in capsys.readouterr().out
+
+
+def test_unanswered_runs_are_done_again(tmp_path):
+    """A run where every attempt was an API error (a free-tier limit) does not count as finished."""
+    p = str(tmp_path / 'b.jsonl')
+    write(p, [{'type': 'run', 'scenario': 'S1', 'run': 'a', 'ok': True, 'attempt_outcomes': ['ok']},
+              {'type': 'run', 'scenario': 'S1', 'run': 'b', 'ok': False, 'attempt_outcomes': ['api_error']},
+              {'type': 'run', 'scenario': 'S5B', 'run': 'c', 'replan': 1, 'ok': False,
+               'attempt_outcomes': ['api_error']},
+              {'type': 'mission', 'scenario': 'S5B', 'run': 'c'},
+              {'type': 'run', 'scenario': 'S5B', 'run': 'd', 'replan': 1, 'ok': True, 'attempt_outcomes': ['ok']},
+              {'type': 'mission', 'scenario': 'S5B', 'run': 'd'}])
+    assert rb.done_counts(p) == {'S1': 1, 'S5B': 1}

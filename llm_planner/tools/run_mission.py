@@ -120,6 +120,7 @@ def main():
         if sc.expected_mission:
             problems = score_mission(out, sc)
             rec['mission_pass'] = not problems
+            rec['mission_problems'] = problems
             passes += not problems
             print('  MISSION GRADE: PASS' if not problems else
                   '  MISSION GRADE: FAIL\n' + '\n'.join(f'   - {p}' for p in problems))

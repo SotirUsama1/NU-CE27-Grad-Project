@@ -45,13 +45,15 @@ def done_counts(path: str) -> dict[str, int]:
     counts: dict[str, int] = {}
     if not os.path.exists(path):
         return counts
-    for line in open(path, encoding='utf-8'):
-        if not line.strip():
-            continue
-        rec = json.loads(line)
+    recs = [json.loads(line) for line in open(path, encoding='utf-8') if line.strip()]
+    # a run the API never answered (every attempt an api_error: a free-tier limit) is not a result: it is done
+    # again on the next start (2026-12-21: Gemini's S5B counted 3 runs with no answer at all)
+    unanswered = {r.get('run') for r in recs if r.get('type') == 'run' and not r.get('ok')
+                  and r.get('attempt_outcomes') and all(o == 'api_error' for o in r['attempt_outcomes'])}
+    for rec in recs:
         sid = rec.get('scenario')
         kind = 'run' if sid in PLAN_SCENARIOS + PHRASINGS else 'mission'
-        if rec.get('type') == kind and not rec.get('replan'):
+        if rec.get('type') == kind and not rec.get('replan') and rec.get('run') not in unanswered:
             counts[sid] = counts.get(sid, 0) + 1
     return counts
 
