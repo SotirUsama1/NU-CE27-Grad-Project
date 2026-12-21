@@ -151,21 +151,36 @@ def feedback_message(errors: list[str]) -> str:
 
 _BOX = re.compile(r'\bbox_[a-d]_\d{3}\b', re.I)
 _RACK = re.compile(r'\b(?:rack|shelf|shelves)\s*_?([a-d])\s*_?([1-5])(?:_([01]))?\b', re.I)
+_SHORT_BOX = re.compile(r'\b(?:box\s*)?([a-d])[-_ ]?(\d{3})\b', re.I)
+_ZONE = re.compile(r'\bzone\s*_?([a-d])\b', re.I)
 MAX_ITEMS = 30
 
 
 def find_items(command: str, fleet: FleetConfig) -> dict[str, dict]:
     """Boxes a free-text command refers to: box names (box_c_012) and racks ("shelf C2", "rack_c2_0").
-    BASIC: a command like "bring something from zone A" finds nothing; give items explicitly then."""
+    Also "box C-107" / "C-107" and "zone C" (the floor boxes of zone C). A command that names no box, rack
+    or zone finds nothing; the LLM then answers infeasible or asks."""
     found: dict[str, dict] = {}
     for name in _BOX.findall(command):
         name = name.lower()
         if name in fleet.items:
             found[name] = fleet.items[name]
-    for zone, row, part in _RACK.findall(command):
-        prefix = f'rack_{zone.lower()}{row}_' + (part or '')
+    for zone, num in _SHORT_BOX.findall(command):               # "box C-107", "C-107", "box c107"
+        name = f'box_{zone.lower()}_{num}'
+        if name in fleet.items:
+            found[name] = fleet.items[name]
+    for zone in _ZONE.findall(command):                         # "from zone C": the floor boxes of that zone
         for name, it in fleet.items.items():
-            if (it.get('rack') or '').startswith(prefix) and len(found) < MAX_ITEMS:
+            if not it.get('rack') and name.startswith(f'box_{zone.lower()}_') and len(found) < MAX_ITEMS:
+                found[name] = it
+    racks = _RACK.findall(command)
+    share = max(8, (MAX_ITEMS - len(found)) // max(1, len(racks)))   # each rack named gets its share of the cap
+    for zone, row, part in racks:
+        prefix = f'rack_{zone.lower()}{row}_' + (part or '')
+        on_rack = [(n, it) for n, it in fleet.items.items() if (it.get('rack') or '').startswith(prefix)]
+        on_rack.sort(key=lambda kv: not kv[1].get('easy_for'))      # pickable boxes first: the cap never drops them
+        for name, it in on_rack[:share]:
+            if len(found) < MAX_ITEMS:
                 found[name] = it
     return found
 

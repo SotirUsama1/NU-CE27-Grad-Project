@@ -46,6 +46,7 @@ python3 tools/build_boxes.py         # (from the repo root) only if the world ch
 | `planner/simclock.py` | Virtual sim-time clock: missions run instantly and always give the same timeline. |
 | `planner/mission.py` | The replanning loop: dispatch → trigger → replan (resume rule) → dispatch, until done. |
 | `planner/relevance.py` | Code filter for events before any LLM call (local recoveries and far-away events are dropped). |
+| `tools/operator_console.py` | Type a sentence, see the plan, confirm, the robots carry it out (mock or Gazebo); type again mid-mission to replan. |
 | `tools/run_gazebo_mission.py` | Step 9: plan a scenario and carry it out in Gazebo (`--container NAME`, `--robots`, `--dry-run`). |
 | `tools/run_benchmark.py` | Step 8: runs every scenario N times (default 20), resumable, writes `logs/bench/<model>-<prompt>.md/.csv`. |
 | `tools/run_mission.py` | Plan a scenario with the LLM (or `--reference`), run the whole mission on mock robots with replanning, grade it. |

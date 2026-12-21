@@ -132,7 +132,7 @@ async def run_mission_async(fleet: FleetConfig, tm: Optional[TaskManager], comma
                             initial_plan: MissionPlan | None = None, max_replans: int = MAX_REPLANS,
                             pace: float = 0.0, extra_rules: list | None = None, clock=None,
                             make_robot=None, mission_timeout: float | None = None,
-                            on_plan=None, before_replan=None) -> MissionOutcome:
+                            on_plan=None, before_replan=None, inbox=None) -> MissionOutcome:
     """clock / make_robot: step 9 passes a RealClock and GazeboRobots (planner/gazebo_robot.py). With a real
     clock the LLM call runs in a thread (heartbeats go on) and its time is already real, so it is not added."""
     real_time = clock is not None
@@ -159,6 +159,14 @@ async def run_mission_async(fleet: FleetConfig, tm: Optional[TaskManager], comma
             await bus.put(RobotEvent(source='camera', kind=entry.get('event', 'obstacle_seen'), text=entry['text'],
                                      location=entry.get('location'), robot=entry.get('robot'), stamp=clock.now()))
 
+    async def listen() -> None:                      # live human messages (the operator console)
+        while not done.is_set():
+            text = await inbox.get()
+            if done.is_set() or not text:
+                return
+            humans.append(text)
+            dispatcher.interrupt(f'human: {text}', 'command')
+
     async def mission() -> None:
         try:
             if initial_plan is not None:
@@ -182,6 +190,8 @@ async def run_mission_async(fleet: FleetConfig, tm: Optional[TaskManager], comma
                 robot.start()
             dispatcher.start()
             injectors = [asyncio.ensure_future(inject(e)) for e in (script or [])]
+            if inbox is not None:
+                injectors.append(asyncio.ensure_future(listen()))
             event_mark = 0
             failures: dict[tuple[str, str], int] = {}      # (robot, place) -> failed tasks there
             while True:
