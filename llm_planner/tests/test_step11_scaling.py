@@ -72,3 +72,15 @@ def test_phrasings_share_the_s1h_answer(i):
     assert sc.command != s1h.command and sc.items == s1h.items
     fleet = sc.fleet_config()
     assert score(s1h.expected.reference_plans[0], sc, fleet) == []
+
+
+def test_scaling_redoes_unanswered_runs(tmp_path):
+    spec = importlib.util.spec_from_file_location('run_scaling', os.path.join(HERE, '..', 'tools', 'run_scaling.py'))
+    rs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rs)
+    p = tmp_path / 's7a.jsonl'
+    p.write_text('\n'.join(json.dumps(r) for r in [
+        {'type': 'run', 'scenario': 'S7A-2', 'ok': True, 'attempt_outcomes': ['ok'], 'passed': True},
+        {'type': 'run', 'scenario': 'S7A-2', 'ok': False, 'attempt_outcomes': ['api_error']},
+        {'type': 'run', 'scenario': 'S7A-3', 'ok': False, 'attempt_outcomes': ['api_error', 'api_error']}]) + '\n')
+    assert rs.done(str(p)) == {'S7A-2': 1}

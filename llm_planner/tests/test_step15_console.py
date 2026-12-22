@@ -71,3 +71,15 @@ def test_a_line_typed_during_the_mission_replans():
     assert 'replans 1' in text, text
     assert c.session.items['box_a_004']['spawn_at'] == 'packing_station_1'
     assert 'spawn_at' not in c.session.items['box_d_006']             # cancelled: still on its shelf
+
+
+def test_console_words_during_a_mission_stay_in_the_console():
+    """Gazebo test 2026-12-22: 'status' and 'quit' typed during a mission went to the LLM as human messages."""
+    s1 = load_scenario('S1').expected.reference_plans[0].model_dump_json()
+    c, out = console([s1], ['y'], pace=0.01)
+    for word in ('status', 'quit'):
+        c.lines.put(word)
+    c.handle(load_scenario('S1').command)
+    text = '\n'.join(out)
+    assert 'to the planner' not in text and 'replans 0' in text
+    assert 'it is still running' in text and c.quit_after

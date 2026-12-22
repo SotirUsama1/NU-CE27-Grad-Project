@@ -45,12 +45,19 @@ def grade(plan, fleet, sc, states) -> list[str]:
     return problems
 
 
+def unanswered(rec) -> bool:
+    """Every attempt an API error (a free-tier limit): not a result, done again next time."""
+    outs = rec.get('attempt_outcomes') or []
+    return not rec.get('ok') and bool(outs) and all(o == 'api_error' for o in outs)
+
+
 def done(path):
     counts = {}
     if os.path.exists(path):
         for line in open(path, encoding='utf-8'):
             rec = json.loads(line) if line.strip() else {}
-            if rec.get('type') == 'run' and str(rec.get('scenario', '')).startswith('S7A-'):
+            if (rec.get('type') == 'run' and str(rec.get('scenario', '')).startswith('S7A-')
+                    and not unanswered(rec)):
                 counts[rec['scenario']] = counts.get(rec['scenario'], 0) + 1
     return counts
 
@@ -59,7 +66,7 @@ def table(path) -> str:
     rows = {}
     for line in open(path, encoding='utf-8'):
         rec = json.loads(line) if line.strip() else {}
-        if rec.get('type') == 'run' and str(rec.get('scenario', '')).startswith('S7A-'):
+        if rec.get('type') == 'run' and str(rec.get('scenario', '')).startswith('S7A-') and not unanswered(rec):
             rows.setdefault(int(rec['scenario'][4:]), []).append(rec)
     out = ['| robots | runs | 1st ok | final valid | robots used (median) | prompt tokens (median) | '
            'LLM s median (max) |', '|---|---|---|---|---|---|---|']
@@ -93,10 +100,17 @@ def main():
     log = CallLog(path)
     have = done(path)
     print(f'scaling {name}: ' + ', '.join(f'{n} robots {have.get(f"S7A-{n}", 0)}/{a.runs}' for n in a.sizes))
+    bad_in_row = 0
     for n in a.sizes:
+        if bad_in_row >= 2:
+            break
         fleet = scale_fleet(base, n)
         states = {r: dict(v) for r, v in fleet.robot_states.items()}
         for i in range(have.get(f'S7A-{n}', 0), a.runs):
+            if bad_in_row >= 2:
+                print('\nstopped: 2 runs in a row got no answer (daily limit?). Run the same command later; '
+                      'finished runs are kept, unanswered ones are done again.')
+                break
             tag = f'S7A-{n}-{time.strftime("%H%M%S")}-r{i + 1}'
             tm = TaskManager(fleet, client, log=log, extra_rules=sc.extra_rules, run_tag=tag, examples=examples)
             res = tm.plan(sc.command, items=sc.items, states=states)
@@ -106,10 +120,13 @@ def main():
             rec['prompt_tokens'] = sum(x.prompt_tokens or 0 for x in res.attempts[:1])
             rec['fleet_size'] = n
             log.write(rec)
+            bad_in_row = bad_in_row + 1 if unanswered(rec) else 0
             print(f'  {n:2d} robots run {i + 1}/{a.runs}: first answer {res.first_outcome}, '
                   f'{"valid" if not problems else "INVALID: " + "; ".join(problems)[:160]}, '
                   f'{rec["robots_used"]} robots used, {rec["prompt_tokens"]} prompt tokens, '
                   f'LLM {res.llm_latency_s:.1f} s', flush=True)
+    if not os.path.exists(path):
+        return
     t = table(path)
     print('\n' + t)
     md = path.replace('.jsonl', '.md')

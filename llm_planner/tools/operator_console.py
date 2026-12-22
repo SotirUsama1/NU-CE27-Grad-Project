@@ -13,7 +13,8 @@ In the console:
     status         where the robots and the boxes are now
     help           this text
     quit           end (Ctrl+C stops a running mission)
-While a mission runs, any line you type goes to the planner as a human message.
+While a mission runs, any line you type goes to the planner as a human message, except status, help and quit
+(quit then ends the console when the mission ends).
 
 Boxes are found in the sentence by name ("box_a_117", "box C-107"), by rack ("shelf D1", "rack A5") or by zone
 ("zone C": its floor boxes). A sentence that names none of these gives the LLM no boxes to work with.
@@ -100,6 +101,7 @@ class Console:
         self.pace, self.gazebo, self.ask, self.say = pace, gazebo, ask, say
         self.lines: queue.Queue = queue.Queue()        # lines typed while a mission runs
         self.busy = False                               # a mission is running: typed lines go to the planner
+        self.quit_after = False                         # 'quit' typed during a mission
 
     def plan(self, command: str):
         items = self.session.mission_items(command)
@@ -117,6 +119,17 @@ class Console:
                     text = self.lines.get_nowait()
                 except queue.Empty:
                     await asyncio.sleep(0.2)
+                    continue
+                word = text.strip().lower()
+                if word in ('status', 'help'):        # console words are answered here, never sent to the LLM
+                    self.say(self.session.status() + '\n  (as before this mission; it is still running)'
+                             if word == 'status' else __doc__)
+                    continue
+                if word in ('quit', 'exit'):
+                    self.quit_after = True
+                    self.say('  the console ends when this mission ends (Ctrl+C stops it now)')
+                    continue
+                if not word:
                     continue
                 self.say(f'  >>> to the planner: {text}')
                 await inbox.put(text)
@@ -181,6 +194,8 @@ class Console:
                     self.handle(text)
                 except LLMError as e:
                     self.say(f'  LLM error: {e}')
+                if self.quit_after:
+                    return
 
 
 def main():
