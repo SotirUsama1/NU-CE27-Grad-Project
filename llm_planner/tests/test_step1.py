@@ -159,7 +159,10 @@ def _seq(steps):
 def test_check_plan_pick_rules():
     sc = load_scenario('S4')
     fleet = sc.fleet_config()
-    items = {**sc.items, 'box_c_012': fleet.items['box_c_012'], 'box_a_147': fleet.items['box_a_147']}
+    # box_a_147 lies on the floor; in the Hetro-World file it is static, so it stands for a floor box here
+    # with the fixed flag removed (a box a robot put down is the same case)
+    floor = {k: v for k, v in fleet.items['box_a_147'].items() if k != 'fixed'}
+    items = {**sc.items, 'box_c_012': fleet.items['box_c_012'], 'box_a_147': floor}
 
     def errs(*steps):      # pick-only plans: ignore the end-of-plan "still holds" rule (tested in step 7)
         return [e for e in check_plan(_seq(list(steps)), fleet, items=items, states=sc.states(fleet))

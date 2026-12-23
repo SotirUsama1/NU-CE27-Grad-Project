@@ -118,7 +118,7 @@ DROP_KINDS = ('drop', 'station', 'dock')     # where a box may be put down on th
 
 def can_pick(spec, it: dict, on_floor: bool) -> bool:
     """The pick rules of check_plan for one robot and one box (payload, tall boxes, easy shelf boxes)."""
-    if it.get('mass_kg', 0) > spec.payload_kg:
+    if it.get('fixed') or it.get('mass_kg', 0) > spec.payload_kg:
         return False
     if it.get('tall'):
         return bool(spec.can_lift_tall) and (on_floor or not it.get('rack'))
@@ -239,6 +239,12 @@ def check_plan(plan: MissionPlan, fleet: FleetConfig, items: dict[str, dict] | N
             box_at = item_at.get(s.item)
             if held_by is None and box_at and target != box_at:
                 errors.append(f'{where}: picks {s.item} at {target}, but the box is at {box_at}')
+            if it.get('fixed'):
+                errors.append(f'{where}: {s.item} is fixed in place in the world; no robot can pick it')
+            if held_by == s.robot:
+                # Gazebo S1H 2026-12-23: a replan sent robots that held their boxes to pick them again
+                errors.append(f'{where}: {s.robot} already holds {s.item}; carry it (skills navigate + carry + '
+                              f'place), do not pick it again')
             if it.get('mass_kg', 0) > spec.payload_kg:
                 errors.append(f'{where}: {s.item} is {it["mass_kg"]} kg, payload is {spec.payload_kg:g} kg')
             if it.get('tall') and not spec.can_lift_tall:

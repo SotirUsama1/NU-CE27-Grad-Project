@@ -220,7 +220,10 @@ def main():
             return GazeboRobot(name, spec, world, clock, bus, fault, runner=runner)
 
         async def resync(world):
-            notes = await gazebo_sync.sync(runner, world, fleet, fleet.items, running)
+            # only the mission's boxes (the world's booking): with all 575 boxes the notes made one replan
+            # 18,374 tokens, over Groq's 8,000 per minute (Gazebo 2026-12-22)
+            mission = {n: fleet.items[n] for n in world.item_at if n in fleet.items}
+            notes = await gazebo_sync.sync(runner, world, fleet, mission, running)
             for n in notes:
                 print(f'  ... {n}', flush=True)
             return notes

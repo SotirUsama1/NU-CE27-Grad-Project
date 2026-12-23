@@ -90,6 +90,9 @@ def main():
         boxes[name] = {'mass_kg': mass, 'size_m': size, 'rack': home, 'level': level,
                        'z_bottom_m': round(bottom, 3), 'tall': size[2] >= TALL_BOX_M,
                        'easy_for': easy_for.get(name, []),
+                       # <static>1</static> in the world: fixed in place, no arm can pick it (Gazebo 2026-12-23:
+                       # box_C_107 and most tall floor boxes of zone C)
+                       **({'fixed': True} if (el.findtext('static') or '').strip() in ('1', 'true') else {}),
                        'pick_location': pick_place}
 
     json.dump(boxes, open(os.path.join(CONFIG, 'boxes.json'), 'w'), indent=1)

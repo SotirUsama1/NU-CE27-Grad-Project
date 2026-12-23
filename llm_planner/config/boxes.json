@@ -27,6 +27,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_002"
  },
  "box_a_003": {
@@ -41,6 +42,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_003"
  },
  "box_a_004": {
@@ -71,6 +73,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_005"
  },
  "box_a_006": {
@@ -101,6 +104,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": null
  },
  "box_a_008": {
@@ -115,6 +119,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_008"
  },
  "box_a_009": {
@@ -129,6 +134,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_009"
  },
  "box_a_010": {
@@ -159,6 +165,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_011"
  },
  "box_a_012": {
@@ -173,6 +180,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_012"
  },
  "box_a_013": {
@@ -187,6 +195,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_013"
  },
  "box_a_014": {
@@ -217,6 +226,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_015"
  },
  "box_a_016": {
@@ -231,6 +241,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_016"
  },
  "box_a_017": {
@@ -245,6 +256,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_017"
  },
  "box_a_018": {
@@ -259,6 +271,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_018"
  },
  "box_a_019": {
@@ -273,6 +286,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_019"
  },
  "box_a_020": {
@@ -287,6 +301,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_020"
  },
  "box_a_021": {
@@ -317,6 +332,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_022"
  },
  "box_a_023": {
@@ -347,6 +363,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_024"
  },
  "box_a_025": {
@@ -361,6 +378,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_025"
  },
  "box_a_026": {
@@ -391,6 +409,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_027"
  },
  "box_a_028": {
@@ -405,6 +424,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_028"
  },
  "box_a_029": {
@@ -419,6 +439,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_029"
  },
  "box_a_030": {
@@ -433,6 +454,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_030"
  },
  "box_a_031": {
@@ -447,6 +469,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_031"
  },
  "box_a_032": {
@@ -477,6 +500,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_033"
  },
  "box_a_034": {
@@ -491,6 +515,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_034"
  },
  "box_a_035": {
@@ -505,6 +530,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_035"
  },
  "box_a_036": {
@@ -519,6 +545,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_036"
  },
  "box_a_037": {
@@ -549,6 +576,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_038"
  },
  "box_a_039": {
@@ -579,6 +607,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_040"
  },
  "box_a_041": {
@@ -593,6 +622,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_041"
  },
  "box_a_042": {
@@ -639,6 +669,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": null
  },
  "box_a_045": {
@@ -653,6 +684,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": null
  },
  "box_a_046": {
@@ -667,6 +699,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": null
  },
  "box_a_047": {
@@ -681,6 +714,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": null
  },
  "box_a_048": {
@@ -711,6 +745,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_049"
  },
  "box_a_050": {
@@ -725,6 +760,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_050"
  },
  "box_a_051": {
@@ -771,6 +807,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_053"
  },
  "box_a_054": {
@@ -801,6 +838,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_055"
  },
  "box_a_056": {
@@ -815,6 +853,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_056"
  },
  "box_a_057": {
@@ -861,6 +900,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_059"
  },
  "box_a_060": {
@@ -891,6 +931,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_061"
  },
  "box_a_062": {
@@ -905,6 +946,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_062"
  },
  "box_a_063": {
@@ -935,6 +977,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_064"
  },
  "box_a_065": {
@@ -981,6 +1024,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_067"
  },
  "box_a_068": {
@@ -1027,6 +1071,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_070"
  },
  "box_a_071": {
@@ -1057,6 +1102,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_072"
  },
  "box_a_073": {
@@ -1071,6 +1117,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_073"
  },
  "box_a_074": {
@@ -1085,6 +1132,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_074"
  },
  "box_a_075": {
@@ -1099,6 +1147,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_075"
  },
  "box_a_076": {
@@ -1129,6 +1178,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_077"
  },
  "box_a_078": {
@@ -1143,6 +1193,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_078"
  },
  "box_a_079": {
@@ -1173,6 +1224,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_080"
  },
  "box_a_081": {
@@ -1187,6 +1239,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_081"
  },
  "box_a_082": {
@@ -1201,6 +1254,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_082"
  },
  "box_a_083": {
@@ -1215,6 +1269,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_083"
  },
  "box_a_084": {
@@ -1229,6 +1284,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_084"
  },
  "box_a_085": {
@@ -1243,6 +1299,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_085"
  },
  "box_a_086": {
@@ -1257,6 +1314,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_086"
  },
  "box_a_087": {
@@ -1287,6 +1345,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_088"
  },
  "box_a_089": {
@@ -1317,6 +1376,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_090"
  },
  "box_a_091": {
@@ -1331,6 +1391,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_091"
  },
  "box_a_092": {
@@ -1345,6 +1406,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_092"
  },
  "box_a_093": {
@@ -1375,6 +1437,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_094"
  },
  "box_a_095": {
@@ -1389,6 +1452,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_095"
  },
  "box_a_096": {
@@ -1419,6 +1483,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_097"
  },
  "box_a_098": {
@@ -1449,6 +1514,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_099"
  },
  "box_a_100": {
@@ -1479,6 +1545,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_101"
  },
  "box_a_102": {
@@ -1509,6 +1576,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_103"
  },
  "box_a_104": {
@@ -1523,6 +1591,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_104"
  },
  "box_a_105": {
@@ -1553,6 +1622,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_106"
  },
  "box_a_107": {
@@ -1567,6 +1637,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_107"
  },
  "box_a_108": {
@@ -1581,6 +1652,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_108"
  },
  "box_a_109": {
@@ -1595,6 +1667,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_109"
  },
  "box_a_110": {
@@ -1609,6 +1682,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_110"
  },
  "box_a_111": {
@@ -1623,6 +1697,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_111"
  },
  "box_a_112": {
@@ -1637,6 +1712,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": null
  },
  "box_a_113": {
@@ -1651,6 +1727,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_113"
  },
  "box_a_114": {
@@ -1665,6 +1742,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_114"
  },
  "box_a_115": {
@@ -1679,6 +1757,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_115"
  },
  "box_a_116": {
@@ -1693,6 +1772,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_116"
  },
  "box_a_117": {
@@ -1723,6 +1803,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_118"
  },
  "box_a_119": {
@@ -1737,6 +1818,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_119"
  },
  "box_a_120": {
@@ -1751,6 +1833,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_120"
  },
  "box_a_121": {
@@ -1765,6 +1848,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_121"
  },
  "box_a_122": {
@@ -1779,6 +1863,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_122"
  },
  "box_a_123": {
@@ -1809,6 +1894,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_124"
  },
  "box_a_125": {
@@ -1823,6 +1909,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_125"
  },
  "box_a_126": {
@@ -1837,6 +1924,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_126"
  },
  "box_a_127": {
@@ -1851,6 +1939,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_127"
  },
  "box_a_128": {
@@ -1865,6 +1954,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_128"
  },
  "box_a_129": {
@@ -1879,6 +1969,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_129"
  },
  "box_a_130": {
@@ -1909,6 +2000,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_131"
  },
  "box_a_132": {
@@ -1923,6 +2015,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_132"
  },
  "box_a_133": {
@@ -1937,6 +2030,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_133"
  },
  "box_a_134": {
@@ -1967,6 +2061,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_135"
  },
  "box_a_136": {
@@ -1981,6 +2076,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_136"
  },
  "box_a_137": {
@@ -1995,6 +2091,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_137"
  },
  "box_a_138": {
@@ -2025,6 +2122,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_139"
  },
  "box_a_140": {
@@ -2039,6 +2137,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_140"
  },
  "box_a_141": {
@@ -2053,6 +2152,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_141"
  },
  "box_a_142": {
@@ -2067,6 +2167,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_142"
  },
  "box_a_143": {
@@ -2097,6 +2198,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_144"
  },
  "box_a_145": {
@@ -2111,6 +2213,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_145"
  },
  "box_a_146": {
@@ -2125,6 +2228,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_a_146"
  },
  "box_a_147": {
@@ -2139,6 +2243,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_a_147"
  },
  "box_a_148": {
@@ -2153,6 +2258,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_a_148"
  },
  "box_a_149": {
@@ -2167,6 +2273,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_a_149"
  },
  "box_a_150": {
@@ -2181,6 +2288,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_a_150"
  },
  "box_a_151": {
@@ -2195,6 +2303,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_a_151"
  },
  "box_a_152": {
@@ -2209,6 +2318,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_a_152"
  },
  "box_a_153": {
@@ -2223,6 +2333,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_a_153"
  },
  "box_a_154": {
@@ -2237,6 +2348,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_a_154"
  },
  "box_a_155": {
@@ -2251,6 +2363,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_a_155"
  },
  "box_a_156": {
@@ -2265,6 +2378,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_a_156"
  },
  "box_a_157": {
@@ -2279,6 +2393,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_a_157"
  },
  "box_a_158": {
@@ -2293,6 +2408,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_a_158"
  },
  "box_a_159": {
@@ -2307,6 +2423,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_a_159"
  },
  "box_a_160": {
@@ -2321,6 +2438,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_a_160"
  },
  "box_a_161": {
@@ -2335,6 +2453,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_a_161"
  },
  "box_a_162": {
@@ -2349,6 +2468,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_a_162"
  },
  "box_a_163": {
@@ -2363,6 +2483,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_a_163"
  },
  "box_a_164": {
@@ -2377,6 +2498,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_a_164"
  },
  "box_b_001": {
@@ -2391,6 +2513,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_001"
  },
  "box_b_002": {
@@ -2405,6 +2528,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_002"
  },
  "box_b_003": {
@@ -2419,6 +2543,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_003"
  },
  "box_b_004": {
@@ -2433,6 +2558,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_004"
  },
  "box_b_005": {
@@ -2447,6 +2573,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_005"
  },
  "box_b_006": {
@@ -2461,6 +2588,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_006"
  },
  "box_b_007": {
@@ -2475,6 +2603,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": null
  },
  "box_b_008": {
@@ -2489,6 +2618,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_008"
  },
  "box_b_009": {
@@ -2503,6 +2633,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_009"
  },
  "box_b_010": {
@@ -2517,6 +2648,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_010"
  },
  "box_b_011": {
@@ -2531,6 +2663,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_011"
  },
  "box_b_012": {
@@ -2545,6 +2678,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_012"
  },
  "box_b_013": {
@@ -2559,6 +2693,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_013"
  },
  "box_b_014": {
@@ -2573,6 +2708,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_014"
  },
  "box_b_015": {
@@ -2587,6 +2723,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_015"
  },
  "box_b_016": {
@@ -2601,6 +2738,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_016"
  },
  "box_b_017": {
@@ -2615,6 +2753,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_017"
  },
  "box_b_018": {
@@ -2629,6 +2768,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_018"
  },
  "box_b_019": {
@@ -2643,6 +2783,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_019"
  },
  "box_b_020": {
@@ -2657,6 +2798,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_020"
  },
  "box_b_021": {
@@ -2671,6 +2813,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_021"
  },
  "box_b_022": {
@@ -2685,6 +2828,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_022"
  },
  "box_b_023": {
@@ -2699,6 +2843,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_023"
  },
  "box_b_024": {
@@ -2713,6 +2858,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_024"
  },
  "box_b_025": {
@@ -2727,6 +2873,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_025"
  },
  "box_b_026": {
@@ -2741,6 +2888,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_026"
  },
  "box_b_027": {
@@ -2755,6 +2903,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_027"
  },
  "box_b_028": {
@@ -2769,6 +2918,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_028"
  },
  "box_b_029": {
@@ -2783,6 +2933,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_029"
  },
  "box_b_030": {
@@ -2797,6 +2948,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_030"
  },
  "box_b_031": {
@@ -2811,6 +2963,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_031"
  },
  "box_b_032": {
@@ -2825,6 +2978,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_032"
  },
  "box_b_033": {
@@ -2839,6 +2993,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_033"
  },
  "box_b_034": {
@@ -2853,6 +3008,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_034"
  },
  "box_b_035": {
@@ -2867,6 +3023,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_035"
  },
  "box_b_036": {
@@ -2881,6 +3038,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_036"
  },
  "box_b_037": {
@@ -2895,6 +3053,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_037"
  },
  "box_b_038": {
@@ -2909,6 +3068,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_038"
  },
  "box_b_039": {
@@ -2923,6 +3083,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_039"
  },
  "box_b_040": {
@@ -2937,6 +3098,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_040"
  },
  "box_b_041": {
@@ -2951,6 +3113,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_041"
  },
  "box_b_042": {
@@ -2965,6 +3128,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_042"
  },
  "box_b_043": {
@@ -2979,6 +3143,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": null
  },
  "box_b_044": {
@@ -2993,6 +3158,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": null
  },
  "box_b_045": {
@@ -3007,6 +3173,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": null
  },
  "box_b_046": {
@@ -3021,6 +3188,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": null
  },
  "box_b_047": {
@@ -3035,6 +3203,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_047"
  },
  "box_b_048": {
@@ -3049,6 +3218,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": null
  },
  "box_b_049": {
@@ -3063,6 +3233,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_049"
  },
  "box_b_050": {
@@ -3077,6 +3248,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_050"
  },
  "box_b_051": {
@@ -3091,6 +3263,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_051"
  },
  "box_b_052": {
@@ -3105,6 +3278,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_052"
  },
  "box_b_053": {
@@ -3119,6 +3293,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_053"
  },
  "box_b_054": {
@@ -3133,6 +3308,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_054"
  },
  "box_b_055": {
@@ -3147,6 +3323,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_055"
  },
  "box_b_056": {
@@ -3161,6 +3338,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_056"
  },
  "box_b_057": {
@@ -3175,6 +3353,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_057"
  },
  "box_b_058": {
@@ -3189,6 +3368,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_058"
  },
  "box_b_059": {
@@ -3203,6 +3383,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_059"
  },
  "box_b_060": {
@@ -3217,6 +3398,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_060"
  },
  "box_b_061": {
@@ -3231,6 +3413,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_061"
  },
  "box_b_062": {
@@ -3245,6 +3428,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_062"
  },
  "box_b_063": {
@@ -3259,6 +3443,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_063"
  },
  "box_b_064": {
@@ -3273,6 +3458,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_064"
  },
  "box_b_065": {
@@ -3287,6 +3473,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_065"
  },
  "box_b_066": {
@@ -3301,6 +3488,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_066"
  },
  "box_b_067": {
@@ -3315,6 +3503,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_067"
  },
  "box_b_068": {
@@ -3329,6 +3518,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_068"
  },
  "box_b_069": {
@@ -3343,6 +3533,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_069"
  },
  "box_b_070": {
@@ -3357,6 +3548,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_070"
  },
  "box_b_071": {
@@ -3371,6 +3563,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_071"
  },
  "box_b_072": {
@@ -3385,6 +3578,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_072"
  },
  "box_b_073": {
@@ -3399,6 +3593,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_073"
  },
  "box_b_074": {
@@ -3413,6 +3608,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_074"
  },
  "box_b_075": {
@@ -3427,6 +3623,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_075"
  },
  "box_b_076": {
@@ -3441,6 +3638,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_076"
  },
  "box_b_077": {
@@ -3455,6 +3653,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_077"
  },
  "box_b_078": {
@@ -3469,6 +3668,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_078"
  },
  "box_b_079": {
@@ -3483,6 +3683,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_079"
  },
  "box_b_080": {
@@ -3497,6 +3698,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_080"
  },
  "box_b_081": {
@@ -3511,6 +3713,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_081"
  },
  "box_b_082": {
@@ -3525,6 +3728,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_082"
  },
  "box_b_083": {
@@ -3539,6 +3743,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_083"
  },
  "box_b_084": {
@@ -3553,6 +3758,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_084"
  },
  "box_b_085": {
@@ -3567,6 +3773,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_085"
  },
  "box_b_086": {
@@ -3581,6 +3788,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_086"
  },
  "box_b_087": {
@@ -3595,6 +3803,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_087"
  },
  "box_b_088": {
@@ -3609,6 +3818,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_088"
  },
  "box_b_089": {
@@ -3623,6 +3833,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_089"
  },
  "box_b_090": {
@@ -3637,6 +3848,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_090"
  },
  "box_b_091": {
@@ -3651,6 +3863,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_091"
  },
  "box_b_092": {
@@ -3665,6 +3878,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_092"
  },
  "box_b_093": {
@@ -3679,6 +3893,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_093"
  },
  "box_b_094": {
@@ -3693,6 +3908,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_094"
  },
  "box_b_095": {
@@ -3707,6 +3923,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_095"
  },
  "box_b_096": {
@@ -3721,6 +3938,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_096"
  },
  "box_b_097": {
@@ -3735,6 +3953,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_097"
  },
  "box_b_098": {
@@ -3749,6 +3968,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_098"
  },
  "box_b_099": {
@@ -3763,6 +3983,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_099"
  },
  "box_b_100": {
@@ -3777,6 +3998,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_100"
  },
  "box_b_101": {
@@ -3791,6 +4013,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_101"
  },
  "box_b_102": {
@@ -3805,6 +4028,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_102"
  },
  "box_b_103": {
@@ -3819,6 +4043,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_103"
  },
  "box_b_104": {
@@ -3833,6 +4058,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_104"
  },
  "box_b_105": {
@@ -3847,6 +4073,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_105"
  },
  "box_b_106": {
@@ -3861,6 +4088,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_106"
  },
  "box_b_107": {
@@ -3875,6 +4103,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_107"
  },
  "box_b_108": {
@@ -3889,6 +4118,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_108"
  },
  "box_b_109": {
@@ -3903,6 +4133,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_109"
  },
  "box_b_110": {
@@ -3917,6 +4148,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_110"
  },
  "box_b_111": {
@@ -3931,6 +4163,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_111"
  },
  "box_b_112": {
@@ -3945,6 +4178,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_112"
  },
  "box_b_113": {
@@ -3959,6 +4193,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_113"
  },
  "box_b_114": {
@@ -3973,6 +4208,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_114"
  },
  "box_b_115": {
@@ -3987,6 +4223,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_115"
  },
  "box_b_116": {
@@ -4001,6 +4238,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_116"
  },
  "box_b_117": {
@@ -4015,6 +4253,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_117"
  },
  "box_b_118": {
@@ -4029,6 +4268,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_118"
  },
  "box_b_119": {
@@ -4043,6 +4283,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_119"
  },
  "box_b_120": {
@@ -4057,6 +4298,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_120"
  },
  "box_b_121": {
@@ -4071,6 +4313,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": null
  },
  "box_b_122": {
@@ -4085,6 +4328,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_122"
  },
  "box_b_123": {
@@ -4099,6 +4343,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_123"
  },
  "box_b_124": {
@@ -4113,6 +4358,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_124"
  },
  "box_b_125": {
@@ -4127,6 +4373,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_125"
  },
  "box_b_126": {
@@ -4141,6 +4388,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_126"
  },
  "box_b_127": {
@@ -4155,6 +4403,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_127"
  },
  "box_b_128": {
@@ -4169,6 +4418,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_128"
  },
  "box_b_129": {
@@ -4183,6 +4433,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_129"
  },
  "box_b_130": {
@@ -4197,6 +4448,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_130"
  },
  "box_b_131": {
@@ -4211,6 +4463,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_131"
  },
  "box_b_132": {
@@ -4225,6 +4478,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_132"
  },
  "box_b_133": {
@@ -4239,6 +4493,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_133"
  },
  "box_b_134": {
@@ -4253,6 +4508,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_134"
  },
  "box_b_135": {
@@ -4267,6 +4523,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_135"
  },
  "box_b_136": {
@@ -4281,6 +4538,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_136"
  },
  "box_b_137": {
@@ -4295,6 +4553,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_137"
  },
  "box_b_138": {
@@ -4309,6 +4568,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_138"
  },
  "box_b_139": {
@@ -4323,6 +4583,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_139"
  },
  "box_b_140": {
@@ -4337,6 +4598,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_140"
  },
  "box_b_141": {
@@ -4351,6 +4613,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_141"
  },
  "box_b_142": {
@@ -4365,6 +4628,7 @@
   "z_bottom_m": 1.452,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_142"
  },
  "box_b_143": {
@@ -4379,6 +4643,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_143"
  },
  "box_b_144": {
@@ -4393,6 +4658,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_144"
  },
  "box_b_145": {
@@ -4407,6 +4673,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_145"
  },
  "box_b_146": {
@@ -4421,6 +4688,7 @@
   "z_bottom_m": 0.552,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_146"
  },
  "box_b_147": {
@@ -4435,6 +4703,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_147"
  },
  "box_b_148": {
@@ -4449,6 +4718,7 @@
   "z_bottom_m": 1.002,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_148"
  },
  "box_b_149": {
@@ -4463,6 +4733,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_149"
  },
  "box_b_150": {
@@ -4477,6 +4748,7 @@
   "z_bottom_m": 1.902,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_b_150"
  },
  "box_b_151": {
@@ -4491,6 +4763,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_b_151"
  },
  "box_b_152": {
@@ -4505,6 +4778,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_b_152"
  },
  "box_b_153": {
@@ -4519,6 +4793,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_b_153"
  },
  "box_b_154": {
@@ -4533,6 +4808,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_b_154"
  },
  "box_b_155": {
@@ -4547,6 +4823,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_b_155"
  },
  "box_b_156": {
@@ -4561,6 +4838,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_b_156"
  },
  "box_b_157": {
@@ -4575,6 +4853,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_b_157"
  },
  "box_b_158": {
@@ -4589,6 +4868,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_b_158"
  },
  "box_b_159": {
@@ -4603,6 +4883,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_b_159"
  },
  "box_b_160": {
@@ -4617,6 +4898,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_b_160"
  },
  "box_b_161": {
@@ -4631,6 +4913,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_b_161"
  },
  "box_b_162": {
@@ -4645,6 +4928,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_b_162"
  },
  "box_b_163": {
@@ -4659,6 +4943,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_b_163"
  },
  "box_b_164": {
@@ -4673,6 +4958,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_b_164"
  },
  "box_b_165": {
@@ -4687,6 +4973,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_b_165"
  },
  "box_b_166": {
@@ -4701,6 +4988,7 @@
   "z_bottom_m": 0.329,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_b_166"
  },
  "box_c_001": {
@@ -4715,6 +5003,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_001"
  },
  "box_c_002": {
@@ -4729,6 +5018,7 @@
   "z_bottom_m": 1.262,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_002"
  },
  "box_c_003": {
@@ -4743,6 +5033,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_003"
  },
  "box_c_004": {
@@ -4757,6 +5048,7 @@
   "z_bottom_m": 0.102,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_004"
  },
  "box_c_005": {
@@ -4771,6 +5063,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_005"
  },
  "box_c_006": {
@@ -4785,6 +5078,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_006"
  },
  "box_c_007": {
@@ -4799,6 +5093,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_007"
  },
  "box_c_008": {
@@ -4813,6 +5108,7 @@
   "z_bottom_m": 0.102,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_008"
  },
  "box_c_009": {
@@ -4827,6 +5123,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_009"
  },
  "box_c_010": {
@@ -4841,6 +5138,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_010"
  },
  "box_c_011": {
@@ -4855,6 +5153,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_011"
  },
  "box_c_012": {
@@ -4869,6 +5168,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_012"
  },
  "box_c_013": {
@@ -4883,6 +5183,7 @@
   "z_bottom_m": 1.262,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_013"
  },
  "box_c_014": {
@@ -4897,6 +5198,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_014"
  },
  "box_c_015": {
@@ -4911,6 +5213,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_015"
  },
  "box_c_016": {
@@ -4925,6 +5228,7 @@
   "z_bottom_m": 1.262,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_016"
  },
  "box_c_017": {
@@ -4939,6 +5243,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_017"
  },
  "box_c_018": {
@@ -4953,6 +5258,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_018"
  },
  "box_c_019": {
@@ -4967,6 +5273,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_019"
  },
  "box_c_020": {
@@ -4981,6 +5288,7 @@
   "z_bottom_m": 0.102,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_020"
  },
  "box_c_021": {
@@ -4995,6 +5303,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_021"
  },
  "box_c_022": {
@@ -5009,6 +5318,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_022"
  },
  "box_c_023": {
@@ -5023,6 +5333,7 @@
   "z_bottom_m": 0.102,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_023"
  },
  "box_c_024": {
@@ -5037,6 +5348,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_024"
  },
  "box_c_025": {
@@ -5051,6 +5363,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_025"
  },
  "box_c_026": {
@@ -5065,6 +5378,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_026"
  },
  "box_c_027": {
@@ -5079,6 +5393,7 @@
   "z_bottom_m": 1.262,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_027"
  },
  "box_c_028": {
@@ -5093,6 +5408,7 @@
   "z_bottom_m": 0.102,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_028"
  },
  "box_c_029": {
@@ -5107,6 +5423,7 @@
   "z_bottom_m": 0.102,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_029"
  },
  "box_c_030": {
@@ -5121,6 +5438,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_030"
  },
  "box_c_031": {
@@ -5135,6 +5453,7 @@
   "z_bottom_m": 0.102,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_031"
  },
  "box_c_032": {
@@ -5149,6 +5468,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_032"
  },
  "box_c_033": {
@@ -5163,6 +5483,7 @@
   "z_bottom_m": 0.102,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_033"
  },
  "box_c_034": {
@@ -5177,6 +5498,7 @@
   "z_bottom_m": 1.262,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_034"
  },
  "box_c_035": {
@@ -5191,6 +5513,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_035"
  },
  "box_c_036": {
@@ -5205,6 +5528,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_036"
  },
  "box_c_037": {
@@ -5219,6 +5543,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_037"
  },
  "box_c_038": {
@@ -5233,6 +5558,7 @@
   "z_bottom_m": 0.102,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_038"
  },
  "box_c_039": {
@@ -5247,6 +5573,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_039"
  },
  "box_c_040": {
@@ -5261,6 +5588,7 @@
   "z_bottom_m": 1.262,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_040"
  },
  "box_c_041": {
@@ -5275,6 +5603,7 @@
   "z_bottom_m": 0.102,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_041"
  },
  "box_c_042": {
@@ -5289,6 +5618,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_042"
  },
  "box_c_043": {
@@ -5303,6 +5633,7 @@
   "z_bottom_m": 1.262,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_043"
  },
  "box_c_044": {
@@ -5317,6 +5648,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_044"
  },
  "box_c_045": {
@@ -5331,6 +5663,7 @@
   "z_bottom_m": 1.262,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_045"
  },
  "box_c_046": {
@@ -5345,6 +5678,7 @@
   "z_bottom_m": 0.102,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_046"
  },
  "box_c_047": {
@@ -5359,6 +5693,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_047"
  },
  "box_c_048": {
@@ -5373,6 +5708,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_048"
  },
  "box_c_049": {
@@ -5387,6 +5723,7 @@
   "z_bottom_m": 1.262,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_049"
  },
  "box_c_050": {
@@ -5401,6 +5738,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_050"
  },
  "box_c_051": {
@@ -5415,6 +5753,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_051"
  },
  "box_c_052": {
@@ -5429,6 +5768,7 @@
   "z_bottom_m": 1.262,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_052"
  },
  "box_c_053": {
@@ -5443,6 +5783,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_053"
  },
  "box_c_054": {
@@ -5457,6 +5798,7 @@
   "z_bottom_m": 1.262,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_054"
  },
  "box_c_055": {
@@ -5471,6 +5813,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_055"
  },
  "box_c_056": {
@@ -5485,6 +5828,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_056"
  },
  "box_c_057": {
@@ -5499,6 +5843,7 @@
   "z_bottom_m": 1.262,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_057"
  },
  "box_c_058": {
@@ -5513,6 +5858,7 @@
   "z_bottom_m": 0.102,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_058"
  },
  "box_c_059": {
@@ -5527,6 +5873,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_059"
  },
  "box_c_060": {
@@ -5541,6 +5888,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_060"
  },
  "box_c_061": {
@@ -5555,6 +5903,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_061"
  },
  "box_c_062": {
@@ -5569,6 +5918,7 @@
   "z_bottom_m": 1.262,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_062"
  },
  "box_c_063": {
@@ -5583,6 +5933,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_063"
  },
  "box_c_064": {
@@ -5597,6 +5948,7 @@
   "z_bottom_m": 0.102,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_064"
  },
  "box_c_065": {
@@ -5611,6 +5963,7 @@
   "z_bottom_m": 1.262,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_065"
  },
  "box_c_066": {
@@ -5625,6 +5978,7 @@
   "z_bottom_m": 0.102,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_066"
  },
  "box_c_067": {
@@ -5639,6 +5993,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_067"
  },
  "box_c_068": {
@@ -5653,6 +6008,7 @@
   "z_bottom_m": 1.262,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_068"
  },
  "box_c_069": {
@@ -5667,6 +6023,7 @@
   "z_bottom_m": 1.262,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_069"
  },
  "box_c_070": {
@@ -5681,6 +6038,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_070"
  },
  "box_c_071": {
@@ -5695,6 +6053,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_071"
  },
  "box_c_072": {
@@ -5709,6 +6068,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_072"
  },
  "box_c_073": {
@@ -5723,6 +6083,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_073"
  },
  "box_c_074": {
@@ -5737,6 +6098,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_074"
  },
  "box_c_075": {
@@ -5751,6 +6113,7 @@
   "z_bottom_m": 0.102,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_075"
  },
  "box_c_076": {
@@ -5765,6 +6128,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_076"
  },
  "box_c_077": {
@@ -5779,6 +6143,7 @@
   "z_bottom_m": 1.262,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_077"
  },
  "box_c_078": {
@@ -5793,6 +6158,7 @@
   "z_bottom_m": 1.262,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_078"
  },
  "box_c_079": {
@@ -5807,6 +6173,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_079"
  },
  "box_c_080": {
@@ -5821,6 +6188,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_080"
  },
  "box_c_081": {
@@ -5835,6 +6203,7 @@
   "z_bottom_m": 0.102,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_081"
  },
  "box_c_082": {
@@ -5849,6 +6218,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_082"
  },
  "box_c_083": {
@@ -5863,6 +6233,7 @@
   "z_bottom_m": 0.102,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_083"
  },
  "box_c_084": {
@@ -5877,6 +6248,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_084"
  },
  "box_c_085": {
@@ -5891,6 +6263,7 @@
   "z_bottom_m": 1.262,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_085"
  },
  "box_c_086": {
@@ -5919,6 +6292,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_087"
  },
  "box_c_088": {
@@ -5933,6 +6307,7 @@
   "z_bottom_m": 1.262,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_088"
  },
  "box_c_089": {
@@ -5947,6 +6322,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_089"
  },
  "box_c_090": {
@@ -5961,6 +6337,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_090"
  },
  "box_c_091": {
@@ -5975,6 +6352,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_091"
  },
  "box_c_092": {
@@ -5989,6 +6367,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_092"
  },
  "box_c_093": {
@@ -6003,6 +6382,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_093"
  },
  "box_c_094": {
@@ -6017,6 +6397,7 @@
   "z_bottom_m": 1.262,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_094"
  },
  "box_c_095": {
@@ -6031,6 +6412,7 @@
   "z_bottom_m": 0.102,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_095"
  },
  "box_c_096": {
@@ -6045,6 +6427,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_096"
  },
  "box_c_097": {
@@ -6059,6 +6442,7 @@
   "z_bottom_m": 1.262,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_097"
  },
  "box_c_098": {
@@ -6073,6 +6457,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_098"
  },
  "box_c_099": {
@@ -6087,6 +6472,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_099"
  },
  "box_c_100": {
@@ -6101,6 +6487,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_100"
  },
  "box_c_101": {
@@ -6115,6 +6502,7 @@
   "z_bottom_m": 1.262,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_101"
  },
  "box_c_102": {
@@ -6129,6 +6517,7 @@
   "z_bottom_m": 1.262,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_102"
  },
  "box_c_103": {
@@ -6143,6 +6532,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_103"
  },
  "box_c_104": {
@@ -6171,6 +6561,7 @@
   "z_bottom_m": 1.262,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_105"
  },
  "box_c_106": {
@@ -6185,6 +6576,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_c_106"
  },
  "box_c_107": {
@@ -6199,6 +6591,7 @@
   "z_bottom_m": 0.329,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_c_107"
  },
  "box_c_108": {
@@ -6213,6 +6606,7 @@
   "z_bottom_m": 0.329,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_c_108"
  },
  "box_c_109": {
@@ -6227,6 +6621,7 @@
   "z_bottom_m": 0.329,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_c_109"
  },
  "box_c_110": {
@@ -6241,6 +6636,7 @@
   "z_bottom_m": 0.329,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_c_110"
  },
  "box_c_111": {
@@ -6255,6 +6651,7 @@
   "z_bottom_m": 0.329,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_c_111"
  },
  "box_c_112": {
@@ -6269,6 +6666,7 @@
   "z_bottom_m": 0.329,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_c_112"
  },
  "box_c_113": {
@@ -6283,6 +6681,7 @@
   "z_bottom_m": 0.329,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_c_113"
  },
  "box_c_114": {
@@ -6297,6 +6696,7 @@
   "z_bottom_m": 0.329,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_c_114"
  },
  "box_d_001": {
@@ -6311,6 +6711,7 @@
   "z_bottom_m": 0.682,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_001"
  },
  "box_d_002": {
@@ -6325,6 +6726,7 @@
   "z_bottom_m": 0.102,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_002"
  },
  "box_d_003": {
@@ -6339,6 +6741,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_003"
  },
  "box_d_004": {
@@ -6353,6 +6756,7 @@
   "z_bottom_m": 1.262,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_004"
  },
  "box_d_005": {
@@ -6367,6 +6771,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_005"
  },
  "box_d_006": {
@@ -6397,6 +6802,7 @@
   "z_bottom_m": 1.262,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_007"
  },
  "box_d_008": {
@@ -6411,6 +6817,7 @@
   "z_bottom_m": 0.102,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_008"
  },
  "box_d_009": {
@@ -6425,6 +6832,7 @@
   "z_bottom_m": 1.262,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_009"
  },
  "box_d_010": {
@@ -6439,6 +6847,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_010"
  },
  "box_d_011": {
@@ -6453,6 +6862,7 @@
   "z_bottom_m": 0.682,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_011"
  },
  "box_d_012": {
@@ -6467,6 +6877,7 @@
   "z_bottom_m": 0.682,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_012"
  },
  "box_d_013": {
@@ -6481,6 +6892,7 @@
   "z_bottom_m": 1.842,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_013"
  },
  "box_d_014": {
@@ -6495,6 +6907,7 @@
   "z_bottom_m": 0.682,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_014"
  },
  "box_d_015": {
@@ -6509,6 +6922,7 @@
   "z_bottom_m": 1.262,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_015"
  },
  "box_d_016": {
@@ -6523,6 +6937,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_016"
  },
  "box_d_017": {
@@ -6553,6 +6968,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_018"
  },
  "box_d_019": {
@@ -6567,6 +6983,7 @@
   "z_bottom_m": 1.262,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_019"
  },
  "box_d_020": {
@@ -6581,6 +6998,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_020"
  },
  "box_d_021": {
@@ -6595,6 +7013,7 @@
   "z_bottom_m": 0.682,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_021"
  },
  "box_d_022": {
@@ -6609,6 +7028,7 @@
   "z_bottom_m": 1.262,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_022"
  },
  "box_d_023": {
@@ -6623,6 +7043,7 @@
   "z_bottom_m": 1.262,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_023"
  },
  "box_d_024": {
@@ -6637,6 +7058,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_024"
  },
  "box_d_025": {
@@ -6651,6 +7073,7 @@
   "z_bottom_m": 0.682,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_025"
  },
  "box_d_026": {
@@ -6665,6 +7088,7 @@
   "z_bottom_m": 1.262,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_026"
  },
  "box_d_027": {
@@ -6679,6 +7103,7 @@
   "z_bottom_m": 0.102,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_027"
  },
  "box_d_028": {
@@ -6693,6 +7118,7 @@
   "z_bottom_m": 0.682,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_028"
  },
  "box_d_029": {
@@ -6707,6 +7133,7 @@
   "z_bottom_m": 1.262,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_029"
  },
  "box_d_030": {
@@ -6721,6 +7148,7 @@
   "z_bottom_m": 1.842,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_030"
  },
  "box_d_031": {
@@ -6735,6 +7163,7 @@
   "z_bottom_m": 1.262,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_031"
  },
  "box_d_032": {
@@ -6749,6 +7178,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_032"
  },
  "box_d_033": {
@@ -6779,6 +7209,7 @@
   "z_bottom_m": 1.262,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_034"
  },
  "box_d_035": {
@@ -6793,6 +7224,7 @@
   "z_bottom_m": 1.262,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_035"
  },
  "box_d_036": {
@@ -6807,6 +7239,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_036"
  },
  "box_d_037": {
@@ -6821,6 +7254,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_037"
  },
  "box_d_038": {
@@ -6851,6 +7285,7 @@
   "z_bottom_m": 1.842,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_039"
  },
  "box_d_040": {
@@ -6865,6 +7300,7 @@
   "z_bottom_m": 1.842,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_040"
  },
  "box_d_041": {
@@ -6879,6 +7315,7 @@
   "z_bottom_m": 1.262,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_041"
  },
  "box_d_042": {
@@ -6893,6 +7330,7 @@
   "z_bottom_m": 1.842,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_042"
  },
  "box_d_043": {
@@ -6907,6 +7345,7 @@
   "z_bottom_m": 0.682,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_043"
  },
  "box_d_044": {
@@ -6921,6 +7360,7 @@
   "z_bottom_m": 1.262,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_044"
  },
  "box_d_045": {
@@ -6935,6 +7375,7 @@
   "z_bottom_m": 1.842,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_045"
  },
  "box_d_046": {
@@ -6949,6 +7390,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_046"
  },
  "box_d_047": {
@@ -6963,6 +7405,7 @@
   "z_bottom_m": 1.842,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_047"
  },
  "box_d_048": {
@@ -6977,6 +7420,7 @@
   "z_bottom_m": 1.842,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_048"
  },
  "box_d_049": {
@@ -6991,6 +7435,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_049"
  },
  "box_d_050": {
@@ -7005,6 +7450,7 @@
   "z_bottom_m": 1.842,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_050"
  },
  "box_d_051": {
@@ -7019,6 +7465,7 @@
   "z_bottom_m": 0.102,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_051"
  },
  "box_d_052": {
@@ -7033,6 +7480,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_052"
  },
  "box_d_053": {
@@ -7047,6 +7495,7 @@
   "z_bottom_m": 1.842,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_053"
  },
  "box_d_054": {
@@ -7061,6 +7510,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_054"
  },
  "box_d_055": {
@@ -7075,6 +7525,7 @@
   "z_bottom_m": 1.262,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_055"
  },
  "box_d_056": {
@@ -7089,6 +7540,7 @@
   "z_bottom_m": 0.682,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_056"
  },
  "box_d_057": {
@@ -7103,6 +7555,7 @@
   "z_bottom_m": 1.262,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_057"
  },
  "box_d_058": {
@@ -7117,6 +7570,7 @@
   "z_bottom_m": 1.262,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_058"
  },
  "box_d_059": {
@@ -7131,6 +7585,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_059"
  },
  "box_d_060": {
@@ -7145,6 +7600,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_060"
  },
  "box_d_061": {
@@ -7159,6 +7615,7 @@
   "z_bottom_m": 0.682,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_061"
  },
  "box_d_062": {
@@ -7173,6 +7630,7 @@
   "z_bottom_m": 0.102,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_062"
  },
  "box_d_063": {
@@ -7187,6 +7645,7 @@
   "z_bottom_m": 1.262,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_063"
  },
  "box_d_064": {
@@ -7201,6 +7660,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_064"
  },
  "box_d_065": {
@@ -7215,6 +7675,7 @@
   "z_bottom_m": 1.842,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_065"
  },
  "box_d_066": {
@@ -7229,6 +7690,7 @@
   "z_bottom_m": 1.262,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_066"
  },
  "box_d_067": {
@@ -7243,6 +7705,7 @@
   "z_bottom_m": 1.262,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_067"
  },
  "box_d_068": {
@@ -7257,6 +7720,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_068"
  },
  "box_d_069": {
@@ -7271,6 +7735,7 @@
   "z_bottom_m": 0.682,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_069"
  },
  "box_d_070": {
@@ -7285,6 +7750,7 @@
   "z_bottom_m": 0.102,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_070"
  },
  "box_d_071": {
@@ -7299,6 +7765,7 @@
   "z_bottom_m": 1.262,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_071"
  },
  "box_d_072": {
@@ -7313,6 +7780,7 @@
   "z_bottom_m": 1.262,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_072"
  },
  "box_d_073": {
@@ -7327,6 +7795,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_073"
  },
  "box_d_074": {
@@ -7341,6 +7810,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_074"
  },
  "box_d_075": {
@@ -7355,6 +7825,7 @@
   "z_bottom_m": 0.682,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_075"
  },
  "box_d_076": {
@@ -7369,6 +7840,7 @@
   "z_bottom_m": 1.262,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_076"
  },
  "box_d_077": {
@@ -7383,6 +7855,7 @@
   "z_bottom_m": 0.102,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_077"
  },
  "box_d_078": {
@@ -7397,6 +7870,7 @@
   "z_bottom_m": 0.682,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_078"
  },
  "box_d_079": {
@@ -7411,6 +7885,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_079"
  },
  "box_d_080": {
@@ -7425,6 +7900,7 @@
   "z_bottom_m": 0.682,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_080"
  },
  "box_d_081": {
@@ -7439,6 +7915,7 @@
   "z_bottom_m": 1.262,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_081"
  },
  "box_d_082": {
@@ -7453,6 +7930,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_082"
  },
  "box_d_083": {
@@ -7467,6 +7945,7 @@
   "z_bottom_m": 1.262,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_083"
  },
  "box_d_084": {
@@ -7481,6 +7960,7 @@
   "z_bottom_m": 1.842,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_084"
  },
  "box_d_085": {
@@ -7495,6 +7975,7 @@
   "z_bottom_m": 0.682,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_085"
  },
  "box_d_086": {
@@ -7509,6 +7990,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_086"
  },
  "box_d_087": {
@@ -7523,6 +8005,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_087"
  },
  "box_d_088": {
@@ -7537,6 +8020,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_088"
  },
  "box_d_089": {
@@ -7551,6 +8035,7 @@
   "z_bottom_m": 0.682,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_089"
  },
  "box_d_090": {
@@ -7565,6 +8050,7 @@
   "z_bottom_m": 0.682,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_090"
  },
  "box_d_091": {
@@ -7579,6 +8065,7 @@
   "z_bottom_m": 1.262,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_091"
  },
  "box_d_092": {
@@ -7593,6 +8080,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_092"
  },
  "box_d_093": {
@@ -7607,6 +8095,7 @@
   "z_bottom_m": 1.262,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_093"
  },
  "box_d_094": {
@@ -7621,6 +8110,7 @@
   "z_bottom_m": 1.262,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_094"
  },
  "box_d_095": {
@@ -7635,6 +8125,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_095"
  },
  "box_d_096": {
@@ -7649,6 +8140,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_096"
  },
  "box_d_097": {
@@ -7663,6 +8155,7 @@
   "z_bottom_m": 0.682,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_097"
  },
  "box_d_098": {
@@ -7677,6 +8170,7 @@
   "z_bottom_m": 0.682,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_098"
  },
  "box_d_099": {
@@ -7691,6 +8185,7 @@
   "z_bottom_m": 0.682,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_099"
  },
  "box_d_100": {
@@ -7705,6 +8200,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_100"
  },
  "box_d_101": {
@@ -7719,6 +8215,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": null
  },
  "box_d_102": {
@@ -7733,6 +8230,7 @@
   "z_bottom_m": 1.262,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_102"
  },
  "box_d_103": {
@@ -7747,6 +8245,7 @@
   "z_bottom_m": 0.102,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_103"
  },
  "box_d_104": {
@@ -7761,6 +8260,7 @@
   "z_bottom_m": 1.842,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_104"
  },
  "box_d_105": {
@@ -7775,6 +8275,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_105"
  },
  "box_d_106": {
@@ -7789,6 +8290,7 @@
   "z_bottom_m": 1.842,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_106"
  },
  "box_d_107": {
@@ -7803,6 +8305,7 @@
   "z_bottom_m": 0.102,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_107"
  },
  "box_d_108": {
@@ -7817,6 +8320,7 @@
   "z_bottom_m": 1.262,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_108"
  },
  "box_d_109": {
@@ -7831,6 +8335,7 @@
   "z_bottom_m": 1.842,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_109"
  },
  "box_d_110": {
@@ -7845,6 +8350,7 @@
   "z_bottom_m": 1.842,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_110"
  },
  "box_d_111": {
@@ -7859,6 +8365,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_111"
  },
  "box_d_112": {
@@ -7873,6 +8380,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_112"
  },
  "box_d_113": {
@@ -7887,6 +8395,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_113"
  },
  "box_d_114": {
@@ -7917,6 +8426,7 @@
   "z_bottom_m": 1.262,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_115"
  },
  "box_d_116": {
@@ -7931,6 +8441,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_116"
  },
  "box_d_117": {
@@ -7945,6 +8456,7 @@
   "z_bottom_m": 0.682,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_117"
  },
  "box_d_118": {
@@ -7959,6 +8471,7 @@
   "z_bottom_m": 1.262,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_118"
  },
  "box_d_119": {
@@ -7973,6 +8486,7 @@
   "z_bottom_m": 1.842,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_119"
  },
  "box_d_120": {
@@ -7987,6 +8501,7 @@
   "z_bottom_m": 0.682,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_120"
  },
  "box_d_121": {
@@ -8001,6 +8516,7 @@
   "z_bottom_m": 0.682,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_121"
  },
  "box_d_122": {
@@ -8015,6 +8531,7 @@
   "z_bottom_m": 1.842,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_122"
  },
  "box_d_123": {
@@ -8029,6 +8546,7 @@
   "z_bottom_m": 1.842,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_123"
  },
  "box_d_124": {
@@ -8043,6 +8561,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_124"
  },
  "box_d_125": {
@@ -8057,6 +8576,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_125"
  },
  "box_d_126": {
@@ -8071,6 +8591,7 @@
   "z_bottom_m": 0.682,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_126"
  },
  "box_d_127": {
@@ -8085,6 +8606,7 @@
   "z_bottom_m": 1.842,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_127"
  },
  "box_d_128": {
@@ -8099,6 +8621,7 @@
   "z_bottom_m": 0.102,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_128"
  },
  "box_d_129": {
@@ -8129,6 +8652,7 @@
   "z_bottom_m": 0.682,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_130"
  },
  "box_d_131": {
@@ -8143,6 +8667,7 @@
   "z_bottom_m": 0.682,
   "tall": false,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "shelf_box_d_131"
  }
 }

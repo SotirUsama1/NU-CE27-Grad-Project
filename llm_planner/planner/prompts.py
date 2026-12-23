@@ -299,6 +299,8 @@ def describe_items(items: dict[str, dict], places: dict[str, dict] | None = None
         facts = [f"{it['mass_kg']:g} kg", f'{size} m']
         if it.get('tall'):
             facts.append('TALL box')
+        if it.get('fixed'):
+            facts.append('FIXED in place: no robot can pick it')
         pick_at = None
         if it.get('on'):
             facts.append(f"held by {it['on']}")

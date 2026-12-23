@@ -153,3 +153,25 @@ def test_conveyor_fallback_is_not_a_delivery():
     assert ev.kind == 'item_problem' and 'CONVEYOR_FALLBACK' in ev.text
     assert out.item_at['box_a_117'] == 'conveyor_south' and 'box_a_117' not in out.held_by
     assert out.status == 'FAILED'
+
+
+def test_picking_a_box_already_held_or_fixed_is_caught():
+    """Gazebo S1H 2026-12-23: robots that held their boxes were sent to pick them again; box_C_107 is static."""
+    from planner.config import check_plan, load_fleet
+    from planner.schemas import MissionPlan
+    sc = load_scenario('S1')
+    fleet = sc.fleet_config()
+    items = {k: dict(v) for k, v in sc.items.items()}
+    items['box_a_004']['on'] = 'husky1'
+    step = {'id': 1, 'mode': 'independent', 'robot': 'husky1', 'task': 'Pick box_a_004 again.',
+            'skills': ['navigate', 'pick'], 'location': 'shelf_box_a_004', 'item': 'box_a_004', 'resume': False}
+    plan = MissionPlan(task_type='independent', singlerobot_list=['husky1'], steps=[step])
+    errors = check_plan(plan, fleet, items=items, states=sc.states(fleet))
+    assert any('already holds box_a_004; carry it' in e for e in errors), errors
+    world = load_fleet()
+    assert world.items['box_c_107'].get('fixed') and not world.items['box_a_004'].get('fixed')
+    tall = {'id': 1, 'mode': 'independent', 'robot': 'husky1', 'task': 'Pick box_c_107.',
+            'skills': ['navigate', 'pick'], 'location': 'box_c_107', 'item': 'box_c_107', 'resume': False}
+    plan = MissionPlan(task_type='independent', singlerobot_list=['husky1'], steps=[tall])
+    errors = check_plan(plan, world, items={'box_c_107': world.items['box_c_107']})
+    assert any('fixed in place' in e for e in errors), errors
