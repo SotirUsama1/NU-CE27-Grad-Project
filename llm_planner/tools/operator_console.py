@@ -95,8 +95,9 @@ class Session:
 
 
 class Console:
-    def __init__(self, fleet, client, log, robots=None, pace=0.05, gazebo=None, ask=input, say=print):
-        self.fleet, self.client, self.log = fleet, client, log
+    def __init__(self, fleet, client, log, robots=None, pace=0.05, gazebo=None, ask=input, say=print,
+                 on_start=None):
+        self.fleet, self.client, self.log, self.on_start = fleet, client, log, on_start
         self.session = Session(fleet, robots)
         self.pace, self.gazebo, self.ask, self.say = pace, gazebo, ask, say
         self.lines: queue.Queue = queue.Queue()        # lines typed while a mission runs
@@ -139,7 +140,7 @@ class Console:
             if res.plan is not None and label != 'plan':
                 self.say(show_plan(res.plan))
 
-        kw = dict(initial_plan=plan, inbox=inbox, on_plan=live)
+        kw = dict(initial_plan=plan, inbox=inbox, on_plan=live, on_start=self.on_start)
         if self.gazebo:
             kw.update(clock=self.gazebo['clock'](), make_robot=self.gazebo['make_robot'],
                       mission_timeout=GAZEBO_TIMEOUT_S, before_replan=self.gazebo['resync'])
@@ -198,6 +199,32 @@ class Console:
                     return
 
 
+def gazebo_setup(fleet, container, robots):
+    """Gazebo robots for the console (also used by tools/web_console.py); exits if the pre-mission check fails."""
+    from planner import gazebo_sync, preflight
+    from planner.gazebo_robot import DockerRunner, GazeboRobot, RealClock
+    runner = DockerRunner(container)
+    running = robots or list(fleet.robot_names)
+
+    def make_robot(name, spec, world, clock, bus, fault):
+        return GazeboRobot(name, spec, world, clock, bus, fault, runner=runner)
+
+    async def resync(world):
+        # only the mission's boxes (the world's booking): with all 575 boxes the notes made one replan
+        # 18,374 tokens, over Groq's 8,000 per minute (Gazebo 2026-12-22)
+        mission = {n: fleet.items[n] for n in world.item_at if n in fleet.items}
+        notes = await gazebo_sync.sync(runner, world, fleet, mission, running)
+        for n in notes:
+            print(f'  ... {n}', flush=True)
+        return notes
+    print('checking Gazebo...')
+    problems, _ = asyncio.run(preflight.run(runner, fleet, running, fleet.robot_states, {}))
+    if problems:
+        print('NOT READY:\n' + '\n'.join(f' - {p}' for p in problems))
+        sys.exit(2)
+    return {'clock': RealClock, 'make_robot': make_robot, 'resync': resync}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--provider')
@@ -209,30 +236,7 @@ def main():
     a = ap.parse_args()
     fleet = load_fleet()
     client = LLMClient(provider=a.provider, model=a.model)
-    gazebo = None
-    if a.container:
-        from planner import gazebo_sync, preflight
-        from planner.gazebo_robot import DockerRunner, GazeboRobot, RealClock
-        runner = DockerRunner(a.container)
-        running = a.robots or list(fleet.robot_names)
-
-        def make_robot(name, spec, world, clock, bus, fault):
-            return GazeboRobot(name, spec, world, clock, bus, fault, runner=runner)
-
-        async def resync(world):
-            # only the mission's boxes (the world's booking): with all 575 boxes the notes made one replan
-            # 18,374 tokens, over Groq's 8,000 per minute (Gazebo 2026-12-22)
-            mission = {n: fleet.items[n] for n in world.item_at if n in fleet.items}
-            notes = await gazebo_sync.sync(runner, world, fleet, mission, running)
-            for n in notes:
-                print(f'  ... {n}', flush=True)
-            return notes
-        gazebo = {'clock': RealClock, 'make_robot': make_robot, 'resync': resync}
-        print('checking Gazebo...')
-        problems, _ = asyncio.run(preflight.run(runner, fleet, running, fleet.robot_states, {}))
-        if problems:
-            print('NOT READY:\n' + '\n'.join(f' - {p}' for p in problems))
-            sys.exit(2)
+    gazebo = gazebo_setup(fleet, a.container, a.robots) if a.container else None
 
     lines_in: queue.Queue = queue.Queue()
     console = None

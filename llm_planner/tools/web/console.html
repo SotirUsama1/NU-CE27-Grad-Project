@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warehouse mission console</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --ink: #1d2330; --muted: #6b7385; --line: #e3e6ec;
+    --accent: #2f5bd3; --accent-ink: #ffffff; --ok: #1f8a4c; --warn: #b7791f; --bad: #c53b3b;
+    --ok-bg: #e6f4ec; --warn-bg: #fbf1e0; --bad-bg: #fbe9e9; --info-bg: #eef2fc;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         color: var(--ink); background: var(--bg); }
+  header { display: flex; align-items: center; gap: 14px; padding: 14px 24px; background: var(--panel);
+           border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 17px; margin: 0; font-weight: 650; }
+  .pill { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--info-bg);
+          color: var(--accent); }
+  .pill.idle { background: #eceef2; color: var(--muted); }
+  .pill.planning, .pill.confirm { background: var(--warn-bg); color: var(--warn); }
+  .pill.running { background: var(--ok-bg); color: var(--ok); }
+  .spacer { flex: 1; }
+  #timer { font-variant-numeric: tabular-nums; color: var(--muted); }
+  main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr); gap: 18px; padding: 18px 24px;
+         max-width: 1400px; margin: 0 auto; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .panel + .panel { margin-top: 18px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 10px; }
+  form { display: flex; gap: 8px; }
+  textarea { flex: 1; resize: vertical; min-height: 64px; padding: 10px 12px; font: inherit; border: 1px solid var(--line);
+             border-radius: 8px; }
+  textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+  button { font: inherit; font-weight: 600; padding: 9px 16px; border-radius: 8px; border: 1px solid var(--line);
+           background: var(--panel); color: var(--ink); cursor: pointer; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  button.go { background: var(--ok); color: #fff; border-color: var(--ok); }
+  button:disabled { opacity: .45; cursor: default; }
+  .hint { color: var(--muted); font-size: 12.5px; margin-top: 8px; }
+  .examples { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .examples button { font-weight: 500; font-size: 12.5px; padding: 5px 10px; background: #f7f8fa; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  td.num { width: 36px; color: var(--muted); }
+  td.robot { width: 90px; font-weight: 600; }
+  .st { display: inline-block; font-size: 11.5px; font-weight: 650; padding: 2px 8px; border-radius: 6px;
+        background: #eceef2; color: var(--muted); white-space: nowrap; }
+  .st.IN_PROGRESS { background: var(--info-bg); color: var(--accent); }
+  .st.COMPLETED { background: var(--ok-bg); color: var(--ok); }
+  .st.INTERRUPTED, .st.SKIPPED { background: var(--bad-bg); color: var(--bad); }
+  .plan-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .plan-head .what { font-weight: 600; }
+  .plan-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .empty { color: var(--muted); padding: 6px 0; }
+  .banner { padding: 10px 12px; border-radius: 8px; margin-bottom: 10px; font-weight: 600; }
+  .banner.bad { background: var(--bad-bg); color: var(--bad); }
+  .banner.ok { background: var(--ok-bg); color: var(--ok); }
+  #log { max-height: 300px; overflow-y: auto; font-size: 13px; }
+  .entry { display: grid; grid-template-columns: 62px 1fr; gap: 8px; padding: 4px 0; border-bottom: 1px dashed #eef0f3; }
+  .entry .t { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .entry .x { white-space: pre-wrap; }
+  .entry.you .x { font-weight: 600; }
+  .entry.you .x::before { content: "You: "; color: var(--accent); }
+  .entry.error .x { color: var(--bad); }
+  .entry.done .x { color: var(--ok); font-weight: 600; }
+  .entry.llm .x { color: var(--accent); }
+  .robot-card { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .robot-card + .robot-card { margin-top: 10px; }
+  .robot-card.off { opacity: .55; }
+  .rc-head { display: flex; align-items: center; gap: 8px; }
+  .rc-head .name { font-weight: 700; font-size: 15px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); }
+  .off .dot { background: #a3a9b6; }
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; margin: 7px 0 9px; }
+  .tag { font-size: 11.5px; padding: 2px 7px; border-radius: 5px; background: #f1f3f6; color: #49526a; }
+  .kv { display: grid; grid-template-columns: 78px 1fr; gap: 3px 8px; font-size: 13px; }
+  .kv .k { color: var(--muted); }
+  .bar { height: 6px; background: #eceef2; border-radius: 4px; overflow: hidden; margin-top: 9px; }
+  .bar > div { height: 100%; background: var(--ok); width: 0; transition: width .4s; }
+  .moved { font-size: 13px; }
+  .moved li { margin: 2px 0; }
+  .err-line { color: var(--bad); font-size: 13px; margin-top: 6px; min-height: 1em; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Warehouse mission console</h1>
+  <span class="pill" id="mode">…</span>
+  <span class="pill idle" id="phase">idle</span>
+  <span class="spacer"></span>
+  <span id="timer"></span>
+</header>
+
+<main>
+  <section>
+    <div class="panel">
+      <h2>Command</h2>
+      <form id="cmd">
+        <textarea id="text" placeholder="e.g. Bring the big box C-107 to Packing Station 1 and the box from shelf D1 to the Receiving Dock"></textarea>
+        <button class="primary" id="send" type="submit">Send</button>
+      </form>
+      <div class="err-line" id="err"></div>
+      <div class="hint" id="hint">Write what you need in plain words. The planner splits it into tasks and picks robots that can do each one. Press Enter to send, Shift+Enter for a new line.</div>
+      <div class="examples" id="examples">
+        <button type="button">Bring the box from shelf A1 to Packing Station 1</button>
+        <button type="button">Bring the big box C-107 to Packing Station 1, the box from shelf D1 to the Receiving Dock and the small box from the bottom shelf of rack A5 to the south conveyor</button>
+        <button type="button">Take the 4 kg box from shelf B1 to the Receiving Dock</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Plan</h2>
+      <div id="plan"><div class="empty">No plan yet.</div></div>
+    </div>
+
+    <div class="panel">
+      <h2>Activity</h2>
+      <div id="log"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="panel">
+      <h2>Robots</h2>
+      <div id="robots"></div>
+    </div>
+    <div class="panel">
+      <h2>Boxes moved</h2>
+      <div id="moved" class="moved"><div class="empty">None yet.</div></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const STATUS = {PENDING: 'waiting', IN_PROGRESS: 'working', COMPLETED: 'done', INTERRUPTED: 'stopped', SKIPPED: 'skipped'};
+const PHASE = {idle: 'ready', planning: 'planning…', confirm: 'waiting for you', running: 'mission running'};
+let since = 0, phase = 'idle', lastPlanKey = '';
+
+async function post(path, body) {
+  const r = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body || {})});
+  return r.json();
+}
+
+async function send(text) {
+  text = text.trim();
+  if (!text) return;
+  $('err').textContent = '';
+  const r = await post('/api/command', {text});
+  if (!r.ok) { $('err').textContent = r.error; return; }
+  $('text').value = '';
+  poll();
+}
+
+$('cmd').addEventListener('submit', e => { e.preventDefault(); send($('text').value); });
+$('text').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send($('text').value); }
+});
+$('examples').addEventListener('click', e => {
+  if (e.target.tagName === 'BUTTON') { $('text').value = e.target.textContent; $('text').focus(); }
+});
+
+function renderPlan(s) {
+  const p = s.plan;
+  if (!p) { $('plan').innerHTML = '<div class="empty">No plan yet.</div>'; lastPlanKey = ''; return; }
+  const key = JSON.stringify([p, s.phase, s.result]);
+  if (key === lastPlanKey) return;
+  lastPlanKey = key;
+  let h = '';
+  if (p.type === 'infeasible' || p.type === 'no_action')
+    h += `<div class="banner bad">Cannot be done: ${esc(p.reason || p.note || p.type)}</div>`;
+  if (s.result && s.phase === 'idle')
+    h += `<div class="banner ${s.result.status === 'COMPLETED' ? 'ok' : 'bad'}">Mission ${esc(s.result.status.toLowerCase())}`
+       + `${s.result.reason ? ' (' + esc(s.result.reason) + ')' : ''} in ${s.result.time_s} s`
+       + `${s.result.replans ? ', ' + s.result.replans + ' replan' + (s.result.replans > 1 ? 's' : '') : ''}</div>`;
+  if (p.note) h += `<div class="hint" style="margin:0 0 8px">Note from the planner: ${esc(p.note)}</div>`;
+  if (p.steps.length) {
+    h += '<table><tr><th>#</th><th>Robot</th><th>Task</th><th>Status</th></tr>';
+    for (const st of p.steps)
+      h += `<tr><td class="num">${st.id}</td><td class="robot">${esc(st.robot)}</td><td>${esc(st.task)}</td>`
+         + `<td><span class="st ${st.status}">${STATUS[st.status] || esc(st.status)}</span></td></tr>`;
+    h += '</table>';
+  }
+  if (s.phase === 'confirm')
+    h += '<div class="plan-actions"><button class="go" id="run">Run this plan</button><button id="cancel">Cancel</button></div>';
+  $('plan').innerHTML = h;
+  if (s.phase === 'confirm') {
+    $('run').onclick = async () => { const r = await post('/api/run'); if (!r.ok) $('err').textContent = r.error; poll(); };
+    $('cancel').onclick = async () => { await post('/api/cancel'); poll(); };
+  }
+}
+
+function renderRobots(s) {
+  $('robots').innerHTML = s.robots.map(r => {
+    const tags = [r.arm + ' arm', 'up to ' + r.payload_kg + ' kg', r.tall ? 'tall boxes' : 'no tall boxes']
+      .concat(r.carry_limit_m ? ['carry ≤ ' + r.carry_limit_m + ' m'] : []);
+    const pct = r.steps ? Math.round(100 * r.steps_done / r.steps) : 0;
+    return `<div class="robot-card ${r.online ? '' : 'off'}">
+      <div class="rc-head"><span class="dot"></span><span class="name">${esc(r.name)}</span>
+        <span class="spacer"></span><span class="tag">${r.online ? 'online' : 'offline'}</span></div>
+      <div class="tags">${tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
+      <div class="kv">
+        <span class="k">Where</span><span>${esc(r.where)}</span>
+        <span class="k">Holding</span><span>${esc(r.holding || 'nothing')}</span>
+        <span class="k">Doing</span><span>${esc(r.doing || (r.steps && r.steps_done === r.steps ? 'finished its tasks' : 'idle'))}</span>
+        <span class="k">Tasks</span><span>${r.steps ? r.steps_done + ' of ' + r.steps + ' done' : 'none in this plan'}</span>
+      </div>
+      <div class="bar"><div style="width:${pct}%"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function renderLog(entries) {
+  if (!entries.length) return;
+  const box = $('log'), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 30;
+  for (const e of entries) {
+    const d = document.createElement('div');
+    d.className = 'entry ' + e.kind;
+    d.innerHTML = `<span class="t">${esc(e.t)}</span><span class="x">${esc(e.text)}</span>`;
+    box.appendChild(d);
+    since = Math.max(since, e.n);
+  }
+  if (atEnd) box.scrollTop = box.scrollHeight;
+}
+
+async function poll() {
+  let s;
+  try { s = await (await fetch('/api/state?since=' + since)).json(); }
+  catch { $('phase').textContent = 'server not reachable'; $('phase').className = 'pill planning'; return; }
+  phase = s.phase;
+  $('mode').textContent = s.gazebo ? 'Gazebo robots' : 'Mock robots';
+  $('phase').textContent = PHASE[s.phase] || s.phase;
+  $('phase').className = 'pill ' + s.phase;
+  $('timer').textContent = s.mission_s != null ? 'mission time ' + s.mission_s + ' s' : '';
+  $('send').disabled = s.phase === 'planning';
+  $('send').textContent = s.phase === 'running' ? 'Send change' : 'Send';
+  $('hint').textContent = s.phase === 'running'
+    ? 'The robots are working. Type a change (e.g. "take it to the Receiving Dock instead") and the plan is redone.'
+    : 'Write what you need in plain words. The planner splits it into tasks and picks robots that can do each one. Press Enter to send, Shift+Enter for a new line.';
+  renderPlan(s);
+  renderRobots(s);
+  renderLog(s.log);
+  $('moved').innerHTML = s.moved.length
+    ? '<ul style="margin:0;padding-left:18px">' + s.moved.map(m => `<li><b>${esc(m.box)}</b> at ${esc(m.at)}</li>`).join('') + '</ul>'
+    : '<div class="empty">None yet.</div>';
+}
+
+poll();
+setInterval(poll, 700);
+</script>
+</body>
+</html>
