@@ -13,7 +13,9 @@ and pallets (2026-12-23): Nav2 could not reach them, and ways round a blocked sp
   * Two points with free, straight floor between them (at most JOIN) get a line when the way over the map's other lines
     is more than DETOUR times as long: the real corridors, shortest first.
   * Boxes, docks and wait places stay where they are. One whose point moved, or lies behind an obstacle, gets its line
-    to the nearest point (a box: as the crow flies, its shelf is an obstacle itself).
+    to the nearest point it can be driven to in a straight line. For a box that counts from where a robot stands to
+    pick it (waypoints.yaml shelf_<box>): 112 boxes hung on the aisle behind their rack. OUTER adds the points missing
+    in the corridors outside the outer racks.
 
   python3 fit_topo_to_map.py [--check]      --check: only report, exit 1 if the file does not fit the map
 """
@@ -29,6 +31,7 @@ import yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MAPS = os.path.join(HERE, '..', 'maps')
+PLACES = os.path.join(HERE, '..', 'config', 'waypoints.yaml')
 GRAPH = os.path.join(HERE, *['..'] * 5, 'backend', 'data', 'topo_graph.json')
 ROOM = 0.6            # m from a point to the nearest obstacle (the middle of a 2 m aisle has 1.0)
 DRIVE = 0.45          # m from a robot's centre to the nearest obstacle while driving (half a MiR or Husky, and some)
@@ -40,6 +43,9 @@ LINE_POINTS = ('aisle', 'junction')
 LINES = {'cross_D_v5_': 7.56, 'junction_D_5_': 7.56, 'cross_B_v15_': 12.46, 'junction_B_15_': 12.46,   # x, racks + 1 m
          'cross_D_v-7_n160': 0.76, 'cross_D_v-7_n161': 0.76,                 # beside rack_d1_0, to the dock
          'cross_D_v-7_': -1.24, 'junction_D_-7_': -1.24, 'cross_B_v27_': 21.26, 'junction_B_27_': 21.26}  # the middle
+OUTER = {'aisle_A_west': (-3.5, -5.0), 'aisle_B_south': (25.6, -3.4), 'aisle_B_north': (27.6, 10.9),
+         'aisle_C_east': (23.5, 24.6), 'aisle_D_south': (-7.6, 9.3), 'aisle_D_north': (-5.5, 23.6),
+         'aisle_A_north_west': (-3.0, 0.8), 'aisle_C_south_east': (22.5, 18.1)}      # the corners to the last two
 GAPS = {'A': -1.15, 'C': 21.35}                        # y of the middle of the gap
 
 
@@ -114,7 +120,11 @@ def fit(graph):
         for x in sorted({nodes[n]['x'] for n in nodes if n.startswith(f'spine_{zone}_') and nodes[n]['y'] > y}):
             nodes.setdefault(f'junction_{zone}_{round(x)}_{round(y)}',
                              {'x': x, 'y': y, 'capacity': 2, 'type': 'junction', 'zone': zone})
+    for name, (x, y) in OUTER.items():
+        nodes.setdefault(name, {'x': x, 'y': y, 'capacity': 1, 'type': 'aisle', 'zone': name[6]})
     points = sorted(n for n in nodes if nodes[n]['type'] in LINE_POINTS)
+    places = yaml.safe_load(open(PLACES))['places']
+    stand = {n: (p['x'], p['y']) for n in nodes if (p := places.get(f'shelf_{n}'))}   # boxes that can be picked
     for name in points:
         old = xy(name)
         new = next((LINES[line] for line in LINES if name.startswith(line)), old[0]), old[1]
@@ -132,13 +142,13 @@ def fit(graph):
             edge['weight'] = max(round(math.dist(xy(a), xy(b)), 3), 0.05)
         if len(ends) == 1:
             place = a if ends[0] == b else b
-            box = nodes[place]['type'] == 'box'
-            if ends[0] in moved or not box and not floor.straight(xy(place), xy(ends[0])):
-                near = sorted(points, key=lambda n: math.dist(xy(place), xy(n)))
-                new = next((n for n in near if box or floor.straight(xy(place), xy(n))), ends[0])
+            at, free = stand.get(place, xy(place)), nodes[place]['type'] == 'box' and place not in stand
+            if ends[0] in moved or not free and not floor.straight(at, xy(ends[0])):
+                near = sorted(points, key=lambda n: math.dist(at, xy(n)))
+                new = next((n for n in near if free or floor.straight(at, xy(n))), ends[0])
                 if new != ends[0] or new in moved:
                     edge.update({'from': place, 'to': new, 'key': 'lock:edge:' + '_'.join(sorted((place, new))),
-                                 'weight': round(math.dist(xy(place), xy(new)) * BOX_LINE, 3)})
+                                 'weight': round(math.dist(at, xy(new)) * BOX_LINE, 3)})
         kept.append(edge)
     added = join(floor, {n: xy(n) for n in points}, kept)
     graph['edges'] = kept + added

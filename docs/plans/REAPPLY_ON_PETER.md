@@ -238,9 +238,12 @@ went into the rack across the 2 m aisle; `pick.py` checked only its own rack.
 **The fleet map** (`backend/data/topo_graph.json`), new script `warehouse_navigation/scripts/fit_topo_to_map.py`, run it
 after `generate_topo_graph.py`; `--check` only reports. 37 aisle points were inside walls, racks and pallets, and the
 real corridors between the racks were missing: the generator does not turn the size of zone B's and D's racks by their
-yaw. 86 points moved, 12 lines through obstacles removed, 74 lines and 8 crossings added in real corridors. Boxes,
+yaw. 86 points moved, 12 lines through obstacles removed, 84 lines, 8 crossings and 8 points
+in the outer corridors added. Boxes,
 docks and wait places did not move. A way on the map was 1.66 times the real drive on
 the median (13.5 at worst), now 1.16 (1.9 at worst). The rules are in the script's docstring. Zone D's aisles are dead ends to the west (0.6 m between racks and wall).
+- Each box hangs on the corridor a robot picks it from (`waypoints.yaml` shelf_<box>); 110 of 519 hung on the aisle
+  behind their rack. Of 1419 choices between two idle robots the old map took the farther one 699 times, now 40.
 - The detour tests start in the corridor east of zone D now; the old start was in one of these dead ends.
 - H12 with the middle corridor blocked, run 1 (`20261223-map-h12-1`): A-037 picked with no throw, REROUTE through the
   east corridor, then ESCALATED 1.3 m from the dock. The way's last via point was 2.7 m from the dock, a 35 degree
@@ -249,6 +252,11 @@ the median (13.5 at worst), now 1.16 (1.9 at worst). The rules are in the script
 - Run 2 (`20261223-map-h12-2`), same block, after that fix: COMPLETED, SR 1, GCR 1, 949 s. REROUTE A (27.5 m), and all
   three boxes on the conveyor: A-037 and D-006 by husky1, A-042 by mir1. No robot tilted. Two supervisor and planner
   calls. HANDOVER and Part E were not needed.
+- H13 with the west block (`20261223-map-h13-1`), boxes joined to their own corridor: COMPLETED, SR 1, GCR 1, 825 s.
+  A-032 held at the first pick. husky1 met the block, drove a REROUTE through the gap at y -1.15 and stayed 3.5 m or more
+  from the rack end of `20261223-two-robots-h13-2`. mir1 delivered A-042. The second block, (2.3, 5.4), was not placed:
+  `close_after_picks` waits until no robot is within 4 m, and jackal1's home is 2.7 m away. Two stuck robots at the same
+  time are still untested.
 
 **Part E**, a person approves another place (`RECOVERY_PLAN.md`): `stores/agents/ask_person.py` (asks, hooked in
 `supervisory.py` where a triage escalates), `person_answer.py` (reads the answer), `new_places.py` (the places),
@@ -259,15 +267,12 @@ alone while it waits). `GET /questions`, `POST /questions/{id}/answer` with `{"t
 ## Still open
 
 - Found in the Part C runs (2026-12-23). Fixed in pick.py since (see above): the conveyor drop of D-006 and the
-  shelf place at A-043's spot (H05). Not fixed: pick.py NOT_HELD on A-032 three times (`20261223-two-robots-h13`):
-  the first time the arm's swing to "in front" pushed the box 4.4 cm in; on the next tries the plan used the moved
-  box, the cups reached its face by the geometry (`plate_short_m` -0.014) and still did not seal (0 kPa), cause not
-  found from the logs. Nav2 drove husky1 into a
+  shelf place at A-043's spot (H05). NOT_HELD on A-032 three times
+  (`20261223-two-robots-h13`, the arm's swing pushed the box 4.4 cm in): 2 of 2 one-robot picks CARRYING with
+  `Task.off_racks`, the box not moved before the grip. Nav2 drove husky1 into a
   rack end at (-0.5, -4.5) on the code's 83.5 m way round a saved spot (`20261223-two-robots-h13-2`): Nav2's own
-  controller and costmap at a rack corner (Peter's Nav2 settings); the no-progress check catches it.
-- 112 of the 570 box lines of the map still run through a rack: boxes on the outer faces of zones A and C hang on the
-  aisle behind them, because the generator draws no aisle there. Nav2 drives them right; only the map's length to
-  these boxes is too short. Older than our changes.
+  controller and costmap at a rack corner (Peter's Nav2 settings); the no-progress check catches it. The old map had no
+  gap between the racks at y -1.15; from the same place the fitted map gives 39.4 m, not past that rack end.
 - Two robots, H13 run 3 (after the shortest off-the-way spot and the free first CLEAR_WAY): REROUTE A, CLEAR_WAY
   (no retry used), mir1 parked at wait_south_west on its 3rd try once husky1 stepped aside, then the code's way round
   the saved spot ended at that pallet and Sonnet escalated (no way round it). Only one free spot passed the check.
