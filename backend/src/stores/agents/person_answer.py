@@ -15,6 +15,7 @@ from helpers.config import get_settings
 from stores.agents.ask_person import waiting
 from stores.agents.interpretation import extract_json, get_planning_world_state
 from stores.agents.new_places import new_places
+from stores.agents.plain_question import next_question
 from stores.agents.prompts.person import READ, person_messages
 from stores.agents.side_effects import hold_robot_for_human
 from stores.agents.state import Decision
@@ -49,15 +50,13 @@ async def answer_outcome(db, llm, topo, redis, failure: dict, question: dict) ->
     answer = await read_answer(llm, question)
     if answer.meaning == "REJECT":
         return await _escalate(db, failure, f"a person rejected {question['place']}")
-    if answer.meaning == "APPROVE" and answer.place in (None, question["place"]):
+    if answer.meaning == "APPROVE" and answer.place == question["place"]:
         return await _use(db, topo, redis, failure, question)
     if sum(turn["who"] == "llm" for turn in turns) >= MAX_QUESTIONS:
         return await _escalate(db, failure, f"no clear answer after {MAX_QUESTIONS} questions")
     names = [place["place"] for place in question["places"]]
     place = answer.place if answer.place in names else question["place"]
-    text = (answer.question or "").strip()
-    if not text or place != question["place"] and place not in text:
-        text = f"May {question['robot']} put {question['box']} at {place}? Please answer yes or no."
+    text = next_question(topo, question, place, answer.question)
     again = {**question, "place": place, "until": time.time() + get_settings().PERSON_QUESTION_S}
     again["turns"] = [*turns, {"who": "llm", "text": text}]
     if await db.save_question(failure, again, len(turns)):

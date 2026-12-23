@@ -11,6 +11,7 @@ from test_stress_failures import BACKEND
 
 from stores.agents.new_places import new_places
 from stores.agents.person_answer import read_answer
+from stores.agents.plain_question import next_question, plain_names
 from stores.topo import TopoGraphStore
 
 TOPO = TopoGraphStore(str(BACKEND / "data/topo_graph.json")).ensure_loaded()
@@ -54,3 +55,24 @@ def test_an_answer_the_llm_cannot_read_is_unclear(replies, meaning):
     llm = FixtureLLM(*replies)
     assert asyncio.run(read_answer(llm, question)).meaning == meaning
     assert json.dumps(question)
+
+
+def test_a_person_never_reads_the_maps_own_names():
+    said = plain_names(
+        TOPO, "blocked at cross_D_v-7_n160, box box_a_037 to zone_c, values.front, dock"
+    )
+    corridor = "the corridor in zone D near the shipping dock conveyor"
+    assert said == f"blocked at {corridor}, box A-037 to zone C, values.front, dock"
+    for name, node in TOPO.nodes.items():
+        if node["type"] in ("aisle", "junction"):
+            assert "_" not in plain_names(TOPO, f"it is at {name}."), name
+
+
+def test_a_new_place_is_asked_about_by_name():
+    asked = {"robot": "husky1", "box": "box_a_037", "place": "staging"}
+    ask = "Shall I use the centre of zone C?"
+    assert next_question(TOPO, asked, "zone_c", ask) == ask
+    plain = "May husky1 put box A-037 at zone C? Please answer yes or no."
+    assert next_question(TOPO, asked, "zone_c", "Is that fine?") == plain
+    back = next_question(TOPO, asked, "box_a_037", "May I put box A-037 there?")
+    assert "at its own shelf spot?" in back  # the box's own name is not the place

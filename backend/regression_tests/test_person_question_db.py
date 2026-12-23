@@ -55,20 +55,20 @@ async def asked(
 
 
 @pytest.mark.asyncio
-async def test_an_unclear_answer_is_asked_again_and_a_yes_sends_the_box_there(
-    services, monkeypatch
-):
+async def test_an_unclear_answer_is_asked_again_and_a_yes_moves_the_box(services, monkeypatch):
     db, _ = services
     unclear = says("UNCLEAR", question="May husky1 put A-037 at home?")
+    vague = says("APPROVE")  # a yes the LLM names no place for: never used
     yes = says("APPROVE", "staging")  # first another place than asked about: never used unasked
     mission, dispatcher, controller, reply, _ = await asked(
-        services, monkeypatch, unclear, yes, yes
+        services, monkeypatch, unclear, vague, yes, yes
     )
     assert await db.list_pending_failures() == []  # waits for the person, not for the sweep
     assert (await db.get_robot("husky1"))["status"] == "BUSY"
     assert (await controller.list_questions(db))[0]["question"] == ASKS["question"]
     assert (await reply("hmm, is there room?"))["decision"] == "ASK_PERSON"
     assert (await controller.list_questions(db))[0]["question"] == unclear["question"]
+    assert (await reply("yes"))["decision"] == "ASK_PERSON"
     assert (await reply("no, use the staging area"))["decision"] == "ASK_PERSON"
     assert "staging" in (await controller.list_questions(db))[0]["question"]
     done = await reply("yes")

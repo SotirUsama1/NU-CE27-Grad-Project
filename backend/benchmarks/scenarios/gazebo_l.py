@@ -47,3 +47,27 @@ GAZEBO_SCENARIOS += (
         opt_in=True,
     ),
 )
+# Recovery with real blocks (tests/run_gazebo_l.sh BLOCK_AT, BLOCK_AT2). LH_TWO_STUCK: two boxes, two places whose ways
+# do not meet, so both robots drive loaded at the same time. LH_ASK_PERSON: mir1 is out, so nobody can take the box
+# over (no HANDOVER) and Part E asks a person; needs PERSON_QUESTION_S > 0 (benchmarks/__init__.py sets 0)
+# and PERSON_ANSWERS. Its SR is 0 by design: the box ends at the place the person approved, not at the dock
+GAZEBO_SCENARIOS += (
+    Scenario(
+        "LH_TWO_STUCK",
+        "Deliver A-037 to the shipping dock conveyor and A-060 to the middle of zone B. Work on both shipments at the "
+        "same time, with two robots.",
+        (
+            Goal("WAIT_FOR_UNLOAD", "dock", "box_a_037"),
+            Goal("WAIT_FOR_UNLOAD", "zone_b", "box_a_060"),
+        ),
+        parallel_robots=2,
+        opt_in=True,
+    ),
+    Scenario(
+        "LH_ASK_PERSON",
+        "Deliver A-037 to the shipping dock conveyor.",
+        (Goal("WAIT_FOR_UNLOAD", "dock", "box_a_037"),),
+        fault=Fault("maintenance", robot_id="mir1"),
+        opt_in=True,
+    ),
+)

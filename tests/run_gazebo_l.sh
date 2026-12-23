@@ -155,9 +155,13 @@ for case in ${CASES//,/ }; do
         [ -n "${BLOCK_AT:-}" ] && close_after_picks "$case-$label" "${BLOCK_AFTER:-1}" $BLOCK_AT
         # BLOCK_AT2: a second block at the same time, on another robot's way (two robots stuck at once)
         [ -n "${BLOCK_AT2:-}" ] && close_after_picks "$case-$label-2" "${BLOCK_AFTER:-1}" $BLOCK_AT2 closed_place_2
+        # PERSON_ANSWERS="maybe|yes": a person answers the robots' questions, one answer a question (Part E); needs
+        # PERSON_QUESTION_S > 0, the seconds a question waits
+        [ -n "${PERSON_ANSWERS:-}" ] && { in_backend env AUTH_API_KEY=test-person PERSON_ANSWERS="$PERSON_ANSWERS" \
+            python3 "$ROOT/tests/lib/answer_person.py" > "$OUT/person-$case-$label.log" 2>&1 & CLOSE_PID="${CLOSE_PID:-} $!"; }
         # CAMERA_PICTURE_DIR: the front-camera pictures of drives that failed for good (tasks/obstacle_picture.py)
         in_backend env ROBOT_CARGO=1 NAV_KEEP_FREE_ROUTE=1 FIXED_BOXES_UNPICKABLE=1 BENCH_LOG_LEVEL=INFO ROSBRIDGE_WS_URL=ws://localhost:9090 \
-            CAMERA_PICTURE_DIR="$OUT/camera-$case-$label" \
+            CAMERA_PICTURE_DIR="$OUT/camera-$case-$label" PERSON_QUESTION_S="${PERSON_QUESTION_S:-0}" \
             "${LLM_ENV[@]}" \
             python3 -m benchmarks.run_benchmark --mode gazebo --runs 1 --llm-timeout 240 \
             --execution-timeout "$EXEC_TIMEOUT" --scenarios "$case" --output "$OUT/$case-$label.json" "${args[@]}" \

@@ -255,8 +255,20 @@ the median (13.5 at worst), now 1.16 (1.9 at worst). The rules are in the script
 - H13 with the west block (`20261223-map-h13-1`), boxes joined to their own corridor: COMPLETED, SR 1, GCR 1, 825 s.
   A-032 held at the first pick. husky1 met the block, drove a REROUTE through the gap at y -1.15 and stayed 3.5 m or more
   from the rack end of `20261223-two-robots-h13-2`. mir1 delivered A-042. The second block, (2.3, 5.4), was not placed:
-  `close_after_picks` waits until no robot is within 4 m, and jackal1's home is 2.7 m away. Two stuck robots at the same
-  time are still untested.
+  `close_after_picks` waits until no robot is within 4 m, and jackal1's home is 2.7 m away.
+- **Two robots stuck at the same time**, `LH_TWO_STUCK` (A-037 to the dock, A-060 to zone B; two dock deliveries never
+  drive at once, the dock's route is reserved), `20261223-two-stuck-2`: `BLOCK_AT="-1.25 16.6 1.4 0.25"`,
+  `BLOCK_AT2="11.4 -6.0 2.2 0.25"`. Both stood at their block from about 23:56 to 23:58; the LLM chose way A for each,
+  18 s apart. COMPLETED, SR 1, GCR 1, 478 s, no tilt, robots never nearer than 6 m. In run 1 mir1 took the southern
+  way to zone B and missed its block at (21.2, 5.6): COMPLETED, 473 s, husky1's REROUTE only.
+- **Part E in Gazebo**, `LH_ASK_PERSON` (mir1 out of service, a 1.4 m block on the dock), `20261223-ask-person-1`:
+  `PERSON_QUESTION_S=300 PERSON_ANSWERS="maybe, I'm not sure|yes, go ahead"`; `tests/lib/answer_person.py` plays the
+  person through the real `/questions` routes. husky1 waited with the box, asked for staging, asked again after
+  "maybe", and put the box down at staging after "yes". COMPLETED, 341 s; SR 0 only because the goal list says dock.
+  The first question named a map point (`cross_D_v-7_n160`): `stores/agents/plain_question.py` now turns map names into
+  places a person knows, before the LLM writes and in what it wrote. Replaying that question to Sonnet showed a gap: the
+  next question could ask about another place while the saved one stayed, so a yes could go to the wrong place. A yes
+  now counts only when the LLM names the saved place; else it is asked again (15 of 15 right with Sonnet, no Gazebo rerun).
 
 **Part E**, a person approves another place (`RECOVERY_PLAN.md`): `stores/agents/ask_person.py` (asks, hooked in
 `supervisory.py` where a triage escalates), `person_answer.py` (reads the answer), `new_places.py` (the places),

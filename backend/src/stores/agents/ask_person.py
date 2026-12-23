@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict
 from helpers.config import get_settings
 from stores.agents.interpretation import extract_json, get_planning_world_state
 from stores.agents.new_places import new_places
+from stores.agents.plain_question import plain_names
 from stores.agents.prompts.person import ASK, person_messages
 from stores.agents.side_effects import hold_robot_for_human
 from stores.agents.state import Decision
@@ -68,7 +69,7 @@ async def ask_person(db, llm, topo, redis, failure: dict, why: str) -> dict | No
         "robot": failure["robot_id"],
         "box": held["box"],
         "goal": held["failed"]["target_node"],
-        "why": why,
+        "why": plain_names(topo, why),
         "places": [{k: v for k, v in place.items() if k != "levels"} for place in places],
     }
     names, errors = [place["place"] for place in places], []
@@ -87,7 +88,7 @@ async def ask_person(db, llm, topo, redis, failure: dict, why: str) -> dict | No
     else:
         return None
     question = {**facts, "id": uuid4().hex, "place": proposal.place, "until": time.time() + wait_s}
-    question["turns"] = [{"who": "llm", "text": proposal.question.strip()}]
+    question["turns"] = [{"who": "llm", "text": plain_names(topo, proposal.question.strip())}]
     if await db.save_question(failure, question, 0):
         logger.warning("QUESTION for a person (%s): %s", question["id"], proposal.question)
     return waiting(question)  # not saved: the same failure was read twice and is asked already
