@@ -82,6 +82,21 @@
   .bar > div { height: 100%; background: var(--ok); width: 0; transition: width .4s; }
   .moved { font-size: 13px; }
   .moved li { margin: 2px 0; }
+  .type { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 6px;
+          text-transform: uppercase; letter-spacing: .03em; }
+  .type.independent { background: var(--info-bg); color: var(--accent); }
+  .type.sequential { background: #f1ecfb; color: #6a3fc1; }
+  .type.infeasible { background: var(--bad-bg); color: var(--bad); }
+  .type.no_action { background: #eceef2; color: var(--muted); }
+  .type-why { color: var(--muted); font-size: 13px; }
+  .mode { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+  .groups { margin-top: 12px; display: grid; gap: 10px; }
+  .group h3 { margin: 0 0 5px; font-size: 12px; font-weight: 650; color: var(--muted); }
+  .group .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .group button { font-weight: 500; font-size: 12.5px; padding: 5px 10px; background: #f7f8fa; text-align: left; }
+  .group button:hover { background: var(--info-bg); border-color: #c9d5f5; }
+  .group.live button { background: var(--ok-bg); border-color: #cbe6d6; }
+  details summary { cursor: pointer; color: var(--accent); font-size: 13px; font-weight: 600; margin-top: 10px; }
   .err-line { color: var(--bad); font-size: 13px; margin-top: 6px; min-height: 1em; }
 </style>
 </head>
@@ -104,11 +119,11 @@
       </form>
       <div class="err-line" id="err"></div>
       <div class="hint" id="hint">Write what you need in plain words. The planner splits it into tasks and picks robots that can do each one. Press Enter to send, Shift+Enter for a new line.</div>
-      <div class="examples" id="examples">
-        <button type="button">Bring the box from shelf A1 to Packing Station 1</button>
-        <button type="button">Bring the big box C-107 to Packing Station 1, the box from shelf D1 to the Receiving Dock and the small box from the bottom shelf of rack A5 to the south conveyor</button>
-        <button type="button">Take the 4 kg box from shelf B1 to the Receiving Dock</button>
-      </div>
+      <div class="groups" id="live-groups"></div>
+      <details id="more" open>
+        <summary>Example commands (click one to put it in the box)</summary>
+        <div class="groups" id="groups"></div>
+      </details>
     </div>
 
     <div class="panel">
@@ -140,6 +155,39 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;
 const STATUS = {PENDING: 'waiting', IN_PROGRESS: 'working', COMPLETED: 'done', INTERRUPTED: 'stopped', SKIPPED: 'skipped'};
 const PHASE = {idle: 'ready', planning: 'planning…', confirm: 'waiting for you', running: 'mission running'};
 let since = 0, phase = 'idle', lastPlanKey = '';
+const TYPES = {
+  independent: 'Independent: the robots work at the same time, each on its own tasks.',
+  sequential: 'Sequential: the steps run one after another; each waits for the one before it.',
+  infeasible: 'Infeasible: no robot can do this, so nothing is sent to the robots.',
+  no_action: 'No action: nothing needs to change.'};
+const GROUPS = [
+  ['One robot, one delivery', [
+    'Bring the box from shelf A1 to Packing Station 1',
+    'Bring the box from shelf D1 to the Receiving Dock',
+    'Take the box from shelf A3 to the truck',
+    'Bring the big box C-107 to Packing Station 1']],
+  ['Several robots at the same time (independent)', [
+    'Bring the box from shelf A1 to Packing Station 1 and the box from shelf D1 to the Receiving Dock',
+    'Bring the big box C-107 to Packing Station 1, the box from shelf D1 to the Receiving Dock and the small box from the bottom shelf of rack A5 to the south conveyor',
+    'Send one robot to Zone A and another to Zone D']],
+  ['One after another (sequential)', [
+    'First bring the box from shelf A1 to Packing Station 1, then take the same box to the Receiving Dock',
+    'Bring the box from shelf D2 to Packing Station 1, then send that robot back home']],
+  ['Conveyor', [
+    'Put the small box from the bottom shelf of rack A5 on the south conveyor',
+    'Bring the box from shelf A2 to the west conveyor']],
+  ['Requests the planner should refuse (infeasible)', [
+    'Bring the box from shelf C1 to Packing Station 1',
+    'Take the 4 kg box from shelf B1 to the Receiving Dock',
+    'Bring the tall box C-104 from rack C5 to the dock']]];
+const LIVE = ['During the mission (sends a change now)', [
+  'Take it to the Receiving Dock instead',
+  'Cancel the delivery to the Receiving Dock',
+  'Stop and send all robots back home']];
+const groupHtml = ([title, items], cls) => `<div class="group ${cls || ''}"><h3>${esc(title)}</h3><div class="chips">`
+  + items.map(t => `<button type="button">${esc(t)}</button>`).join('') + '</div></div>';
+$('groups').innerHTML = GROUPS.map(g => groupHtml(g)).join('');
+$('live-groups').innerHTML = groupHtml(LIVE, 'live');
 
 async function post(path, body) {
   const r = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body || {})});
@@ -153,6 +201,7 @@ async function send(text) {
   const r = await post('/api/command', {text});
   if (!r.ok) { $('err').textContent = r.error; return; }
   $('text').value = '';
+  $('more').open = false;
   poll();
 }
 
@@ -160,9 +209,10 @@ $('cmd').addEventListener('submit', e => { e.preventDefault(); send($('text').va
 $('text').addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send($('text').value); }
 });
-$('examples').addEventListener('click', e => {
-  if (e.target.tagName === 'BUTTON') { $('text').value = e.target.textContent; $('text').focus(); }
-});
+for (const id of ['groups', 'live-groups'])
+  $(id).addEventListener('click', e => {
+    if (e.target.tagName === 'BUTTON') { $('text').value = e.target.textContent; $('text').focus(); }
+  });
 
 function renderPlan(s) {
   const p = s.plan;
@@ -171,6 +221,9 @@ function renderPlan(s) {
   if (key === lastPlanKey) return;
   lastPlanKey = key;
   let h = '';
+  if (p.type)
+    h += `<div class="plan-head"><span class="type ${esc(p.type)}">${esc(p.type.replace('_', ' '))}</span>`
+       + `<span class="type-why">${esc((TYPES[p.type] || '').split(': ')[1] || '')}</span></div>`;
   if (p.type === 'infeasible' || p.type === 'no_action')
     h += `<div class="banner bad">Cannot be done: ${esc(p.reason || p.note || p.type)}</div>`;
   if (s.result && s.phase === 'idle')
@@ -179,9 +232,10 @@ function renderPlan(s) {
        + `${s.result.replans ? ', ' + s.result.replans + ' replan' + (s.result.replans > 1 ? 's' : '') : ''}</div>`;
   if (p.note) h += `<div class="hint" style="margin:0 0 8px">Note from the planner: ${esc(p.note)}</div>`;
   if (p.steps.length) {
-    h += '<table><tr><th>#</th><th>Robot</th><th>Task</th><th>Status</th></tr>';
+    h += '<table><tr><th>#</th><th>Robot</th><th>Task</th><th>Runs</th><th>Status</th></tr>';
     for (const st of p.steps)
       h += `<tr><td class="num">${st.id}</td><td class="robot">${esc(st.robot)}</td><td>${esc(st.task)}</td>`
+         + `<td class="mode">${st.mode === 'independent' ? 'alongside other robots' : 'after the step before'}</td>`
          + `<td><span class="st ${st.status}">${STATUS[st.status] || esc(st.status)}</span></td></tr>`;
     h += '</table>';
   }
@@ -241,6 +295,7 @@ async function poll() {
   $('hint').textContent = s.phase === 'running'
     ? 'The robots are working. Type a change (e.g. "take it to the Receiving Dock instead") and the plan is redone.'
     : 'Write what you need in plain words. The planner splits it into tasks and picks robots that can do each one. Press Enter to send, Shift+Enter for a new line.';
+  $('live-groups').style.display = s.phase === 'running' ? '' : 'none';
   renderPlan(s);
   renderRobots(s);
   renderLog(s.log);

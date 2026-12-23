@@ -153,7 +153,8 @@ _BOX = re.compile(r'\bbox_[a-d]_\d{3}\b', re.I)
 _RACK = re.compile(r'\b(?:rack|shelf|shelves)\s*_?([a-d])\s*_?([1-5])(?:_([01]))?\b', re.I)
 _SHORT_BOX = re.compile(r'\b(?:box\s*)?([a-d])[-_ ]?(\d{3})\b', re.I)
 _ZONE = re.compile(r'\bzone\s*_?([a-d])\b', re.I)
-MAX_ITEMS = 30
+MAX_ITEMS = 10          # a sentence naming racks found up to 30 boxes: 9,937 tokens, over Groq's 8,000 a
+#                         minute (web console, Gazebo 2026-12-23); each box costs about 160 tokens
 
 
 def find_items(command: str, fleet: FleetConfig) -> dict[str, dict]:
@@ -170,16 +171,20 @@ def find_items(command: str, fleet: FleetConfig) -> dict[str, dict]:
         if name in fleet.items:
             found[name] = fleet.items[name]
     for zone in _ZONE.findall(command):                         # "from zone C": the floor boxes of that zone
-        for name, it in fleet.items.items():
-            if not it.get('rack') and name.startswith(f'box_{zone.lower()}_') and len(found) < MAX_ITEMS:
+        floor = [(n, it) for n, it in fleet.items.items() if not it.get('rack') and n.startswith(f'box_{zone.lower()}_')]
+        floor.sort(key=lambda kv: bool(kv[1].get('fixed')))      # movable ones first; a few fixed ones at most
+        for name, it in floor[:4]:
+            if len(found) < MAX_ITEMS:
                 found[name] = it
     racks = _RACK.findall(command)
-    share = max(8, (MAX_ITEMS - len(found)) // max(1, len(racks)))   # each rack named gets its share of the cap
+    share = max(2, min(3, (MAX_ITEMS - len(found)) // max(1, len(racks))))   # each rack named gets its share of the cap
     for zone, row, part in racks:
         prefix = f'rack_{zone.lower()}{row}_' + (part or '')
         on_rack = [(n, it) for n, it in fleet.items.items() if (it.get('rack') or '').startswith(prefix)]
-        on_rack.sort(key=lambda kv: not kv[1].get('easy_for'))      # pickable boxes first: the cap never drops them
-        for name, it in on_rack[:share]:
+        easy = [kv for kv in on_rack if kv[1].get('easy_for') and not kv[1].get('fixed')]
+        other = [kv for kv in on_rack if kv not in easy]
+        # pickable boxes first; of the others a few, so the LLM can still say why a rack cannot be done
+        for name, it in (easy[:share] + other[:1 if easy else 2]):
             if len(found) < MAX_ITEMS:
                 found[name] = it
     return found

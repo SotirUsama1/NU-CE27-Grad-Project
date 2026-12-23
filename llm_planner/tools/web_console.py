@@ -54,10 +54,11 @@ class WebConsole:
         self.pending = None                 # (tm, command, items, plan result)
         self.shown = None                   # the plan on the page: {'type', 'reason', 'note', 'steps'}
         self.live = None                    # (dispatcher, world, clock) while a mission runs
+        self.live_type = None               # the task type of the plan running now (a replan can change it)
         self.result = None                  # the last mission's end line
         self.gazebo = gazebo is not None
         self.c = Console(fleet, client, log, robots=robots, pace=pace, gazebo=gazebo,
-                         ask=lambda prompt: 'n', say=self.say, on_start=self._on_start)
+                         ask=lambda prompt: 'n', say=self._say_console, on_start=self._on_start)
 
     # ---- log -------------------------------------------------------------------------------------------------
     def say(self, text, kind='info'):
@@ -68,6 +69,13 @@ class WebConsole:
 
     def _on_start(self, dispatcher, world, clock):
         self.live = (dispatcher, world, clock)
+
+    def _say_console(self, text):
+        # the console prints a replan as show_plan(): its first line is the new task type
+        first = str(text).strip().split('\n')[0].split(':')[0].strip()
+        if '\n' in str(text) and first in ('sequential', 'independent', 'infeasible', 'no_action'):
+            self.live_type = first
+        self.say(text)
 
     # ---- actions ---------------------------------------------------------------------------------------------
     def command(self, text: str) -> dict:
@@ -103,7 +111,8 @@ class WebConsole:
             return
         p = res.plan
         self.shown = {'type': p.task_type, 'reason': p.infeasible_reason, 'note': p.note,
-                      'steps': [{'id': s.id, 'robot': s.robot, 'task': s.task, 'status': 'PENDING'} for s in p.steps]}
+                      'steps': [{'id': s.id, 'robot': s.robot, 'task': s.task, 'mode': s.mode, 'status': 'PENDING'}
+                                for s in p.steps]}
         self.say(f'Plan ready in {res.llm_latency_s:.1f} s ({len(p.steps)} steps'
                  + (', fixed by a retry' if res.retries else '') + ').', 'llm')
         if p.task_type in ('infeasible', 'no_action'):
@@ -116,7 +125,7 @@ class WebConsole:
     def run(self) -> dict:
         if self.phase != 'confirm' or not self.pending:
             return {'ok': False, 'error': 'no plan to run'}
-        self.phase, self.result = 'running', None
+        self.phase, self.result, self.live_type = 'running', None, None
         threading.Thread(target=self._run, daemon=True).start()
         return {'ok': True}
 
@@ -154,8 +163,9 @@ class WebConsole:
         rows = list(d.rows.values())
         if not rows:
             return None
-        return {'type': (self.shown or {}).get('type'), 'reason': None, 'note': (self.shown or {}).get('note'),
-                'steps': [{'id': r.step_id, 'robot': r.robot, 'task': r.task, 'status': r.status} for r in rows]}
+        return {'type': self.live_type or (self.shown or {}).get('type'), 'reason': None, 'note': (self.shown or {}).get('note'),
+                'steps': [{'id': r.step_id, 'robot': r.robot, 'task': r.task, 'mode': r.mode, 'status': r.status}
+                          for r in rows]}
 
     def state(self, since: int = 0) -> dict:
         s = self.c.session

@@ -54,7 +54,8 @@ def test_page_plan_run_and_state():
         assert post('/api/run')['ok'] is False                         # nothing to run yet
         assert post('/api/command', {'text': sc.command})['ok']
         s = wait(get, 'confirm')
-        assert s['plan']['steps'] and all(x['status'] == 'PENDING' for x in s['plan']['steps'])
+        assert s['plan']['steps'] and all(x['status'] == 'PENDING' and x['mode'] for x in s['plan']['steps'])
+        assert s['plan']['type'] in ('independent', 'sequential')
         assert post('/api/run')['ok']
         s = wait(get, 'idle')
         assert s['result']['status'] == 'COMPLETED'
@@ -112,3 +113,17 @@ def test_a_change_sent_during_the_mission_replans():
         assert any(m['box'] == 'A-004' for m in s['moved']) and not any(m['box'] == 'D-006' for m in s['moved'])
     finally:
         srv.shutdown()
+
+
+def test_a_sentence_naming_racks_stays_small():
+    """Web console, Gazebo 2026-12-23: "rack A5" found 30 boxes and Groq refused the request (9,937 tokens over
+    its 8,000 a minute). Now: the pickable boxes of each rack named (3 at most) and 1 or 2 others."""
+    from planner.task_manager import find_items
+    f = load_fleet()
+    a5 = find_items('Bring the small box from the bottom shelf of rack A5 to the south conveyor', f)
+    assert 'box_a_117' in a5 and len(a5) <= 4
+    c1 = find_items('Bring the box from shelf C1 to Packing Station 1', f)
+    assert 1 <= len(c1) <= 2                                           # enough for the LLM to explain "cannot"
+    three = find_items('Bring the big box C-107 to Packing Station 1, the box from shelf D1 to the Receiving Dock '
+                       'and the small box from the bottom shelf of rack A5 to the south conveyor', f)
+    assert {'box_c_107', 'box_a_117'} <= set(three) and len(three) <= 10
