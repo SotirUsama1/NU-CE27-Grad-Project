@@ -75,6 +75,16 @@ class Racks:
                 'face': side * r['depth'] / 2, 'bay': bay, 'bay_y': [posts[bay], posts[bay + 1]],
                 'y_in_rack': yl}
 
+    def outlines(self):
+        """Every rack as a filled box in the world: {name: ((x, y, z) lowest corner, (x, y, z) highest corner)}. The
+        racks stand along x or along y. Its top: a box's height above the highest shelf."""
+        out = {}
+        for name, r in self.racks.items():
+            c, s = abs(math.cos(r['yaw'])), abs(math.sin(r['yaw']))
+            hx, hy = (c * r['depth'] + s * r['length']) / 2, (s * r['depth'] + c * r['length']) / 2
+            out[name] = ((r['x'] - hx, r['y'] - hy, 0.0), (r['x'] + hx, r['y'] + hy, r['shelf_tops'][-1] + 0.5))
+        return out
+
     def approach(self, where, distance):
         """The pose (x, y, yaw) a robot drives to for a box on a shelf (`where` from shelf_of): in front of the
         box, `distance` m from the rack face, facing away from the rack (its rear, with the arm, to the box)."""

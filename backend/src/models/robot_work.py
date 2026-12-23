@@ -52,3 +52,11 @@ class RobotWorkModel(BaseDataModel):
             "WHERE status = 'PENDING' AND params ? 'clear_way'"
         )
         return [row["robot"] for row in rows]
+
+    async def clear_way_for(self) -> dict[str, str]:
+        """Robot a CLEAR_WAY named -> the robot whose step waits for it (params.clear_for, clear_way.py)."""
+        rows = await self._require_pool().fetch(
+            "SELECT DISTINCT params->>'clear_way' AS robot, params->>'clear_for' AS stuck FROM tasks "
+            "WHERE status = 'PENDING' AND params ? 'clear_way' AND params ? 'clear_for'"
+        )
+        return {row["robot"]: row["stuck"] for row in rows}

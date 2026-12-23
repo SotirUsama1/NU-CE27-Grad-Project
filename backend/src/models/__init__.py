@@ -1,9 +1,11 @@
 from .BaseDataModel import BaseDataModel
 from .box_moves import BoxMoveModel
+from .handover import HandoverModel
 from .mission_cancellation import MissionCancellationModel
 from .mission_completion import MissionCompletionModel
 from .mission_plan import MissionPlanModel
 from .MissionModel import MissionModel
+from .person_questions import PersonQuestionModel
 from .robot_status import RobotStatusModel
 from .robot_telemetry import RobotTelemetryModel
 from .robot_work import RobotWorkModel
@@ -23,6 +25,8 @@ class Database(
     MissionCompletionModel,
     TaskModel,
     TaskFailureModel,
+    HandoverModel,
+    PersonQuestionModel,
     TaskQueryModel,
     BoxMoveModel,
     RobotWorkModel,
@@ -34,10 +38,12 @@ __all__ = [
     "BaseDataModel",
     "BoxMoveModel",
     "Database",
+    "HandoverModel",
     "MissionCancellationModel",
     "MissionCompletionModel",
     "MissionModel",
     "MissionPlanModel",
+    "PersonQuestionModel",
     "RobotModel",
     "RobotStatusModel",
     "RobotTelemetryModel",

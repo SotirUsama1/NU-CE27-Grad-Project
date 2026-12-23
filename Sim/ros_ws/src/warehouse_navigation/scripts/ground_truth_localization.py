@@ -63,7 +63,9 @@ class GroundTruthLocalization(Node):
 
     def on_truth(self, msg):
         p, q = msg.pose.pose.position, msg.pose.pose.orientation
-        map_base = matrix((p.x, p.y, 0.0), (q.x, q.y, q.z, q.w))
+        # its yaw only, as published below: with the tilt of a robot lying on its side left in, map -> odom did not
+        # undo odom -> base_link any more, and base_link came out 54 m from the robot (H12 handover run 5, 2026-12-23)
+        map_base = matrix((p.x, p.y, 0.0), quaternion(matrix((0.0, 0.0, 0.0), (q.x, q.y, q.z, q.w))))
         stamp = Time.from_msg(msg.header.stamp)
         try:
             t = self.tf.lookup_transform('odom', 'base_link', stamp, timeout=Duration(seconds=0.0))

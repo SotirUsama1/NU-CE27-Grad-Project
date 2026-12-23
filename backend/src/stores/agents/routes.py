@@ -49,6 +49,8 @@ def route_after_supervisory(state: WorkflowState) -> str:
     if decision == Decision.CANCELED:
         logger.info("Supervisory decision CANCELED ends the workflow gracefully (END)")
         return END
+    if decision == Decision.ASK_PERSON:
+        return END  # the failure stays open until the person answers (person_answer.py)
     logger.warning("Supervisory decision %s ends the workflow (ESCALATE)", decision)
     return END
 

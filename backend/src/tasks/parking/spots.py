@@ -31,27 +31,37 @@ def node_near(graph, node: str, pose, radius: float) -> bool:
 def choose_spot(
     graph, robot: str, poses: dict, queued: list[str], taken: set[str], near: bool = False
 ) -> str | None:
-    """Where an idle robot goes: None when it is parked already; its own spot when no work is queued for it and
-    nobody needs its place; else (``near``: another robot waits for where it stands) the nearest free spot it may
-    use (no other robot on it or driving to it), so clearing a dock is a short move (wait_dock), its own if none
-    is free."""
+    """Where an idle robot goes: None when it is parked already (``near`` aside); its own spot when no work is
+    queued for it and nobody needs its place; else (``near``: another robot waits for where it stands, or a CLEAR_WAY
+    names it) the nearest free spot it may use (no other robot on it or driving to it), so clearing a dock is a
+    short move (wait_dock), its own if none is free. A robot that is ``near`` leaves the wait spot it stands at
+    too: mir1 stood 0.07 m from wait_mir1, on the only lane husky1's detour came back along, so it counted as
+    parked and a CLEAR_WAY did nothing (H12 west block, 2026-12-22)."""
     pose, spots = poses.get(robot), wait_spots(graph, robot)
-    if (
-        pose is None
-        or not spots
-        or min(math.dist(pose[:2], xy) for xy in spots.values()) <= PARKED_M
-    ):
+    if pose is None or not spots:
+        return None
+    here = {name for name, xy in spots.items() if math.dist(pose[:2], xy) <= PARKED_M}
+    if here and not near:
         return None
     own = next((name for name in spots if graph.nodes[name].get("robot") == robot), None)
     if not queued and not near and own is not None:
         return own
+    free = free_spots(graph, robot, poses, taken | here)
+    if free:
+        return free[0]
+    return None if own in here else own
+
+
+def free_spots(graph, robot: str, poses: dict, taken: set[str]) -> list[str]:
+    """The wait spots ``robot`` may use with no other robot on them or driving to them, nearest first."""
+    pose, spots = poses[robot], wait_spots(graph, robot)
     others = [p for r, p in poses.items() if r != robot]
     free = [
         name
         for name, xy in spots.items()
         if name not in taken and all(math.dist(p[:2], xy) > PARKED_M for p in others)
     ]
-    return min(free, key=lambda name: math.dist(pose[:2], spots[name])) if free else own
+    return sorted(free, key=lambda name: math.dist(pose[:2], spots[name]))
 
 
 def holder(poses: dict, robot: str, xy) -> str | None:

@@ -15,9 +15,12 @@ logger = logging.getLogger(__name__)
 PICTURE_NOTE = """The picture is {robot}'s front camera, taken after this drive failed for good: the robot's own \
 recovery did not help. Look at what stands in its way: a robot, a box or pallet, a person, a shelf, or nothing.
 Start "reason" with "Camera: <what you see>." Then decide with the same decisions and the same rules; the picture \
-does not lift a rule. Something that moves away by itself (a working robot, a person): WAIT. Something that stays \
-(a box, a pallet, a fallen load): REPLAN when the mission's text offers another way, else ESCALATE. A person in the \
-way: WAIT or ESCALATE, never CLEAR_WAY. Nothing visible in the way: RETRY, except with values.no_progress or \
+does not lift a rule. The fleet's robots look like carts or vehicles (a MiR is a flat grey cart that may bear a label): a robot \
+values.seen names near this one is that robot, an IDLE one: CLEAR_WAY. Something that moves away by itself (a \
+working robot, a person): WAIT. Something that stays \
+(a box, a pallet, a fallen load): REROUTE when values.detours offers a way round it, else REPLAN when the \
+mission's text offers another way, else ESCALATE. A person in the way: WAIT or ESCALATE, never CLEAR_WAY or \
+REROUTE. Nothing visible in the way: RETRY, except with values.no_progress or \
 values.closed: there an empty picture proves nothing (the robot may face away from what blocks it), so follow the rule \
 for those values."""
 

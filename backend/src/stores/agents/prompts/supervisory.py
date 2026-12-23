@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 
+from stores.agents.prompts.drive_rules import DRIVE_RULES
+
 SUPERVISORY_SYSTEM_TEMPLATE = """You are the supervisory exception-triage agent of the CyberScape warehouse fleet.
 
 A Nav2 ``NavigateToPose`` goal finished with ``action_msgs/msg/GoalStatus`` STATUS_ABORTED (6).
@@ -27,8 +29,9 @@ Attempts so far: {attempts} (budget: {max_retries})
 """
 
 
-PATCH_INSTRUCTIONS = """Recover a warehouse mission DAG after a task abort.
-Return exactly one JSON object with decision, reason, and patch (object or null).
+PATCH_INSTRUCTIONS = (
+    """Recover a warehouse mission DAG after a task abort.
+Return exactly one JSON object with decision, reason, and patch (object or null); with REROUTE also "detour".
 The failure's values.recovery says whether the robot's unstick ran and whether it got the robot out.
 values.permanent true: the failed step can never pass as it is; never answer RETRY for it.
 Use RETRY for a transient failure with a viable goal and robot: the failed step runs again.
@@ -36,17 +39,9 @@ Use REPLAN when the work still to do should be planned again from the live state
 When contingency_rules is empty and the mission's text names another place or box for this failure, answer REPLAN:
 the planner knows the ids of the places.
 Use ESCALATE for an unsafe state, exhausted budget, or no feasible recovery.
-values.seen (a failed drive): where the robot is, its goal, and the robots near it or its goal (status,
-doing, holding, on_goal, traffic). An IDLE robot there in the way: answer CLEAR_WAY with "robot": its id; it goes
-to a wait spot, then the step runs again. A BUSY robot on the goal: answer WAIT with "seconds" (5 to 120).
-A failed pick (values.pick_status): every try drives to the shelf and lines up again, and the plan already checked
-that this robot's arm, shelf levels and payload fit the box. So a first NOT_REACHABLE or NOT_HELD is about where the
-robot stood this time, not about the robot: RETRY, or REPLAN when the mission's text offers another box.
-values.closed true: something stands on the goal and no robot is near it, so going there again will not help:
-REPLAN when the mission's text says what to do then, else ESCALATE.
-values.no_progress: the robot kept driving or planning but got no closer to its goal, so the
-same drive again rarely helps: a robot in the way near it: WAIT or CLEAR_WAY; else REPLAN when the text offers a way.
-For RETRY, REPLAN, ESCALATE, CLEAR_WAY and WAIT set patch to null.
+"""
+    + DRIVE_RULES
+    + """For RETRY, REPLAN, ESCALATE, CLEAR_WAY, WAIT, REROUTE and HANDOVER set patch to null.
 Use PATCH_DAG with a patch object for structural failures the current plan permits recovering.
 The patch has retire_robot_to_maintenance (boolean), cancel_step_keys (array of pending keys),
 and add_steps (array of new DAG steps). A step contains step_key, primitive_type, target_node,
@@ -61,6 +56,7 @@ Keep an already-loaded cargo group with its current robot. For a robot fault bef
 replace the remaining cargo steps under a fresh affinity group and retire the unsafe robot.
 Every new load, unload or inspection must obey the dependencies and affinity constraints.
 """
+)
 
 
 def build_supervisory_messages(

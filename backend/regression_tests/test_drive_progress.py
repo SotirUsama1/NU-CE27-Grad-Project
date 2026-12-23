@@ -38,7 +38,9 @@ def drive(monkeypatch, stall=False, cancel=False, result=None):
         return CANCELED
 
     dispatcher = SimpleNamespace(rosbridge_client=object(), _navigate_reserved=navigate)
-    out = asyncio.run(drive_progress.watched_drive(dispatcher, execution, "staging"))
+    out = asyncio.run(
+        drive_progress.watched_drive(dispatcher, execution, {"target_node": "staging"})
+    )
     assert execution.cancel_requested is real
     return out, real
 

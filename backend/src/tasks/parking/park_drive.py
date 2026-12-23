@@ -34,7 +34,7 @@ def drive_to_spot(parker, robot: str, spot: str) -> None:
             elif not execution.cancel_requested.is_set():
                 logger.info("%s did not reach %s (status %s)", robot, spot, result.status)
         except Exception as exc:  # noqa: BLE001 - a corridor in use or a lost bridge: try again later
-            logger.info("%s could not drive to %s: %s", robot, spot, exc)
+            logger.info("%s could not drive to %s: %r", robot, spot, exc)
         finally:
             if execution.stopped:
                 await d._release_stopped_execution(execution)

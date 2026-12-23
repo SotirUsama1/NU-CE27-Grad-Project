@@ -37,7 +37,10 @@ async def test_wait_and_clear_way_through_the_database(services, monkeypatch):
     await db.unclaim_task(task["id"])
     async with db.pool.acquire() as conn:
         await conn.execute(
-            'UPDATE tasks SET params = params || \'{"clear_way": "jackal1"}\'::jsonb'
+            'UPDATE tasks SET params = params || \'{"clear_way": "jackal1", "clear_for": "husky1"}\'::jsonb'
         )
     assert await db.clear_way_requests() == ["jackal1"]
+    assert await db.clear_way_for() == {
+        "jackal1": "husky1"
+    }  # whose way it clears (parking/clear_spot.py)
     assert (await db.get_mission(result["mission_id"]))["status"] != "ESCALATED"

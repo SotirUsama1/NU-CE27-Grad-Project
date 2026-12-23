@@ -13,6 +13,8 @@ from __future__ import annotations
 import logging
 
 from helpers.config import get_settings
+from stores.agents.ask_person import escalate_or_ask
+from stores.agents.person_answer import answer_outcome, question_of
 from stores.agents.side_effects import cleanup_canceled_goal, hold_robot_for_human
 from stores.agents.state import Decision, WorkflowState
 from stores.agents.triage_dag import triage_dag
@@ -38,9 +40,7 @@ def make_supervisory_node(
         failure = dict(state.get("failure_context") or {})
         status = failure.get("status")
         if status == GoalStatus.STATUS_CANCELED and not failure.get("timed_out"):
-            logger.info(
-                "STATUS_CANCELED (5) for task %s: cleanup, no escalation", failure.get("task_id")
-            )
+            logger.info("STATUS_CANCELED (5), task %s: cleanup only", failure.get("task_id"))
             if db is not None:
                 if failure.get("event_id"):
                     await db.resolve_task_failure(failure, Decision.CANCELED)
@@ -48,19 +48,13 @@ def make_supervisory_node(
                     await cleanup_canceled_goal(db, failure)
             return {
                 "decision": Decision.CANCELED,
-                "decision_reason": (
-                    "action goal was canceled (STATUS_CANCELED=5); "
-                    "releasing robot without maintenance escalation"
-                ),
+                "decision_reason": "action goal was canceled (STATUS_CANCELED=5); robot released",
                 "status": "CANCELED",
             }
 
         if failure.get("timed_out") or status != GoalStatus.STATUS_ABORTED:
-            reason = (
-                "Navigation timed out"
-                if failure.get("timed_out")
-                else f"unexpected action status {status!r}"
-            )
+            timed_out = failure.get("timed_out")
+            reason = "Navigation timed out" if timed_out else f"unexpected action status {status!r}"
             if db is not None:
                 await hold_robot_for_human(db, failure)
             logger.warning("Escalating task %s: %s", failure.get("task_id"), reason)
@@ -69,6 +63,10 @@ def make_supervisory_node(
                 "decision_reason": reason,
                 "status": "ESCALATED",
             }
+
+        question = await question_of(db, failure)  # Part E: a person was asked about this failure
+        if question is not None:
+            return await answer_outcome(db, llm, topo, redis_client, failure, question)
 
         attempts = int(failure.get("attempts") or 0)
         if (
@@ -86,15 +84,16 @@ def make_supervisory_node(
                     db, llm, topo, redis_client, mission, failure, attempts, budget
                 )
                 if result["decision"] == Decision.ESCALATE:
-                    await hold_robot_for_human(db, failure)
                     result["status"] = "ESCALATED"
+                    return await escalate_or_ask(db, llm, topo, redis_client, failure, result)
                 return result
 
         decision, reason = await triage_simple(llm, failure, attempts, budget)
 
-        if decision == Decision.ESCALATE and db is not None:
-            await hold_robot_for_human(db, failure)
         logger.info("Triage for task %s: %s (%s)", failure.get("task_id"), decision, reason)
-        return {"decision": decision, "decision_reason": reason}
+        result = {"decision": decision, "decision_reason": reason}
+        if decision == Decision.ESCALATE:
+            return await escalate_or_ask(db, llm, topo, redis_client, failure, result)
+        return result
 
     return supervisory_node

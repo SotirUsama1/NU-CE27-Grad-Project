@@ -5,10 +5,12 @@ from __future__ import annotations
 
 from stores.agents.clear_way import MOVES, TriageDecision, move_outcome
 from stores.agents.dag_recovery import validate_patch
+from stores.agents.handover import HANDOVER, handover_outcome
 from stores.agents.interpretation import extract_json, get_planning_world_state
 from stores.agents.picture_prompt import with_picture
 from stores.agents.prompts import build_supervisory_messages
 from stores.agents.replanning import escalate, is_compact, replan_outcome
+from stores.agents.reroute import reroute_outcome
 from stores.agents.state import Decision
 
 
@@ -42,8 +44,17 @@ async def triage_dag(db, llm, topo, redis_client, mission, failure, attempts, bu
             messages = await with_picture(messages, llm, redis_client, failure)
             response = await llm.ainvoke(messages)
             decision = TriageDecision.model_validate(extract_json(response.content))
-            if decision.decision in MOVES:  # CLEAR_WAY / WAIT: a RETRY with task params
-                outcome, errors = move_outcome(decision, failure, history)
+            if decision.decision in ("REROUTE", HANDOVER, *MOVES):  # each checked by its own code
+                if decision.decision == "REROUTE":  # a RETRY along a detour the code offered
+                    outcome, errors = await reroute_outcome(
+                        decision, failure, history, redis_client
+                    )
+                elif decision.decision == HANDOVER:  # another robot finishes (handover.py)
+                    outcome, errors = await handover_outcome(
+                        db, redis_client, decision, tasks, failure, fleet, history
+                    )
+                else:  # CLEAR_WAY / WAIT: a RETRY with task params
+                    outcome, errors = move_outcome(decision, failure, history)
                 if outcome is not None:
                     return outcome
                 continue

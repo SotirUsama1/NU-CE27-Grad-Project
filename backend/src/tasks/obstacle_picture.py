@@ -18,7 +18,10 @@ from uuid import uuid4
 
 from helpers.config import get_settings
 from stores.ros.camera_store import PICTURE_KEY, take_picture
+from tasks.detour_offer import add_detours
 from tasks.drive_failure import failure_from_result, recover_stalled_drive, stalled
+from tasks.front_scan import add_front
+from tasks.handover_offer import add_handover
 from tasks.parking import add_seen
 
 logger = logging.getLogger(__name__)
@@ -34,10 +37,13 @@ async def failed_drive(dispatcher, robot: str, task: dict, result, cancel) -> di
 
 async def after_failed_drive(dispatcher, robot: str, task: dict, result, failure: dict) -> None:
     """What the supervisor gets with a failure, in this order: values.recovery (the unstick, drive_failure.py), then
-    values.camera (here: it needs the recovery's outcome), then values.seen (parking/situation.py)."""
+    values.camera (here: it needs the recovery's outcome), values.seen (parking/situation.py), values.front, values.detours, values.handover."""
     await recover_stalled_drive(dispatcher.picker, robot, task, result, failure)
     await add_picture(dispatcher, robot, task, result, failure)
     await add_seen(dispatcher, robot, task, failure)
+    await add_front(dispatcher, robot, task, failure)  # values.front: the lidar ahead
+    await add_detours(dispatcher, robot, task, failure)  # values.detours (after values.seen)
+    await add_handover(dispatcher, robot, task, failure)  # values.handover (Part D)
 
 
 def last_resort(task: dict, result, failure: dict) -> bool:

@@ -26,10 +26,19 @@ def _work(rows: list[dict[str, Any]]) -> dict[str, tuple[str, list[str]]]:
     return found
 
 
+def _where(robot: dict[str, Any]) -> str:
+    """Where the robot is now (Part B): current_node is only the last place it arrived at."""
+    last, near = robot.get("current_node") or "unknown", robot.get("near")
+    if near is None:
+        return f"at {last}"
+    xy = f"({robot.get('x')}, {robot.get('y')})"
+    return f"at {last} {xy}" if near == last else f"near {near} {xy}, last arrived at {last}"
+
+
 def _robot_line(robot: dict[str, Any], live: LiveState, work: dict) -> str:
     name = str(robot.get("id"))
     holds = ", ".join(live.held.get(name, [])) or "nothing"
-    line = f"- {name}: {robot.get('status')} at {robot.get('current_node') or 'unknown'}, holds {holds}"
+    line = f"- {name}: {robot.get('status')} {_where(robot)}, holds {holds}"
     if name in work:
         text, racks = work[name]
         cut = text if len(text) <= MISSION_CHARS else text[: MISSION_CHARS - 3] + "..."

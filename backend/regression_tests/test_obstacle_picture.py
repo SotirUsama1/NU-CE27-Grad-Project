@@ -83,7 +83,7 @@ async def test_the_picture_goes_to_redis_and_the_failure_names_it(
     await obstacle_picture.add_picture(dispatcher(redis), "husky1", NAV, ABORTED, lost)
     camera = lost["values"]["camera"]
     assert (
-        asked == [("ws://fleet:9090", "husky1", 8.0)]
+        asked == [("ws://fleet:9090", "husky1", 20.0)]
         and camera["seconds"] >= 0
         and camera["robot"] == "husky1"
     )

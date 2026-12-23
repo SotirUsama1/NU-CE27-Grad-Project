@@ -35,7 +35,8 @@ def test_a_wrong_move_goes_back_to_the_llm(fields, error):
 
 def test_a_valid_move_is_a_retry_with_task_params():
     outcome, _ = move_outcome(answer(decision="CLEAR_WAY", robot="jackal1"), FAILURE, [])
-    assert outcome["decision"] == "RETRY" and outcome["retry_params"] == {"clear_way": "jackal1"}
+    assert outcome["decision"] == "RETRY" and outcome["retry_params"]["clear_way"] == "jackal1"
+    assert 10 < outcome["retry_params"]["wait_until"] - time.time() <= 15  # while jackal1 leaves
     outcome, _ = move_outcome(answer(decision="WAIT", seconds=30), FAILURE, [])
     assert 25 < outcome["retry_params"]["wait_until"] - time.time() <= 30
 
@@ -62,7 +63,7 @@ async def test_triage_corrects_a_wrong_clear_way_on_the_second_answer(monkeypatc
     result = await triage_dag.triage_dag(
         db, SimpleNamespace(ainvoke=ask), None, None, mission, FAILURE, 0, 2
     )
-    assert result["retry_params"] == {"clear_way": "jackal1"} and len(prompts) == 2
+    assert result["retry_params"]["clear_way"] == "jackal1" and len(prompts) == 2
     assert "not IDLE" in str(prompts[1])
 
 

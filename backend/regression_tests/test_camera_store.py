@@ -88,3 +88,13 @@ def test_no_frame_in_time_is_no_picture():
 
 def test_no_rosbridge_is_no_picture():
     assert asyncio.run(take_picture("ws://127.0.0.1:1", "husky1", 1.0)) is None
+
+
+def test_a_frame_in_fragments_with_listed_pixels_is_joined():  # rosbridge over 1 MB (H12 2026-12-22)
+    whole = publish(frame(data=list(PIXELS)))
+    cut = [whole[i : i + 40] for i in range(0, len(whole), 40)]
+    part = {"op": "fragment", "id": "f", "total": len(cut)}
+    png, _ = picture(
+        *[json.dumps({**part, "data": d, "num": n}) for n, d in reversed([*enumerate(cut)])]
+    )
+    assert pixels_of(png) == PIXELS

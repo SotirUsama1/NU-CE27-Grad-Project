@@ -14,8 +14,12 @@ import time
 
 from stores.agents.interpretation.schema import TaskRequirements
 from stores.agents.robot_match import robot_meets_requirements
+from tasks.handed_back import handed_from, other_carrier
 
 SCOUT_CARRY_PENALTY_M = 50.0
+HANDED_PENALTY_M = (
+    1000.0  # the robot that handed a box over (HANDOVER, params.handed_from) lets another take it
+)
 PASS_OVER_S = 15.0
 SCOUT, CARRY = "INSPECT", "CARRY"
 
@@ -56,6 +60,8 @@ class Chooser:
         cost = route_cost(graph, robot.get("current_node"), task.get("target_node"), excluded)
         if task.get("required_capability") == CARRY and scouts == {robot["id"]}:
             cost += SCOUT_CARRY_PENALTY_M
+        if (task.get("params") or {}).get("handed_from") == robot["id"]:
+            cost += HANDED_PENALTY_M
         return cost
 
     async def better_robot(self, db, graph, robot: dict, task: dict, excluded) -> str | None:
@@ -72,7 +78,10 @@ class Chooser:
         ):
             return None  # the group has its robot already (affinity)
         first = self._first_seen.setdefault(task["id"], time.monotonic())
-        if time.monotonic() - first > PASS_OVER_S:
+        handed = handed_from(
+            robot, task
+        )  # it never takes it back while another carrier can (handed_back.py)
+        if time.monotonic() - first > PASS_OVER_S and not handed:
             return None
         scouts = {r["id"] for r in await db.list_all_robots() if SCOUT in (r["capabilities"] or [])}
         try:
@@ -86,4 +95,6 @@ class Chooser:
             ):
                 continue
             best = min(best, (self.cost(graph, other, task, scouts, excluded), other["id"]))
-        return None if best[1] == robot["id"] else best[1]
+        if best[1] == robot["id"]:
+            return await other_carrier(db, robot, task, need) if handed else None
+        return best[1]

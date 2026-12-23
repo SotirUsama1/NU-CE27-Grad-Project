@@ -47,8 +47,8 @@ class Settings(BaseSettings):
     CAMERA_PICTURES: bool = True
     CAMERA_PICTURE_TTL_S: int = Field(default=86400, gt=0)
     CAMERA_PICTURE_DIR: str = "camera_pictures"
-    # longest wait for the picture: connect, subscribe, one frame (0.1-0.3 s idle; more than 3 s with the fleet busy)
-    CAMERA_PICTURE_TIMEOUT_S: float = Field(default=8.0, gt=0)
+    # longest wait: connect, subscribe, one frame (0.1-0.3 s idle; a busy fleet's first frame took 3-9 s, H12 2026-12-22)
+    CAMERA_PICTURE_TIMEOUT_S: float = Field(default=20.0, gt=0)
     # Nav2 "no valid path" answers in a row before a drive fails (~17 s: retries after 1, 2, 4, 5, 5 s); the
     # failure then gets the unstick and the supervisory step instead of waiting to the 600 s deadline
     NAV_NO_PATH_TRIES: int = Field(default=6, ge=1)
@@ -88,6 +88,8 @@ class Settings(BaseSettings):
     VALIDATOR_MAX_RETRIES: int = Field(default=2, ge=0)
     MISSION_RECOVERY_GRACE_S: float = Field(default=15.0, ge=0)
     SUPERVISOR_MAX_RETRIES: int = 2
+    # Part E: how long a robot that holds a box waits for a person's answer before it is escalated; 0: never asks
+    PERSON_QUESTION_S: float = Field(default=1800.0, ge=0)
 
 
 @lru_cache

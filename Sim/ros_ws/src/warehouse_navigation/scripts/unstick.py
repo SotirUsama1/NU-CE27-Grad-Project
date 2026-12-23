@@ -13,8 +13,12 @@ seen by the lidar alone: with it closer than TOUCH_M to the body, Nav2's control
 so the robot first drives straight for up to STEP_M, forwards or backwards, whichever leaves more room.
 """
 import argparse
+import gc
 import json
 import math
+import os
+import sys
+import threading
 
 import numpy as np
 import rclpy
@@ -92,7 +96,7 @@ def main():
         nav = RobotNavigator(namespace=args.robot)
         if not nav.wait_until_ready(timeout=60.0):
             out['error'] = 'Nav2, the map or the robot position is not available'
-            return 2
+            return nav, 2
         start = nav.pose(2.0)
         if start is not None and nav.in_keep_out(start):
             nav.brake(False)
@@ -108,13 +112,31 @@ def main():
         out['status'] = 'RECOVERED' if ok else 'NOT_RECOVERED'
         if not ok:
             out['error'] = 'still inside the keep-out zone' if out['escaped'] is False else 'no costmap answered'
-        return 0 if ok else 1
+        return nav, 0 if ok else 1
     finally:
         print(json.dumps(out), flush=True)
-        if nav is not None:
-            nav.shutdown()
-        rclpy.try_shutdown()
+
+
+def leave(nav, code):
+    """Leave ROS as go_to.py does (M8): its spin thread joined, node and context gone, then os._exit. A plain exit
+    printed "terminate called without an active exception" (H12, 2026-12-22), and after it /gazebo/model_states
+    and the camera went silent for every new listener (no picture, the pose log empty for the rest of the run)."""
+    sys.stdout.flush()
+    sys.stderr.flush()
+    late = threading.Timer(5.0, os._exit, (code,))      # never hang here
+    late.daemon = True
+    late.start()
+    context = rclpy.get_default_context()
+    if nav is not None:
+        nav.executor.shutdown()
+        nav._spin_thread.join(3.0)
+        nav.node.destroy_node()
+    rclpy.try_shutdown()
+    del nav
+    gc.collect()                                        # the last handles, or the context stays open
+    context.destroy()
+    os._exit(code)
 
 
 if __name__ == '__main__':
-    raise SystemExit(main())
+    leave(*main())

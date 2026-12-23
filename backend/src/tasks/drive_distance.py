@@ -4,6 +4,7 @@ a robot driving round a rack gets further from the goal in a straight line while
 from __future__ import annotations
 
 import heapq
+import itertools
 import math
 
 NEAR_M = 2.5  # map edges this close to the robot are where it may join the map
@@ -49,3 +50,23 @@ class GoalDistance:
                 if end in self.along:
                     best = min(best, off + math.dist(on, self.points[end]) + self.along[end])
         return best if best < math.inf else straight
+
+
+class ViaDistance:
+    """Metres to the goal along a detour (Part C): to the next via point, then from point to point. A via point
+    counts as passed this close (Nav2's path goes through each)."""
+
+    PASSED_M = 1.5
+
+    def __init__(self, via, goal) -> None:
+        self.points = [tuple(point) for point in via] + [tuple(goal)]
+        self.next = 0
+
+    def left(self, xy) -> float:
+        while (
+            self.next < len(self.points) - 1
+            and math.dist(xy, self.points[self.next]) < self.PASSED_M
+        ):
+            self.next += 1
+        rest = self.points[self.next :]
+        return math.dist(xy, rest[0]) + sum(math.dist(a, b) for a, b in itertools.pairwise(rest))

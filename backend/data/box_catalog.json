@@ -17777,7 +17777,7 @@
   "Sim/ros_ws/src/warehouse_navigation/config/racks.yaml": "7fa813d6277058aa74d66dbb7cb6d5f20e2f9ac7c6dcb456a6b48e35bf3dc8fe",
   "Sim/ros_ws/src/warehouse_navigation/config/waypoints.yaml": "1713cad7a93030da8a8dc2e5a7830e7b4d669292ab7c7298427b3fac6d329abd",
   "Sim/ros_ws/src/warehouse_navigation/maps/semantic.json": "790b1c1c2f7906806bee1108adaf5eba8e11171e4c1a71193fdce6bbd7c0927a",
-  "Sim/ros_ws/src/warehouse_navigation/warehouse_nav/racks.py": "c7f63d566e68566083a03b311fa045e789db94b285376b15a0f3ab4ebcec5b30",
+  "Sim/ros_ws/src/warehouse_navigation/warehouse_nav/racks.py": "467977289794cf463ed88946dc6b23b725b9c7eac234664508491f604301e74a",
   "Sim/worlds/Our_Structured_Warehouse/Our_Structured_Warehouse.world": "261ceb9f2ce2723c01ad074c1555f60d5cc32811d5103b133e41144aab4f13d6"
  }
 }

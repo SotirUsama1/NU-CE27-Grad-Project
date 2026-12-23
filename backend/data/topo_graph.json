@@ -47,7 +47,7 @@
       "key": "lock:edge:spine_A_v-1_n6_spine_A_v-1_n7",
       "single_lane": true,
       "to": "spine_A_v-1_n7",
-      "weight": 2.0
+      "weight": 0.674
     },
     {
       "from": "spine_A_v2_n8",
@@ -201,42 +201,21 @@
       "key": "lock:edge:cross_A_h-10_n32_cross_A_h-10_n33",
       "single_lane": false,
       "to": "cross_A_h-10_n33",
-      "weight": 2.0
-    },
-    {
-      "from": "cross_A_h-10_n33",
-      "key": "lock:edge:cross_A_h-10_n33_cross_A_h-10_n34",
-      "single_lane": false,
-      "to": "cross_A_h-10_n34",
-      "weight": 2.0
-    },
-    {
-      "from": "cross_A_h-10_n34",
-      "key": "lock:edge:cross_A_h-10_n34_cross_A_h-10_n35",
-      "single_lane": false,
-      "to": "cross_A_h-10_n35",
-      "weight": 2.0
+      "weight": 0.3
     },
     {
       "from": "cross_A_h-10_n35",
       "key": "lock:edge:cross_A_h-10_n35_cross_A_h-10_n36",
       "single_lane": false,
       "to": "cross_A_h-10_n36",
-      "weight": 2.0
-    },
-    {
-      "from": "cross_A_h-10_n36",
-      "key": "lock:edge:cross_A_h-10_n36_cross_A_h-10_n37",
-      "single_lane": false,
-      "to": "cross_A_h-10_n37",
-      "weight": 2.0
+      "weight": 0.6
     },
     {
       "from": "cross_A_h-10_n37",
       "key": "lock:edge:cross_A_h-10_n37_cross_A_h-10_n38",
       "single_lane": false,
       "to": "cross_A_h-10_n38",
-      "weight": 2.0
+      "weight": 0.5
     },
     {
       "from": "cross_A_h8_n39",
@@ -250,7 +229,7 @@
       "key": "lock:edge:cross_A_h8_n40_cross_A_h8_n41",
       "single_lane": false,
       "to": "cross_A_h8_n41",
-      "weight": 2.0
+      "weight": 2.031
     },
     {
       "from": "cross_A_h8_n41",
@@ -285,42 +264,35 @@
       "key": "lock:edge:junction_A_-1_-10_spine_A_v-1_n0",
       "single_lane": true,
       "to": "junction_A_-1_-10",
-      "weight": 2.0
+      "weight": 0.927
     },
     {
       "from": "junction_A_-1_-10",
       "key": "lock:edge:cross_A_h-10_n33_junction_A_-1_-10",
       "single_lane": true,
       "to": "cross_A_h-10_n33",
-      "weight": 0.185
-    },
-    {
-      "from": "spine_A_v-1_n7",
-      "key": "lock:edge:junction_A_-1_8_spine_A_v-1_n7",
-      "single_lane": true,
-      "to": "junction_A_-1_8",
-      "weight": 1.6
+      "weight": 0.2
     },
     {
       "from": "junction_A_-1_8",
       "key": "lock:edge:cross_A_h8_n40_junction_A_-1_8",
       "single_lane": true,
       "to": "cross_A_h8_n40",
-      "weight": 0.185
+      "weight": 0.2
     },
     {
       "from": "spine_A_v2_n8",
       "key": "lock:edge:junction_A_2_-10_spine_A_v2_n8",
       "single_lane": true,
       "to": "junction_A_2_-10",
-      "weight": 2.0
+      "weight": 0.927
     },
     {
       "from": "junction_A_2_-10",
       "key": "lock:edge:cross_A_h-10_n34_junction_A_2_-10",
       "single_lane": true,
       "to": "cross_A_h-10_n34",
-      "weight": 0.615
+      "weight": 0.3
     },
     {
       "from": "spine_A_v2_n15",
@@ -341,14 +313,14 @@
       "key": "lock:edge:junction_A_5_-10_spine_A_v5_n16",
       "single_lane": true,
       "to": "junction_A_5_-10",
-      "weight": 2.0
+      "weight": 0.927
     },
     {
       "from": "junction_A_5_-10",
       "key": "lock:edge:cross_A_h-10_n36_junction_A_5_-10",
       "single_lane": true,
       "to": "cross_A_h-10_n36",
-      "weight": 0.585
+      "weight": 0.3
     },
     {
       "from": "spine_A_v5_n23",
@@ -369,14 +341,14 @@
       "key": "lock:edge:junction_A_8_-10_spine_A_v8_n24",
       "single_lane": true,
       "to": "junction_A_8_-10",
-      "weight": 2.0
+      "weight": 0.927
     },
     {
       "from": "junction_A_8_-10",
       "key": "lock:edge:cross_A_h-10_n37_junction_A_8_-10",
       "single_lane": true,
       "to": "cross_A_h-10_n37",
-      "weight": 0.215
+      "weight": 0.2
     },
     {
       "from": "spine_A_v8_n31",
@@ -523,7 +495,7 @@
       "key": "lock:edge:cross_B_v15_n68_cross_B_v15_n69",
       "single_lane": false,
       "to": "cross_B_v15_n69",
-      "weight": 2.0
+      "weight": 2.053
     },
     {
       "from": "cross_B_v15_n69",
@@ -572,14 +544,7 @@
       "key": "lock:edge:cross_B_v27_n76_cross_B_v27_n77",
       "single_lane": false,
       "to": "cross_B_v27_n77",
-      "weight": 2.0
-    },
-    {
-      "from": "cross_B_v27_n77",
-      "key": "lock:edge:cross_B_v27_n77_cross_B_v27_n78",
-      "single_lane": false,
-      "to": "cross_B_v27_n78",
-      "weight": 2.0
+      "weight": 1.773
     },
     {
       "from": "cross_B_v27_n78",
@@ -628,14 +593,7 @@
       "key": "lock:edge:cross_B_v27_n84_cross_B_v27_n85",
       "single_lane": false,
       "to": "cross_B_v27_n85",
-      "weight": 2.0
-    },
-    {
-      "from": "spine_B_h0_n46",
-      "key": "lock:edge:junction_B_15_0_spine_B_h0_n46",
-      "single_lane": true,
-      "to": "junction_B_15_0",
-      "weight": 2.0
+      "weight": 0.973
     },
     {
       "from": "junction_B_15_0",
@@ -649,7 +607,7 @@
       "key": "lock:edge:junction_B_27_0_spine_B_h0_n50",
       "single_lane": true,
       "to": "junction_B_27_0",
-      "weight": 1.63
+      "weight": 4.187
     },
     {
       "from": "junction_B_27_0",
@@ -663,7 +621,7 @@
       "key": "lock:edge:junction_B_15_2_spine_B_h2_n51",
       "single_lane": true,
       "to": "junction_B_15_2",
-      "weight": 2.0
+      "weight": 4.987
     },
     {
       "from": "junction_B_15_2",
@@ -677,7 +635,7 @@
       "key": "lock:edge:junction_B_27_2_spine_B_h2_n55",
       "single_lane": true,
       "to": "junction_B_27_2",
-      "weight": 1.63
+      "weight": 4.187
     },
     {
       "from": "junction_B_27_2",
@@ -691,7 +649,7 @@
       "key": "lock:edge:junction_B_15_5_spine_B_h5_n56",
       "single_lane": true,
       "to": "junction_B_15_5",
-      "weight": 2.0
+      "weight": 4.987
     },
     {
       "from": "junction_B_15_5",
@@ -705,7 +663,7 @@
       "key": "lock:edge:junction_B_27_5_spine_B_h5_n60",
       "single_lane": true,
       "to": "junction_B_27_5",
-      "weight": 1.63
+      "weight": 4.187
     },
     {
       "from": "junction_B_27_5",
@@ -719,7 +677,7 @@
       "key": "lock:edge:junction_B_15_8_spine_B_h8_n61",
       "single_lane": true,
       "to": "junction_B_15_8",
-      "weight": 2.0
+      "weight": 4.987
     },
     {
       "from": "junction_B_15_8",
@@ -733,7 +691,7 @@
       "key": "lock:edge:junction_B_27_8_spine_B_h8_n65",
       "single_lane": true,
       "to": "junction_B_27_8",
-      "weight": 1.63
+      "weight": 4.187
     },
     {
       "from": "junction_B_27_8",
@@ -894,7 +852,7 @@
       "key": "lock:edge:spine_C_v21_n110_spine_C_v21_n111",
       "single_lane": true,
       "to": "spine_C_v21_n111",
-      "weight": 2.0
+      "weight": 1.13
     },
     {
       "from": "spine_C_v21_n111",
@@ -971,7 +929,7 @@
       "key": "lock:edge:cross_C_h13_n122_cross_C_h13_n123",
       "single_lane": false,
       "to": "cross_C_h13_n123",
-      "weight": 2.0
+      "weight": 2.012
     },
     {
       "from": "cross_C_h13_n123",
@@ -985,42 +943,21 @@
       "key": "lock:edge:cross_C_h30_n125_cross_C_h30_n126",
       "single_lane": false,
       "to": "cross_C_h30_n126",
-      "weight": 2.0
-    },
-    {
-      "from": "cross_C_h30_n126",
-      "key": "lock:edge:cross_C_h30_n126_cross_C_h30_n127",
-      "single_lane": false,
-      "to": "cross_C_h30_n127",
-      "weight": 2.0
-    },
-    {
-      "from": "cross_C_h30_n127",
-      "key": "lock:edge:cross_C_h30_n127_cross_C_h30_n128",
-      "single_lane": false,
-      "to": "cross_C_h30_n128",
-      "weight": 2.0
+      "weight": 0.5
     },
     {
       "from": "cross_C_h30_n128",
       "key": "lock:edge:cross_C_h30_n128_cross_C_h30_n129",
       "single_lane": false,
       "to": "cross_C_h30_n129",
-      "weight": 2.0
-    },
-    {
-      "from": "cross_C_h30_n129",
-      "key": "lock:edge:cross_C_h30_n129_cross_C_h30_n130",
-      "single_lane": false,
-      "to": "cross_C_h30_n130",
-      "weight": 2.0
+      "weight": 0.6
     },
     {
       "from": "cross_C_h30_n130",
       "key": "lock:edge:cross_C_h30_n130_cross_C_h30_n131",
       "single_lane": false,
       "to": "cross_C_h30_n131",
-      "weight": 2.0
+      "weight": 0.3
     },
     {
       "from": "spine_C_v12_n86",
@@ -1041,14 +978,14 @@
       "key": "lock:edge:junction_C_12_30_spine_C_v12_n93",
       "single_lane": true,
       "to": "junction_C_12_30",
-      "weight": 1.6
+      "weight": 0.571
     },
     {
       "from": "junction_C_12_30",
       "key": "lock:edge:cross_C_h30_n126_junction_C_12_30",
       "single_lane": true,
       "to": "cross_C_h30_n126",
-      "weight": 0.185
+      "weight": 0.2
     },
     {
       "from": "spine_C_v15_n94",
@@ -1069,14 +1006,14 @@
       "key": "lock:edge:junction_C_15_30_spine_C_v15_n101",
       "single_lane": true,
       "to": "junction_C_15_30",
-      "weight": 1.6
+      "weight": 0.571
     },
     {
       "from": "junction_C_15_30",
       "key": "lock:edge:cross_C_h30_n127_junction_C_15_30",
       "single_lane": true,
       "to": "cross_C_h30_n127",
-      "weight": 0.615
+      "weight": 0.3
     },
     {
       "from": "spine_C_v18_n102",
@@ -1097,42 +1034,35 @@
       "key": "lock:edge:junction_C_18_30_spine_C_v18_n109",
       "single_lane": true,
       "to": "junction_C_18_30",
-      "weight": 1.6
+      "weight": 0.571
     },
     {
       "from": "junction_C_18_30",
       "key": "lock:edge:cross_C_h30_n129_junction_C_18_30",
       "single_lane": true,
       "to": "cross_C_h30_n129",
-      "weight": 0.585
-    },
-    {
-      "from": "spine_C_v21_n110",
-      "key": "lock:edge:junction_C_21_13_spine_C_v21_n110",
-      "single_lane": true,
-      "to": "junction_C_21_13",
-      "weight": 2.0
+      "weight": 0.3
     },
     {
       "from": "junction_C_21_13",
       "key": "lock:edge:cross_C_h13_n123_junction_C_21_13",
       "single_lane": true,
       "to": "cross_C_h13_n123",
-      "weight": 0.215
+      "weight": 0.2
     },
     {
       "from": "spine_C_v21_n117",
       "key": "lock:edge:junction_C_21_30_spine_C_v21_n117",
       "single_lane": true,
       "to": "junction_C_21_30",
-      "weight": 1.6
+      "weight": 0.571
     },
     {
       "from": "junction_C_21_30",
       "key": "lock:edge:cross_C_h30_n130_junction_C_21_30",
       "single_lane": true,
       "to": "cross_C_h30_n130",
-      "weight": 0.215
+      "weight": 0.2
     },
     {
       "from": "spine_D_h12_n132",
@@ -1251,7 +1181,7 @@
       "key": "lock:edge:cross_D_v-7_n152_cross_D_v-7_n153",
       "single_lane": false,
       "to": "cross_D_v-7_n153",
-      "weight": 2.0
+      "weight": 1.53
     },
     {
       "from": "cross_D_v-7_n153",
@@ -1293,14 +1223,7 @@
       "key": "lock:edge:cross_D_v-7_n158_cross_D_v-7_n159",
       "single_lane": false,
       "to": "cross_D_v-7_n159",
-      "weight": 2.0
-    },
-    {
-      "from": "cross_D_v-7_n159",
-      "key": "lock:edge:cross_D_v-7_n159_cross_D_v-7_n160",
-      "single_lane": false,
-      "to": "cross_D_v-7_n160",
-      "weight": 2.0
+      "weight": 1.47
     },
     {
       "from": "cross_D_v-7_n160",
@@ -1377,7 +1300,7 @@
       "key": "lock:edge:junction_D_-7_12_spine_D_h12_n132",
       "single_lane": true,
       "to": "junction_D_-7_12",
-      "weight": 2.0
+      "weight": 3.815
     },
     {
       "from": "junction_D_-7_12",
@@ -1391,7 +1314,7 @@
       "key": "lock:edge:junction_D_5_12_spine_D_h12_n136",
       "single_lane": true,
       "to": "junction_D_5_12",
-      "weight": 1.63
+      "weight": 4.615
     },
     {
       "from": "junction_D_5_12",
@@ -1405,7 +1328,7 @@
       "key": "lock:edge:junction_D_-7_15_spine_D_h15_n137",
       "single_lane": true,
       "to": "junction_D_-7_15",
-      "weight": 2.0
+      "weight": 3.815
     },
     {
       "from": "junction_D_-7_15",
@@ -1419,7 +1342,7 @@
       "key": "lock:edge:junction_D_5_15_spine_D_h15_n141",
       "single_lane": true,
       "to": "junction_D_5_15",
-      "weight": 1.63
+      "weight": 4.615
     },
     {
       "from": "junction_D_5_15",
@@ -1433,7 +1356,7 @@
       "key": "lock:edge:junction_D_-7_18_spine_D_h18_n142",
       "single_lane": true,
       "to": "junction_D_-7_18",
-      "weight": 2.0
+      "weight": 3.815
     },
     {
       "from": "junction_D_-7_18",
@@ -1447,7 +1370,7 @@
       "key": "lock:edge:junction_D_5_18_spine_D_h18_n146",
       "single_lane": true,
       "to": "junction_D_5_18",
-      "weight": 1.63
+      "weight": 4.615
     },
     {
       "from": "junction_D_5_18",
@@ -1461,21 +1384,21 @@
       "key": "lock:edge:junction_D_-7_21_spine_D_h21_n147",
       "single_lane": true,
       "to": "junction_D_-7_21",
-      "weight": 2.0
+      "weight": 3.815
     },
     {
       "from": "junction_D_-7_21",
       "key": "lock:edge:cross_D_v-7_n159_junction_D_-7_21",
       "single_lane": true,
       "to": "cross_D_v-7_n159",
-      "weight": 0.8
+      "weight": 0.271
     },
     {
       "from": "spine_D_h21_n151",
       "key": "lock:edge:junction_D_5_21_spine_D_h21_n151",
       "single_lane": true,
       "to": "junction_D_5_21",
-      "weight": 1.63
+      "weight": 4.615
     },
     {
       "from": "junction_D_5_21",
@@ -1485,32 +1408,25 @@
       "weight": 0.8
     },
     {
-      "from": "cross_A_h-10_n32",
-      "key": "lock:edge:cross_A_h-10_n32_cross_B_v15_n66",
-      "single_lane": false,
-      "to": "cross_B_v15_n66",
-      "weight": 18.546
-    },
-    {
       "from": "cross_A_h8_n39",
       "key": "lock:edge:cross_A_h8_n39_cross_D_v-7_n152",
       "single_lane": false,
       "to": "cross_D_v-7_n152",
-      "weight": 4.704
+      "weight": 1.1
     },
     {
       "from": "cross_B_v15_n66",
       "key": "lock:edge:cross_B_v15_n66_cross_C_h13_n118",
       "single_lane": false,
       "to": "cross_C_h13_n118",
-      "weight": 18.039
+      "weight": 17.422
     },
     {
       "from": "cross_D_v5_n162",
       "key": "lock:edge:cross_C_h13_n118_cross_D_v5_n162",
       "single_lane": false,
       "to": "cross_C_h13_n118",
-      "weight": 7.702
+      "weight": 5.812
     },
     {
       "from": "box_a_001",
@@ -2294,7 +2210,7 @@
       "key": "lock:edge:box_a_112_cross_A_h-10_n38",
       "single_lane": true,
       "to": "cross_A_h-10_n38",
-      "weight": 2.717
+      "weight": 3.195
     },
     {
       "from": "box_a_113",
@@ -2546,14 +2462,14 @@
       "key": "lock:edge:box_a_148_cross_A_h8_n39",
       "single_lane": true,
       "to": "cross_A_h8_n39",
-      "weight": 0.677
+      "weight": 0.361
     },
     {
       "from": "box_a_149",
       "key": "lock:edge:box_a_149_cross_A_h8_n39",
       "single_lane": true,
       "to": "cross_A_h8_n39",
-      "weight": 0.677
+      "weight": 0.361
     },
     {
       "from": "box_a_150",
@@ -2567,14 +2483,14 @@
       "key": "lock:edge:box_a_151_cross_A_h8_n39",
       "single_lane": true,
       "to": "cross_A_h8_n39",
-      "weight": 0.825
+      "weight": 0.61
     },
     {
       "from": "box_a_152",
       "key": "lock:edge:box_a_152_cross_A_h8_n39",
       "single_lane": true,
       "to": "cross_A_h8_n39",
-      "weight": 0.825
+      "weight": 0.61
     },
     {
       "from": "box_a_153",
@@ -2585,17 +2501,17 @@
     },
     {
       "from": "box_a_154",
-      "key": "lock:edge:box_a_154_junction_A_-1_8",
+      "key": "lock:edge:box_a_154_cross_D_v-7_n152",
       "single_lane": true,
-      "to": "junction_A_-1_8",
-      "weight": 1.214
+      "to": "cross_D_v-7_n152",
+      "weight": 0.361
     },
     {
       "from": "box_a_155",
-      "key": "lock:edge:box_a_155_junction_A_-1_8",
+      "key": "lock:edge:box_a_155_cross_D_v-7_n152",
       "single_lane": true,
-      "to": "junction_A_-1_8",
-      "weight": 1.214
+      "to": "cross_D_v-7_n152",
+      "weight": 0.361
     },
     {
       "from": "box_a_156",
@@ -2606,17 +2522,17 @@
     },
     {
       "from": "box_a_157",
-      "key": "lock:edge:box_a_157_cross_D_v-7_n152",
+      "key": "lock:edge:box_a_157_spine_A_v-1_n6",
       "single_lane": true,
-      "to": "cross_D_v-7_n152",
-      "weight": 4.603
+      "to": "spine_A_v-1_n6",
+      "weight": 6.427
     },
     {
       "from": "box_a_158",
-      "key": "lock:edge:box_a_158_cross_D_v-7_n152",
+      "key": "lock:edge:box_a_158_spine_A_v-1_n6",
       "single_lane": true,
-      "to": "cross_D_v-7_n152",
-      "weight": 4.603
+      "to": "spine_A_v-1_n6",
+      "weight": 6.427
     },
     {
       "from": "box_a_159",
@@ -2627,17 +2543,17 @@
     },
     {
       "from": "box_a_160",
-      "key": "lock:edge:box_a_160_cross_D_v-7_n152",
+      "key": "lock:edge:box_a_160_spine_A_v-1_n6",
       "single_lane": true,
-      "to": "cross_D_v-7_n152",
-      "weight": 4.845
+      "to": "spine_A_v-1_n6",
+      "weight": 5.768
     },
     {
       "from": "box_a_161",
-      "key": "lock:edge:box_a_161_cross_D_v-7_n152",
+      "key": "lock:edge:box_a_161_spine_A_v-1_n6",
       "single_lane": true,
-      "to": "cross_D_v-7_n152",
-      "weight": 4.845
+      "to": "spine_A_v-1_n6",
+      "weight": 5.768
     },
     {
       "from": "box_a_162",
@@ -2669,10 +2585,10 @@
     },
     {
       "from": "box_b_002",
-      "key": "lock:edge:box_b_002_cross_B_v27_n77",
+      "key": "lock:edge:box_b_002_spine_B_h0_n50",
       "single_lane": true,
-      "to": "cross_B_v27_n77",
-      "weight": 1.899
+      "to": "spine_B_h0_n50",
+      "weight": 3.305
     },
     {
       "from": "box_b_003",
@@ -2760,52 +2676,52 @@
     },
     {
       "from": "box_b_015",
-      "key": "lock:edge:box_b_015_junction_B_27_2",
+      "key": "lock:edge:box_b_015_spine_B_h2_n55",
       "single_lane": true,
-      "to": "junction_B_27_2",
-      "weight": 1.781
+      "to": "spine_B_h2_n55",
+      "weight": 3.736
     },
     {
       "from": "box_b_016",
-      "key": "lock:edge:box_b_016_junction_B_27_2",
+      "key": "lock:edge:box_b_016_spine_B_h2_n55",
       "single_lane": true,
-      "to": "junction_B_27_2",
-      "weight": 1.781
+      "to": "spine_B_h2_n55",
+      "weight": 3.736
     },
     {
       "from": "box_b_017",
-      "key": "lock:edge:box_b_017_junction_B_27_2",
+      "key": "lock:edge:box_b_017_spine_B_h2_n55",
       "single_lane": true,
-      "to": "junction_B_27_2",
-      "weight": 1.781
+      "to": "spine_B_h2_n55",
+      "weight": 3.736
     },
     {
       "from": "box_b_018",
-      "key": "lock:edge:box_b_018_junction_B_27_2",
+      "key": "lock:edge:box_b_018_spine_B_h2_n55",
       "single_lane": true,
-      "to": "junction_B_27_2",
-      "weight": 0.643
+      "to": "spine_B_h2_n55",
+      "weight": 2.596
     },
     {
       "from": "box_b_019",
-      "key": "lock:edge:box_b_019_junction_B_27_2",
+      "key": "lock:edge:box_b_019_spine_B_h2_n55",
       "single_lane": true,
-      "to": "junction_B_27_2",
-      "weight": 0.643
+      "to": "spine_B_h2_n55",
+      "weight": 2.596
     },
     {
       "from": "box_b_020",
-      "key": "lock:edge:box_b_020_junction_B_27_2",
+      "key": "lock:edge:box_b_020_spine_B_h2_n55",
       "single_lane": true,
-      "to": "junction_B_27_2",
-      "weight": 0.643
+      "to": "spine_B_h2_n55",
+      "weight": 2.596
     },
     {
       "from": "box_b_021",
-      "key": "lock:edge:box_b_021_junction_B_27_2",
+      "key": "lock:edge:box_b_021_spine_B_h2_n55",
       "single_lane": true,
-      "to": "junction_B_27_2",
-      "weight": 0.504
+      "to": "spine_B_h2_n55",
+      "weight": 1.457
     },
     {
       "from": "box_b_022",
@@ -2823,10 +2739,10 @@
     },
     {
       "from": "box_b_024",
-      "key": "lock:edge:box_b_024_junction_B_27_2",
+      "key": "lock:edge:box_b_024_spine_B_h2_n55",
       "single_lane": true,
-      "to": "junction_B_27_2",
-      "weight": 0.504
+      "to": "spine_B_h2_n55",
+      "weight": 1.457
     },
     {
       "from": "box_b_025",
@@ -2949,108 +2865,108 @@
     },
     {
       "from": "box_b_042",
-      "key": "lock:edge:box_b_042_junction_B_15_0",
+      "key": "lock:edge:box_b_042_spine_B_h0_n46",
       "single_lane": true,
-      "to": "junction_B_15_0",
-      "weight": 0.559
+      "to": "spine_B_h0_n46",
+      "weight": 1.845
     },
     {
       "from": "box_b_043",
-      "key": "lock:edge:box_b_043_junction_B_15_0",
+      "key": "lock:edge:box_b_043_spine_B_h0_n46",
       "single_lane": true,
-      "to": "junction_B_15_0",
-      "weight": 0.204
+      "to": "spine_B_h0_n46",
+      "weight": 2.205
     },
     {
       "from": "box_b_044",
-      "key": "lock:edge:box_b_044_junction_B_15_0",
+      "key": "lock:edge:box_b_044_spine_B_h0_n46",
       "single_lane": true,
-      "to": "junction_B_15_0",
-      "weight": 0.204
+      "to": "spine_B_h0_n46",
+      "weight": 2.205
     },
     {
       "from": "box_b_045",
-      "key": "lock:edge:box_b_045_junction_B_15_0",
+      "key": "lock:edge:box_b_045_spine_B_h0_n46",
       "single_lane": true,
-      "to": "junction_B_15_0",
-      "weight": 0.204
+      "to": "spine_B_h0_n46",
+      "weight": 2.205
     },
     {
       "from": "box_b_046",
       "key": "lock:edge:box_b_046_cross_B_v15_n69",
       "single_lane": true,
       "to": "cross_B_v15_n69",
-      "weight": 3.543
+      "weight": 0.367
     },
     {
       "from": "box_b_047",
       "key": "lock:edge:box_b_047_junction_B_15_2",
       "single_lane": true,
       "to": "junction_B_15_2",
-      "weight": 1.785
+      "weight": 1.801
     },
     {
       "from": "box_b_048",
       "key": "lock:edge:box_b_048_cross_B_v15_n69",
       "single_lane": true,
       "to": "cross_B_v15_n69",
-      "weight": 3.543
+      "weight": 0.367
     },
     {
       "from": "box_b_049",
       "key": "lock:edge:box_b_049_junction_B_15_2",
       "single_lane": true,
       "to": "junction_B_15_2",
-      "weight": 1.785
+      "weight": 1.801
     },
     {
       "from": "box_b_050",
-      "key": "lock:edge:box_b_050_junction_B_27_5",
+      "key": "lock:edge:box_b_050_spine_B_h5_n60",
       "single_lane": true,
-      "to": "junction_B_27_5",
-      "weight": 1.781
+      "to": "spine_B_h5_n60",
+      "weight": 3.736
     },
     {
       "from": "box_b_051",
-      "key": "lock:edge:box_b_051_junction_B_27_2",
+      "key": "lock:edge:box_b_051_spine_B_h2_n55",
       "single_lane": true,
-      "to": "junction_B_27_2",
-      "weight": 1.781
+      "to": "spine_B_h2_n55",
+      "weight": 3.736
     },
     {
       "from": "box_b_052",
-      "key": "lock:edge:box_b_052_junction_B_27_5",
+      "key": "lock:edge:box_b_052_spine_B_h5_n60",
       "single_lane": true,
-      "to": "junction_B_27_5",
-      "weight": 0.504
+      "to": "spine_B_h5_n60",
+      "weight": 1.457
     },
     {
       "from": "box_b_053",
-      "key": "lock:edge:box_b_053_junction_B_27_2",
+      "key": "lock:edge:box_b_053_spine_B_h2_n55",
       "single_lane": true,
-      "to": "junction_B_27_2",
-      "weight": 0.504
+      "to": "spine_B_h2_n55",
+      "weight": 1.457
     },
     {
       "from": "box_b_054",
-      "key": "lock:edge:box_b_054_junction_B_27_5",
+      "key": "lock:edge:box_b_054_spine_B_h5_n60",
       "single_lane": true,
-      "to": "junction_B_27_5",
-      "weight": 0.504
+      "to": "spine_B_h5_n60",
+      "weight": 1.457
     },
     {
       "from": "box_b_055",
-      "key": "lock:edge:box_b_055_junction_B_27_2",
+      "key": "lock:edge:box_b_055_spine_B_h2_n55",
       "single_lane": true,
-      "to": "junction_B_27_2",
-      "weight": 0.504
+      "to": "spine_B_h2_n55",
+      "weight": 1.457
     },
     {
       "from": "box_b_056",
-      "key": "lock:edge:box_b_056_junction_B_27_2",
+      "key": "lock:edge:box_b_056_spine_B_h2_n55",
       "single_lane": true,
-      "to": "junction_B_27_2",
-      "weight": 0.504
+      "to": "spine_B_h2_n55",
+      "weight": 1.457
     },
     {
       "from": "box_b_057",
@@ -3201,94 +3117,94 @@
     },
     {
       "from": "box_b_078",
-      "key": "lock:edge:box_b_078_junction_B_15_5",
+      "key": "lock:edge:box_b_078_spine_B_h5_n56",
       "single_lane": true,
-      "to": "junction_B_15_5",
-      "weight": 0.559
+      "to": "spine_B_h5_n56",
+      "weight": 1.845
     },
     {
       "from": "box_b_079",
       "key": "lock:edge:box_b_079_junction_B_15_2",
       "single_lane": true,
       "to": "junction_B_15_2",
-      "weight": 0.647
+      "weight": 2.941
     },
     {
       "from": "box_b_080",
       "key": "lock:edge:box_b_080_junction_B_15_5",
       "single_lane": true,
       "to": "junction_B_15_5",
-      "weight": 0.647
+      "weight": 2.941
     },
     {
       "from": "box_b_081",
       "key": "lock:edge:box_b_081_junction_B_15_2",
       "single_lane": true,
       "to": "junction_B_15_2",
-      "weight": 0.647
+      "weight": 2.941
     },
     {
       "from": "box_b_082",
       "key": "lock:edge:box_b_082_junction_B_15_5",
       "single_lane": true,
       "to": "junction_B_15_5",
-      "weight": 1.785
+      "weight": 1.801
     },
     {
       "from": "box_b_083",
       "key": "lock:edge:box_b_083_junction_B_15_2",
       "single_lane": true,
       "to": "junction_B_15_2",
-      "weight": 1.785
+      "weight": 1.801
     },
     {
       "from": "box_b_084",
       "key": "lock:edge:box_b_084_junction_B_15_5",
       "single_lane": true,
       "to": "junction_B_15_5",
-      "weight": 1.785
+      "weight": 1.801
     },
     {
       "from": "box_b_085",
       "key": "lock:edge:box_b_085_junction_B_15_2",
       "single_lane": true,
       "to": "junction_B_15_2",
-      "weight": 1.785
+      "weight": 1.801
     },
     {
       "from": "box_b_086",
       "key": "lock:edge:box_b_086_junction_B_15_5",
       "single_lane": true,
       "to": "junction_B_15_5",
-      "weight": 1.785
+      "weight": 1.801
     },
     {
       "from": "box_b_087",
-      "key": "lock:edge:box_b_087_junction_B_27_5",
+      "key": "lock:edge:box_b_087_spine_B_h5_n60",
       "single_lane": true,
-      "to": "junction_B_27_5",
-      "weight": 0.642
+      "to": "spine_B_h5_n60",
+      "weight": 2.596
     },
     {
       "from": "box_b_088",
-      "key": "lock:edge:box_b_088_junction_B_27_5",
+      "key": "lock:edge:box_b_088_spine_B_h5_n60",
       "single_lane": true,
-      "to": "junction_B_27_5",
-      "weight": 0.642
+      "to": "spine_B_h5_n60",
+      "weight": 2.596
     },
     {
       "from": "box_b_089",
-      "key": "lock:edge:box_b_089_junction_B_27_5",
+      "key": "lock:edge:box_b_089_spine_B_h5_n60",
       "single_lane": true,
-      "to": "junction_B_27_5",
-      "weight": 0.504
+      "to": "spine_B_h5_n60",
+      "weight": 1.457
     },
     {
       "from": "box_b_090",
-      "key": "lock:edge:box_b_090_junction_B_27_5",
+      "key": "lock:edge:box_b_090_spine_B_h5_n60",
       "single_lane": true,
-      "to": "junction_B_27_5",
-      "weight": 0.504
+      "to": "spine_B_h5_n60",
+      "weight": 1.457
     },
     {
       "from": "box_b_091",
@@ -3404,143 +3320,143 @@
     },
     {
       "from": "box_b_107",
-      "key": "lock:edge:box_b_107_junction_B_15_5",
+      "key": "lock:edge:box_b_107_spine_B_h5_n56",
       "single_lane": true,
-      "to": "junction_B_15_5",
-      "weight": 0.559
+      "to": "spine_B_h5_n56",
+      "weight": 1.845
     },
     {
       "from": "box_b_108",
-      "key": "lock:edge:box_b_108_junction_B_15_8",
+      "key": "lock:edge:box_b_108_spine_B_h8_n61",
       "single_lane": true,
-      "to": "junction_B_15_8",
-      "weight": 0.559
+      "to": "spine_B_h8_n61",
+      "weight": 1.845
     },
     {
       "from": "box_b_109",
-      "key": "lock:edge:box_b_109_junction_B_15_8",
+      "key": "lock:edge:box_b_109_spine_B_h8_n61",
       "single_lane": true,
-      "to": "junction_B_15_8",
-      "weight": 0.559
+      "to": "spine_B_h8_n61",
+      "weight": 1.845
     },
     {
       "from": "box_b_110",
-      "key": "lock:edge:box_b_110_junction_B_15_5",
+      "key": "lock:edge:box_b_110_spine_B_h5_n56",
       "single_lane": true,
-      "to": "junction_B_15_5",
-      "weight": 0.559
+      "to": "spine_B_h5_n56",
+      "weight": 1.845
     },
     {
       "from": "box_b_111",
-      "key": "lock:edge:box_b_111_junction_B_15_8",
+      "key": "lock:edge:box_b_111_spine_B_h8_n61",
       "single_lane": true,
-      "to": "junction_B_15_8",
-      "weight": 0.559
+      "to": "spine_B_h8_n61",
+      "weight": 1.845
     },
     {
       "from": "box_b_112",
       "key": "lock:edge:box_b_112_junction_B_15_8",
       "single_lane": true,
       "to": "junction_B_15_8",
-      "weight": 0.647
+      "weight": 2.941
     },
     {
       "from": "box_b_113",
       "key": "lock:edge:box_b_113_junction_B_15_5",
       "single_lane": true,
       "to": "junction_B_15_5",
-      "weight": 0.647
+      "weight": 2.941
     },
     {
       "from": "box_b_114",
       "key": "lock:edge:box_b_114_junction_B_15_5",
       "single_lane": true,
       "to": "junction_B_15_5",
-      "weight": 1.785
+      "weight": 1.801
     },
     {
       "from": "box_b_115",
       "key": "lock:edge:box_b_115_junction_B_15_8",
       "single_lane": true,
       "to": "junction_B_15_8",
-      "weight": 1.785
+      "weight": 1.801
     },
     {
       "from": "box_b_116",
       "key": "lock:edge:box_b_116_junction_B_15_5",
       "single_lane": true,
       "to": "junction_B_15_5",
-      "weight": 1.785
+      "weight": 1.801
     },
     {
       "from": "box_b_117",
       "key": "lock:edge:box_b_117_junction_B_15_8",
       "single_lane": true,
       "to": "junction_B_15_8",
-      "weight": 1.785
+      "weight": 1.801
     },
     {
       "from": "box_b_118",
       "key": "lock:edge:box_b_118_junction_B_15_8",
       "single_lane": true,
       "to": "junction_B_15_8",
-      "weight": 1.785
+      "weight": 1.801
     },
     {
       "from": "box_b_119",
-      "key": "lock:edge:box_b_119_junction_B_27_8",
+      "key": "lock:edge:box_b_119_spine_B_h8_n65",
       "single_lane": true,
-      "to": "junction_B_27_8",
-      "weight": 1.781
+      "to": "spine_B_h8_n65",
+      "weight": 3.736
     },
     {
       "from": "box_b_120",
-      "key": "lock:edge:box_b_120_junction_B_27_8",
+      "key": "lock:edge:box_b_120_spine_B_h8_n65",
       "single_lane": true,
-      "to": "junction_B_27_8",
-      "weight": 1.781
+      "to": "spine_B_h8_n65",
+      "weight": 3.736
     },
     {
       "from": "box_b_121",
-      "key": "lock:edge:box_b_121_cross_B_v27_n84",
+      "key": "lock:edge:box_b_121_spine_B_h8_n65",
       "single_lane": true,
-      "to": "cross_B_v27_n84",
-      "weight": 1.301
+      "to": "spine_B_h8_n65",
+      "weight": 4.509
     },
     {
       "from": "box_b_122",
-      "key": "lock:edge:box_b_122_cross_B_v27_n84",
+      "key": "lock:edge:box_b_122_spine_B_h8_n65",
       "single_lane": true,
-      "to": "cross_B_v27_n84",
-      "weight": 0.921
+      "to": "spine_B_h8_n65",
+      "weight": 4.197
     },
     {
       "from": "box_b_123",
-      "key": "lock:edge:box_b_123_junction_B_27_8",
+      "key": "lock:edge:box_b_123_spine_B_h8_n65",
       "single_lane": true,
-      "to": "junction_B_27_8",
-      "weight": 0.504
+      "to": "spine_B_h8_n65",
+      "weight": 1.457
     },
     {
       "from": "box_b_124",
-      "key": "lock:edge:box_b_124_junction_B_27_8",
+      "key": "lock:edge:box_b_124_spine_B_h8_n65",
       "single_lane": true,
-      "to": "junction_B_27_8",
-      "weight": 0.504
+      "to": "spine_B_h8_n65",
+      "weight": 1.457
     },
     {
       "from": "box_b_125",
-      "key": "lock:edge:box_b_125_cross_B_v27_n84",
+      "key": "lock:edge:box_b_125_spine_B_h8_n65",
       "single_lane": true,
-      "to": "cross_B_v27_n84",
-      "weight": 1.825
+      "to": "spine_B_h8_n65",
+      "weight": 3.307
     },
     {
       "from": "box_b_126",
-      "key": "lock:edge:box_b_126_cross_B_v27_n84",
+      "key": "lock:edge:box_b_126_spine_B_h8_n65",
       "single_lane": true,
-      "to": "cross_B_v27_n84",
-      "weight": 1.825
+      "to": "spine_B_h8_n65",
+      "weight": 3.307
     },
     {
       "from": "box_b_127",
@@ -3582,7 +3498,7 @@
       "key": "lock:edge:box_b_132_cross_C_h13_n124",
       "single_lane": true,
       "to": "cross_C_h13_n124",
-      "weight": 2.762
+      "weight": 2.466
     },
     {
       "from": "box_b_133",
@@ -3596,7 +3512,7 @@
       "key": "lock:edge:box_b_134_cross_C_h13_n124",
       "single_lane": true,
       "to": "cross_C_h13_n124",
-      "weight": 2.762
+      "weight": 2.466
     },
     {
       "from": "box_b_135",
@@ -3610,7 +3526,7 @@
       "key": "lock:edge:box_b_136_cross_C_h13_n124",
       "single_lane": true,
       "to": "cross_C_h13_n124",
-      "weight": 2.281
+      "weight": 1.901
     },
     {
       "from": "box_b_137",
@@ -3663,150 +3579,150 @@
     },
     {
       "from": "box_b_144",
-      "key": "lock:edge:box_b_144_junction_B_15_8",
+      "key": "lock:edge:box_b_144_spine_B_h8_n61",
       "single_lane": true,
-      "to": "junction_B_15_8",
-      "weight": 0.559
+      "to": "spine_B_h8_n61",
+      "weight": 1.845
     },
     {
       "from": "box_b_145",
-      "key": "lock:edge:box_b_145_cross_B_v15_n74",
+      "key": "lock:edge:box_b_145_junction_C_15_13",
       "single_lane": true,
-      "to": "cross_B_v15_n74",
-      "weight": 0.924
+      "to": "junction_C_15_13",
+      "weight": 2.227
     },
     {
       "from": "box_b_146",
       "key": "lock:edge:box_b_146_junction_B_15_8",
       "single_lane": true,
       "to": "junction_B_15_8",
-      "weight": 0.647
+      "weight": 2.941
     },
     {
       "from": "box_b_147",
       "key": "lock:edge:box_b_147_junction_B_15_8",
       "single_lane": true,
       "to": "junction_B_15_8",
-      "weight": 0.647
+      "weight": 2.941
     },
     {
       "from": "box_b_148",
-      "key": "lock:edge:box_b_148_cross_B_v15_n74",
+      "key": "lock:edge:box_b_148_junction_C_15_13",
       "single_lane": true,
-      "to": "cross_B_v15_n74",
-      "weight": 0.924
+      "to": "junction_C_15_13",
+      "weight": 2.227
     },
     {
       "from": "box_b_149",
       "key": "lock:edge:box_b_149_junction_B_15_8",
       "single_lane": true,
       "to": "junction_B_15_8",
-      "weight": 1.785
+      "weight": 1.801
     },
     {
       "from": "box_b_150",
       "key": "lock:edge:box_b_150_cross_B_v15_n74",
       "single_lane": true,
       "to": "cross_B_v15_n74",
-      "weight": 1.903
+      "weight": 1.918
     },
     {
       "from": "box_b_151",
-      "key": "lock:edge:box_b_151_cross_B_v15_n67",
+      "key": "lock:edge:box_b_151_spine_B_h0_n46",
       "single_lane": true,
-      "to": "cross_B_v15_n67",
-      "weight": 1.154
+      "to": "spine_B_h0_n46",
+      "weight": 2.737
     },
     {
       "from": "box_b_152",
       "key": "lock:edge:box_b_152_cross_B_v15_n67",
       "single_lane": true,
       "to": "cross_B_v15_n67",
-      "weight": 4.394
+      "weight": 1.2
     },
     {
       "from": "box_b_153",
-      "key": "lock:edge:box_b_153_cross_B_v15_n67",
+      "key": "lock:edge:box_b_153_spine_B_h0_n46",
       "single_lane": true,
-      "to": "cross_B_v15_n67",
-      "weight": 0.802
+      "to": "spine_B_h0_n46",
+      "weight": 2.965
     },
     {
       "from": "box_b_154",
       "key": "lock:edge:box_b_154_cross_B_v15_n67",
       "single_lane": true,
       "to": "cross_B_v15_n67",
-      "weight": 4.315
+      "weight": 0.853
     },
     {
       "from": "box_b_155",
-      "key": "lock:edge:box_b_155_cross_B_v15_n68",
+      "key": "lock:edge:box_b_155_spine_B_h0_n46",
       "single_lane": true,
-      "to": "cross_B_v15_n68",
-      "weight": 1.041
+      "to": "spine_B_h0_n46",
+      "weight": 2.602
     },
     {
       "from": "box_b_156",
       "key": "lock:edge:box_b_156_cross_B_v15_n68",
       "single_lane": true,
       "to": "cross_B_v15_n68",
-      "weight": 4.366
+      "weight": 1.025
     },
     {
       "from": "box_b_157",
-      "key": "lock:edge:box_b_157_junction_B_15_0",
+      "key": "lock:edge:box_b_157_spine_B_h0_n46",
       "single_lane": true,
-      "to": "junction_B_15_0",
-      "weight": 0.204
+      "to": "spine_B_h0_n46",
+      "weight": 2.205
     },
     {
       "from": "box_b_158",
       "key": "lock:edge:box_b_158_junction_B_15_0",
       "single_lane": true,
       "to": "junction_B_15_0",
-      "weight": 4.248
+      "weight": 0.339
     },
     {
       "from": "box_b_159",
-      "key": "lock:edge:box_b_159_cross_B_v15_n66",
+      "key": "lock:edge:box_b_159_cross_B_v27_n76",
       "single_lane": true,
-      "to": "cross_B_v15_n66",
-      "weight": 5.678
+      "to": "cross_B_v27_n76",
+      "weight": 2.123
     },
     {
       "from": "box_b_160",
       "key": "lock:edge:box_b_160_cross_B_v15_n66",
       "single_lane": true,
       "to": "cross_B_v15_n66",
-      "weight": 1.825
+      "weight": 5.225
     },
     {
       "from": "box_b_161",
-      "key": "lock:edge:box_b_161_cross_B_v15_n66",
+      "key": "lock:edge:box_b_161_cross_B_v27_n76",
       "single_lane": true,
-      "to": "cross_B_v15_n66",
-      "weight": 5.549
+      "to": "cross_B_v27_n76",
+      "weight": 1.751
     },
     {
       "from": "box_b_162",
       "key": "lock:edge:box_b_162_cross_B_v15_n66",
       "single_lane": true,
       "to": "cross_B_v15_n66",
-      "weight": 1.374
+      "weight": 5.089
     },
     {
       "from": "box_b_163",
-      "key": "lock:edge:box_b_163_cross_B_v15_n66",
+      "key": "lock:edge:box_b_163_cross_B_v27_n76",
       "single_lane": true,
-      "to": "cross_B_v15_n66",
-      "weight": 5.484
+      "to": "cross_B_v27_n76",
+      "weight": 1.53
     },
     {
       "from": "box_b_164",
       "key": "lock:edge:box_b_164_cross_B_v15_n66",
       "single_lane": true,
       "to": "cross_B_v15_n66",
-      "weight": 1.079
+      "weight": 5.021
     },
     {
       "from": "box_b_165",
@@ -3817,10 +3733,10 @@
     },
     {
       "from": "box_b_166",
-      "key": "lock:edge:box_b_166_cross_B_v15_n67",
+      "key": "lock:edge:box_b_166_spine_B_h0_n46",
       "single_lane": true,
-      "to": "cross_B_v15_n67",
-      "weight": 2.769
+      "to": "spine_B_h0_n46",
+      "weight": 3.317
     },
     {
       "from": "box_c_001",
@@ -4576,7 +4492,7 @@
       "key": "lock:edge:box_c_108_cross_C_h13_n124",
       "single_lane": true,
       "to": "cross_C_h13_n124",
-      "weight": 0.68
+      "weight": 0.311
     },
     {
       "from": "box_c_109",
@@ -4587,10 +4503,10 @@
     },
     {
       "from": "box_c_110",
-      "key": "lock:edge:box_c_110_cross_C_h13_n124",
+      "key": "lock:edge:box_c_110_cross_B_v27_n85",
       "single_lane": true,
-      "to": "cross_C_h13_n124",
-      "weight": 1.256
+      "to": "cross_B_v27_n85",
+      "weight": 0.384
     },
     {
       "from": "box_c_111",
@@ -4601,10 +4517,10 @@
     },
     {
       "from": "box_c_112",
-      "key": "lock:edge:box_c_112_cross_B_v27_n85",
+      "key": "lock:edge:box_c_112_spine_C_v21_n111",
       "single_lane": true,
-      "to": "cross_B_v27_n85",
-      "weight": 4.05
+      "to": "spine_C_v21_n111",
+      "weight": 6.36
     },
     {
       "from": "box_c_113",
@@ -4615,31 +4531,31 @@
     },
     {
       "from": "box_c_114",
-      "key": "lock:edge:box_c_114_cross_B_v27_n85",
+      "key": "lock:edge:box_c_114_spine_C_v21_n111",
       "single_lane": true,
-      "to": "cross_B_v27_n85",
-      "weight": 4.62
+      "to": "spine_C_v21_n111",
+      "weight": 5.161
     },
     {
       "from": "box_d_001",
-      "key": "lock:edge:box_d_001_cross_D_v-7_n160",
+      "key": "lock:edge:box_d_001_spine_D_h21_n147",
       "single_lane": true,
-      "to": "cross_D_v-7_n160",
-      "weight": 1.879
+      "to": "spine_D_h21_n147",
+      "weight": 3.335
     },
     {
       "from": "box_d_002",
-      "key": "lock:edge:box_d_002_cross_D_v-7_n160",
+      "key": "lock:edge:box_d_002_spine_D_h21_n147",
       "single_lane": true,
-      "to": "cross_D_v-7_n160",
-      "weight": 2.959
+      "to": "spine_D_h21_n147",
+      "weight": 3.341
     },
     {
       "from": "box_d_003",
-      "key": "lock:edge:box_d_003_cross_D_v-7_n160",
+      "key": "lock:edge:box_d_003_spine_D_h21_n147",
       "single_lane": true,
-      "to": "cross_D_v-7_n160",
-      "weight": 2.959
+      "to": "spine_D_h21_n147",
+      "weight": 3.341
     },
     {
       "from": "box_d_004",
@@ -4692,52 +4608,52 @@
     },
     {
       "from": "box_d_011",
-      "key": "lock:edge:box_d_011_junction_D_-7_18",
+      "key": "lock:edge:box_d_011_spine_D_h18_n142",
       "single_lane": true,
-      "to": "junction_D_-7_18",
-      "weight": 1.783
+      "to": "spine_D_h18_n142",
+      "weight": 4.182
     },
     {
       "from": "box_d_012",
-      "key": "lock:edge:box_d_012_junction_D_-7_18",
+      "key": "lock:edge:box_d_012_spine_D_h18_n142",
       "single_lane": true,
-      "to": "junction_D_-7_18",
-      "weight": 1.783
+      "to": "spine_D_h18_n142",
+      "weight": 4.182
     },
     {
       "from": "box_d_013",
-      "key": "lock:edge:box_d_013_junction_D_-7_18",
+      "key": "lock:edge:box_d_013_spine_D_h18_n142",
       "single_lane": true,
-      "to": "junction_D_-7_18",
-      "weight": 1.783
+      "to": "spine_D_h18_n142",
+      "weight": 4.182
     },
     {
       "from": "box_d_014",
-      "key": "lock:edge:box_d_014_junction_D_-7_18",
+      "key": "lock:edge:box_d_014_spine_D_h18_n142",
       "single_lane": true,
-      "to": "junction_D_-7_18",
-      "weight": 0.644
+      "to": "spine_D_h18_n142",
+      "weight": 3.042
     },
     {
       "from": "box_d_015",
-      "key": "lock:edge:box_d_015_junction_D_-7_18",
+      "key": "lock:edge:box_d_015_spine_D_h18_n142",
       "single_lane": true,
-      "to": "junction_D_-7_18",
-      "weight": 0.644
+      "to": "spine_D_h18_n142",
+      "weight": 3.042
     },
     {
       "from": "box_d_016",
-      "key": "lock:edge:box_d_016_junction_D_-7_18",
+      "key": "lock:edge:box_d_016_spine_D_h18_n142",
       "single_lane": true,
-      "to": "junction_D_-7_18",
-      "weight": 0.644
+      "to": "spine_D_h18_n142",
+      "weight": 3.042
     },
     {
       "from": "box_d_017",
-      "key": "lock:edge:box_d_017_junction_D_-7_18",
+      "key": "lock:edge:box_d_017_spine_D_h18_n142",
       "single_lane": true,
-      "to": "junction_D_-7_18",
-      "weight": 0.561
+      "to": "spine_D_h18_n142",
+      "weight": 1.843
     },
     {
       "from": "box_d_018",
@@ -4902,59 +4818,59 @@
     },
     {
       "from": "box_d_041",
-      "key": "lock:edge:box_d_041_junction_D_5_21",
+      "key": "lock:edge:box_d_041_spine_D_h21_n151",
       "single_lane": true,
-      "to": "junction_D_5_21",
-      "weight": 0.645
+      "to": "spine_D_h21_n151",
+      "weight": 2.599
     },
     {
       "from": "box_d_042",
-      "key": "lock:edge:box_d_042_junction_D_5_21",
+      "key": "lock:edge:box_d_042_spine_D_h21_n151",
       "single_lane": true,
-      "to": "junction_D_5_21",
-      "weight": 0.645
+      "to": "spine_D_h21_n151",
+      "weight": 2.599
     },
     {
       "from": "box_d_043",
       "key": "lock:edge:box_d_043_junction_D_5_21",
       "single_lane": true,
       "to": "junction_D_5_21",
-      "weight": 1.783
+      "weight": 1.801
     },
     {
       "from": "box_d_044",
       "key": "lock:edge:box_d_044_junction_D_5_18",
       "single_lane": true,
       "to": "junction_D_5_18",
-      "weight": 1.783
+      "weight": 1.801
     },
     {
       "from": "box_d_045",
       "key": "lock:edge:box_d_045_junction_D_5_18",
       "single_lane": true,
       "to": "junction_D_5_18",
-      "weight": 1.783
+      "weight": 1.801
     },
     {
       "from": "box_d_046",
-      "key": "lock:edge:box_d_046_junction_D_-7_18",
+      "key": "lock:edge:box_d_046_spine_D_h18_n142",
       "single_lane": true,
-      "to": "junction_D_-7_18",
-      "weight": 1.783
+      "to": "spine_D_h18_n142",
+      "weight": 4.183
     },
     {
       "from": "box_d_047",
-      "key": "lock:edge:box_d_047_junction_D_-7_18",
+      "key": "lock:edge:box_d_047_spine_D_h18_n142",
       "single_lane": true,
-      "to": "junction_D_-7_18",
-      "weight": 1.783
+      "to": "spine_D_h18_n142",
+      "weight": 4.183
     },
     {
       "from": "box_d_048",
-      "key": "lock:edge:box_d_048_junction_D_-7_18",
+      "key": "lock:edge:box_d_048_spine_D_h18_n142",
       "single_lane": true,
-      "to": "junction_D_-7_18",
-      "weight": 0.645
+      "to": "spine_D_h18_n142",
+      "weight": 3.043
     },
     {
       "from": "box_d_049",
@@ -5049,80 +4965,80 @@
     },
     {
       "from": "box_d_062",
-      "key": "lock:edge:box_d_062_junction_D_5_18",
+      "key": "lock:edge:box_d_062_spine_D_h18_n146",
       "single_lane": true,
-      "to": "junction_D_5_18",
-      "weight": 0.562
+      "to": "spine_D_h18_n146",
+      "weight": 1.4
     },
     {
       "from": "box_d_063",
-      "key": "lock:edge:box_d_063_junction_D_5_18",
+      "key": "lock:edge:box_d_063_spine_D_h18_n146",
       "single_lane": true,
-      "to": "junction_D_5_18",
-      "weight": 0.562
+      "to": "spine_D_h18_n146",
+      "weight": 1.4
     },
     {
       "from": "box_d_064",
-      "key": "lock:edge:box_d_064_junction_D_5_18",
+      "key": "lock:edge:box_d_064_spine_D_h18_n146",
       "single_lane": true,
-      "to": "junction_D_5_18",
-      "weight": 0.562
+      "to": "spine_D_h18_n146",
+      "weight": 1.4
     },
     {
       "from": "box_d_065",
-      "key": "lock:edge:box_d_065_junction_D_5_18",
+      "key": "lock:edge:box_d_065_spine_D_h18_n146",
       "single_lane": true,
-      "to": "junction_D_5_18",
-      "weight": 0.645
+      "to": "spine_D_h18_n146",
+      "weight": 2.599
     },
     {
       "from": "box_d_066",
       "key": "lock:edge:box_d_066_junction_D_5_18",
       "single_lane": true,
       "to": "junction_D_5_18",
-      "weight": 1.783
+      "weight": 1.801
     },
     {
       "from": "box_d_067",
-      "key": "lock:edge:box_d_067_junction_D_-7_15",
+      "key": "lock:edge:box_d_067_spine_D_h15_n137",
       "single_lane": true,
-      "to": "junction_D_-7_15",
-      "weight": 1.783
+      "to": "spine_D_h15_n137",
+      "weight": 4.183
     },
     {
       "from": "box_d_068",
-      "key": "lock:edge:box_d_068_junction_D_-7_15",
+      "key": "lock:edge:box_d_068_spine_D_h15_n137",
       "single_lane": true,
-      "to": "junction_D_-7_15",
-      "weight": 1.783
+      "to": "spine_D_h15_n137",
+      "weight": 4.183
     },
     {
       "from": "box_d_069",
-      "key": "lock:edge:box_d_069_junction_D_-7_12",
+      "key": "lock:edge:box_d_069_spine_D_h12_n132",
       "single_lane": true,
-      "to": "junction_D_-7_12",
-      "weight": 0.644
+      "to": "spine_D_h12_n132",
+      "weight": 3.042
     },
     {
       "from": "box_d_070",
-      "key": "lock:edge:box_d_070_junction_D_-7_15",
+      "key": "lock:edge:box_d_070_spine_D_h15_n137",
       "single_lane": true,
-      "to": "junction_D_-7_15",
-      "weight": 0.562
+      "to": "spine_D_h15_n137",
+      "weight": 1.843
     },
     {
       "from": "box_d_071",
-      "key": "lock:edge:box_d_071_junction_D_-7_15",
+      "key": "lock:edge:box_d_071_spine_D_h15_n137",
       "single_lane": true,
-      "to": "junction_D_-7_15",
-      "weight": 0.562
+      "to": "spine_D_h15_n137",
+      "weight": 1.843
     },
     {
       "from": "box_d_072",
-      "key": "lock:edge:box_d_072_junction_D_-7_12",
+      "key": "lock:edge:box_d_072_spine_D_h12_n132",
       "single_lane": true,
-      "to": "junction_D_-7_12",
-      "weight": 0.561
+      "to": "spine_D_h12_n132",
+      "weight": 1.843
     },
     {
       "from": "box_d_073",
@@ -5280,73 +5196,73 @@
     },
     {
       "from": "box_d_095",
-      "key": "lock:edge:box_d_095_junction_D_5_15",
+      "key": "lock:edge:box_d_095_spine_D_h15_n141",
       "single_lane": true,
-      "to": "junction_D_5_15",
-      "weight": 0.562
+      "to": "spine_D_h15_n141",
+      "weight": 1.4
     },
     {
       "from": "box_d_096",
-      "key": "lock:edge:box_d_096_junction_D_5_12",
+      "key": "lock:edge:box_d_096_spine_D_h12_n136",
       "single_lane": true,
-      "to": "junction_D_5_12",
-      "weight": 0.561
+      "to": "spine_D_h12_n136",
+      "weight": 1.399
     },
     {
       "from": "box_d_097",
-      "key": "lock:edge:box_d_097_junction_D_5_12",
+      "key": "lock:edge:box_d_097_spine_D_h12_n136",
       "single_lane": true,
-      "to": "junction_D_5_12",
-      "weight": 0.561
+      "to": "spine_D_h12_n136",
+      "weight": 1.399
     },
     {
       "from": "box_d_098",
-      "key": "lock:edge:box_d_098_junction_D_5_15",
+      "key": "lock:edge:box_d_098_spine_D_h15_n141",
       "single_lane": true,
-      "to": "junction_D_5_15",
-      "weight": 0.645
+      "to": "spine_D_h15_n141",
+      "weight": 2.599
     },
     {
       "from": "box_d_099",
-      "key": "lock:edge:box_d_099_junction_D_5_12",
+      "key": "lock:edge:box_d_099_spine_D_h12_n136",
       "single_lane": true,
-      "to": "junction_D_5_12",
-      "weight": 0.644
+      "to": "spine_D_h12_n136",
+      "weight": 2.599
     },
     {
       "from": "box_d_100",
       "key": "lock:edge:box_d_100_junction_D_5_12",
       "single_lane": true,
       "to": "junction_D_5_12",
-      "weight": 1.783
+      "weight": 1.801
     },
     {
       "from": "box_d_101",
-      "key": "lock:edge:box_d_101_cross_D_v-7_n153",
+      "key": "lock:edge:box_d_101_spine_D_h12_n132",
       "single_lane": true,
-      "to": "cross_D_v-7_n153",
-      "weight": 1.123
+      "to": "spine_D_h12_n132",
+      "weight": 4.831
     },
     {
       "from": "box_d_102",
-      "key": "lock:edge:box_d_102_junction_D_-7_12",
+      "key": "lock:edge:box_d_102_spine_D_h12_n132",
       "single_lane": true,
-      "to": "junction_D_-7_12",
-      "weight": 1.783
+      "to": "spine_D_h12_n132",
+      "weight": 4.183
     },
     {
       "from": "box_d_103",
-      "key": "lock:edge:box_d_103_junction_D_-7_12",
+      "key": "lock:edge:box_d_103_spine_D_h12_n132",
       "single_lane": true,
-      "to": "junction_D_-7_12",
-      "weight": 0.645
+      "to": "spine_D_h12_n132",
+      "weight": 3.043
     },
     {
       "from": "box_d_104",
-      "key": "lock:edge:box_d_104_cross_D_v-7_n153",
+      "key": "lock:edge:box_d_104_spine_D_h12_n132",
       "single_lane": true,
-      "to": "cross_D_v-7_n153",
-      "weight": 0.644
+      "to": "spine_D_h12_n132",
+      "weight": 4.493
     },
     {
       "from": "box_d_105",
@@ -5371,10 +5287,10 @@
     },
     {
       "from": "box_d_108",
-      "key": "lock:edge:box_d_108_cross_A_h8_n39",
+      "key": "lock:edge:box_d_108_cross_D_v-7_n153",
       "single_lane": true,
-      "to": "cross_A_h8_n39",
-      "weight": 2.265
+      "to": "cross_D_v-7_n153",
+      "weight": 1.801
     },
     {
       "from": "box_d_109",
@@ -5385,10 +5301,10 @@
     },
     {
       "from": "box_d_110",
-      "key": "lock:edge:box_d_110_cross_A_h8_n39",
+      "key": "lock:edge:box_d_110_cross_D_v-7_n153",
       "single_lane": true,
-      "to": "cross_A_h8_n39",
-      "weight": 2.265
+      "to": "cross_D_v-7_n153",
+      "weight": 1.801
     },
     {
       "from": "box_d_111",
@@ -5462,10 +5378,10 @@
     },
     {
       "from": "box_d_121",
-      "key": "lock:edge:box_d_121_cross_D_v5_n163",
+      "key": "lock:edge:box_d_121_cross_A_h8_n42",
       "single_lane": true,
-      "to": "cross_D_v5_n163",
-      "weight": 1.699
+      "to": "cross_A_h8_n42",
+      "weight": 2.293
     },
     {
       "from": "box_d_122",
@@ -5476,73 +5392,73 @@
     },
     {
       "from": "box_d_123",
-      "key": "lock:edge:box_d_123_junction_D_5_12",
+      "key": "lock:edge:box_d_123_spine_D_h12_n136",
       "single_lane": true,
-      "to": "junction_D_5_12",
-      "weight": 0.562
+      "to": "spine_D_h12_n136",
+      "weight": 1.4
     },
     {
       "from": "box_d_124",
-      "key": "lock:edge:box_d_124_junction_D_5_12",
+      "key": "lock:edge:box_d_124_spine_D_h12_n136",
       "single_lane": true,
-      "to": "junction_D_5_12",
-      "weight": 0.645
+      "to": "spine_D_h12_n136",
+      "weight": 2.599
     },
     {
       "from": "box_d_125",
-      "key": "lock:edge:box_d_125_cross_D_v5_n163",
+      "key": "lock:edge:box_d_125_junction_A_5_8",
       "single_lane": true,
-      "to": "cross_D_v5_n163",
-      "weight": 0.644
+      "to": "junction_A_5_8",
+      "weight": 2.218
     },
     {
       "from": "box_d_126",
-      "key": "lock:edge:box_d_126_junction_D_5_12",
+      "key": "lock:edge:box_d_126_spine_D_h12_n136",
       "single_lane": true,
-      "to": "junction_D_5_12",
-      "weight": 0.645
+      "to": "spine_D_h12_n136",
+      "weight": 2.599
     },
     {
       "from": "box_d_127",
-      "key": "lock:edge:box_d_127_cross_D_v5_n163",
+      "key": "lock:edge:box_d_127_junction_A_5_8",
       "single_lane": true,
-      "to": "cross_D_v5_n163",
-      "weight": 0.644
+      "to": "junction_A_5_8",
+      "weight": 2.218
     },
     {
       "from": "box_d_128",
       "key": "lock:edge:box_d_128_junction_D_5_12",
       "single_lane": true,
       "to": "junction_D_5_12",
-      "weight": 1.783
+      "weight": 1.801
     },
     {
       "from": "box_d_129",
       "key": "lock:edge:box_d_129_cross_D_v5_n163",
       "single_lane": true,
       "to": "cross_D_v5_n163",
-      "weight": 1.783
+      "weight": 1.801
     },
     {
       "from": "box_d_130",
       "key": "lock:edge:box_d_130_junction_D_5_12",
       "single_lane": true,
       "to": "junction_D_5_12",
-      "weight": 1.783
+      "weight": 1.801
     },
     {
       "from": "box_d_131",
       "key": "lock:edge:box_d_131_cross_D_v5_n163",
       "single_lane": true,
       "to": "cross_D_v5_n163",
-      "weight": 1.783
+      "weight": 1.801
     },
     {
       "from": "dock",
-      "key": "lock:edge:dock_spine_D_h21_n149",
+      "key": "lock:edge:cross_D_v-7_n160_dock",
       "single_lane": true,
-      "to": "spine_D_h21_n149",
-      "weight": 4.357
+      "to": "cross_D_v-7_n160",
+      "weight": 3.246
     },
     {
       "from": "home",
@@ -5602,17 +5518,17 @@
     },
     {
       "from": "rack_a5_0",
-      "key": "lock:edge:cross_A_h-10_n38_rack_a5_0",
+      "key": "lock:edge:cross_B_v15_n66_rack_a5_0",
       "single_lane": true,
-      "to": "cross_A_h-10_n38",
-      "weight": 2.717
+      "to": "cross_B_v15_n66",
+      "weight": 4.171
     },
     {
       "from": "rack_a5_1",
-      "key": "lock:edge:rack_a5_1_spine_A_v8_n28",
+      "key": "lock:edge:junction_B_15_0_rack_a5_1",
       "single_lane": true,
-      "to": "spine_A_v8_n28",
-      "weight": 3.305
+      "to": "junction_B_15_0",
+      "weight": 1.881
     },
     {
       "from": "rack_b1_0",
@@ -5623,10 +5539,10 @@
     },
     {
       "from": "rack_b2_0",
-      "key": "lock:edge:junction_B_27_2_rack_b2_0",
+      "key": "lock:edge:rack_b2_0_spine_B_h2_n55",
       "single_lane": true,
-      "to": "junction_B_27_2",
-      "weight": 2.021
+      "to": "spine_B_h2_n55",
+      "weight": 3.976
     },
     {
       "from": "rack_b2_1",
@@ -5637,10 +5553,10 @@
     },
     {
       "from": "rack_b3_0",
-      "key": "lock:edge:junction_B_27_5_rack_b3_0",
+      "key": "lock:edge:rack_b3_0_spine_B_h5_n60",
       "single_lane": true,
-      "to": "junction_B_27_5",
-      "weight": 2.021
+      "to": "spine_B_h5_n60",
+      "weight": 3.976
     },
     {
       "from": "rack_b3_1",
@@ -5651,10 +5567,10 @@
     },
     {
       "from": "rack_b4_0",
-      "key": "lock:edge:junction_B_27_8_rack_b4_0",
+      "key": "lock:edge:rack_b4_0_spine_B_h8_n65",
       "single_lane": true,
-      "to": "junction_B_27_8",
-      "weight": 2.021
+      "to": "spine_B_h8_n65",
+      "weight": 3.976
     },
     {
       "from": "rack_b4_1",
@@ -5665,24 +5581,24 @@
     },
     {
       "from": "rack_b5_0",
-      "key": "lock:edge:cross_B_v27_n84_rack_b5_0",
+      "key": "lock:edge:cross_C_h13_n124_rack_b5_0",
       "single_lane": true,
-      "to": "cross_B_v27_n84",
-      "weight": 1.301
+      "to": "cross_C_h13_n124",
+      "weight": 7.055
     },
     {
       "from": "rack_b5_1",
-      "key": "lock:edge:cross_C_h13_n123_rack_b5_1",
+      "key": "lock:edge:cross_B_v27_n84_rack_b5_1",
       "single_lane": true,
-      "to": "cross_C_h13_n123",
-      "weight": 2.228
+      "to": "cross_B_v27_n84",
+      "weight": 1.371
     },
     {
       "from": "rack_c1_0",
-      "key": "lock:edge:rack_c1_0_spine_C_v21_n113",
+      "key": "lock:edge:rack_c1_0_spine_C_v21_n112",
       "single_lane": true,
-      "to": "spine_C_v21_n113",
-      "weight": 3.303
+      "to": "spine_C_v21_n112",
+      "weight": 3.972
     },
     {
       "from": "rack_c2_0",
@@ -5721,10 +5637,10 @@
     },
     {
       "from": "rack_c4_1",
-      "key": "lock:edge:cross_B_v15_n75_rack_c4_1",
+      "key": "lock:edge:rack_c4_1_spine_C_v15_n94",
       "single_lane": true,
-      "to": "cross_B_v15_n75",
-      "weight": 0.768
+      "to": "spine_C_v15_n94",
+      "weight": 1.148
     },
     {
       "from": "rack_c5_0",
@@ -5745,7 +5661,7 @@
       "key": "lock:edge:cross_D_v-7_n160_rack_d1_0",
       "single_lane": true,
       "to": "cross_D_v-7_n160",
-      "weight": 1.879
+      "weight": 7.5
     },
     {
       "from": "rack_d2_0",
@@ -5763,10 +5679,10 @@
     },
     {
       "from": "rack_d3_0",
-      "key": "lock:edge:junction_D_-7_18_rack_d3_0",
+      "key": "lock:edge:rack_d3_0_spine_D_h18_n142",
       "single_lane": true,
-      "to": "junction_D_-7_18",
-      "weight": 2.023
+      "to": "spine_D_h18_n142",
+      "weight": 4.422
     },
     {
       "from": "rack_d3_1",
@@ -5777,10 +5693,10 @@
     },
     {
       "from": "rack_d4_0",
-      "key": "lock:edge:junction_D_-7_15_rack_d4_0",
+      "key": "lock:edge:rack_d4_0_spine_D_h15_n137",
       "single_lane": true,
-      "to": "junction_D_-7_15",
-      "weight": 2.023
+      "to": "spine_D_h15_n137",
+      "weight": 4.422
     },
     {
       "from": "rack_d4_1",
@@ -5791,10 +5707,10 @@
     },
     {
       "from": "rack_d5_0",
-      "key": "lock:edge:junction_D_-7_12_rack_d5_0",
+      "key": "lock:edge:rack_d5_0_spine_D_h12_n132",
       "single_lane": true,
-      "to": "junction_D_-7_12",
-      "weight": 2.023
+      "to": "spine_D_h12_n132",
+      "weight": 4.422
     },
     {
       "from": "rack_d5_1",
@@ -5805,10 +5721,10 @@
     },
     {
       "from": "staging",
-      "key": "lock:edge:cross_D_v5_n171_staging",
+      "key": "lock:edge:cross_D_v-7_n161_staging",
       "single_lane": true,
-      "to": "cross_D_v5_n171",
-      "weight": 5.418
+      "to": "cross_D_v-7_n161",
+      "weight": 1.343
     },
     {
       "from": "zone_a",
@@ -5875,10 +5791,10 @@
     },
     {
       "from": "wait_dock_3",
-      "key": "lock:edge:wait_dock_3_cross_D_v5_n171",
+      "key": "lock:edge:cross_D_v5_n171_wait_dock_3",
       "single_lane": true,
       "to": "cross_D_v5_n171",
-      "weight": 2.898
+      "weight": 0.797
     },
     {
       "from": "wait_middle",
@@ -5914,6 +5830,524 @@
       "single_lane": true,
       "to": "home",
       "weight": 7.004
+    },
+    {
+      "from": "cross_A_h-10_n32",
+      "key": "lock:edge:cross_A_h-10_n32_junction_A_-1_-10",
+      "single_lane": false,
+      "to": "junction_A_-1_-10",
+      "weight": 0.1
+    },
+    {
+      "from": "cross_C_h30_n131",
+      "key": "lock:edge:cross_C_h30_n131_junction_C_21_30",
+      "single_lane": false,
+      "to": "junction_C_21_30",
+      "weight": 0.1
+    },
+    {
+      "from": "junction_D_-7_12",
+      "key": "lock:edge:junction_D_-7_12_spine_D_h12_n134",
+      "single_lane": false,
+      "to": "spine_D_h12_n134",
+      "weight": 0.185
+    },
+    {
+      "from": "junction_D_-7_15",
+      "key": "lock:edge:junction_D_-7_15_spine_D_h15_n139",
+      "single_lane": false,
+      "to": "spine_D_h15_n139",
+      "weight": 0.185
+    },
+    {
+      "from": "junction_D_-7_18",
+      "key": "lock:edge:junction_D_-7_18_spine_D_h18_n144",
+      "single_lane": false,
+      "to": "spine_D_h18_n144",
+      "weight": 0.185
+    },
+    {
+      "from": "junction_D_-7_21",
+      "key": "lock:edge:junction_D_-7_21_spine_D_h21_n149",
+      "single_lane": false,
+      "to": "spine_D_h21_n149",
+      "weight": 0.185
+    },
+    {
+      "from": "junction_B_27_0",
+      "key": "lock:edge:junction_B_27_0_spine_B_h0_n48",
+      "single_lane": false,
+      "to": "spine_B_h0_n48",
+      "weight": 0.187
+    },
+    {
+      "from": "junction_B_27_2",
+      "key": "lock:edge:junction_B_27_2_spine_B_h2_n53",
+      "single_lane": false,
+      "to": "spine_B_h2_n53",
+      "weight": 0.187
+    },
+    {
+      "from": "junction_B_27_5",
+      "key": "lock:edge:junction_B_27_5_spine_B_h5_n58",
+      "single_lane": false,
+      "to": "spine_B_h5_n58",
+      "weight": 0.187
+    },
+    {
+      "from": "junction_B_27_8",
+      "key": "lock:edge:junction_B_27_8_spine_B_h8_n63",
+      "single_lane": false,
+      "to": "spine_B_h8_n63",
+      "weight": 0.187
+    },
+    {
+      "from": "cross_A_h8_n44",
+      "key": "lock:edge:cross_A_h8_n44_cross_D_v5_n162",
+      "single_lane": false,
+      "to": "cross_D_v5_n162",
+      "weight": 0.215
+    },
+    {
+      "from": "cross_C_h30_n125",
+      "key": "lock:edge:cross_C_h30_n125_junction_C_12_30",
+      "single_lane": false,
+      "to": "junction_C_12_30",
+      "weight": 0.3
+    },
+    {
+      "from": "cross_A_h-10_n35",
+      "key": "lock:edge:cross_A_h-10_n35_junction_A_5_-10",
+      "single_lane": false,
+      "to": "junction_A_5_-10",
+      "weight": 0.3
+    },
+    {
+      "from": "cross_A_h-10_n38",
+      "key": "lock:edge:cross_A_h-10_n38_junction_A_8_-10",
+      "single_lane": false,
+      "to": "junction_A_8_-10",
+      "weight": 0.3
+    },
+    {
+      "from": "cross_C_h30_n128",
+      "key": "lock:edge:cross_C_h30_n128_junction_C_18_30",
+      "single_lane": false,
+      "to": "junction_C_18_30",
+      "weight": 0.3
+    },
+    {
+      "from": "cross_B_v27_n85",
+      "key": "lock:edge:cross_B_v27_n85_junction_C_21_13",
+      "single_lane": false,
+      "to": "junction_C_21_13",
+      "weight": 0.7
+    },
+    {
+      "from": "cross_D_v-7_n152",
+      "key": "lock:edge:cross_D_v-7_n152_junction_A_-1_8",
+      "single_lane": false,
+      "to": "junction_A_-1_8",
+      "weight": 0.7
+    },
+    {
+      "from": "cross_B_v15_n75",
+      "key": "lock:edge:cross_B_v15_n75_cross_C_h13_n119",
+      "single_lane": false,
+      "to": "cross_C_h13_n119",
+      "weight": 0.706
+    },
+    {
+      "from": "junction_C_12_21",
+      "key": "lock:edge:junction_C_12_21_spine_C_v12_n89",
+      "single_lane": false,
+      "to": "spine_C_v12_n89",
+      "weight": 0.795
+    },
+    {
+      "from": "junction_C_15_21",
+      "key": "lock:edge:junction_C_15_21_spine_C_v15_n97",
+      "single_lane": false,
+      "to": "spine_C_v15_n97",
+      "weight": 0.795
+    },
+    {
+      "from": "junction_C_18_21",
+      "key": "lock:edge:junction_C_18_21_spine_C_v18_n105",
+      "single_lane": false,
+      "to": "spine_C_v18_n105",
+      "weight": 0.795
+    },
+    {
+      "from": "junction_C_21_21",
+      "key": "lock:edge:junction_C_21_21_spine_C_v21_n113",
+      "single_lane": false,
+      "to": "spine_C_v21_n113",
+      "weight": 0.795
+    },
+    {
+      "from": "junction_A_-1_-1",
+      "key": "lock:edge:junction_A_-1_-1_spine_A_v-1_n3",
+      "single_lane": false,
+      "to": "spine_A_v-1_n3",
+      "weight": 0.798
+    },
+    {
+      "from": "junction_A_2_-1",
+      "key": "lock:edge:junction_A_2_-1_spine_A_v2_n11",
+      "single_lane": false,
+      "to": "spine_A_v2_n11",
+      "weight": 0.798
+    },
+    {
+      "from": "junction_A_5_-1",
+      "key": "lock:edge:junction_A_5_-1_spine_A_v5_n19",
+      "single_lane": false,
+      "to": "spine_A_v5_n19",
+      "weight": 0.798
+    },
+    {
+      "from": "junction_A_8_-1",
+      "key": "lock:edge:junction_A_8_-1_spine_A_v8_n27",
+      "single_lane": false,
+      "to": "spine_A_v8_n27",
+      "weight": 0.798
+    },
+    {
+      "from": "cross_B_v15_n69",
+      "key": "lock:edge:cross_B_v15_n69_junction_B_15_2",
+      "single_lane": false,
+      "to": "junction_B_15_2",
+      "weight": 1.1
+    },
+    {
+      "from": "cross_B_v27_n79",
+      "key": "lock:edge:cross_B_v27_n79_junction_B_27_2",
+      "single_lane": false,
+      "to": "junction_B_27_2",
+      "weight": 1.1
+    },
+    {
+      "from": "cross_B_v27_n85",
+      "key": "lock:edge:cross_B_v27_n85_cross_C_h13_n124",
+      "single_lane": false,
+      "to": "cross_C_h13_n124",
+      "weight": 1.1
+    },
+    {
+      "from": "cross_D_v-7_n155",
+      "key": "lock:edge:cross_D_v-7_n155_junction_D_-7_12",
+      "single_lane": false,
+      "to": "junction_D_-7_12",
+      "weight": 1.2
+    },
+    {
+      "from": "cross_D_v5_n165",
+      "key": "lock:edge:cross_D_v5_n165_junction_D_5_12",
+      "single_lane": false,
+      "to": "junction_D_5_12",
+      "weight": 1.2
+    },
+    {
+      "from": "cross_D_v5_n168",
+      "key": "lock:edge:cross_D_v5_n168_junction_D_5_21",
+      "single_lane": false,
+      "to": "junction_D_5_21",
+      "weight": 1.2
+    },
+    {
+      "from": "junction_A_-1_-1",
+      "key": "lock:edge:junction_A_-1_-1_spine_A_v-1_n4",
+      "single_lane": false,
+      "to": "spine_A_v-1_n4",
+      "weight": 1.202
+    },
+    {
+      "from": "junction_A_2_-1",
+      "key": "lock:edge:junction_A_2_-1_spine_A_v2_n12",
+      "single_lane": false,
+      "to": "spine_A_v2_n12",
+      "weight": 1.202
+    },
+    {
+      "from": "junction_A_5_-1",
+      "key": "lock:edge:junction_A_5_-1_spine_A_v5_n20",
+      "single_lane": false,
+      "to": "spine_A_v5_n20",
+      "weight": 1.202
+    },
+    {
+      "from": "junction_A_8_-1",
+      "key": "lock:edge:junction_A_8_-1_spine_A_v8_n28",
+      "single_lane": false,
+      "to": "spine_A_v8_n28",
+      "weight": 1.202
+    },
+    {
+      "from": "junction_C_12_21",
+      "key": "lock:edge:junction_C_12_21_spine_C_v12_n90",
+      "single_lane": false,
+      "to": "spine_C_v12_n90",
+      "weight": 1.205
+    },
+    {
+      "from": "junction_C_15_21",
+      "key": "lock:edge:junction_C_15_21_spine_C_v15_n98",
+      "single_lane": false,
+      "to": "spine_C_v15_n98",
+      "weight": 1.205
+    },
+    {
+      "from": "junction_C_18_21",
+      "key": "lock:edge:junction_C_18_21_spine_C_v18_n106",
+      "single_lane": false,
+      "to": "spine_C_v18_n106",
+      "weight": 1.205
+    },
+    {
+      "from": "junction_C_21_21",
+      "key": "lock:edge:junction_C_21_21_spine_C_v21_n114",
+      "single_lane": false,
+      "to": "spine_C_v21_n114",
+      "weight": 1.205
+    },
+    {
+      "from": "cross_D_v-7_n158",
+      "key": "lock:edge:cross_D_v-7_n158_spine_D_h21_n149",
+      "single_lane": false,
+      "to": "spine_D_h21_n149",
+      "weight": 1.214
+    },
+    {
+      "from": "cross_B_v15_n73",
+      "key": "lock:edge:cross_B_v15_n73_junction_B_15_8",
+      "single_lane": false,
+      "to": "junction_B_15_8",
+      "weight": 1.3
+    },
+    {
+      "from": "cross_B_v27_n83",
+      "key": "lock:edge:cross_B_v27_n83_junction_B_27_8",
+      "single_lane": false,
+      "to": "junction_B_27_8",
+      "weight": 1.3
+    },
+    {
+      "from": "cross_B_v15_n74",
+      "key": "lock:edge:cross_B_v15_n74_cross_C_h13_n119",
+      "single_lane": false,
+      "to": "cross_C_h13_n119",
+      "weight": 1.308
+    },
+    {
+      "from": "cross_B_v15_n75",
+      "key": "lock:edge:cross_B_v15_n75_spine_C_v12_n86",
+      "single_lane": false,
+      "to": "spine_C_v12_n86",
+      "weight": 1.337
+    },
+    {
+      "from": "cross_A_h8_n42",
+      "key": "lock:edge:cross_A_h8_n42_junction_A_2_8",
+      "single_lane": false,
+      "to": "junction_A_2_8",
+      "weight": 1.385
+    },
+    {
+      "from": "cross_C_h13_n121",
+      "key": "lock:edge:cross_C_h13_n121_junction_C_15_13",
+      "single_lane": false,
+      "to": "junction_C_15_13",
+      "weight": 1.385
+    },
+    {
+      "from": "cross_C_h13_n121",
+      "key": "lock:edge:cross_C_h13_n121_junction_C_18_13",
+      "single_lane": false,
+      "to": "junction_C_18_13",
+      "weight": 1.415
+    },
+    {
+      "from": "cross_A_h8_n42",
+      "key": "lock:edge:cross_A_h8_n42_junction_A_5_8",
+      "single_lane": false,
+      "to": "junction_A_5_8",
+      "weight": 1.415
+    },
+    {
+      "from": "cross_D_v-7_n158",
+      "key": "lock:edge:cross_D_v-7_n158_junction_D_-7_18",
+      "single_lane": false,
+      "to": "junction_D_-7_18",
+      "weight": 1.6
+    },
+    {
+      "from": "cross_D_v5_n168",
+      "key": "lock:edge:cross_D_v5_n168_junction_D_5_18",
+      "single_lane": false,
+      "to": "junction_D_5_18",
+      "weight": 1.6
+    },
+    {
+      "from": "cross_D_v-7_n155",
+      "key": "lock:edge:cross_D_v-7_n155_junction_D_-7_15",
+      "single_lane": false,
+      "to": "junction_D_-7_15",
+      "weight": 1.6
+    },
+    {
+      "from": "cross_D_v5_n165",
+      "key": "lock:edge:cross_D_v5_n165_junction_D_5_15",
+      "single_lane": false,
+      "to": "junction_D_5_15",
+      "weight": 1.6
+    },
+    {
+      "from": "cross_D_v-7_n154",
+      "key": "lock:edge:cross_D_v-7_n154_spine_D_h12_n133",
+      "single_lane": false,
+      "to": "spine_D_h12_n133",
+      "weight": 1.983
+    },
+    {
+      "from": "cross_B_v27_n80",
+      "key": "lock:edge:cross_B_v27_n80_spine_B_h2_n52",
+      "single_lane": false,
+      "to": "spine_B_h2_n52",
+      "weight": 2.024
+    },
+    {
+      "from": "cross_A_h8_n43",
+      "key": "lock:edge:cross_A_h8_n43_cross_D_v5_n163",
+      "single_lane": false,
+      "to": "cross_D_v5_n163",
+      "weight": 2.63
+    },
+    {
+      "from": "cross_A_h8_n45",
+      "key": "lock:edge:cross_A_h8_n45_cross_D_v5_n163",
+      "single_lane": false,
+      "to": "cross_D_v5_n163",
+      "weight": 2.756
+    },
+    {
+      "from": "junction_C_12_21",
+      "key": "lock:edge:junction_C_12_21_junction_C_15_21",
+      "single_lane": false,
+      "to": "junction_C_15_21",
+      "weight": 2.8
+    },
+    {
+      "from": "junction_A_-1_-1",
+      "key": "lock:edge:junction_A_-1_-1_junction_A_2_-1",
+      "single_lane": false,
+      "to": "junction_A_2_-1",
+      "weight": 2.8
+    },
+    {
+      "from": "junction_A_2_-1",
+      "key": "lock:edge:junction_A_2_-1_junction_A_5_-1",
+      "single_lane": false,
+      "to": "junction_A_5_-1",
+      "weight": 2.8
+    },
+    {
+      "from": "junction_A_5_-1",
+      "key": "lock:edge:junction_A_5_-1_junction_A_8_-1",
+      "single_lane": false,
+      "to": "junction_A_8_-1",
+      "weight": 2.8
+    },
+    {
+      "from": "junction_C_15_21",
+      "key": "lock:edge:junction_C_15_21_junction_C_18_21",
+      "single_lane": false,
+      "to": "junction_C_18_21",
+      "weight": 2.8
+    },
+    {
+      "from": "junction_C_18_21",
+      "key": "lock:edge:junction_C_18_21_junction_C_21_21",
+      "single_lane": false,
+      "to": "junction_C_21_21",
+      "weight": 2.8
+    },
+    {
+      "from": "cross_C_h13_n118",
+      "key": "lock:edge:cross_C_h13_n118_junction_D_5_12",
+      "single_lane": false,
+      "to": "junction_D_5_12",
+      "weight": 2.803
+    },
+    {
+      "from": "cross_D_v-7_n160",
+      "key": "lock:edge:cross_D_v-7_n160_spine_D_h21_n150",
+      "single_lane": false,
+      "to": "spine_D_h21_n150",
+      "weight": 2.806
+    },
+    {
+      "from": "cross_A_h8_n45",
+      "key": "lock:edge:cross_A_h8_n45_junction_B_15_8",
+      "single_lane": false,
+      "to": "junction_B_15_8",
+      "weight": 2.831
+    },
+    {
+      "from": "cross_B_v15_n68",
+      "key": "lock:edge:cross_B_v15_n68_junction_A_8_-1",
+      "single_lane": false,
+      "to": "junction_A_8_-1",
+      "weight": 4.288
+    },
+    {
+      "from": "cross_D_v5_n169",
+      "key": "lock:edge:cross_D_v5_n169_junction_C_12_21",
+      "single_lane": false,
+      "to": "junction_C_12_21",
+      "weight": 4.603
+    },
+    {
+      "from": "cross_A_h8_n45",
+      "key": "lock:edge:cross_A_h8_n45_cross_C_h13_n118",
+      "single_lane": false,
+      "to": "cross_C_h13_n118",
+      "weight": 4.953
+    },
+    {
+      "from": "cross_B_v15_n74",
+      "key": "lock:edge:cross_B_v15_n74_cross_D_v5_n163",
+      "single_lane": false,
+      "to": "cross_D_v5_n163",
+      "weight": 5.219
+    },
+    {
+      "from": "cross_B_v15_n73",
+      "key": "lock:edge:cross_B_v15_n73_cross_D_v5_n164",
+      "single_lane": false,
+      "to": "cross_D_v5_n164",
+      "weight": 5.372
+    },
+    {
+      "from": "cross_B_v27_n76",
+      "key": "lock:edge:cross_B_v27_n76_spine_B_h0_n46",
+      "single_lane": false,
+      "to": "spine_B_h0_n46",
+      "weight": 5.747
+    },
+    {
+      "from": "cross_D_v-7_n160",
+      "key": "lock:edge:cross_D_v-7_n160_cross_D_v5_n170",
+      "single_lane": false,
+      "to": "cross_D_v5_n170",
+      "weight": 6.8
+    },
+    {
+      "from": "cross_D_v-7_n161",
+      "key": "lock:edge:cross_D_v-7_n161_cross_D_v5_n171",
+      "single_lane": false,
+      "to": "cross_D_v5_n171",
+      "weight": 6.8
     }
   ],
   "nodes": {
@@ -10520,64 +10954,64 @@
     "cross_A_h-10_n32": {
       "capacity": 1,
       "type": "aisle",
-      "x": -2.355,
-      "y": -9.948,
+      "x": -0.668,
+      "y": -8.875,
       "zone": "A"
     },
     "cross_A_h-10_n33": {
       "capacity": 1,
       "type": "aisle",
-      "x": -0.355,
-      "y": -9.948,
+      "x": -0.368,
+      "y": -8.875,
       "zone": "A"
     },
     "cross_A_h-10_n34": {
       "capacity": 1,
       "type": "aisle",
-      "x": 1.645,
-      "y": -9.948,
+      "x": 1.932,
+      "y": -8.875,
       "zone": "A"
     },
     "cross_A_h-10_n35": {
       "capacity": 1,
       "type": "aisle",
-      "x": 3.645,
-      "y": -9.948,
+      "x": 4.732,
+      "y": -8.875,
       "zone": "A"
     },
     "cross_A_h-10_n36": {
       "capacity": 1,
       "type": "aisle",
-      "x": 5.645,
-      "y": -9.948,
+      "x": 5.332,
+      "y": -8.875,
       "zone": "A"
     },
     "cross_A_h-10_n37": {
       "capacity": 1,
       "type": "aisle",
-      "x": 7.645,
-      "y": -9.948,
+      "x": 7.632,
+      "y": -8.875,
       "zone": "A"
     },
     "cross_A_h-10_n38": {
       "capacity": 1,
       "type": "aisle",
-      "x": 9.645,
-      "y": -9.948,
+      "x": 8.132,
+      "y": -8.875,
       "zone": "A"
     },
     "cross_A_h8_n39": {
       "capacity": 1,
       "type": "aisle",
-      "x": -2.355,
-      "y": 7.652,
+      "x": -2.368,
+      "y": 7.925,
       "zone": "A"
     },
     "cross_A_h8_n40": {
       "capacity": 1,
       "type": "aisle",
-      "x": -0.355,
-      "y": 7.652,
+      "x": -0.368,
+      "y": 7.925,
       "zone": "A"
     },
     "cross_A_h8_n41": {
@@ -10618,141 +11052,141 @@
     "cross_B_v15_n66": {
       "capacity": 1,
       "type": "aisle",
-      "x": 15.447,
-      "y": -4.748,
+      "x": 12.132,
+      "y": -4.775,
       "zone": "B"
     },
     "cross_B_v15_n67": {
       "capacity": 1,
       "type": "aisle",
-      "x": 15.447,
-      "y": -2.748,
+      "x": 12.132,
+      "y": -2.775,
       "zone": "B"
     },
     "cross_B_v15_n68": {
       "capacity": 1,
       "type": "aisle",
-      "x": 15.447,
-      "y": -0.748,
+      "x": 12.132,
+      "y": -0.775,
       "zone": "B"
     },
     "cross_B_v15_n69": {
       "capacity": 1,
       "type": "aisle",
-      "x": 15.447,
+      "x": 12.46,
       "y": 1.252,
       "zone": "B"
     },
     "cross_B_v15_n70": {
       "capacity": 1,
       "type": "aisle",
-      "x": 15.447,
+      "x": 12.46,
       "y": 3.252,
       "zone": "B"
     },
     "cross_B_v15_n71": {
       "capacity": 1,
       "type": "aisle",
-      "x": 15.447,
+      "x": 12.46,
       "y": 5.252,
       "zone": "B"
     },
     "cross_B_v15_n72": {
       "capacity": 1,
       "type": "aisle",
-      "x": 15.447,
+      "x": 12.46,
       "y": 7.252,
       "zone": "B"
     },
     "cross_B_v15_n73": {
       "capacity": 1,
       "type": "aisle",
-      "x": 15.447,
+      "x": 12.46,
       "y": 9.252,
       "zone": "B"
     },
     "cross_B_v15_n74": {
       "capacity": 1,
       "type": "aisle",
-      "x": 15.447,
+      "x": 12.46,
       "y": 11.252,
       "zone": "B"
     },
     "cross_B_v15_n75": {
       "capacity": 1,
       "type": "aisle",
-      "x": 15.447,
+      "x": 12.46,
       "y": 13.252,
       "zone": "B"
     },
     "cross_B_v27_n76": {
       "capacity": 1,
       "type": "aisle",
-      "x": 27.077,
+      "x": 21.26,
       "y": -4.748,
       "zone": "B"
     },
     "cross_B_v27_n77": {
       "capacity": 1,
       "type": "aisle",
-      "x": 27.077,
-      "y": -2.748,
+      "x": 21.232,
+      "y": -2.975,
       "zone": "B"
     },
     "cross_B_v27_n78": {
       "capacity": 1,
       "type": "aisle",
-      "x": 27.077,
+      "x": 21.26,
       "y": -0.748,
       "zone": "B"
     },
     "cross_B_v27_n79": {
       "capacity": 1,
       "type": "aisle",
-      "x": 27.077,
+      "x": 21.26,
       "y": 1.252,
       "zone": "B"
     },
     "cross_B_v27_n80": {
       "capacity": 1,
       "type": "aisle",
-      "x": 27.077,
+      "x": 21.26,
       "y": 3.252,
       "zone": "B"
     },
     "cross_B_v27_n81": {
       "capacity": 1,
       "type": "aisle",
-      "x": 27.077,
+      "x": 21.26,
       "y": 5.252,
       "zone": "B"
     },
     "cross_B_v27_n82": {
       "capacity": 1,
       "type": "aisle",
-      "x": 27.077,
+      "x": 21.26,
       "y": 7.252,
       "zone": "B"
     },
     "cross_B_v27_n83": {
       "capacity": 1,
       "type": "aisle",
-      "x": 27.077,
+      "x": 21.26,
       "y": 9.252,
       "zone": "B"
     },
     "cross_B_v27_n84": {
       "capacity": 1,
       "type": "aisle",
-      "x": 27.077,
+      "x": 21.26,
       "y": 11.252,
       "zone": "B"
     },
     "cross_B_v27_n85": {
       "capacity": 1,
       "type": "aisle",
-      "x": 27.077,
-      "y": 13.252,
+      "x": 21.232,
+      "y": 12.225,
       "zone": "B"
     },
     "cross_C_h13_n118": {
@@ -10793,203 +11227,203 @@
     "cross_C_h13_n123": {
       "capacity": 1,
       "type": "aisle",
-      "x": 20.347,
-      "y": 12.555,
+      "x": 20.332,
+      "y": 12.225,
       "zone": "C"
     },
     "cross_C_h13_n124": {
       "capacity": 1,
       "type": "aisle",
-      "x": 22.347,
-      "y": 12.555,
+      "x": 22.332,
+      "y": 12.225,
       "zone": "C"
     },
     "cross_C_h30_n125": {
       "capacity": 1,
       "type": "aisle",
-      "x": 10.347,
-      "y": 30.155,
+      "x": 11.832,
+      "y": 29.125,
       "zone": "C"
     },
     "cross_C_h30_n126": {
       "capacity": 1,
       "type": "aisle",
-      "x": 12.347,
-      "y": 30.155,
+      "x": 12.332,
+      "y": 29.125,
       "zone": "C"
     },
     "cross_C_h30_n127": {
       "capacity": 1,
       "type": "aisle",
-      "x": 14.347,
-      "y": 30.155,
+      "x": 14.632,
+      "y": 29.125,
       "zone": "C"
     },
     "cross_C_h30_n128": {
       "capacity": 1,
       "type": "aisle",
-      "x": 16.347,
-      "y": 30.155,
+      "x": 17.432,
+      "y": 29.125,
       "zone": "C"
     },
     "cross_C_h30_n129": {
       "capacity": 1,
       "type": "aisle",
-      "x": 18.347,
-      "y": 30.155,
+      "x": 18.032,
+      "y": 29.125,
       "zone": "C"
     },
     "cross_C_h30_n130": {
       "capacity": 1,
       "type": "aisle",
-      "x": 20.347,
-      "y": 30.155,
+      "x": 20.332,
+      "y": 29.125,
       "zone": "C"
     },
     "cross_C_h30_n131": {
       "capacity": 1,
       "type": "aisle",
-      "x": 22.347,
-      "y": 30.155,
+      "x": 20.632,
+      "y": 29.125,
       "zone": "C"
     },
     "cross_D_v-7_n152": {
       "capacity": 1,
       "type": "aisle",
-      "x": -7.055,
-      "y": 7.455,
+      "x": -1.268,
+      "y": 7.925,
       "zone": "D"
     },
     "cross_D_v-7_n153": {
       "capacity": 1,
       "type": "aisle",
-      "x": -7.055,
+      "x": -1.24,
       "y": 9.455,
       "zone": "D"
     },
     "cross_D_v-7_n154": {
       "capacity": 1,
       "type": "aisle",
-      "x": -7.055,
+      "x": -1.24,
       "y": 11.455,
       "zone": "D"
     },
     "cross_D_v-7_n155": {
       "capacity": 1,
       "type": "aisle",
-      "x": -7.055,
+      "x": -1.24,
       "y": 13.455,
       "zone": "D"
     },
     "cross_D_v-7_n156": {
       "capacity": 1,
       "type": "aisle",
-      "x": -7.055,
+      "x": -1.24,
       "y": 15.455,
       "zone": "D"
     },
     "cross_D_v-7_n157": {
       "capacity": 1,
       "type": "aisle",
-      "x": -7.055,
+      "x": -1.24,
       "y": 17.455,
       "zone": "D"
     },
     "cross_D_v-7_n158": {
       "capacity": 1,
       "type": "aisle",
-      "x": -7.055,
+      "x": -1.24,
       "y": 19.455,
       "zone": "D"
     },
     "cross_D_v-7_n159": {
       "capacity": 1,
       "type": "aisle",
-      "x": -7.055,
-      "y": 21.455,
+      "x": -1.268,
+      "y": 20.925,
       "zone": "D"
     },
     "cross_D_v-7_n160": {
       "capacity": 1,
       "type": "aisle",
-      "x": -7.055,
+      "x": 0.76,
       "y": 23.455,
       "zone": "D"
     },
     "cross_D_v-7_n161": {
       "capacity": 1,
       "type": "aisle",
-      "x": -7.055,
+      "x": 0.76,
       "y": 25.455,
       "zone": "D"
     },
     "cross_D_v5_n162": {
       "capacity": 1,
       "type": "aisle",
-      "x": 4.575,
+      "x": 7.56,
       "y": 7.455,
       "zone": "D"
     },
     "cross_D_v5_n163": {
       "capacity": 1,
       "type": "aisle",
-      "x": 4.575,
+      "x": 7.56,
       "y": 9.455,
       "zone": "D"
     },
     "cross_D_v5_n164": {
       "capacity": 1,
       "type": "aisle",
-      "x": 4.575,
+      "x": 7.56,
       "y": 11.455,
       "zone": "D"
     },
     "cross_D_v5_n165": {
       "capacity": 1,
       "type": "aisle",
-      "x": 4.575,
+      "x": 7.56,
       "y": 13.455,
       "zone": "D"
     },
     "cross_D_v5_n166": {
       "capacity": 1,
       "type": "aisle",
-      "x": 4.575,
+      "x": 7.56,
       "y": 15.455,
       "zone": "D"
     },
     "cross_D_v5_n167": {
       "capacity": 1,
       "type": "aisle",
-      "x": 4.575,
+      "x": 7.56,
       "y": 17.455,
       "zone": "D"
     },
     "cross_D_v5_n168": {
       "capacity": 1,
       "type": "aisle",
-      "x": 4.575,
+      "x": 7.56,
       "y": 19.455,
       "zone": "D"
     },
     "cross_D_v5_n169": {
       "capacity": 1,
       "type": "aisle",
-      "x": 4.575,
+      "x": 7.56,
       "y": 21.455,
       "zone": "D"
     },
     "cross_D_v5_n170": {
       "capacity": 1,
       "type": "aisle",
-      "x": 4.575,
+      "x": 7.56,
       "y": 23.455,
       "zone": "D"
     },
     "cross_D_v5_n171": {
       "capacity": 1,
       "type": "aisle",
-      "x": 4.575,
+      "x": 7.56,
       "y": 25.455,
       "zone": "D"
     },
@@ -11016,22 +11450,22 @@
     "junction_A_-1_-10": {
       "capacity": 2,
       "type": "junction",
-      "x": -0.54,
-      "y": -9.948,
+      "x": -0.568,
+      "y": -8.875,
       "zone": "A"
     },
     "junction_A_-1_8": {
       "capacity": 2,
       "type": "junction",
-      "x": -0.54,
-      "y": 7.652,
+      "x": -0.568,
+      "y": 7.925,
       "zone": "A"
     },
     "junction_A_2_-10": {
       "capacity": 2,
       "type": "junction",
-      "x": 2.26,
-      "y": -9.948,
+      "x": 2.232,
+      "y": -8.875,
       "zone": "A"
     },
     "junction_A_2_8": {
@@ -11044,8 +11478,8 @@
     "junction_A_5_-10": {
       "capacity": 2,
       "type": "junction",
-      "x": 5.06,
-      "y": -9.948,
+      "x": 5.032,
+      "y": -8.875,
       "zone": "A"
     },
     "junction_A_5_8": {
@@ -11058,8 +11492,8 @@
     "junction_A_8_-10": {
       "capacity": 2,
       "type": "junction",
-      "x": 7.86,
-      "y": -9.948,
+      "x": 7.832,
+      "y": -8.875,
       "zone": "A"
     },
     "junction_A_8_8": {
@@ -11072,56 +11506,56 @@
     "junction_B_15_0": {
       "capacity": 2,
       "type": "junction",
-      "x": 15.447,
-      "y": -0.448,
+      "x": 12.132,
+      "y": -0.475,
       "zone": "B"
     },
     "junction_B_15_2": {
       "capacity": 2,
       "type": "junction",
-      "x": 15.447,
+      "x": 12.46,
       "y": 2.352,
       "zone": "B"
     },
     "junction_B_15_5": {
       "capacity": 2,
       "type": "junction",
-      "x": 15.447,
+      "x": 12.46,
       "y": 5.152,
       "zone": "B"
     },
     "junction_B_15_8": {
       "capacity": 2,
       "type": "junction",
-      "x": 15.447,
+      "x": 12.46,
       "y": 7.952,
       "zone": "B"
     },
     "junction_B_27_0": {
       "capacity": 2,
       "type": "junction",
-      "x": 27.077,
+      "x": 21.26,
       "y": -0.448,
       "zone": "B"
     },
     "junction_B_27_2": {
       "capacity": 2,
       "type": "junction",
-      "x": 27.077,
+      "x": 21.26,
       "y": 2.352,
       "zone": "B"
     },
     "junction_B_27_5": {
       "capacity": 2,
       "type": "junction",
-      "x": 27.077,
+      "x": 21.26,
       "y": 5.152,
       "zone": "B"
     },
     "junction_B_27_8": {
       "capacity": 2,
       "type": "junction",
-      "x": 27.077,
+      "x": 21.26,
       "y": 7.952,
       "zone": "B"
     },
@@ -11135,8 +11569,8 @@
     "junction_C_12_30": {
       "capacity": 2,
       "type": "junction",
-      "x": 12.162,
-      "y": 30.155,
+      "x": 12.132,
+      "y": 29.125,
       "zone": "C"
     },
     "junction_C_15_13": {
@@ -11149,8 +11583,8 @@
     "junction_C_15_30": {
       "capacity": 2,
       "type": "junction",
-      "x": 14.962,
-      "y": 30.155,
+      "x": 14.932,
+      "y": 29.125,
       "zone": "C"
     },
     "junction_C_18_13": {
@@ -11163,77 +11597,77 @@
     "junction_C_18_30": {
       "capacity": 2,
       "type": "junction",
-      "x": 17.762,
-      "y": 30.155,
+      "x": 17.732,
+      "y": 29.125,
       "zone": "C"
     },
     "junction_C_21_13": {
       "capacity": 2,
       "type": "junction",
-      "x": 20.562,
-      "y": 12.555,
+      "x": 20.532,
+      "y": 12.225,
       "zone": "C"
     },
     "junction_C_21_30": {
       "capacity": 2,
       "type": "junction",
-      "x": 20.562,
-      "y": 30.155,
+      "x": 20.532,
+      "y": 29.125,
       "zone": "C"
     },
     "junction_D_-7_12": {
       "capacity": 2,
       "type": "junction",
-      "x": -7.055,
+      "x": -1.24,
       "y": 12.255,
       "zone": "D"
     },
     "junction_D_-7_15": {
       "capacity": 2,
       "type": "junction",
-      "x": -7.055,
+      "x": -1.24,
       "y": 15.055,
       "zone": "D"
     },
     "junction_D_-7_18": {
       "capacity": 2,
       "type": "junction",
-      "x": -7.055,
+      "x": -1.24,
       "y": 17.855,
       "zone": "D"
     },
     "junction_D_-7_21": {
       "capacity": 2,
       "type": "junction",
-      "x": -7.055,
+      "x": -1.24,
       "y": 20.655,
       "zone": "D"
     },
     "junction_D_5_12": {
       "capacity": 2,
       "type": "junction",
-      "x": 4.575,
+      "x": 7.56,
       "y": 12.255,
       "zone": "D"
     },
     "junction_D_5_15": {
       "capacity": 2,
       "type": "junction",
-      "x": 4.575,
+      "x": 7.56,
       "y": 15.055,
       "zone": "D"
     },
     "junction_D_5_18": {
       "capacity": 2,
       "type": "junction",
-      "x": 4.575,
+      "x": 7.56,
       "y": 17.855,
       "zone": "D"
     },
     "junction_D_5_21": {
       "capacity": 2,
       "type": "junction",
-      "x": 4.575,
+      "x": 7.56,
       "y": 20.655,
       "zone": "D"
     },
@@ -11577,8 +12011,8 @@
     "spine_A_v-1_n7": {
       "capacity": 1,
       "type": "aisle",
-      "x": -0.54,
-      "y": 6.052,
+      "x": -0.568,
+      "y": 4.725,
       "zone": "A"
     },
     "spine_A_v2_n10": {
@@ -12060,8 +12494,8 @@
     "spine_C_v21_n110": {
       "capacity": 1,
       "type": "aisle",
-      "x": 20.562,
-      "y": 14.555,
+      "x": 20.532,
+      "y": 15.425,
       "zone": "C"
     },
     "spine_C_v21_n111": {
@@ -12383,6 +12817,62 @@
       "x": -6.6,
       "y": -2.8,
       "zone": "?"
+    },
+    "junction_A_-1_-1": {
+      "x": -0.54,
+      "y": -1.15,
+      "capacity": 2,
+      "type": "junction",
+      "zone": "A"
+    },
+    "junction_A_2_-1": {
+      "x": 2.26,
+      "y": -1.15,
+      "capacity": 2,
+      "type": "junction",
+      "zone": "A"
+    },
+    "junction_A_5_-1": {
+      "x": 5.06,
+      "y": -1.15,
+      "capacity": 2,
+      "type": "junction",
+      "zone": "A"
+    },
+    "junction_A_8_-1": {
+      "x": 7.86,
+      "y": -1.15,
+      "capacity": 2,
+      "type": "junction",
+      "zone": "A"
+    },
+    "junction_C_12_21": {
+      "x": 12.162,
+      "y": 21.35,
+      "capacity": 2,
+      "type": "junction",
+      "zone": "C"
+    },
+    "junction_C_15_21": {
+      "x": 14.962,
+      "y": 21.35,
+      "capacity": 2,
+      "type": "junction",
+      "zone": "C"
+    },
+    "junction_C_18_21": {
+      "x": 17.762,
+      "y": 21.35,
+      "capacity": 2,
+      "type": "junction",
+      "zone": "C"
+    },
+    "junction_C_21_21": {
+      "x": 20.562,
+      "y": 21.35,
+      "capacity": 2,
+      "type": "junction",
+      "zone": "C"
     }
   }
 }

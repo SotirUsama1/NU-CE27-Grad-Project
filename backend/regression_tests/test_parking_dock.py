@@ -78,3 +78,17 @@ async def test_a_refused_drive_to_a_wait_spot_is_tried_again_only_after_a_pause(
     park._next = 0.0
     await park.tick([{"id": "jackal1"}])
     assert started == ["wait_dock"]
+
+
+def test_a_robot_named_by_clear_way_leaves_its_own_wait_spot_for_another():
+    """H12 west block: mir1 stood 0.07 m from wait_mir1, on husky1's only lane, and a CLEAR_WAY did nothing."""
+    nodes = {**NODES, "wait_mir1": {"type": "wait", "robot": "mir1", "x": -0.8, "y": 4.04}}
+    poses = {"mir1": (-0.73, 4.02, 0.0), "husky1": (-1.9, 4.25, 0.0)}
+    graph = SimpleNamespace(nodes=nodes)
+    assert choose_spot(graph, "mir1", poses, [], set()) is None  # nobody needs it gone: it stays
+    assert (
+        choose_spot(graph, "mir1", poses, [], set(), near=True) == "wait_dock"
+    )  # wait_jackal1 is not its
+    assert (
+        choose_spot(graph, "mir1", poses, [], {"wait_dock"}, near=True) is None
+    )  # none free: it stays

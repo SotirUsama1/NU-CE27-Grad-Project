@@ -72,9 +72,15 @@ def make_execution_node(db=None, redis_client=None):
             and mission_id
             and failure
         ):
-            rows = await db.apply_dag_patch(
-                mission_id, failure, **patch, reason=state.get("decision_reason", "")
-            )
+            reason = state.get("decision_reason", "")
+            if (
+                "handover" in patch
+            ):  # HANDOVER (stores/agents/handover.py), applied by models/handover.py
+                rows = await db.apply_handover(
+                    mission_id, failure, **patch["handover"], reason=reason
+                )
+            else:
+                rows = await db.apply_dag_patch(mission_id, failure, **patch, reason=reason)
             if not rows:
                 return {"status": "PATCH_STALE", "tasks": []}
             await wake_dispatcher(mission_id)

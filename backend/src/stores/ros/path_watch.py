@@ -17,10 +17,27 @@ logger = logging.getLogger(__name__)
 
 LOOK_S = 1.0  # between two looks at the route
 CORRIDOR_M = 0.35  # a fresh route this close to the reserved one is the same route
+# id() of detour paths (Part C, tasks/path_request.py): kept to the end, whatever NAV_KEEP_FREE_ROUTE says. Nav2's
+# fresh route goes straight, back through the blocked spot, so it always leaves a detour's corridor; and
+# is_path_valid called every detour blocked (H12 west block, 2026-12-22: its map points lie in the racks' margin,
+# so husky1 was stopped 15 times after 1.4 s). Nav2's controller still keeps off what the lidar sees, and the
+# no-progress check (tasks/drive_watch.py) ends a detour that gets no closer.
+_kept: set[int] = set()
+
+
+def keep_while_free(path: dict) -> None:
+    _kept.add(id(path))
 
 
 async def watch_path(bridge, namespace: str, path: dict) -> None:
     """Probe Nav2 without commanding any motion; only the originally leased path is sent to the controller."""
+    try:
+        await _watch(bridge, namespace, path, id(path) in _kept)
+    finally:
+        _kept.discard(id(path))
+
+
+async def _watch(bridge, namespace: str, path: dict, detour: bool) -> None:
     corridor = await asyncio.to_thread(path_cells, path, CORRIDOR_M)
     goal = {**path["poses"][-1], "header": {"frame_id": "map"}}
     kept = False
@@ -39,6 +56,8 @@ async def watch_path(bridge, namespace: str, path: dict) -> None:
             if proposed.issubset(corridor):
                 kept = False
                 continue
+        if detour:  # not is_path_valid: it calls every detour blocked (see _kept)
+            continue
         if not get_settings().NAV_KEEP_FREE_ROUTE or not await still_free(bridge, namespace, path):
             return
         if not kept:

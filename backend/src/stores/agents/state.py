@@ -27,9 +27,10 @@ class Decision:
     RETRY = "RETRY"  # re-queue the same task (transient failure)
     PATCH_DAG = "PATCH_DAG"
     ESCALATE = "ESCALATE"  # hold the robot for a human
+    ASK_PERSON = "ASK_PERSON"  # wait for a person to approve another place (ask_person.py)
     CANCELED = "CANCELED"  # goal was canceled; end graph gracefully without maintenance
 
-    ALL = (REPLAN, RETRY, PATCH_DAG, ESCALATE, CANCELED)
+    ALL = (REPLAN, RETRY, PATCH_DAG, ESCALATE, ASK_PERSON, CANCELED)
 
 
 class WorkflowState(TypedDict, total=False):

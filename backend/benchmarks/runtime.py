@@ -22,6 +22,7 @@ from .evaluate.verdicts import evaluate_case
 from .expectations import EXPECTATIONS
 from .faults import FaultDispatcher, navigation_fault
 from .metrics import as_metrics, score
+from .pose_bridge import pose_bridge
 from .scenarios import Fault, Scenario
 from .scripted import M0_PLUS, scripted_planner
 from .trace import (
@@ -42,8 +43,7 @@ class Ablation:
     retries: int = 0
     closed_loop: bool = False
     targeted_retrieval: bool = False
-    # C5 harness controls: a scripted planner answers with the case's hand-authored DAG ("parallel" or
-    # "sequential"), through the real validator, graph and dispatcher.
+    # C5: a scripted planner sends the case's DAG (parallel/sequential) via the real validator+graph
     scripted: str | None = None
 
 
@@ -329,7 +329,7 @@ async def run_case(
     )
     worker = MissionWorker(db=db, topo=topo, redis_client=redis, graph=graph)
     states = capture_states(worker)
-    bridge = RosBridgeStore(url=rosbridge_url, topo_graph=topo, redis_client=redis)
+    bridge = pose_bridge(rosbridge_url, topo, redis, db)  # with x, y to the robots table (Part B)
     dispatcher = FaultDispatcher(
         db,
         redis,

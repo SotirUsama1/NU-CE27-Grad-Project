@@ -9,9 +9,10 @@ import logging
 import time
 
 from tasks.parking.brake import set_park
+from tasks.parking.clear_spot import pick_spot
 from tasks.parking.closer import Closer
 from tasks.parking.park_drive import drive_to_spot
-from tasks.parking.spots import HOLD_M, PARK_AFTER_S, choose_spot, node_near
+from tasks.parking.spots import HOLD_M, PARK_AFTER_S, node_near
 
 logger = logging.getLogger(__name__)
 
@@ -78,9 +79,7 @@ class Parker:
                 node_near(graph, t, pose or (1e9, 1e9), HOLD_M) for t in queued
             ):
                 continue  # its next drive goes where it stands
-            spot = choose_spot(
-                graph, robot, self.poses(), queued, self.taken(robot), near=robot in asked
-            )
+            spot = await pick_spot(self, graph, robot, queued, near=robot in asked)
             if spot is not None:
                 self._start(robot, spot)
 

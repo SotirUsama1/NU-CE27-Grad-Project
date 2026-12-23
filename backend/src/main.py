@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 
 from helpers.config import get_settings
 from lifespan import lifespan
-from routes import base_router, missions_router, override_router, robots_router
+from routes import base_router, missions_router, override_router, questions_router, robots_router
 
 logger = logging.getLogger(__name__)
 
@@ -55,4 +55,5 @@ async def api_key_auth_middleware(request: Request, call_next):
 app.include_router(missions_router)
 app.include_router(robots_router)
 app.include_router(override_router)
+app.include_router(questions_router)
 app.include_router(base_router)

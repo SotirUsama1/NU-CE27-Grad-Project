@@ -299,11 +299,11 @@ class RosBridgeStore:
     # ------------------------------------------------------------------
 
     async def connect(self) -> None:
-        """Open the WebSocket and start the receive loop."""
+        """Open the WebSocket (frames to 64 MB: an 85 m path was 1.1 MB) and start the receive loop."""
         async with self._connection_lock:
             if self.ws is not None:
                 return
-            self.ws = await websockets.connect(self.url)
+            self.ws = await websockets.connect(self.url, max_size=2**26)
             try:
                 for topic, message_type in self._desired_subscriptions.items():
                     await self._send_subscription(topic, message_type)

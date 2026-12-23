@@ -30,9 +30,11 @@ class TaskFailureModel(BaseDataModel):
         )
 
     async def list_pending_failures(self) -> list[dict[str, Any]]:
+        """Those to decide on now; not one that waits for a person's answer (person_questions.py)."""
         rows = await self._require_pool().fetch("""
             SELECT params->'navigation_failure' AS failure FROM tasks
             WHERE status = 'FAILED' AND params ? 'navigation_failure'
+              AND COALESCE((params->'question'->>'until')::float, 0) <= EXTRACT(EPOCH FROM NOW())
             ORDER BY updated_at, id
         """)
         return [row["failure"] for row in rows]
@@ -55,7 +57,8 @@ class TaskFailureModel(BaseDataModel):
             sequence = await conn.fetchval(
                 """
                 UPDATE tasks SET status = $5, assigned_robot_id = NULL, claimed_at = NULL,
-                    updated_at = NOW(), params = (params - 'navigation_failure' - 'clear_way' - 'wait_until') || $6::jsonb
+                    updated_at = NOW(), params = (params - 'navigation_failure' - 'clear_way' - 'wait_until' - 'detour' - 'clear_for')
+                        || $6::jsonb
                 WHERE id = $1 AND mission_id = $2 AND assigned_robot_id = $3 AND status = 'FAILED'
                   AND params->'navigation_failure'->>'event_id' = $4
                 RETURNING sequence_order

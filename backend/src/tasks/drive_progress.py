@@ -20,6 +20,7 @@ from dataclasses import replace
 
 from helpers.config import get_settings
 from stores.ros.RosBridgeStore import GoalStatus
+from tasks.detour_registry import clear_detour, set_detour
 from tasks.drive_watch import watch_progress
 
 logger = logging.getLogger(__name__)
@@ -41,11 +42,20 @@ class DriveStop(asyncio.Event):
         super().set()
 
 
-async def watched_drive(dispatcher, execution, target: str):
-    """``dispatcher._navigate_reserved`` with the no-progress check; its result, or the no-progress failure."""
-    settings, real = get_settings(), execution.cancel_requested
-    if settings.NAV_NO_PROGRESS_S <= 0 or dispatcher.rosbridge_client is None:
-        return await dispatcher._navigate_reserved(execution, target)
+async def watched_drive(dispatcher, execution, task: dict):
+    """``dispatcher._navigate_reserved`` to the task's target with the no-progress check, along the task's detour
+    if a REROUTE gave it one (path_request.py); its result, or the no-progress failure."""
+    settings, real, target = get_settings(), execution.cancel_requested, task["target_node"]
+    set_detour(execution, (task.get("params") or {}).get("detour"))
+    try:
+        if settings.NAV_NO_PROGRESS_S <= 0 or dispatcher.rosbridge_client is None:
+            return await dispatcher._navigate_reserved(execution, target)
+        return await _watched(dispatcher, execution, target, settings, real)
+    finally:
+        clear_detour(execution)
+
+
+async def _watched(dispatcher, execution, target: str, settings, real):
     stop = execution.cancel_requested = DriveStop(real)
     report: dict = {}
     watch = asyncio.create_task(watch_progress(dispatcher, execution, target, stop, report))

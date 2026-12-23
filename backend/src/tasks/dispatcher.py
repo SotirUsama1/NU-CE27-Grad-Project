@@ -32,7 +32,7 @@ from stores.redis.RedisStore import (
     CHANNEL_SEGMENT_RELEASED,
     RedisStore,
 )
-from stores.ros.RosBridgeStore import GoalStatus, NavigationResult, SegmentLease, build_goal_pose
+from stores.ros.RosBridgeStore import GoalStatus, NavigationResult, SegmentLease
 from stores.topo.path_reservations import PathReservations, reaching
 from tasks.arrival import end_of_drive
 from tasks.assignment import Chooser, plan_segment
@@ -40,6 +40,7 @@ from tasks.cargo import handle_cargo
 from tasks.drive_progress import watched_drive
 from tasks.obstacle_picture import failed_drive
 from tasks.parking import Parker, clear_costmaps, in_the_way, set_park, wait_for_goal
+from tasks.path_request import request_path
 from tasks.route_drive import RouteDrive
 from tasks.route_losses import RouteLosses, stopped
 
@@ -478,7 +479,7 @@ class Dispatcher:
         extra_params = {}
         if primitive == "NAVIGATE_TO" and target_node and self.rosbridge_client is not None:
             if execution is not None:
-                result = await watched_drive(self, execution, target_node)
+                result = await watched_drive(self, execution, task)
             else:
                 result = await self.rosbridge_client.dispatch_navigate_to_node(
                     namespace=robot_id,
@@ -574,20 +575,8 @@ class Dispatcher:
             await self.redis.publish_robot_idle(robot)
 
     async def _compute_path(self, execution: TaskExecution, target: str) -> NavigationResult:
-        bridge = self.rosbridge_client
-        assert bridge is not None
-        xy = bridge.node_xy(target)
-        if xy is None:
-            raise ValueError(f"Unknown navigation target {target}")
-        pose = build_goal_pose(*xy, yaw=bridge._travel_heading(execution.robot_id, xy))
-        return await bridge.path_action(
-            execution.robot_id,
-            "compute_path_to_pose",
-            "ComputePathToPose",
-            {"goal": pose, "use_start": False},
-            execution.deadline - time.monotonic(),
-            execution.cancel_requested,
-        )
+        assert self.rosbridge_client is not None
+        return await request_path(self, execution, target)  # straight, or along a detour (Part C)
 
     async def _navigate_reserved(self, execution: TaskExecution, target: str):
         """Only FollowPath can move the robot. Every new plan passes the same gate."""

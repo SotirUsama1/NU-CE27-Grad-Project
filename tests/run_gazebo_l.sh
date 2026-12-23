@@ -127,7 +127,7 @@ nav_up() {  # the NAV_WATCH above, inside the fleet container, into $OUT/nav-<ca
 fleet_down() {  # the container goes with --rm: wait until it is gone, or the next fleet finds the name taken
     [ -n "${POSES_PID:-}" ] && kill "$POSES_PID" 2>/dev/null; POSES_PID=
     [ -n "${NAV_PID:-}" ] && kill "$NAV_PID" 2>/dev/null; NAV_PID=
-    [ -n "${CLOSE_PID:-}" ] && kill "$CLOSE_PID" 2>/dev/null; CLOSE_PID=
+    [ -n "${CLOSE_PID:-}" ] && kill $CLOSE_PID 2>/dev/null; CLOSE_PID=
     docker logs cyberscape-fleet > "$OUT/fleet-$1.log" 2>&1; docker stop cyberscape-fleet >/dev/null 2>&1
     # every pick / put the backend asked for, with go_to.py's and pick.py's full results (pick_bridge.py record)
     grep -ao 'PICK_RESULT {.*' "$OUT/fleet-$1.log" | sed -e 's/^PICK_RESULT //' -e 's/\x1b\[[0-9;]*m//g' > "$OUT/pick-$1.jsonl"
@@ -151,6 +151,10 @@ for case in ${CASES//,/ }; do
                              else close_after_picks "$case-$label" 1 ${CLOSE_AT:-0.36 26.4 1.4}; fi ;;  # staging
             LH_H29) close_after_picks "$case-$label" 2 -0.66 2.3 0.9 ;;            # the aisle at A-037's spot
         esac
+        # BLOCK_AT="x y size height": a block in any case once BLOCK_AFTER (1) boxes are on robots (Part C REROUTE)
+        [ -n "${BLOCK_AT:-}" ] && close_after_picks "$case-$label" "${BLOCK_AFTER:-1}" $BLOCK_AT
+        # BLOCK_AT2: a second block at the same time, on another robot's way (two robots stuck at once)
+        [ -n "${BLOCK_AT2:-}" ] && close_after_picks "$case-$label-2" "${BLOCK_AFTER:-1}" $BLOCK_AT2 closed_place_2
         # CAMERA_PICTURE_DIR: the front-camera pictures of drives that failed for good (tasks/obstacle_picture.py)
         in_backend env ROBOT_CARGO=1 NAV_KEEP_FREE_ROUTE=1 FIXED_BOXES_UNPICKABLE=1 BENCH_LOG_LEVEL=INFO ROSBRIDGE_WS_URL=ws://localhost:9090 \
             CAMERA_PICTURE_DIR="$OUT/camera-$case-$label" \

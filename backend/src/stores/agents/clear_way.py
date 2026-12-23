@@ -12,12 +12,16 @@ from stores.agents.state import Decision
 
 MOVES = ("CLEAR_WAY", "WAIT")
 WAIT_S = (5, 120)
+CLEAR_HOLD_S = 15  # the step waits this long while the robot named leaves (tasks/parking)
 
 
 class TriageDecision(SupervisoryDecision):
-    decision: Literal["RETRY", "REPLAN", "PATCH_DAG", "ESCALATE", "CLEAR_WAY", "WAIT"]
+    decision: Literal[
+        "RETRY", "REPLAN", "PATCH_DAG", "ESCALATE", "CLEAR_WAY", "WAIT", "REROUTE", "HANDOVER"
+    ]
     robot: NonEmptyString | None = None
     seconds: int | None = None
+    detour: NonEmptyString | None = None  # REROUTE (reroute.py): a label of values.detours
 
 
 def move_outcome(
@@ -39,7 +43,14 @@ def move_outcome(
         if row.get("status") != "IDLE":
             busy = f"CLEAR_WAY: {decision.robot} is {row.get('status')}, not IDLE"
             return None, [busy + ": only an idle robot is moved; for a busy one answer WAIT."]
-        params = {"clear_way": decision.robot}
+        # held a moment, as WAIT is: it was claimed again at once, before the parker saw the request (H12 west)
+        params = {"clear_way": decision.robot, "wait_until": time.time() + CLEAR_HOLD_S}
+        done = (failure.get("values") or {}).get("clear_ways") or 0
+        params |= {"clear_for": failure.get("robot_id"), "clear_ways": done + 1}
+        if not done and failure.get("attempts") is not None:
+            # a step's first CLEAR_WAY is no retry: the robot in the way is not its fault (H13, two robots: a
+            # REROUTE and a CLEAR_WAY used both retries, and the next failure was not asked)
+            params["attempts"] = failure["attempts"]
     reason = f"{decision.decision}: {decision.reason}"
     return {
         "decision": Decision.RETRY,

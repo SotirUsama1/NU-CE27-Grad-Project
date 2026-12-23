@@ -25,32 +25,61 @@ MAX_FRAME_BYTES = 8 * 1024 * 1024
 
 async def take_picture(url: str, robot: str, timeout_s: float = TIMEOUT_S) -> bytes | None:
     """The next frame of /<robot>/camera/image_raw as PNG; None when there is none in time."""
+    seen: dict = {}  # what rosbridge sent: op -> count, and the stage reached (for a picture that never came)
     try:
-        message = await asyncio.wait_for(_next_frame(url, f"/{robot}/camera/image_raw"), timeout_s)
+        message = await asyncio.wait_for(
+            _next_frame(url, f"/{robot}/camera/image_raw", seen), timeout_s
+        )
         return await asyncio.to_thread(to_png, message)
     except TimeoutError:
-        logger.warning("%s: no camera picture within %.1f s", robot, timeout_s)
+        logger.warning("%s: no camera picture within %.1f s (%s)", robot, timeout_s, seen)
     except (OSError, WebSocketException, LookupError, TypeError, ValueError, AttributeError) as exc:
         logger.warning("%s: no camera picture: %r", robot, exc)
     return None
 
 
-async def _next_frame(url: str, topic: str) -> dict:
+async def _next_frame(url: str, topic: str, seen: dict) -> dict:
+    seen["stage"] = "connecting"
     async with websockets.connect(url, max_size=MAX_FRAME_BYTES, close_timeout=0.5) as ws:
         await ws.send(json.dumps({"op": "subscribe", "topic": topic, "type": TYPE}))
+        seen["stage"] = "subscribed"
+        parts: dict = {}  # fragment id -> {num: data}
         async for raw in ws:
-            message = json.loads(raw)
-            if message.get("op") == "publish" and message.get("topic") == topic:
+            message = _joined(json.loads(raw), parts, seen)
+            if (
+                message is not None
+                and message.get("op") == "publish"
+                and message.get("topic") == topic
+            ):
                 return message["msg"]
     raise ConnectionError("rosbridge closed the connection")
 
 
+def _joined(message: dict, parts: dict, seen: dict) -> dict | None:
+    """rosbridge cuts a message over its max_message_size (1 MB) into fragments: the whole one when the last came.
+    H12 2026-12-22: every frame came in fragments during the runs, and the pictures were lost."""
+    op = message.get("op")
+    seen[op] = seen.get(op, 0) + 1
+    if op != "fragment":
+        return message
+    got = parts.setdefault(message["id"], {})
+    got[message["num"]] = message["data"]
+    seen["total"] = message["total"]
+    if len(got) < message["total"]:
+        return None
+    del parts[message["id"]]
+    return json.loads("".join(got[n] for n in range(message["total"])))
+
+
 def to_png(image: dict) -> bytes:
-    """A sensor_msgs/Image (rgb8, data in base64 as rosbridge sends it) as PNG, with the standard library only."""
+    """A sensor_msgs/Image (rgb8, data as rosbridge sends it) as PNG, with the standard library only."""
     if image["encoding"] != "rgb8":
         raise ValueError(f"camera encoding {image['encoding']!r}, expected rgb8")
     width, height, step = image["width"], image["height"], image["step"]
-    data = base64.b64decode(image["data"], validate=True)
+    raw = image[
+        "data"
+    ]  # base64, or a list of numbers (a run's frames came about 3 times bigger, in fragments)
+    data = bytes(raw) if isinstance(raw, list) else base64.b64decode(raw, validate=True)
     if width <= 0 or height <= 0 or step < width * 3 or len(data) != step * height:
         raise ValueError(f"camera frame {width}x{height}, step {step}, has {len(data)} bytes")
     # every PNG row starts with its filter type, 0 = none

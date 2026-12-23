@@ -35,7 +35,7 @@ def failure_from_result(result, task: dict) -> dict | None:
         return None
     reason = "Navigation timed out" if result.timed_out else "Navigation failed"
     values = result.values
-    if result.action.endswith("compute_path_to_pose") and result.aborted:
+    if "/compute_path_" in result.action and result.aborted:  # to_pose, or through_poses (a detour)
         reason = f"Navigation failed: Nav2 found no path to {task.get('target_node')}"
     if values.get("closed") or values.get("no_progress"):  # route_losses.py, drive_progress.py
         reason = values["reason"]

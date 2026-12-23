@@ -61,3 +61,5 @@ async def add_seen(dispatcher, robot: str, task: dict, failure: dict) -> None:
         report = await seen(dispatcher, robot, task.get("target_node"))
         if report is not None:
             failure["values"] = {**(failure.get("values") or {}), "seen": report}
+        if cleared := (task.get("params") or {}).get("clear_ways"):  # CLEAR_WAYs this step had
+            failure["values"] = {**(failure.get("values") or {}), "clear_ways": cleared}
