@@ -10235,8 +10235,7 @@
       </link>
     </model>
     <model name='box_C_107'>
-      <static>1</static>
-      <pose>22.461 14.236 0.5542 0 0 3.1416</pose>
+      <pose>22.461 15.2 0.225 0 0 3.1416</pose>
       <link name='link'>
         <inertial>
           <mass>8.0</mass>

@@ -169,9 +169,9 @@ def test_picking_a_box_already_held_or_fixed_is_caught():
     errors = check_plan(plan, fleet, items=items, states=sc.states(fleet))
     assert any('already holds box_a_004; carry it' in e for e in errors), errors
     world = load_fleet()
-    assert world.items['box_c_107'].get('fixed') and not world.items['box_a_004'].get('fixed')
-    tall = {'id': 1, 'mode': 'independent', 'robot': 'husky1', 'task': 'Pick box_c_107.',
-            'skills': ['navigate', 'pick'], 'location': 'box_c_107', 'item': 'box_c_107', 'resume': False}
+    assert world.items['box_c_108'].get('fixed') and not world.items['box_a_004'].get('fixed')
+    tall = {'id': 1, 'mode': 'independent', 'robot': 'husky1', 'task': 'Pick box_c_108.',
+            'skills': ['navigate', 'pick'], 'location': 'box_c_108', 'item': 'box_c_108', 'resume': False}
     plan = MissionPlan(task_type='independent', singlerobot_list=['husky1'], steps=[tall])
-    errors = check_plan(plan, world, items={'box_c_107': world.items['box_c_107']})
+    errors = check_plan(plan, world, items={'box_c_108': world.items['box_c_108']})
     assert any('fixed in place' in e for e in errors), errors

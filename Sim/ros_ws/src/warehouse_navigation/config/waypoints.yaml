@@ -873,7 +873,7 @@ places:
     description: box C-105}
   box_c_106: {x: 12.11, y: 14.05, yaw: 3.14, kind: box, clearance: 0.95, distance_to_target: 1.35,
     description: box C-106}
-  box_c_107: {x: 22.46, y: 15.7, yaw: -1.57, kind: box, clearance: 0.95, distance_to_target: 1.46,
+  box_c_107: {x: 22.46, y: 16.66, yaw: -1.57, kind: box, clearance: 0.95, distance_to_target: 1.46,
     description: box C-107}
   box_c_108: {x: 22.46, y: 12.0, yaw: 1.57, kind: box, clearance: 0.95, distance_to_target: 1.44,
     description: box C-108}
