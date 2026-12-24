@@ -145,8 +145,8 @@ SPOT_OFF = 0.25         # m: a box for a shelf place asked for (--spot) stands a
 SHELF_SIDE_MAX = 0.30   # m: a shelf box further to the side of the robot is refused (once, gripped 0.45 m to the
                         # side, a Husky was thrown 0.7 m sideways into the next robot while pulling the box out)
 SHELF_SIDE_FIX = {'husky': 0.14, 'jackal': 0.15, 'mir': 0.12}   # m: further off-centre than this, move along the rack first
-SIDE_REACH_PICK = {'husky': 0.28}   # m: up to here no move along the rack (20-40 s, and it often missed) when the arm has a
-                        # clean way to the box from where the robot stands
+SIDE_REACH_PICK = {}    # m per robot: up to here no move along the rack when the arm has a clean way to the box. Off: with
+                        # 0.28, husky1 was thrown onto the racks pulling out D-038 from 0.23 m beside it (H01, 2026-12-24)
 FLAT = 15               # deg: a box tipped more than this after the swing to the carry pose is reported, not driven away
 PULL_DRIFT = {'husky': 0.20, 'jackal': 0.20, 'mir': 0.40}  # m: abort creep if sideways drift exceeds this (MiR casters)
 PLACE_PROUD = 0.01      # m: with its front this far out of the rack face (flush, the UR10e's large plate, turned a
@@ -1239,9 +1239,9 @@ class Shelf:
 
 def plan_shelf_grip(kin, task, shelf, clean=False):
     """(target, way there from tuck, way in, lift) for the front-face grip, or None. The first one whose swing keeps
-    the whole arm off the racks (Task.off_racks) and off the box (Task.off_box), else the first one off the racks,
-    else the first one that Shelf.clear allows. clean=True: only the first kind."""
-    spare = near_box = None
+    the whole arm off the racks (Task.off_racks), on the way and while it holds the box, and off the box (Task.off_box),
+    else off the racks only, else the first one that Shelf.clear allows. clean=True: only the first kind."""
+    spare = near_box = leans = None
     for upright, zc, _ in shelf.plate_spots(PLATE_OF_ARM[kin.arm_type()]):
         for sign in (1, -1):
             target = shelf.tool_on_face(upright, zc, sign)
@@ -1271,11 +1271,17 @@ def plan_shelf_grip(kin, task, shelf, clean=False):
                         plan = target, [list(p) for p in points[1:]], way_in, lift
                         if all(task.path_clear(a, b, lambda qq: task.off_racks(qq, shelf.where['rack']), n=31)
                                for a, b in zip(points, points[1:])):
-                            if all(task.path_clear(a, b, task.off_box, n=31) for a, b in zip(points, points[1:])):
+                            # and off the rack while it holds the box: husky1's upper arm leaned on it, and pulling
+                            # D-038 out threw the robot onto the racks (H01, 2026-12-24)
+                            held = all(task.off_racks(np.array(qq), shelf.where['rack']) for qq in (*way_in, *lift))
+                            if held and all(task.path_clear(a, b, task.off_box, n=31)
+                                            for a, b in zip(points, points[1:])):
                                 return plan
-                            near_box = near_box or plan
+                            if held:
+                                near_box = near_box or plan
+                            leans = leans or plan
                         spare = spare or plan
-    return None if clean else near_box or spare
+    return None if clean else near_box or leans or spare
 
 
 def reaches_from(kin, task, shelf, gap):

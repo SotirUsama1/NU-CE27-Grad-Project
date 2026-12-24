@@ -78,7 +78,17 @@ it returned a turned-over arm pose. The arm went exactly there; it hit nothing.
 |---|---|---|
 | 8 | `Kinematics.ik` refuses a turned-over pose | in `ik`, return `q` without the `np.trace` condition |
 | 9 | After the swing to the carry pose of a shelf pick the box must still be flat within `FLAT` (15 degrees), else the pick ends with an error | set `FLAT = 181` |
-| 10 | husky1 does not move along the rack (20 to 40 s) for a box up to 0.28 m to the side when the arm has a clean way to it from where the robot stands: `SIDE_REACH_PICK`, `reaches_from`. If the arm then finds no way, it lines up as before | set `SIDE_REACH_PICK = {}` |
+| 10 | **Off since the throw below.** husky1 does not move along the rack (20 to 40 s) for a box up to 0.28 m to the side when the arm has a clean way to it: `SIDE_REACH_PICK`, `reaches_from` | it is off: `SIDE_REACH_PICK = {}` |
+| 11 | `plan_shelf_grip` also keeps the upper arm and the forearm off the rack while the arm holds the box, not only on the way there | delete `held` from the two conditions |
+
+**Commit `6b744f8` still has change 10 on and not change 11: do not run it.** In the second H01 run with it
+(`20261224-hard-watch4-h01`) husky1 skipped the line-up at 0.23 m to the side, took an arm posture with its upper arm 1 cm
+in the rack, and was thrown onto the racks when it pulled D-038 out. Repeated 1 cm closer: jolted and tipped by 19 degrees;
+with change 11, 0.1 degrees. Within 0.14 m to the side the arm stays at least 9.6 cm off the rack with either version.
+
+With changes 1 to 9 and 11, and 10 off: one robot 6 of 6 (all three robots), `tests/run_robots.sh` 19 passed, 0 failed
+(`20261224-204925-robots`), H01 completed twice in a row (`20261224-hard-watch5-h01`, `20261224-hard-watch6-h01`), 8 picks and
+8 places right on the first try, boxes within 5 cm of their places, no robot tilted.
 
 Undo only this: `git apply -R docs/plans/pick-tipped-box-2026-12-24.patch`. To undo the grip fix as well, undo this one first.
 
