@@ -68,6 +68,8 @@ docker run -it --rm --name nu_llm_hetro --net=host --privileged --gpus all \
   sotirusama/gzclassic:devvv bash
 ```
 
+No NVIDIA GPU? Remove `--gpus all` and `-e NVIDIA_DRIVER_CAPABILITIES=all`.
+
 **Terminal 1, now inside the container: write the environment file, build, start the world with husky1.** The
 file `/root/env.sh` is used by every other terminal. Wait until the Gazebo window shows the warehouse and the
 Husky at home (about 50 s) before you go on.
@@ -149,13 +151,6 @@ Rules that matter:
   planner does not expect.
 - **Launch each robot once.** A robot launched twice gets two pose estimates and drives badly.
 - Gazebo runs at about 0.28× real time, so a 5-minute mission takes about 15–20 minutes.
-
-Check that Gazebo is up (the container name is in the last column of `docker ps`):
-
-```bash
-docker ps
-docker exec nu_llm_hetro bash -c "source /opt/ros/humble/setup.bash && ros2 topic echo --once /gazebo/model_states" | head -5
-```
 
 ### 3b. The console with the Gazebo robots
 
