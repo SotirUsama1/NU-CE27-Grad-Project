@@ -276,7 +276,18 @@ the median (13.5 at worst), now 1.16 (1.9 at worst). The rules are in the script
 alone while it waits). `GET /questions`, `POST /questions/{id}/answer` with `{"text", "admin_token"}`. The benchmarks set
 `PERSON_QUESTION_S=0`: nobody answers there. Tests `test_person_question.py`, `test_person_question_db.py`.
 
+## pick.py of 2026-12-24: the right shelf (not committed)
+
+Boxes went onto the rack across a 2 m aisle, mir1 turned too far, and husky1 hit the rack across the aisle. All changes,
+tests and the ways back: `docs/plans/PICK_CHANGES.md`; the patch: `docs/plans/pick-shelf-2026-12-24.patch`. Test:
+`warehouse_gripper/test/test_shelf_spot.py` (python3 in the ROS image). `tests/run_robots.sh`: jackal1 picks D-129.
+
 ## Still open
+
+- `20261224-shelf-b-h05`: husky1's `arm_controller` was active, but no program could reach it from the start of the fleet
+  (`arm_pose.py` too). Seen once, cause not found. The mission escalated after that one error.
+- `20261224-shelf-b-lh_two_stuck`: husky1 stalled for a moment at (-8.2, 5.3) on its way to the dock with nothing in its
+  way, and went on after a RETRY. It has stopped at that corner before, often because of a test block.
 
 - Found in the Part C runs (2026-12-23). Fixed in pick.py since (see above): the conveyor drop of D-006 and the
   shelf place at A-043's spot (H05). NOT_HELD on A-032 three times

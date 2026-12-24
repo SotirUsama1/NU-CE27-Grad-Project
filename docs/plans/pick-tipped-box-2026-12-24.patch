@@ -1,0 +1,103 @@
+--- a/Sim/ros_ws/src/warehouse_gripper/scripts/pick.py
++++ b/Sim/ros_ws/src/warehouse_gripper/scripts/pick.py
+@@ -145,6 +145,9 @@
+ SHELF_SIDE_MAX = 0.30   # m: a shelf box further to the side of the robot is refused (once, gripped 0.45 m to the
+                         # side, a Husky was thrown 0.7 m sideways into the next robot while pulling the box out)
+ SHELF_SIDE_FIX = {'husky': 0.14, 'jackal': 0.15, 'mir': 0.12}   # m: further off-centre than this, move along the rack first
++SIDE_REACH_PICK = {'husky': 0.28}   # m: up to here no move along the rack (20-40 s, and it often missed) when the arm has a
++                        # clean way to the box from where the robot stands
++FLAT = 15               # deg: a box tipped more than this after the swing to the carry pose is reported, not driven away
+ PULL_DRIFT = {'husky': 0.20, 'jackal': 0.20, 'mir': 0.40}  # m: abort creep if sideways drift exceeds this (MiR casters)
+ PLACE_PROUD = 0.01      # m: with its front this far out of the rack face (flush, the UR10e's large plate, turned a
+                         # degree, reached into the rack plane)
+@@ -285,7 +288,9 @@
+             dr = 0.5 * sum(np.cross(t[:3, i], target[:3, i]) for i in range(3))
+             err = np.concatenate([dp, dr])
+             if np.linalg.norm(dp) < 1e-3 and np.linalg.norm(dr) < 5e-3:
+-                return q
++                # dr is also 0 with the tool turned by 180 deg: such a pose tipped the held box over on the way to the
++                # carry pose (mir1 63 deg in H01, husky1 upside down; 2026-12-24)
++                return q if np.trace(t[:3, :3].T @ target[:3, :3]) > 2.9 else None
+             e = np.linalg.norm(err)
+             if e < best * 0.99:
+                 best, best_at = e, k
+@@ -1232,10 +1237,10 @@
+         return True
+ 
+ 
+-def plan_shelf_grip(kin, task, shelf):
++def plan_shelf_grip(kin, task, shelf, clean=False):
+     """(target, way there from tuck, way in, lift) for the front-face grip, or None. The first one whose swing keeps
+     the whole arm off the racks (Task.off_racks) and off the box (Task.off_box), else the first one off the racks,
+-    else the first one that Shelf.clear allows."""
++    else the first one that Shelf.clear allows. clean=True: only the first kind."""
+     spare = near_box = None
+     for upright, zc, _ in shelf.plate_spots(PLATE_OF_ARM[kin.arm_type()]):
+         for sign in (1, -1):
+@@ -1270,7 +1275,22 @@
+                                 return plan
+                             near_box = near_box or plan
+                         spare = spare or plan
+-    return near_box or spare
++    return None if clean else near_box or spare
++
++
++def reaches_from(kin, task, shelf, gap):
++    """is there a clean way to the box (plan_shelf_grip) once the robot has backed up straight to `gap` from the rack?"""
++    here = task.world_base
++    task.world_base = here.copy()
++    task.world_base[:3, 3] += here[:3, :3] @ shelf.n * (gap - shelf.gap())
++    try:
++        task.read_box()
++        shelf.update()
++        return plan_shelf_grip(kin, task, shelf, clean=True) is not None
++    finally:
++        task.world_base = here
++        task.read_box()
++        shelf.update()
+ 
+ 
+ def held_targets(task, centre_of, rotations=(0.0, math.pi / 2, math.pi, -math.pi / 2)):
+@@ -1420,6 +1440,13 @@
+         e = shelf.side_error()
+         if abs(e) <= side_fix_lim:
+             break
++        if abs(e) <= SIDE_REACH_PICK.get(task.robot_name, 0.0) and 'line_up_after_all' not in result:
++            arm.brake(True, park=True)
++            clean = planning(reaches_from, kin, task, shelf, SHELF_GAP[kin.arm_type()])
++            arm.brake(False)
++            if clean:
++                result['no_line_up'] = round(e, 3)
++                break
+         room_to_turn()
+         x0, y0, _ = arm.where()
+         out = shelf.out_yaw()
+@@ -1490,6 +1517,10 @@
+         wake(task.box)
+         task.read_box()
+         best = planning(plan_shelf_grip, kin, task, shelf)
++    if best is None and 'no_line_up' in result and 'line_up_after_all' not in result:
++        result['line_up_after_all'] = True
++        refresh()
++        return pick_shelf(arm, task, args, result, trace)
+     if best is None:
+         raise NotReachable(f'no arm pose to grip {task.box} on its front face from here (it is '
+                            f'{shelf.side_error():+.2f} m to the side: drive to its shelf_ place again)')
+@@ -1620,6 +1651,7 @@
+         result['error'] = f'the box came off the plate while pulling it out ({task.plate_offset})'
+         return
+     task.grip_from(kin.tool(q))
++    up = gz_pose(task.box)[:3, 2]
+     # to the carry pose, the box staying in front of the rack
+     moves, where = planning(plan_side_carry, kin, task, np.array(q),
+                             lambda qq: all(shelf.out(p) > 0.0 for p in task.held_box_points(qq)), shelf.where['rack'])
+@@ -1633,6 +1665,9 @@
+     arm.spin(0.5)
+     note(arm, task, trace, 'carry', args.trace)
+     result['carry'] = where
++    tipped = math.degrees(math.acos(max(-1.0, min(1.0, float(up @ gz_pose(task.box)[:3, 2])))))
++    if tipped > FLAT:
++        raise RuntimeError(f'the box tipped over by {tipped:.0f} deg on the way to the carry pose (it is still held)')
+     # back to the middle of the aisle, where there is room to turn and drive off (pulling the box out left the
+     # robot's front close to the racks across a 2 m aisle; turning there it rubbed them and stalled)
+     corners = task.carry_behind_footprint(arm.joints()) if where == 'behind' else task.footprint()

@@ -91,7 +91,7 @@ if want cases; then
     CASES=(
         "husky1  box_A_134 shelf_box_a_134 packing_station_1 shelf_box_a_129 shelf"
         "mir1    box_A_004 shelf_box_a_004 zone_a            shelf_box_a_002 shelf"
-        "jackal1 box_D_036 shelf_box_d_036 zone_d            zone_d          floor"
+        "jackal1 box_D_129 shelf_box_d_129 zone_d            zone_d          floor"   # (D-036 is fixed in the world)
     )
     pids=()
     for c in "${CASES[@]}"; do

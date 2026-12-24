@@ -1,0 +1,190 @@
+--- a/Sim/ros_ws/src/warehouse_gripper/scripts/pick.py
++++ b/Sim/ros_ws/src/warehouse_gripper/scripts/pick.py
+@@ -120,13 +120,14 @@
+ SHELF_MAX_WIDTH = 0.65  # m, along the shelf (allows 0.60 m wide 8 kg boxes)
+ # m between the robot's rear and the rack face while gripping: as close as each arm grips well (worked out
+ # offline: UR10e 0.35-0.55, UR5e 0.25-0.45, UR3e 0.30-0.50), so there is aisle left to drive forward (aisles are
+-# 2 m wide; Nav2 stops a Husky about 0.2 m before the boxes across it)
+-SHELF_GAP = {'ur10e': 0.39, 'ur5e': 0.30, 'ur3e': 0.40, 'mir': 0.36}
++# 2 m wide; Nav2 stops a Husky about 0.2 m before the boxes across it). A Husky within GAP_TOL of 0.40: from 0.37 its
++# elbow swung into the box, pushed D-038 8 cm in and turned it 11 deg, and no cup sealed (H01, 2026-12-24)
++SHELF_GAP = {'ur10e': 0.40, 'ur5e': 0.30, 'ur3e': 0.40, 'mir': 0.36}
+ DEEP_TOL, DEEP_MAX, DEEP_GAP_MIN = 0.02, 0.15, 0.25   # m: a box this much deeper than the rack face (up to
+                         # DEEP_MAX) is gripped from that much closer, never nearer than DEEP_GAP_MIN (pick_shelf)
+ SHELF_PLACE_GAP = {'ur10e': 0.44, 'ur5e': 0.30, 'ur3e': 0.40}   # m, the same for putting a box onto a shelf: the long
+                         # UR10e reached no spot straight behind it from 0.34 (its picks always were 0.3 m to the side)
+-GAP_TOL = {'husky': 0.03, 'jackal': 0.05, 'mir': 0.08}   # m: the Jackal/MiR stop a few cm past where they are told
++GAP_TOL = {'husky': 0.02, 'jackal': 0.05, 'mir': 0.08}   # m: the Jackal/MiR stop a few cm past where they are told
+ SHELF_YAW_TOL = 0.05    # rad: the robot turns to face straight out of the rack first (it pulls along its heading)
+ TURN_ROOM = {'husky': 1.2, 'jackal': 0.85, 'mir': 0.70}   # m from the rack face to the robot's centre to turn there (about
+                         # the middle of the 2.5 m aisles of the easy boxes; MiR kept stalling on long outward creeps)
+@@ -158,6 +159,9 @@
+ # big swing, and the arm lagging its plan) brush the box: the box was pushed 2.5-13 cm before the grip (NOT_HELD).
+ APPROACH_MARGIN = 0.06
+ APPROACH_CHECKS = 61
++BOX_ROOM = 0.03         # m: the upper arm and the forearm swing past the box this far away, if any plan does
++PUSHED = 0.01           # m: a box moved more than this by the swing is measured again and gripped in a second try
++TURNED = (0.05, 0.35)   # rad: a box turned this much on its shelf is gripped square to its own face, not to the rack
+ PRE_OUT = 0.10          # m: the plate first stops this far in front of the box, then goes straight in
+ PULL_EXTRA = 0.08       # m: pulled this much further than the box is deep (room to swing it away)
+ BOARD_MARGIN = 0.015    # m between the plate's edges and the shelf boards below and above it
+@@ -881,6 +885,20 @@
+                 return False
+         return True
+ 
++    def off_box(self, q, box=None):
++        """the upper arm and the forearm, as thick as they are, BOX_ROOM away from the box standing on its shelf
++        (`box`: where it stands in base_link, when it is not where it was last measured)"""
++        ends = {'arm_upper_arm_link': 'arm_forearm_link', 'arm_forearm_link': 'arm_wrist_1_link'}
++        to_box, half = np.linalg.inv(self.frame if box is None else box), np.array(self.size) / 2
++        for link, r in ARM_THICK.items():
++            m, end = self.kin.pose(link, q), self.kin.pose(ends[link], q)[:3, 3]
++            side = m[:3, 2] * self.kin.beside[link]
++            pts = np.array([m[:3, 3] + side + (end - m[:3, 3]) * s for s in np.linspace(0, 1, 12)])
++            away = np.abs((to_box[:3, :3] @ pts.T).T + to_box[:3, 3]) - half
++            if (np.linalg.norm(np.maximum(away, 0.0), axis=1) < r + BOX_ROOM).any():
++                return False
++        return True
++
+     def off_racks_at(self, q, bases):
+         """off_racks with the robot at each of `bases` (base_link in the world)"""
+         here = self.world_base
+@@ -1166,17 +1184,36 @@
+                     break
+         return sorted(out, key=lambda o: -o[2])
+ 
++    def box_face(self):
++        """(outward normal of the box's front face, half the box along it): the rack's normal, but the box's own when
++        it stands turned (TURNED): square to the rack, the plate then touches a corner only and no cup seals"""
++        axes = [self.task.frame[:3, i] * np.sign(self.task.frame[:3, i] @ self.n) for i in (0, 1)]
++        i = int(np.argmax([a @ self.n for a in axes]))
++        if TURNED[0] < math.acos(min(1.0, axes[i] @ self.n)) < TURNED[1]:
++            n = np.array([axes[i][0], axes[i][1], 0.0]) / math.hypot(axes[i][0], axes[i][1])
++            return n, self.task.size[i] / 2
++        return self.n, self.depth / 2
++
+     def tool_on_face(self, upright, zc, sign, out=0.0):
+         """arm_tool0 pose with the cup faces HOVER (+ out) in front of the box's front face, cups into the rack"""
+         t = self.task
+-        z = -self.n
+-        x = np.array([0.0, 0.0, sign]) if upright == 'x' else sign * np.cross([0, 0, 1.0], self.n)
++        n, half = self.box_face()
++        z = -n
++        x = np.array([0.0, 0.0, sign]) if upright == 'x' else sign * np.cross([0, 0, 1.0], n)
+         m = np.eye(4)
+         m[:3, :3] = np.column_stack([x, np.cross(z, x), z])
+-        face = t.frame[:3, 3] + self.n * (self.depth / 2 + HOVER + out)
++        face = t.frame[:3, 3] + n * (half + HOVER + out)
+         m[:3, 3] = np.array([face[0], face[1], zc]) - z * PLATE
+         return m
+ 
++    def pre_out(self, upright, zc, sign):
++        """PRE_OUT, or as much more as keeps the whole plate APPROACH_MARGIN in front of the rack: a box pushed in and
++        turned had a corner of the plate inside the rack there, so no arm pose was found"""
++        m = self.tool_on_face(upright, zc, sign, out=PRE_OUT)
++        half = PLATE_CUPS[PLATE_OF_ARM[self.task.kin.arm_type()]][1] / 2
++        near = min(self.out((m @ np.array([cx, cy, PLATE, 1]))[:3]) for cx in (-0.15, 0.15) for cy in (-half, half))
++        return PRE_OUT + max(0.0, APPROACH_MARGIN + 0.01 - near)
++
+     def clear(self, q, plate=True, margin=0.03, body=True):
+         """the arm (and the plate) in front of the rack face by `margin`, above the floor, out of the robot's body"""
+         t = self.task
+@@ -1197,12 +1234,13 @@
+ 
+ def plan_shelf_grip(kin, task, shelf):
+     """(target, way there from tuck, way in, lift) for the front-face grip, or None. The first one whose swing keeps
+-    the whole arm off the racks (Task.off_racks), else the first one that Shelf.clear allows."""
+-    spare = None
++    the whole arm off the racks (Task.off_racks) and off the box (Task.off_box), else the first one off the racks,
++    else the first one that Shelf.clear allows."""
++    spare = near_box = None
+     for upright, zc, _ in shelf.plate_spots(PLATE_OF_ARM[kin.arm_type()]):
+         for sign in (1, -1):
+             target = shelf.tool_on_face(upright, zc, sign)
+-            pre = shelf.tool_on_face(upright, zc, sign, out=PRE_OUT)
++            pre = shelf.tool_on_face(upright, zc, sign, out=shelf.pre_out(upright, zc, sign))
+             for q in solutions(kin, pre, [0.0] + TUCK)[:6]:
+                 if not shelf.clear(q):
+                     continue
+@@ -1228,9 +1266,11 @@
+                         plan = target, [list(p) for p in points[1:]], way_in, lift
+                         if all(task.path_clear(a, b, lambda qq: task.off_racks(qq, shelf.where['rack']), n=31)
+                                for a, b in zip(points, points[1:])):
+-                            return plan
++                            if all(task.path_clear(a, b, task.off_box, n=31) for a, b in zip(points, points[1:])):
++                                return plan
++                            near_box = near_box or plan
+                         spare = spare or plan
+-    return spare
++    return near_box or spare
+ 
+ 
+ def held_targets(task, centre_of, rotations=(0.0, math.pi / 2, math.pi, -math.pi / 2)):
+@@ -1457,9 +1497,16 @@
+ 
+     arm.brake(True)
+     note(arm, task, trace, 'planned', args.trace)
++    stood = gz_pose(task.box)[:3, 3]
+     arm.move([[way_there[0][0]] + TUCK])                                          # folded, turn to the box
+     arm.move(way_there)                                                           # in front of the box
+     note(arm, task, trace, 'in front', args.trace)
++    pushed = float(np.linalg.norm(gz_pose(task.box)[:3, 3] - stood))
++    if pushed > PUSHED and 'second_try' not in result:
++        result['second_try'] = f'the arm pushed the box {pushed:.2f} m'
++        arm.move(list(reversed(way_there))[1:] + [[way_there[0][0]] + TUCK])
++        task.relocate()
++        return pick_shelf(arm, task, args, result, trace)
+     arm.move(way_in, min_step=towards(way_in))                                    # plate onto its face
+     note(arm, task, trace, 'on face', args.trace)
+     wake(task.box)                  # a resting box falls asleep again within seconds, and asleep it cannot be gripped
+@@ -1523,6 +1570,10 @@
+         arm.spin(RELEASE_S)
+         arm.move(list(reversed(way_in))[1:] + [way_there[-1]], min_step=LINE_STEP)
+         arm.move([[way_there[-1][0]] + TUCK, [TRAVEL[0]] + TUCK, TRAVEL])
++        if 'second_try' not in result:          # again from where the box stands now
++            result['second_try'] = 'the cups did not hold the box'
++            task.relocate()
++            return pick_shelf(arm, task, args, result, trace)
+         result['status'] = 'NOT_HELD'
+         return
+     task.read_box()
+@@ -1840,6 +1891,7 @@
+         if not free(tool, s, width):
+             no('spot taken or across a post')
+             continue
++        near_box = None                                     # a plan whose arm folds back closer to the box than that
+         # (arm pose with the box in front of its spot, way there from the carry pose): straight there, or from
+         # 15-35 cm above it straight down
+         def tries(tool=tool):
+@@ -1895,18 +1947,27 @@
+                 continue
+             q_off = np.array(way_off[-1])
+             start = np.array([q_off[0]] + TUCK)
+-            fold = None
++            fold, bumps = None, True                           # rather one that keeps off the box just put down: the
++            put = low @ task.grip_T                            # elbow pushed A-037 10 cm in and turned it 8 deg
+             for via in ([], [np.concatenate([q_off[:3], start[3:]])], [np.concatenate([start[:3], q_off[3:]])]):
+                 points = [q_off] + via + [start]
+                 if all(task.path_clear(a, b, lambda qq: shelf_end.clear(qq, body=False))
+                        for a, b in zip(points, points[1:])):
+-                    fold = [list(p) for p in points[1:]]
+-                    break
++                    bumps = not all(task.path_clear(a, b, lambda qq: task.off_box(qq, put), n=31)
++                                    for a, b in zip(points, points[1:]))
++                    if fold is None or not bumps:
++                        fold = [list(p) for p in points[1:]]
++                    if not bumps:
++                        break
+             if fold is None or not all(shelf_end.clear(np.array([pan] + TUCK), body=False)
+                                        for pan in np.linspace(q_off[0], FRONT_PAN, 15)):
+                 no('cannot fold the arm clear of the rack')
+                 continue
+-            return s, q, way, down, way_off, fold
++            if not bumps:
++                return s, q, way, down, way_off, fold
++            near_box = near_box or (s, q, way, down, way_off, fold)
++        if near_box is not None:
++            return near_box
+     return None
+ 
+ 
