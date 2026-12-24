@@ -18,6 +18,8 @@ from itertools import combinations
 
 from stores.agents.cargo_segments import Segment, counted, reach, segments, waits
 
+FREE_SPOT = "a free spot in between"  # compact/exchange.py says where
+
 
 def _matched(segs: list[Segment], group: set[int]) -> bool:
     """Kuhn's algorithm: can each segment in ``group`` get its own robot?"""
@@ -47,7 +49,8 @@ def _reason(segs: list[Segment], start: int, group: set[int], edges) -> str:
         what = (
             f"Swapping {boxes}" if len(cycle) == 2 else f"Moving {boxes} around each other's spots"
         )
-        return f"{what} needs {len(cycle)} robots that can carry them at once, or a free spot in between; {now}."
+        need = f"{len(cycle)} robots that can carry them at once"
+        return f"{what} needs {need}, or {FREE_SPOT}; {now}."
     held, other = label(segs[start].box), label(segs[min(edges[start])].box)
     return (
         f"The robot that picks {held} would hold it while waiting for {other} to be moved; {now}: "

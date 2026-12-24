@@ -6,6 +6,7 @@ back to the planner for its retry. The compact answer itself is kept for the ret
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from pydantic import ValidationError
@@ -29,16 +30,19 @@ def read_compact(
     free_spots: frozenset[str] = frozenset(),
     moved: dict[str, str] | None = None,
     shown: frozenset[str] = frozenset(),
+    more: Callable[[CompactPlan], list[str]] = lambda plan: [],
 ) -> dict[str, Any]:
     """State update for a compact answer: the expanded DAG, or the errors and their stage. ``free_spots``: box
     spots no box stands on now, where a PLACE may go without a PICK from them; ``moved``: box -> where an earlier
-    mission put it (both helpers.live_state); ``shown``: the boxes the prompt showed (compact/shown.py)."""
+    mission put it (both helpers.live_state); ``shown``: the boxes the prompt showed (compact/shown.py);
+    ``more``: the caller's own checks (compact/exchange.py)."""
     try:
         plan = CompactPlan.model_validate(data)
     except ValidationError as exc:
         errors, stage = schema_errors(exc), "schema"
     else:
-        errors, stage = compact_errors(plan, free_spots, shown=shown), "validator"
+        errors = [*compact_errors(plan, free_spots, shown=shown), *more(plan)]
+        stage = "validator"
         if not errors:
             return {
                 "dag_candidate": expand_plan(plan, moved),
