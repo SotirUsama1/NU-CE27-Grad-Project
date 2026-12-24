@@ -1,0 +1,52 @@
+diff --git a/Sim/ros_ws/src/warehouse_navigation/config/nav2_params.yaml b/Sim/ros_ws/src/warehouse_navigation/config/nav2_params.yaml
+index 54e61bb..715f22e 100644
+--- a/Sim/ros_ws/src/warehouse_navigation/config/nav2_params.yaml
++++ b/Sim/ros_ws/src/warehouse_navigation/config/nav2_params.yaml
+@@ -241,13 +241,14 @@ controller_server:
+       time_steps: 28              # 28 x 0.1 s = 2.8 s ahead
+       model_dt: 0.1               # s, same as 1 / controller_frequency
+       batch_size: 1000            # motions tried per cycle
+-      vx_std: 0.15                # smaller spread = less left/right hunting (esp. MiR casters)
+-      vy_std: 0.1
+-      wz_std: 0.16
++      vx_std: 0.2                 # spread of the tried speeds (m/s, m/s, rad/s). 0.15 / 0.1 / 0.16 (14 to 24 Dec 2026)
++                                  # made both robots turn slowly and stall in sharp turns; mir1 swings no more with these
++      vy_std: 0.2
++      wz_std: 0.4
+       vx_max: 0.8                 # m/s forward (wheel controller allows 1.0; 0.8 leaves margin in 1.6 m aisles)
+       vx_min: -0.35               # m/s backward, for getting out of tight spots
+       vy_max: 0.5                 # unused: the diff-drive model cannot move sideways
+-      wz_max: 0.85                # rad/s; slightly below wheel limit to cut zigzag
++      wz_max: 1.0                 # rad/s, same limit as the wheel controller
+       iteration_count: 1
+       prune_distance: 2.5         # m of route ahead that is considered (>= vx_max x 2.8 s look-ahead)
+       transform_tolerance: 0.1
+@@ -290,7 +291,7 @@ controller_server:
+       PathAlignCritic:
+         enabled: true
+         cost_power: 1
+-        cost_weight: 18.0
++        cost_weight: 14.0
+         max_path_occupancy_ratio: 0.05
+         trajectory_point_step: 4
+         threshold_to_consider: 0.5
+@@ -305,16 +306,16 @@ controller_server:
+       PathAngleCritic:
+         enabled: true
+         cost_power: 1
+-        cost_weight: 4.0
++        cost_weight: 2.0
+         offset_from_furthest: 4
+         threshold_to_consider: 0.5
+-        max_angle_to_furthest: 0.7
++        max_angle_to_furthest: 1.0
+         mode: 0                   # 0 = prefer driving forwards along the route
+       # Drive forwards unless reversing is clearly better
+       PreferForwardCritic:
+         enabled: true
+         cost_power: 1
+-        cost_weight: 8.0
++        cost_weight: 5.0
+         threshold_to_consider: 0.5
+       # Avoid very weak commands. Its cost is (deadband - |speed|) for speeds below the deadband, so it also
+       # punishes driving exactly straight (turn 0): with a 0.15 rad/s turn deadband the robots zig-zagged

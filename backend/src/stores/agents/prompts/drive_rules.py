@@ -17,8 +17,11 @@ and every blocked place. A thing (not a robot, not a person) blocks the way and 
 "detour": a label of values.detours.ways; prefer the shortest whose robots_near is empty. The spot is then blocked
 for the whole fleet for 10 minutes. No ways (none_because): WAIT, REPLAN or ESCALATE.
 values.front (a failed drive): front_m, the nearest thing the robot's lidar sees within 20 degrees of straight
-ahead. The robot got no closer but front_m is over 1 m: what blocks it is too low or too high for the lidar (a low
-box, a pallet, a hanging load), a thing that stays.
+ahead. With values.no_progress and front_m over 1 m: what blocks it is too low or too high for the lidar (a low
+box, a pallet, a hanging load), a thing that stays. The same when the reason says Nav2 found no path: REROUTE.
+Neither of the two: front_m over 1 m only says the floor ahead is free. Nav2 gave up by itself (often in a sharp turn),
+so do not assume a hidden thing: RETRY, not REROUTE. Nav2 looks 2 m ahead: with front_m over 2 m a pallet or box seen
+further on did not stop the robot either: RETRY.
 values.detours.spot.robot: that fleet robot stands where this one is stuck, it is what blocks (in the picture
 too): IDLE: CLEAR_WAY with "robot": it; BUSY: WAIT. Not ESCALATE for it.
 values.detours.tried: this drive already went round by that way and still failed: choose another way, else REPLAN or

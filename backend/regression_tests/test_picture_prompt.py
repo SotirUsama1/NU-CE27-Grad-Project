@@ -7,7 +7,8 @@ from types import SimpleNamespace
 import pytest
 
 from stores.agents import triage_dag
-from stores.agents.picture_prompt import reads_pictures
+from stores.agents.picture_prompt import PICTURE_NOTE, reads_pictures
+from stores.agents.prompts.drive_rules import DRIVE_RULES
 
 
 class FakeRedis:
@@ -83,3 +84,15 @@ def test_a_wrapped_claude_still_reads_pictures():
     claude = SimpleNamespace(accepts_pictures=True)
     assert reads_pictures(SimpleNamespace(llm=claude)) and reads_pictures(claude)
     assert not reads_pictures(SimpleNamespace(llm=SimpleNamespace())) and not reads_pictures(None)
+
+
+def test_the_lidar_rule_and_the_picture_note_agree_on_a_clear_floor():
+    """H08 2026-12-24: the note said RETRY for a clear picture, the lidar rule said a hidden thing stays: REROUTE."""
+    rule = DRIVE_RULES[DRIVE_RULES.index("values.front (") :]
+    assert "RETRY, not REROUTE" in rule and "With values.no_progress and front_m over 1 m" in rule
+    assert "Nothing in the way: RETRY" in PICTURE_NOTE
+    for exception in ("no_progress", "found no path"):  # a real thing the picture does not show
+        assert exception in rule
+    assert (
+        "values.no_progress, values.closed or a reason that says no path was found" in PICTURE_NOTE
+    )

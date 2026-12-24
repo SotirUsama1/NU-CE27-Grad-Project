@@ -20,9 +20,12 @@ values.seen names near this one is that robot, an IDLE one: CLEAR_WAY. Something
 working robot, a person): WAIT. Something that stays \
 (a box, a pallet, a fallen load): REROUTE when values.detours offers a way round it, else REPLAN when the \
 mission's text offers another way, else ESCALATE. A person in the way: WAIT or ESCALATE, never CLEAR_WAY or \
-REROUTE. Nothing visible in the way: RETRY, except with values.no_progress or \
-values.closed: there an empty picture proves nothing (the robot may face away from what blocks it), so follow the rule \
-for those values."""
+REROUTE. Racks, boxes on racks and pallets beside free floor are not in the way. With values.front.front_m over 2, \
+no values.no_progress and a path found, nothing you see ahead stopped the robot, a pallet further on neither: it is \
+too far away, so count it as nothing in the way. Nothing in the way: RETRY, also when values.detours offers ways (a \
+REROUTE would close free floor for the whole fleet), except with values.no_progress, values.closed or a reason that \
+says no path was found: there an empty picture proves nothing (the robot may face away from what blocks it), so \
+follow the rule for those values."""
 
 
 async def with_picture(messages: list, llm, redis_store, failure: dict) -> list:
