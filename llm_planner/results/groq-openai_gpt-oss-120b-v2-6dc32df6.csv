@@ -1,0 +1,5 @@
+scenario,model,prompt,runs,pass,pass_rate,first_ok,shape,halluc,api,first_ok_rate,shape_rate,halluc_rate,retries_mean,llm_s_median,llm_s_max,wait_s_mean,tokens_mean,cached_share,top_errors
+S1,groq/openai/gpt-oss-120b,v2-6dc32df6,20,20/20,1.0,20,0,0,0,1.0,0.0,0.0,0,1.82,2.35,20.4,4357,0.24,
+S2,groq/openai/gpt-oss-120b,v2-6dc32df6,20,20/20,1.0,18,0,2,0,0.9,0.0,0.1,0.1,2.41,8.01,12.6,4967,0.64,no move-away (place occupied): 1; jackal over 8 m: 1
+S4,groq/openai/gpt-oss-120b,v2-6dc32df6,20,20/20,1.0,20,0,0,0,1.0,0.0,0.0,0,0.67,1.15,9.4,3828,0.54,
+S5B replan,groq/openai/gpt-oss-120b,v2-6dc32df6,10,-,,10,0,0,0,1.0,0.0,0.0,0,1.9,2.45,7.0,4634,0.7,

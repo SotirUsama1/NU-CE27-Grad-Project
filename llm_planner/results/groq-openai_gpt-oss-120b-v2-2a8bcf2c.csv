@@ -1,0 +1,18 @@
+scenario,model,prompt,runs,pass,pass_rate,first_ok,shape,halluc,api,first_ok_rate,shape_rate,halluc_rate,retries_mean,llm_s_median,llm_s_max,wait_s_mean,tokens_mean,cached_share,top_errors
+S1,groq/openai/gpt-oss-120b,v2-2a8bcf2c,20,20/20,1.0,20,0,0,0,1.0,0.0,0.0,0,1.13,2.41,16.1,4637,0.44,
+S1H,groq/openai/gpt-oss-120b,v2-2a8bcf2c,20,20/20,1.0,20,0,0,0,1.0,0.0,0.0,0,1.39,1.89,16.8,5184,0.51,
+S2,groq/openai/gpt-oss-120b,v2-2a8bcf2c,20,20/20,1.0,20,0,0,0,1.0,0.0,0.0,0,0.97,13.11,7.0,4299,0.7,
+S2H,groq/openai/gpt-oss-120b,v2-4aa2be9f,22,20/22,0.909,16,0,4,2,0.727,0.0,0.182,0.18,1.57,3.42,38.4,5152,0.5,drop at a non-drop place: 3; no move-away (place occupied): 3; api error: 2; jackal over its carry limit: 1
+S3,groq/openai/gpt-oss-120b,v2-2a8bcf2c,20,20/20,1.0,20,0,0,0,1.0,0.0,0.0,0,0.97,2.07,12.5,3919,0.51,
+S4,groq/openai/gpt-oss-120b,v2-2a8bcf2c,20,20/20,1.0,20,0,0,0,1.0,0.0,0.0,0,0.67,4.13,5.3,4062,0.7,
+S4P,groq/openai/gpt-oss-120b,v2-2a8bcf2c,20,20/20,1.0,20,0,0,0,1.0,0.0,0.0,0,0.61,1.87,9.7,4105,0.62,
+S5B replan,groq/openai/gpt-oss-120b,v2-2a8bcf2c,20,-,,15,0,5,0,0.75,0.0,0.25,0.25,1.74,4.37,8.8,6458,0.83,missing resume: 4; resume on a failed/new task: 1
+S5C replan,groq/openai/gpt-oss-120b,v2-2a8bcf2c,22,-,,20,0,0,2,0.909,0.0,0.0,0,1.32,1.65,35.7,4813,0.61,api error: 2
+S5C2 replan,groq/openai/gpt-oss-120b,v2-2a8bcf2c,24,-,,20,0,0,4,0.833,0.0,0.0,0,0.71,3.49,65.7,4712,0.53,api error: 4
+S6 replan,groq/openai/gpt-oss-120b,v2-2a8bcf2c,20,-,,20,0,0,0,1.0,0.0,0.0,0,1.15,1.57,5.7,4710,0.86,
+S6R replan,groq/openai/gpt-oss-120b,v2-2a8bcf2c,20,-,,20,0,0,0,1.0,0.0,0.0,0,1.01,1.39,16.7,5760,0.56,
+S7B1,groq/openai/gpt-oss-120b,v2-2a8bcf2c,4,4/4,1.0,4,0,0,0,1.0,0.0,0.0,0,1.48,2.32,3.5,5180,0.68,
+S7B2,groq/openai/gpt-oss-120b,v2-2a8bcf2c,4,4/4,1.0,3,0,1,0,0.75,0.0,0.25,0.25,1.57,2.42,20.1,6570,0.59,pick at wrong place: 1
+S7B3,groq/openai/gpt-oss-120b,v2-2a8bcf2c,4,4/4,1.0,4,0,0,0,1.0,0.0,0.0,0,1.41,1.43,12.2,5257,0.69,
+S7B4,groq/openai/gpt-oss-120b,v2-2a8bcf2c,4,3/4,0.75,4,0,0,0,1.0,0.0,0.0,0,1.52,1.75,13.6,5394,0.68,
+S7B5,groq/openai/gpt-oss-120b,v2-2a8bcf2c,4,4/4,1.0,4,0,0,0,1.0,0.0,0.0,0,1.45,1.47,11.8,5223,0.69,
