@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Checks</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem;color-scheme:light dark}li{margin:.3rem 0}</style></head>
+<body><h1>Checks</h1><p id="sum" role="status">Running</p><ul id="bad"></ul>
+<script type="module">
+import { loadWorld } from '../js/world.js';
+import { ENGLISH, HARD } from './missions.js';
+import { judge } from './judge.js';
+import { tryDrive } from './drive.js';
+const world = await loadWorld('../data/world.json'), all = Object.entries({ ...HARD, ...ENGLISH });
+let plans = 0, drives = 0, near = Infinity;
+const bad = text => { const li = document.createElement('li'); li.textContent = text; document.getElementById('bad').append(li); };
+for (const [id, [text, want]] of all) {
+  let wrong;
+  try { wrong = judge(text, want, world); } catch (e) { wrong = String(e); }
+  if (wrong) bad(`${id} plan: ${wrong}`); else plans++;
+  try {
+    const d = tryDrive(text, world);
+    if (d.refused || d.status === 'COMPLETED' && !d.back && !d.open && !d.early) { drives++; if (!d.refused) near = Math.min(near, d.near); } else bad(`${id} drive: ${JSON.stringify(d)}`);
+  } catch (e) { bad(`${id} drive: ${e}`); }
+  document.getElementById('sum').textContent = `Plans right: ${plans} of ${all.length}. Previews that finish: ${drives} of ${all.length}. Closest two robots came: ${near.toFixed(2)} m.`;
+  await new Promise(r => setTimeout(r));
+}
+document.title = document.getElementById('bad').children.length ? 'Checks: problems' : 'Checks: all good';
+</script></body></html>

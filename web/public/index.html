@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Warehouse Missions</title>
+  <meta name="description" content="Write a mission and watch three robots carry it out.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script>try { const t = localStorage.getItem('theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); document.documentElement.dataset.theme = t; } catch { document.documentElement.dataset.theme = 'light'; }</script>
+  <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+</head>
+<body>
+  <header class="top">
+    <h1><button type="button" id="home" aria-label="Warehouse Missions, back to the start"><span id="logo"></span><span>Warehouse Missions</span></button></h1>
+    <div class="right">
+      <button type="button" class="plain" id="gazebo" hidden></button>
+      <button type="button" class="plain wordy" id="open-runs"></button>
+      <button type="button" class="plain" id="open-help" aria-label="How this works"></button>
+      <button type="button" class="plain" id="theme" aria-label="Switch to dark"></button>
+    </div>
+  </header>
+
+  <section class="hero" id="hero" hidden aria-label="Start">
+    <div class="stage" id="stage" aria-hidden="true"></div>
+    <div class="pitch">
+      <h2>Tell the robots what to&nbsp;move</h2>
+      <form id="hero-form">
+        <label for="hero-text">Your mission</label>
+        <textarea id="hero-text" dir="auto" rows="2" maxlength="600" placeholder="Swap A-032 with A-043, and take D-006 to the dock"></textarea>
+        <div class="actions" id="hero-actions"></div>
+        <p class="hint" id="hero-hint" role="status"></p>
+      </form>
+      <ul class="starters" id="starters" aria-label="Missions to try"></ul>
+    </div>
+  </section>
+
+  <main id="main" data-tab="map">
+    <section class="panel mission" aria-label="Mission">
+      <form id="composer">
+        <label for="text">What should the robots do?</label>
+        <textarea id="text" dir="auto" rows="2" maxlength="600" placeholder="Take A-037 to the dock"></textarea>
+        <div class="actions" id="actions"></div>
+        <p class="hint" id="hint" role="status"></p>
+      </form>
+    </section>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Views"></div>
+    <section class="panel story" id="pane-story" aria-label="The run"><div class="cinema" id="cinema"></div><div class="ticket" id="about"></div></section>
+    <section class="panel map" id="pane-map" aria-label="Map of the warehouse"><div class="views" id="views"></div><div class="zoom" id="zoom"></div></section>
+    <section class="panel flow" id="pane-flow" aria-label="How the work is shared"></section>
+    <section class="panel transport" id="transport" aria-label="Playback"></section>
+  </main>
+  <section class="boot" id="boot" role="status" aria-label="Gazebo" hidden></section>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <noscript>This page needs JavaScript.</noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

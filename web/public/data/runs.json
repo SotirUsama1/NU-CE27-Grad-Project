@@ -1,0 +1,112 @@
+[
+ {
+  "id": "in-order",
+  "title": "Two boxes, in order",
+  "shows": "D-006 has to reach the dock before A-037.",
+  "case": "H14",
+  "date": "2026-12-25",
+  "status": "COMPLETED",
+  "duration": 389.0,
+  "text": "ودّي A-037 و D-006 للـ dock، بس D-006 لازم يوصل الأول",
+  "boxes": 2
+ },
+ {
+  "id": "swap-and-deliver",
+  "title": "A swap and a delivery at once",
+  "shows": "Two robots trade two shelf spots while a third box goes to the dock.",
+  "case": "H05",
+  "date": "2026-12-24",
+  "status": "COMPLETED",
+  "duration": 450.0,
+  "text": "بدّل A-032 مع A-043، وفي نفس الوقت ودّي D-006 للـ dock",
+  "boxes": 3
+ },
+ {
+  "id": "two-swaps",
+  "title": "Two swaps, first plan refused",
+  "shows": "The rule check sends the first plan back, then a robot meets traffic and tries again.",
+  "case": "H01",
+  "date": "2026-12-24",
+  "status": "COMPLETED",
+  "duration": 928.2,
+  "text": "بدّل A-037 مع D-006، و A-042 مع D-038",
+  "boxes": 4
+ },
+ {
+  "id": "three-swaps",
+  "title": "Three swaps, six boxes",
+  "shows": "The longest job: 24 steps, one pair after another.",
+  "case": "H02",
+  "date": "2026-12-25",
+  "status": "COMPLETED",
+  "duration": 1049.0,
+  "text": "بدّل A-032 مع D-006، و A-037 مع D-038، و A-042 مع D-114",
+  "boxes": 6
+ },
+ {
+  "id": "blocked-new-plan",
+  "title": "The way is closed, so the plan changes",
+  "shows": "Staging is blocked while the box is on the robot. The mission named a second choice, so the plan moves there.",
+  "case": "H26",
+  "date": "2026-12-20",
+  "status": "COMPLETED",
+  "duration": 492.5,
+  "text": "ودّي A-037 للـ staging، ولو الطريق اتقفل ودّيه نص zone C",
+  "boxes": 1
+ },
+ {
+  "id": "ask-a-person",
+  "title": "The robot asks a person",
+  "shows": "The way to the dock is shut and the mission has no second choice, so husky1 asks.",
+  "case": "ASK_PERSON",
+  "date": "2026-12-24",
+  "status": "COMPLETED",
+  "duration": 349.9,
+  "text": "Deliver A-037 to the shipping dock conveyor.",
+  "boxes": 1
+ },
+ {
+  "id": "robot-breaks-down",
+  "title": "One robot breaks down",
+  "shows": "husky1 stops before it reaches the box. mir1 takes over its work.",
+  "case": "H28",
+  "date": "2026-12-16",
+  "status": "COMPLETED",
+  "duration": 253.9,
+  "text": "ودّي A-037 للـ dock",
+  "boxes": 1
+ },
+ {
+  "id": "three-of-four",
+  "title": "Three boxes out of four",
+  "shows": "The mission gives a number and a shelf. The planner picks which boxes.",
+  "case": "H07",
+  "date": "2026-12-25",
+  "status": "COMPLETED",
+  "duration": 486.9,
+  "text": "انقل 3 صناديق بس من rack A3-1 level 2 للـ staging",
+  "boxes": 3
+ },
+ {
+  "id": "stuck",
+  "title": "A run that failed",
+  "shows": "Two robots stop next to each other at neighbouring shelf spots. The system stops and calls a person.",
+  "case": "H11",
+  "date": "2026-12-25",
+  "status": "ESCALATED",
+  "duration": 1417.7,
+  "text": "خد الصناديق الأربعة اللي على rack A2-1 level 2: اتنين للـ dock واتنين للـ staging",
+  "boxes": 2
+ },
+ {
+  "id": "refused",
+  "title": "A mission it refuses",
+  "shows": "A-111 is fixed to its shelf, so nothing moves.",
+  "case": "H06",
+  "date": "2026-12-25",
+  "status": "REJECTED",
+  "duration": 7.2,
+  "text": "بدّل D-006 مع A-111",
+  "boxes": 0
+ }
+]

@@ -1,0 +1,10 @@
+/* Barlow and IBM Plex Sans Arabic, both under the SIL Open Font License */
+@font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url("../fonts/barlow-400.woff2") format("woff2");}
+@font-face{font-family:"Barlow";font-weight:500;font-display:swap;src:url("../fonts/barlow-500.woff2") format("woff2");}
+@font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url("../fonts/barlow-600.woff2") format("woff2");}
+@font-face{font-family:"Barlow";font-weight:700;font-display:swap;src:url("../fonts/barlow-700.woff2") format("woff2");}
+@font-face{font-family:"Barlow Condensed";font-weight:500;font-display:swap;src:url("../fonts/barlow-condensed-500.woff2") format("woff2");}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url("../fonts/barlow-condensed-600.woff2") format("woff2");}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url("../fonts/barlow-condensed-700.woff2") format("woff2");}
+@font-face{font-family:"Plex Arabic";font-weight:400;font-display:swap;src:url("../fonts/plex-arabic-400.woff2") format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF;}
+@font-face{font-family:"Plex Arabic";font-weight:600;font-display:swap;src:url("../fonts/plex-arabic-600.woff2") format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF;}
