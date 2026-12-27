@@ -82,3 +82,14 @@ def test_cut_list_does_not_crash_and_the_flag_is_used():
     text = "name:\n- ground_plane\n- '...'\npose:\n- position:\n    x: 1.0\n    y: 2.0\n    z: 0.0\n- '...'\n---\n"
     assert preflight.parse_model_states(text) == {'ground_plane': (1.0, 2.0, 0.0)}
     assert '--full-length' in preflight.SCRIPT
+
+
+def test_a_box_fixed_in_this_world_is_named():
+    """S1H was written for llm-hetro's world, where box_C_107 can be lifted; in this one it is static."""
+    sc = load_scenario('S1H')
+    fleet = sc.fleet_config()
+    assert fleet.items['box_c_107'].get('fixed')
+    models = "name:\n- box_C_107\npose:\n- position: {x: 22.461, y: 14.236, z: 0.5542}\n"
+    out = f'{SEP}\n{SEP}\n{models}'
+    problems = preflight.check(out, fleet, [], {}, {'box_c_107': sc.items['box_c_107']})
+    assert len(problems) == 1 and 'fixed in place in this world' in problems[0], problems

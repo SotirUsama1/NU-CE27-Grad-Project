@@ -2,7 +2,8 @@
 
 Type a plain sentence ("Bring the box from shelf A1 to Packing Station 1"). A cloud LLM turns it into a
 checked plan for the robots husky1, mir1 and jackal1, and the robots carry it out, either as mock robots in
-Python or as the real robots in the Gazebo warehouse (branch `llm-hetro`).
+Python or as the real robots in the Gazebo warehouse. The planner comes from branch `llm-hetro`; the world, the robots
+and their settings are those of `peter_dd6b88b_merge`.
 
 Developer notes (files, checker rules, prompt, deviations from CoMuRoS) are in [NOTES.md](NOTES.md).
 
@@ -49,101 +50,25 @@ Stop the console with **Ctrl+C** in its terminal. The terminal version takes the
 
 ## 3. Gazebo
 
-### 3a. Start the Hetro world with the three robots
+### 3a. Start the world with the three robots
 
-Seven terminals, opened in this order. Terminal 1 starts the container and Gazebo with husky1; terminals 2 to 6 each
-start one launch inside the same container and stay open; terminal 7 is for checks. Copy each block as it is.
-
-**Terminal 1, on the host: start the container `nu_llm_hetro`.** It mounts the repo's `Sim/models`, `Sim/worlds`
-and `Sim/ros_ws`, the same mounts as `Sim/gzScripts/runGzClassic-Robots`, plus a fixed name so the planner can find it.
+This branch uses the fleet of `peter_dd6b88b_merge`, unchanged: one command starts the container, Gazebo, husky1,
+mir1, jackal1 and their Nav2. In a terminal on the host, from the repository root:
 
 ```bash
-cd ~/NU-CE27-Grad-Project && git checkout llm-hetro && cd Sim
-xhost +local:docker
-docker run -it --rm --name nu_llm_hetro --net=host --privileged --gpus all \
-  -e DISPLAY=$DISPLAY -e QT_X11_NO_MITSHM=1 -e NVIDIA_DRIVER_CAPABILITIES=all \
-  -e HOST_UID=$(id -u) -e HOST_GID=$(id -g) \
-  -v /tmp/.X11-unix:/tmp/.X11-unix:rw -v "${XAUTHORITY:-$HOME/.Xauthority}:/root/.Xauthority:rw" \
-  -v $PWD/models:/main/models:rw -v $PWD/worlds:/main/worlds:rw -v $PWD/ros_ws:/main/ros_ws:rw \
-  sotirusama/gzclassic:devvv bash
+FLEET_IMAGE_ALLOW_OTHER=1 ROS_DOMAIN_ID=42 Sim/gzScripts/runFleetBridge gui:=true
 ```
 
-No NVIDIA GPU? Remove `--gpus all` and `-e NVIDIA_DRIVER_CAPABILITIES=all`.
+- The container is called `cyberscape-fleet`. Only one can run at a time: `docker ps` must not show one already
+  (the mission website starts its own).
+- `FLEET_IMAGE_ALLOW_OTHER=1`: the script asks for one exact build of the image `cyberscape/ros-humble:bridge`;
+  this lets it use the build that is on your machine.
+- `gui:=false` (or nothing) runs without the Gazebo window.
+- Start places: husky1 (-1.5, 2.0), mir1 (-1.5, 4.0), jackal1 (4.0, 7.5).
 
-**Terminal 1, now inside the container: write the environment file, build, start the world with husky1.** The
-file `/root/env.sh` is used by every other terminal. Wait until the Gazebo window shows the warehouse and the
-Husky at home (about 50 s) before you go on.
+The robots start one after another. Leave the terminal open; Ctrl+C in it stops everything.
 
-```bash
-cat > /root/env.sh <<'ENV'
-source /usr/share/gazebo/setup.sh
-source /opt/ros/humble/setup.bash
-source /opt/ros2_robots/install/setup.bash
-export GAZEBO_MODEL_PATH="$GAZEBO_MODEL_PATH:/main/models"
-export GAZEBO_RESOURCE_PATH="$GAZEBO_RESOURCE_PATH:/main/worlds"
-[ -f /main/ros_ws/install/setup.bash ] && source /main/ros_ws/install/setup.bash
-cd /main
-ENV
-source /root/env.sh
-cd /main/ros_ws && colcon build --symlink-install && chown -hR "$HOST_UID:$HOST_GID" build install log && cd /main
-source /root/env.sh
-ros2 launch warehouse_husky husky.launch.py world_path:=Our_Structured_Warehouse/Our_Structured_Warehouse.world \
-  namespace:=husky1 arm:=ur10e x:=-1.5 y:=2.0
-```
-
-**Terminal 2, on the host: mir1** (no second Gazebo: `gazebo:=false`). Wait about 30 s until it stands in the world.
-
-```bash
-docker exec -it nu_llm_hetro bash -c "source /root/env.sh && ros2 launch warehouse_mir mir.launch.py gazebo:=false \
-  namespace:=mir1 arm:=ur10e x:=-1.5 y:=4.0"
-```
-
-**Terminal 3, on the host: jackal1.** Wait about 30 s.
-
-```bash
-docker exec -it nu_llm_hetro bash -c "source /root/env.sh && ros2 launch warehouse_jackal jackal.launch.py gazebo:=false \
-  namespace:=jackal1 arm:=ur3e x:=-5.5 y:=4.0"
-```
-
-**Terminals 4, 5 and 6, on the host: Nav2 for each robot**, one terminal each, about 10 s apart. Each one is told
-the other two robots' names, so the robots see each other.
-
-```bash
-# Terminal 4
-docker exec -it nu_llm_hetro bash -c "source /root/env.sh && ros2 launch warehouse_navigation navigation.launch.py \
-  namespace:=husky1 robot_type:=husky other_namespace:=mir1 third_namespace:=jackal1 x:=-1.5 y:=2.0 rviz:=false"
-```
-
-```bash
-# Terminal 5
-docker exec -it nu_llm_hetro bash -c "source /root/env.sh && ros2 launch warehouse_navigation navigation.launch.py \
-  namespace:=mir1 robot_type:=mir other_namespace:=husky1 third_namespace:=jackal1 x:=-1.5 y:=4.0 rviz:=false"
-```
-
-```bash
-# Terminal 6
-docker exec -it nu_llm_hetro bash -c "source /root/env.sh && ros2 launch warehouse_navigation navigation.launch.py \
-  namespace:=jackal1 robot_type:=jackal other_namespace:=husky1 third_namespace:=mir1 x:=-5.5 y:=4.0 rviz:=false"
-```
-
-**Terminal 7, on the host: check, about a minute after the last launch.** Three `ekf_filter_node` lines (one per
-robot; two for one robot means it was launched twice), and the three robots in `/gazebo/model_states`:
-
-```bash
-docker exec nu_llm_hetro bash -c "source /root/env.sh && ros2 node list | grep ekf_filter_node"
-docker exec nu_llm_hetro bash -c "source /root/env.sh && ros2 topic echo --once --full-length /gazebo/model_states" \
-  | grep -E '^- (husky1|mir1|jackal1)$'
-```
-
-The world is ready when both print three lines. Terminal 1 prints `[ERROR] ... Parameter 'hold_joints' has already been declared`
-once per robot; that one is harmless. Leave terminals 1 to 6 open while you use the robots; closing
-terminal 1 stops the container and everything in it.
-
-**A fresh world later:** press Ctrl+C in terminals 6, 5, 4, 3, 2 and then 1's launch (not the container), wait until
-they have stopped, and start the launches again from `ros2 launch warehouse_husky ...` in terminal 1.
-
-You need: the Docker image `sotirusama/gzclassic:devvv`, the container started from `~/NU-CE27-Grad-Project`
-on branch `llm-hetro`, the Hetro world, and husky1, mir1 and jackal1 launched once each with their Nav2.
+**A fresh world later:** Ctrl+C, wait until the container is gone from `docker ps`, and run the command again.
 
 Rules that matter:
 
@@ -156,7 +81,7 @@ Rules that matter:
 
 ```bash
 cd llm_planner
-python3 tools/web_console.py --provider groq --container nu_llm_hetro --robots husky1 mir1 jackal1
+python3 tools/web_console.py --provider groq --container cyberscape-fleet --robots husky1 mir1 jackal1
 ```
 
 It first checks Gazebo (`checking Gazebo...`). Then open http://localhost:8765 as in section 2; the header says
@@ -171,27 +96,29 @@ It first checks Gazebo (`checking Gazebo...`). Then open http://localhost:8765 a
 ### 3c. One scenario in Gazebo, without the console
 
 ```bash
-python3 tools/run_gazebo_mission.py S1 --provider groq --container nu_llm_hetro --robots husky1 mir1
+python3 tools/run_gazebo_mission.py S1 --provider groq --container cyberscape-fleet --robots husky1 mir1
 ```
 
-S1 = two robots in parallel, S2 = jackal1 to the conveyor, S1H = three robots, S3 = two zones, S2H = handoff.
+S1 = two robots in parallel, S2 = jackal1 to the conveyor, S3 = two zones, S2H = handoff.
+S1H and S7B1 to S7B5 need the box C-107, which is fixed in place in this world: they run with mock robots only.
 `--dry-run` prints the commands without moving anything.
 
 ## 4. What you can ask
 
 Shelves with boxes the robots can pick: **A1–A5, D1, D2, D5**. Zones B and C have none on their shelves
-(the planner answers "Cannot be done" and says why). The tall box **C-107** stands on the floor; only husky1
-can lift it.
+(the planner answers "Cannot be done" and says why). The big box **C-107** is fixed in place in this world, so it is
+refused too.
 
 Places: Packing Station 1, the Receiving Dock, the truck, the west / east / south conveyor, Zones A–D, each
 robot's home.
 
 - "Bring the box from shelf A1 to Packing Station 1"
 - "Bring the box from shelf A1 to Packing Station 1 and the box from shelf D1 to the Receiving Dock"
-- "Bring the big box C-107 to Packing Station 1, the box from shelf D1 to the Receiving Dock and the small box
+- "Bring the box from shelf A1 to Packing Station 1, the box from shelf D1 to the Receiving Dock and the small box
   from the bottom shelf of rack A5 to the south conveyor"
 - "Send one robot to Zone A and another to Zone D"
 - "Bring the box from shelf C1 to Packing Station 1" (refused: tall boxes on a shelf)
+- "Bring the big box C-107 to Packing Station 1" (refused: fixed in place)
 
 ## 5. Problems
 

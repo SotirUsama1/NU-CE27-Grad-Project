@@ -114,7 +114,7 @@
     <div class="panel">
       <h2>Command</h2>
       <form id="cmd">
-        <textarea id="text" placeholder="e.g. Bring the big box C-107 to Packing Station 1 and the box from shelf D1 to the Receiving Dock"></textarea>
+        <textarea id="text" placeholder="e.g. Bring the box from shelf A1 to Packing Station 1 and the box from shelf D1 to the Receiving Dock"></textarea>
         <button class="primary" id="send" type="submit">Send</button>
       </form>
       <div class="err-line" id="err"></div>
@@ -164,11 +164,10 @@ const GROUPS = [
   ['One robot, one delivery', [
     'Bring the box from shelf A1 to Packing Station 1',
     'Bring the box from shelf D1 to the Receiving Dock',
-    'Take the box from shelf A3 to the truck',
-    'Bring the big box C-107 to Packing Station 1']],
+    'Take the box from shelf A3 to the truck']],
   ['Several robots at the same time (independent)', [
     'Bring the box from shelf A1 to Packing Station 1 and the box from shelf D1 to the Receiving Dock',
-    'Bring the big box C-107 to Packing Station 1, the box from shelf D1 to the Receiving Dock and the small box from the bottom shelf of rack A5 to the south conveyor',
+    'Bring the box from shelf A1 to Packing Station 1, the box from shelf D1 to the Receiving Dock and the small box from the bottom shelf of rack A5 to the south conveyor',
     'Send one robot to Zone A and another to Zone D']],
   ['One after another (sequential)', [
     'First bring the box from shelf A1 to Packing Station 1, then take the same box to the Receiving Dock',
@@ -179,7 +178,8 @@ const GROUPS = [
   ['Requests the planner should refuse (infeasible)', [
     'Bring the box from shelf C1 to Packing Station 1',
     'Take the 4 kg box from shelf B1 to the Receiving Dock',
-    'Bring the tall box C-104 from rack C5 to the dock']]];
+    'Bring the 8 kg box C-104 from rack C5 to the dock',
+    'Bring the big box C-107 to Packing Station 1']]];
 const LIVE = ['During the mission (sends a change now)', [
   'Take it to the Receiving Dock instead',
   'Cancel the delivery to the Receiving Dock',

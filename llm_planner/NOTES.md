@@ -75,7 +75,7 @@ Rules come from `warehouse_gripper/scripts/pick.py` (PAYLOAD_KG, SHELF_LEVELS, T
 `warehouse_nav/navigator.py` (MAX_CARRY_BEHIND_M). `place` puts the box on the floor behind the robot,
 or, at `conveyor_west` / `conveyor_east` / `conveyor_south`, onto the belt (`--place --on-conveyor`).
 A handoff goes through the floor: robot A puts it down, moves away, robot B picks it there. `conveyor_lineup_*`
-are parking slots: never a drop place. mir1's home `home_mir1` (-1.5, 4.0) is in `config/extra_places.json`.
+are parking slots: never a drop place. On this branch `waypoints.yaml` has mir1's home `home_mir1`, and `extra_places.json` is empty.
 Easy shelf boxes: `config/shelf_easy_boxes.yaml` (25 for husky1/mir1 on level 2, 23 for jackal1 on level 1; only
 these boxes are dynamic in the world, so only these can be picked).
 Speeds (about 0.5 m/s average, max 0.8 m/s) and footprints measured in Gazebo on 2026-11-21.

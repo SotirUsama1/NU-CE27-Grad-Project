@@ -6538,14 +6538,14 @@
  "box_c_104": {
   "mass_kg": 8.0,
   "size_m": [
-   0.78,
-   0.6,
-   0.45
+   0.4,
+   0.5,
+   0.3
   ],
   "rack": "rack_c5_1",
   "level": 2,
   "z_bottom_m": 0.682,
-  "tall": true,
+  "tall": false,
   "easy_for": [],
   "pick_location": "shelf_box_c_104"
  },
@@ -6588,9 +6588,10 @@
   ],
   "rack": null,
   "level": null,
-  "z_bottom_m": 0.0,
+  "z_bottom_m": 0.329,
   "tall": true,
   "easy_for": [],
+  "fixed": true,
   "pick_location": "box_c_107"
  },
  "box_c_108": {

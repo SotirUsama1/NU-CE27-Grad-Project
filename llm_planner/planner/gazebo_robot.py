@@ -147,8 +147,9 @@ class DryRunner(DockerRunner):
             rec = {'success': True, 'status': 'SUCCEEDED', 'message': 'arrived (dry run)', 'place': args[-1],
                    'duration_s': 0.0, 'distance_m': 0.0, 'recoveries': 0}
         else:
-            rec = {'robot': args[1], 'box': args[2], 'status': 'PLACED' if '--place' in args else 'CARRYING',
-                   'time': {'sim_s': 0.0}}
+            status = ('CARRYING' if '--place' not in args else
+                      'PLACED_ON_CONVEYOR' if '--on-conveyor' in args else 'PLACED')
+            rec = {'robot': args[1], 'box': args[2], 'status': status, 'time': {'sim_s': 0.0}}
         return 0, json.dumps(rec) + '\n', ''
 
 

@@ -97,6 +97,9 @@ def check(output: str, fleet, robots: list[str], states: dict, items: dict) -> l
         if have is None:
             problems.append(f'{name}: no Gazebo model {gz_name(name)}')
             continue
+        if (fleet.items.get(name) or {}).get('fixed'):       # a scenario written for another world (S1H: C-107)
+            problems.append(f'{name} is fixed in place in this world; no robot can pick it. Use another scenario')
+            continue
         place = fleet.locations.get(b.get('pick_location') or '')
         if place is not None and b.get('z_bottom_m') is not None:
             d = math.dist(have[:2], (place['x'], place['y']))
