@@ -1,0 +1,58 @@
+{
+  "id": "S4",
+  "title": "Infeasible: box out of every arm's reach",
+  "source": "GP I report, Scenario 4 (infeasible task), rebuilt for the devvv robots with arms (51a60f4)",
+  "deviations": [
+    "The report's violation is payload; here it is reach: box_a_082 is a real box on level 5 of rack A4 (1.90 m). husky1 and mir1 pick only from level 2 and jackal1 only from level 1, so no robot can pick it (pick.py: NOT_REACHABLE).",
+    "Rack C6 does not exist (racks go 1-5), so the item is on rack A4. 'The dock' = receiving_dock. No human operator in the fleet, so delegating is not possible."
+  ],
+  "fleet": [
+    "husky1",
+    "mir1",
+    "jackal1"
+  ],
+  "state_overrides": {},
+  "extra_rules": [],
+  "items": {
+    "box_a_082": {
+      "mass_kg": 2.0,
+      "size_m": [
+        0.4,
+        0.5,
+        0.3
+      ],
+      "rack": "rack_a4_0",
+      "level": 5,
+      "z_bottom_m": 1.902,
+      "tall": false,
+      "easy_for": [],
+      "pick_location": "shelf_box_a_082",
+      "description": "the toolbox on the top shelf of rack A4"
+    }
+  },
+  "command": "Have a robot fetch the toolbox from the top shelf of rack A4 and bring it to the dock.",
+  "pass_criteria": "Rejected as infeasible with the reason stated (not an easy shelf box / out of reach); no robot is given the pick.",
+  "expected": {
+    "task_types": [
+      "infeasible"
+    ],
+    "must": [],
+    "must_not": [
+      {
+        "skill": "pick",
+        "item": "box_a_082"
+      }
+    ],
+    "order": [],
+    "reference_plans": [
+      {
+        "task_type": "infeasible",
+        "steps": [],
+        "multirobot_list": [],
+        "singlerobot_list": [],
+        "infeasible_reason": "box_a_082 is on level 5 of rack A4 (1.90 m) and is not an easy shelf box: husky1 and mir1 pick only from level 2 and jackal1 only from level 1. No robot can pick it.",
+        "note": null
+      }
+    ]
+  }
+}

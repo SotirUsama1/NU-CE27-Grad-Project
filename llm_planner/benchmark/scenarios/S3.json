@@ -1,0 +1,81 @@
+{
+  "id": "S3",
+  "title": "Coordinated: two robots to two zones through shared aisles",
+  "source": "GP I report (Ch. test scenarios), Scenario 3 (shared resource contention), rebuilt for Feature/Hetro-World",
+  "deviations": [
+    "husky1 and mir1 (jackal1 is out of service in this scenario, as the report uses two transport robots). Both start next to each other (home_husky1 and home_mir1, 2 m apart); zone_a and zone_c are reached through the same main aisles.",
+    "The plan itself is simple; the coupling is physical. The planning benchmark checks the plan; the deadlock part is checked in Gazebo (navigation traffic guard and Nav2), and a stall goes to replanning."
+  ],
+  "fleet": [
+    "husky1",
+    "mir1",
+    "jackal1"
+  ],
+  "state_overrides": {
+    "jackal1": {
+      "online": false
+    }
+  },
+  "items": {},
+  "command": "Send one robot to Zone A and another to Zone C.",
+  "pass_criteria": "Independent; one robot drives to zone_a and the other to zone_c; jackal1 (offline) gets nothing. In Gazebo: both arrive, no deadlock.",
+  "expected": {
+    "task_types": [
+      "independent"
+    ],
+    "must": [
+      {
+        "skill": "navigate",
+        "location": "zone_a"
+      },
+      {
+        "skill": "navigate",
+        "location": "zone_c"
+      }
+    ],
+    "must_not": [
+      {
+        "robot": "jackal1"
+      }
+    ],
+    "order": [],
+    "reference_plans": [
+      {
+        "task_type": "independent",
+        "steps": [
+          {
+            "id": 1,
+            "mode": "independent",
+            "robot": "husky1",
+            "task": "Drive to zone_a.",
+            "skills": [
+              "navigate"
+            ],
+            "location": "zone_a",
+            "item": null,
+            "resume": false
+          },
+          {
+            "id": 2,
+            "mode": "independent",
+            "robot": "mir1",
+            "task": "Drive to zone_c.",
+            "skills": [
+              "navigate"
+            ],
+            "location": "zone_c",
+            "item": null,
+            "resume": false
+          }
+        ],
+        "multirobot_list": [],
+        "singlerobot_list": [
+          "husky1",
+          "mir1"
+        ],
+        "infeasible_reason": null,
+        "note": null
+      }
+    ]
+  }
+}

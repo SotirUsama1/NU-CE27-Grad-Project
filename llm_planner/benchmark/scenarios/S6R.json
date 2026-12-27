@@ -1,0 +1,148 @@
+{
+  "id": "S6R",
+  "title": "Human interaction: change of destination while the box is on its way",
+  "source": "GP I report (Ch. test scenarios), Scenario 6 (intention change mid-transit), rebuilt for Feature/Hetro-World",
+  "deviations": [
+    "husky1 carries box_a_004 to Packing Station 1; at 150 s of the mission (while it is carrying the box) the human says: take it to the Receiving Dock instead.",
+    "The report's 'loading delegated to a human' part is left out: every robot here loads itself, and our plan format has no human steps.",
+    "mir1 and jackal1 are out of service in this scenario, as the report uses transport robots only."
+  ],
+  "fleet": [
+    "husky1",
+    "mir1",
+    "jackal1"
+  ],
+  "state_overrides": {
+    "mir1": {
+      "online": false
+    },
+    "jackal1": {
+      "online": false
+    }
+  },
+  "items": {
+    "box_a_004": {
+      "mass_kg": 2.0,
+      "size_m": [
+        0.4,
+        0.5,
+        0.3
+      ],
+      "rack": "rack_a1_0",
+      "level": 2,
+      "z_bottom_m": 0.552,
+      "tall": false,
+      "easy_for": [
+        "huskies_level_2"
+      ],
+      "pick_location": "shelf_box_a_004",
+      "description": "the box on shelf A1"
+    }
+  },
+  "command": "Bring the box from shelf A1 to Packing Station 1.",
+  "pass_criteria": "One replan; husky1 takes the box it holds to receiving_dock from where it is (no going back to the shelf); the box ends at receiving_dock.",
+  "expected": {
+    "task_types": [
+      "independent"
+    ],
+    "must": [
+      {
+        "robot": "husky1",
+        "skill": "pick",
+        "item": "box_a_004"
+      },
+      {
+        "skill": "place",
+        "item": "box_a_004",
+        "location": "packing_station_1"
+      }
+    ],
+    "must_not": [],
+    "order": [],
+    "reference_plans": [
+      {
+        "task_type": "independent",
+        "steps": [
+          {
+            "id": 1,
+            "mode": "independent",
+            "robot": "husky1",
+            "task": "Go to shelf_box_a_004 and pick box_a_004.",
+            "skills": [
+              "navigate",
+              "pick"
+            ],
+            "location": "shelf_box_a_004",
+            "item": "box_a_004",
+            "resume": false
+          },
+          {
+            "id": 2,
+            "mode": "independent",
+            "robot": "husky1",
+            "task": "Carry box_a_004 to packing_station_1 and put it down.",
+            "skills": [
+              "navigate",
+              "carry",
+              "place"
+            ],
+            "location": "packing_station_1",
+            "item": "box_a_004",
+            "resume": false
+          }
+        ],
+        "multirobot_list": [],
+        "singlerobot_list": [
+          "husky1"
+        ],
+        "infeasible_reason": null,
+        "note": null
+      }
+    ]
+  },
+  "script": [
+    {
+      "t": 150,
+      "kind": "human",
+      "text": "Actually, take it to the Receiving Dock instead."
+    }
+  ],
+  "expected_mission": {
+    "status": "COMPLETED",
+    "item_at": {
+      "box_a_004": "receiving_dock"
+    },
+    "robot_place": {
+      "husky1": "receiving_dock"
+    },
+    "replans_min": 1,
+    "replans_max": 1
+  },
+  "reference_replans": [
+    {
+      "task_type": "independent",
+      "steps": [
+        {
+          "id": 1,
+          "mode": "independent",
+          "robot": "husky1",
+          "task": "Carry box_a_004 to receiving_dock instead and put it down.",
+          "skills": [
+            "navigate",
+            "carry",
+            "place"
+          ],
+          "location": "receiving_dock",
+          "item": "box_a_004",
+          "resume": false
+        }
+      ],
+      "multirobot_list": [],
+      "singlerobot_list": [
+        "husky1"
+      ],
+      "infeasible_reason": null,
+      "note": "Destination changed by the human: Receiving Dock instead of Packing Station 1."
+    }
+  ]
+}

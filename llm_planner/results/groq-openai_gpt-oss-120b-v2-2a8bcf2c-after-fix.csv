@@ -1,0 +1,2 @@
+scenario,model,prompt,runs,pass,pass_rate,first_ok,shape,halluc,api,first_ok_rate,shape_rate,halluc_rate,retries_mean,llm_s_median,llm_s_max,wait_s_mean,tokens_mean,cached_share,top_errors
+S5C replan,groq/openai/gpt-oss-120b,v2-2a8bcf2c,20,-,,11,0,9,0,0.55,0.0,0.45,0.45,1.47,2.36,13.4,7674,0.71,false infeasible: 9
