@@ -78,7 +78,7 @@ ANSWERS = {
     "H34": Answer(reject=("president", "warehouse", "رئيس", "مخزن", "مستودع")),
     "H35": FIXED,
     "H36": Answer(reject=("one box", "both", "same spot", "same slot", "free spot", "صندوق واحد")),
-    "H37": Answer(reject=(*VAGUE, "هناك")),
+    "H37": Answer(reject=(*VAGUE, "هناك", "which box", "أي صندوق", "أيّ صندوق")),
     "H38": Answer(reject=(*CLASH, "stay", "مكانه")),
     "H39": Answer(reject=(*VAGUE, "how many", "number", "عدد")),
     "H40": Answer(reject=(*CLASH, "empty", "فاضية", "فارغة")),

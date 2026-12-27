@@ -88,8 +88,11 @@ class Settings(BaseSettings):
     VALIDATOR_MAX_RETRIES: int = Field(default=2, ge=0)
     MISSION_RECOVERY_GRACE_S: float = Field(default=15.0, ge=0)
     SUPERVISOR_MAX_RETRIES: int = 2
-    # Part E: how long a robot that holds a box waits for a person's answer before it is escalated; 0: never asks
-    PERSON_QUESTION_S: float = Field(default=1800.0, ge=0)
+    ASK_UNCLEAR_MISSIONS: bool = (
+        True  # ask the person about a mission text that is not clear; else refuse it
+    )
+    # Part E: how long a stuck robot that holds a box waits for a person's answer; 0 (the user's choice): never asks
+    PERSON_QUESTION_S: float = Field(default=0.0, ge=0)
 
 
 @lru_cache

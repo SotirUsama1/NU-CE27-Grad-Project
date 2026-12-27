@@ -1,0 +1,145 @@
+diff --git a/backend/regression_tests/test_movable_boxes.py b/backend/regression_tests/test_movable_boxes.py
+new file mode 100644
+index 0000000..65cceb4
+--- /dev/null
++++ b/backend/regression_tests/test_movable_boxes.py
+@@ -0,0 +1,47 @@
++"""H10 and H23 (2026-12-25): a mission that names only a zone or the whole warehouse gets the boxes that can be moved;
++every other mission's prompt stays as it was."""
++
++from collections import Counter
++
++import pytest
++
++from benchmarks.scenarios.hard40_texts import TEXTS
++from helpers.config import get_settings
++from helpers.rack_lookup import mission_box_facts
++from stores.agents.prompts.compact import build_compact_messages
++from stores.agents.prompts.compact_template import MOVABLE_FACTS, NAMED_FACTS
++
++NO_BOX_NO_RACK = {"H09", "H10", "H23", "H34", "H37", "H39"}
++
++
++@pytest.fixture
++def gazebo(monkeypatch):
++    monkeypatch.setattr(get_settings(), "FIXED_BOXES_UNPICKABLE", True)
++
++
++def listed(text: str) -> bool:
++    return any("zone" in fact for fact in mission_box_facts(text))
++
++
++def user_message(text: str) -> str:
++    return build_compact_messages(text, {}, [], [], None, mission_box_facts(text), None)[-1][1]
++
++
++def test_only_missions_with_no_box_and_no_rack_get_the_list(gazebo):
++    assert {case for case, text in TEXTS.items() if listed(text)} == NO_BOX_NO_RACK
++
++
++def test_the_list_is_every_movable_box_with_its_zone(gazebo):
++    facts = mission_box_facts(TEXTS["H10"])
++    assert Counter(fact["zone"] for fact in facts) == {"A": 42, "D": 6, "C": 2}
++    assert [fact["label"] for fact in facts if fact["zone"] == "C"] == ["C-086", "C-104"]
++
++
++def test_the_prompt_says_what_the_list_is(gazebo):
++    zone, named = user_message(TEXTS["H10"]), user_message(TEXTS["H14"])
++    assert MOVABLE_FACTS in zone and NAMED_FACTS not in zone and "box_c_104" in zone
++    assert NAMED_FACTS in named and MOVABLE_FACTS not in named and "box_c_104" not in named
++
++
++def test_offline_nothing_changes():
++    assert mission_box_facts(TEXTS["H10"]) == [] and "(none)" in user_message(TEXTS["H10"])
+diff --git a/backend/src/helpers/movable_boxes.py b/backend/src/helpers/movable_boxes.py
+new file mode 100644
+index 0000000..ac3b930
+--- /dev/null
++++ b/backend/src/helpers/movable_boxes.py
+@@ -0,0 +1,29 @@
++"""Every box that can be moved, for a mission that names no box and no rack ("the two boxes that move in zone C",
++"everything except zone A"; H10 and H23, 2026-12-25: with no facts the planner refused them).
++
++The planner reads which of them the mission means; the code does not guess zones from words. Only where the world
++has fixed boxes (FIXED_BOXES_UNPICKABLE: 50 of 575 move): offline every box moves and the list would be all of them.
++"""
++
++from __future__ import annotations
++
++from typing import Any
++
++from helpers.box_catalog import box_catalog, mentioned_box_facts
++from helpers.config import get_settings
++from helpers.fixed_boxes import unpickable
++
++
++def movable_box_facts() -> list[dict[str, Any]]:
++    """Facts of every box a robot can pick, each with its zone and rack, ordered by label."""
++    if not get_settings().FIXED_BOXES_UNPICKABLE:
++        return []
++    return [
++        {
++            **mentioned_box_facts(entry["label"])[0],
++            "zone": entry["label"][0],
++            "rack": (entry.get("shelf") or {}).get("rack"),
++        }
++        for entry in sorted(box_catalog().values(), key=lambda e: e["label"])
++        if unpickable(entry) is None
++    ]
+diff --git a/backend/src/helpers/rack_lookup.py b/backend/src/helpers/rack_lookup.py
+index 11fc390..d20e854 100644
+--- a/backend/src/helpers/rack_lookup.py
++++ b/backend/src/helpers/rack_lookup.py
+@@ -12,2 +12,3 @@ from typing import Any
+ from helpers.box_catalog import box_catalog, mentioned_box_facts
++from helpers.movable_boxes import movable_box_facts
+ 
+@@ -57,3 +58,4 @@ def rack_box_facts(text: str) -> list[dict[str, Any]]:
+ def mission_box_facts(text: str) -> list[dict[str, Any]]:
+-    """The boxes the mission names, then those on the racks it names; each box once (its first mention wins)."""
++    """The boxes the mission names, then those on the racks it names; each box once (its first mention wins). A
++    mission that names neither gets every box that can be moved (movable_boxes)."""
+     seen: set[str] = set()
+@@ -65,2 +67,2 @@ def mission_box_facts(text: str) -> list[dict[str, Any]]:
+             facts.append(fact)
+-    return facts
++    return facts or movable_box_facts()
+diff --git a/backend/src/stores/agents/prompts/compact.py b/backend/src/stores/agents/prompts/compact.py
+index a7e0911..262df2d 100644
+--- a/backend/src/stores/agents/prompts/compact.py
++++ b/backend/src/stores/agents/prompts/compact.py
+@@ -9,3 +9,9 @@ from stores.agents.compact.carriers import with_carriers
+ from stores.agents.prompts.cards import capability_cards
+-from stores.agents.prompts.compact_template import COMPACT_CONTEXT, COMPACT_RETRY, COMPACT_SYSTEM
++from stores.agents.prompts.compact_template import (
++    COMPACT_CONTEXT,
++    COMPACT_RETRY,
++    COMPACT_SYSTEM,
++    MOVABLE_FACTS,
++    NAMED_FACTS,
++)
+ from stores.agents.prompts.live import render_live
+@@ -38,2 +44,3 @@ def build_compact_messages(
+         location_index=render_location_summary(location_summary),
++        facts_title=MOVABLE_FACTS if any("zone" in f for f in box_facts or []) else NAMED_FACTS,
+         box_facts="\n".join(
+diff --git a/backend/src/stores/agents/prompts/compact_template.py b/backend/src/stores/agents/prompts/compact_template.py
+index ecdac78..d3a013a 100644
+--- a/backend/src/stores/agents/prompts/compact_template.py
++++ b/backend/src/stores/agents/prompts/compact_template.py
+@@ -55,2 +55,10 @@ the loaded trip there.
+ 
++NAMED_FACTS = "Facts of the boxes the mission names and of the boxes on the racks it names"
++MOVABLE_FACTS = """The mission names no box and no rack. Below is every box in the warehouse that can be moved, with its zone; all
++other boxes are fixed in place. Take the ones the mission describes. If it gives a number and more boxes than
++that fit, choose among them. But plan no steps, and say why in infeasible_reason, when
++- it asks for more boxes than there are: do not move fewer instead, say how many there are;
++- the number of boxes or the place they go to is not specified: do not choose it yourself, say what is unclear.
++"All" or "every" is a number. Facts of these boxes"""
++
+ COMPACT_CONTEXT = """Places (ids you may use):
+@@ -58,3 +66,3 @@ COMPACT_CONTEXT = """Places (ids you may use):
+ 
+-Facts of the boxes the mission names and of the boxes on the racks it names (mass in kg; depth and width in m
++{facts_title} (mass in kg; depth and width in m
+ as the box sits on its shelf; shelf level; null where not on a shelf or not known):

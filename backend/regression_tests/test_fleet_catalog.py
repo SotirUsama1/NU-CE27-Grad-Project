@@ -15,6 +15,8 @@ services = postgres_redis_services
 SIM = BACKEND.parent / "Sim" / "ros_ws" / "src"
 PICK = SIM / "warehouse_gripper" / "scripts" / "pick.py"
 FLEET_LAUNCH = SIM / "warehouse_navigation" / "launch" / "multi_robot.launch.py"
+# pick.py knows levels per arm; husky1's UR10e is mounted 0.4 m lower than mir1's, so it reaches less
+LOWER_REACH = {"husky1": (2,)}
 
 
 def constants(path: Path) -> dict:
@@ -53,7 +55,9 @@ def test_catalog_payload_and_shelf_reach_match_pick():
     for robot, profile in fleet_catalog().items():
         specs, arm = profile["specs"], profile["specs"]["arm"]
         assert specs["max_payload_kg"] == pick["PAYLOAD_KG"][arm], robot
-        assert tuple(specs["shelf_levels"]) == tuple(pick["SHELF_LEVELS"][arm]), robot
+        reach = LOWER_REACH.get(robot, pick["SHELF_LEVELS"][arm])
+        assert tuple(specs["shelf_levels"]) == tuple(reach), robot
+        assert set(reach) <= set(pick["SHELF_LEVELS"][arm]), robot
         assert specs["max_shelf_box_m"]["depth"] == pick["SHELF_MAX_DEPTH"], robot
 
 
@@ -72,7 +76,10 @@ def test_capabilities_come_from_the_parts():
         catalog[robot]["capabilities"] == ["NAVIGATE", "CARRY", "ARM"]
         for robot in ("husky1", "mir1")
     )
-    assert catalog["mir1"]["robot_type"] == "mir" and catalog["mir1"]["specs"]["max_payload_kg"] == 10.0
+    assert (
+        catalog["mir1"]["robot_type"] == "mir"
+        and catalog["mir1"]["specs"]["max_payload_kg"] == 10.0
+    )
 
 
 @pytest.mark.asyncio

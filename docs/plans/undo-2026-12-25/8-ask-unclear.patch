@@ -1,0 +1,570 @@
+diff --git a/backend/.env.example b/backend/.env.example
+index 09fdd6a..9c9caac 100644
+--- a/backend/.env.example
++++ b/backend/.env.example
+@@ -20,3 +20,4 @@ MISSION_RECOVERY_GRACE_S=15.0
+ SUPERVISOR_MAX_RETRIES=2
+-PERSON_QUESTION_S=1800
++ASK_UNCLEAR_MISSIONS=true
++PERSON_QUESTION_S=0
+ 
+diff --git a/backend/benchmarks/__init__.py b/backend/benchmarks/__init__.py
+index f3440ce..56d1c36 100644
+--- a/backend/benchmarks/__init__.py
++++ b/backend/benchmarks/__init__.py
+@@ -5 +5,4 @@ import os
+ os.environ.setdefault("PERSON_QUESTION_S", "0")  # nobody answers a benchmark's questions (Part E)
++os.environ.setdefault(
++    "ASK_UNCLEAR_MISSIONS", "0"
++)  # nor about its text: an unclear mission is refused
+diff --git a/backend/benchmarks/expectations/hard40.py b/backend/benchmarks/expectations/hard40.py
+index 602850e..31da0ed 100644
+--- a/backend/benchmarks/expectations/hard40.py
++++ b/backend/benchmarks/expectations/hard40.py
+@@ -80,3 +80,3 @@ ANSWERS = {
+     "H36": Answer(reject=("one box", "both", "same spot", "same slot", "free spot", "صندوق واحد")),
+-    "H37": Answer(reject=(*VAGUE, "هناك")),
++    "H37": Answer(reject=(*VAGUE, "هناك", "which box", "أي صندوق", "أيّ صندوق")),
+     "H38": Answer(reject=(*CLASH, "stay", "مكانه")),
+diff --git a/backend/regression_tests/test_ask_unclear.py b/backend/regression_tests/test_ask_unclear.py
+new file mode 100644
+index 0000000..d69f159
+--- /dev/null
++++ b/backend/regression_tests/test_ask_unclear.py
+@@ -0,0 +1,69 @@
++"""The planner asks about a mission text that is not clear: the text it is planned from again, and when it asks."""
++
++import pytest
++from pydantic import ValidationError
++
++from helpers.asked import ANSWERED, ASKED, first_text, own_words, times_asked
++from helpers.config import get_settings
++from helpers.rack_lookup import mission_box_facts
++from stores.agents.ask_unclear import MAX_QUESTIONS, question_of
++from stores.agents.box_choice import offered
++from stores.agents.compact.expand import expand_plan
++from stores.agents.compact.schema import CompactPlan
++
++TALK = f"Take the box to the dock.{ASKED}Which box, A-037 or A-042?{ANSWERED}A-037"
++
++
++@pytest.fixture
++def on(monkeypatch):
++    monkeypatch.setattr(get_settings(), "ASK_UNCLEAR_MISSIONS", True)  # the benchmarks turn it off
++
++
++def test_a_mission_without_a_question_is_read_as_before():
++    text = "Take A-037\nto the dock"
++    assert own_words(text) == first_text(text) == text and times_asked(text) == 0
++
++
++def test_the_question_is_not_the_persons_word():
++    assert first_text(TALK) == "Take the box to the dock." and times_asked(TALK) == 1
++    assert own_words(TALK) == "Take the box to the dock.\n A-037"
++    assert offered(TALK, "box_a_037") == set()  # "A-037 or A-042" was the planner's
++    assert offered("A-037 or A-042 to the dock", "box_a_037") == {"box_a_042"}
++
++
++def test_the_planner_gets_the_boxes_of_the_question_and_the_movable_ones(monkeypatch):
++    assert {f["id"] for f in mission_box_facts(TALK)} == {"box_a_037", "box_a_042"}
++    monkeypatch.setattr(get_settings(), "FIXED_BOXES_UNPICKABLE", True)
++    vague = mission_box_facts(TALK.replace(f"{ANSWERED}A-037", f"{ANSWERED}any box of zone D"))
++    assert [f["id"] for f in vague[:2]] == ["box_a_037", "box_a_042"] and len(vague) == 50
++
++
++def test_a_question_has_no_steps_and_is_a_refusal_when_it_is_not_asked():
++    assert CompactPlan(summary="s", question="Which box?").infeasible_reason == "Which box?"
++    step = {"id": "a", "do": "INSPECT", "at": "dock"}
++    with pytest.raises(ValidationError, match="not both"):
++        CompactPlan.model_validate({"summary": "s", "question": "Which?", "steps": [step]})
++
++
++def test_a_plan_without_steps_always_says_why():
++    fixed = {"item": "box_a_111", "reason": "It is fixed in place."}
++    for more, why in (({}, "s"), ({"rejected": [fixed]}, fixed["reason"])):
++        plan = CompactPlan.model_validate({"summary": "s", **more})
++        assert expand_plan(plan)["infeasible_reason"] == why
++
++
++def test_when_the_question_is_asked(on, monkeypatch):
++    state = {"text": "Take the box there", "compact_candidate": {"question": "Which box?"}}
++    assert question_of(state) == "Which box?"
++    assert question_of({**state, "compact_candidate": {"question": None}}) is None
++    assert question_of({**state, "planning_error": "not JSON"}) is None
++    asked = f"{ASKED}q{ANSWERED}a"
++    assert question_of({**state, "text": "x" + asked * (MAX_QUESTIONS - 1)}) == "Which box?"
++    assert question_of({**state, "text": "x" + asked * MAX_QUESTIONS}) is None
++    monkeypatch.setattr(get_settings(), "ASK_UNCLEAR_MISSIONS", False)
++    assert question_of(state) is None
++
++
++def test_a_stuck_robot_asks_nobody_unless_it_is_switched_on():
++    assert type(get_settings()).model_fields["PERSON_QUESTION_S"].default == 0
++    assert type(get_settings()).model_fields["ASK_UNCLEAR_MISSIONS"].default is True
+diff --git a/backend/regression_tests/test_ask_unclear_db.py b/backend/regression_tests/test_ask_unclear_db.py
+new file mode 100644
+index 0000000..ffa5f40
+--- /dev/null
++++ b/backend/regression_tests/test_ask_unclear_db.py
+@@ -0,0 +1,91 @@
++"""An unclear mission through the database: the planner asks, the answer joins the text, the mission is planned again."""
++
++import json
++
++import pytest
++from fastapi import HTTPException
++from test_c2b_followup import FixtureLLM, register_real_fleet, tasks_of
++from test_stress_failures import BACKEND
++from test_stress_failures import services as postgres_redis_services
++
++from controllers.MissionController import MissionController
++from controllers.QuestionController import QuestionController
++from helpers.config import get_settings
++from stores.agents.graph import build_graph
++from stores.agents.worker import MissionWorker
++from stores.topo.TopoGraphStore import TopoGraphStore
++
++services = postgres_redis_services
++SENT = "Take the box there"
++PLAN = {
++    "summary": "A-037 to the dock",
++    "steps": [
++        {"id": "a", "do": "PICK", "box": "box_a_037"},
++        {"id": "b", "do": "PLACE", "box": "box_a_037", "at": "dock"},
++    ],
++}
++
++
++def asks(question):
++    return {"summary": "not clear", "infeasible_reason": None, "question": question, "steps": []}
++
++
++async def sent(services, monkeypatch, *answers):
++    """The mission as the website sends it, and ``run``: the worker's sweep over what waits for a plan."""
++    db, redis = services
++    monkeypatch.setattr(get_settings(), "ASK_UNCLEAR_MISSIONS", True)  # the benchmarks turn it off
++    await register_real_fleet(db)
++    topo = TopoGraphStore(str(BACKEND / "data/topo_graph.json")).ensure_loaded()
++    llm = FixtureLLM(*map(json.dumps, answers))
++    graph = build_graph(db=db, topo=topo, llm=llm, redis_client=redis, planner_prompt="compact")
++    worker = MissionWorker(db=db, topo=topo, redis_client=redis, graph=graph)
++    mission = await MissionController().submit_mission(SENT, db, redis, "key-1")
++    controller, key = QuestionController(get_settings()), get_settings().AUTH_API_KEY
++
++    async def answer(text):
++        [question] = await controller.list_questions(db)
++        await controller.answer(question["id"], text, key, db, redis)
++        return await worker.sweep_submitted_missions()
++
++    return mission["id"], controller, worker.sweep_submitted_missions, answer
++
++
++@pytest.mark.asyncio
++async def test_it_asks_until_the_mission_is_clear_and_then_plans_it(services, monkeypatch):
++    db, redis = services
++    mission, controller, run, answer = await sent(
++        services, monkeypatch, asks("Which box,\nand where to?"), asks("Where to?"), PLAN
++    )
++    assert (await run())[0]["status"] == "WAITING_FOR_ANSWER"
++    [question] = await controller.list_questions(db)
++    assert question["question"] == "Which box, and where to?" and question["robot"] is None
++    assert question["mission_id"] == mission and await run() == []  # it waits, nothing is planned
++    assert (await answer("A-037"))[0]["status"] == "WAITING_FOR_ANSWER"
++    assert (await controller.list_questions(db))[0]["question"] == "Where to?"
++    assert (await answer("to the\ndock"))[0]["status"] == "PLANNED"
++    assert await controller.list_questions(db) == [] and len(await tasks_of(db, mission)) == 4
++    row = await db.get_mission(mission)
++    assert row["text"] == (
++        f"{SENT}\nYou asked: Which box, and where to?\nThey answered: A-037"
++        "\nYou asked: Where to?\nThey answered: to the dock"
++    )
++    again = await MissionController().submit_mission(SENT, db, redis, "key-1")
++    assert again["id"] == mission  # the same submission sent twice is still the same one
++
++
++@pytest.mark.asyncio
++async def test_a_question_about_an_older_text_or_a_canceled_mission_is_dropped(
++    services, monkeypatch
++):
++    db, redis = services
++    mission, controller, run, _ = await sent(services, monkeypatch, asks("Which box?"))
++    assert not await db.ask_about_mission(mission, "another text", "Which?")
++    await run()
++    assert not await db.ask_about_mission(mission, SENT, "Asked twice?")
++    assert (await controller.list_questions(db))[0]["question"] == "Which box?"
++    assert (await db.begin_mission_cancellation(mission))[0] == "CANCELING"
++    await db.finish_mission_cancellation(mission, [])
++    assert await controller.list_questions(db) == []
++    with pytest.raises(HTTPException) as late:
++        await controller.answer(mission, "A-037", get_settings().AUTH_API_KEY, db, redis)
++    assert late.value.status_code == 404
+diff --git a/backend/src/controllers/MissionController.py b/backend/src/controllers/MissionController.py
+index f699fb7..a03830f 100644
+--- a/backend/src/controllers/MissionController.py
++++ b/backend/src/controllers/MissionController.py
+@@ -5,2 +5,3 @@ from typing import TYPE_CHECKING, Any
+ 
++from helpers.asked import first_text
+ from models import Database
+@@ -43,3 +44,3 @@ class MissionController(BaseController):
+             mission, created = await db.create_mission_once(text, key)
+-            if mission["text"] != text:
++            if first_text(mission["text"]) != text:
+                 raise self.error(
+diff --git a/backend/src/controllers/QuestionController.py b/backend/src/controllers/QuestionController.py
+index f3f7394..acb03d9 100644
+--- a/backend/src/controllers/QuestionController.py
++++ b/backend/src/controllers/QuestionController.py
+@@ -3,2 +3,3 @@ from __future__ import annotations
+ import logging
++from collections.abc import Awaitable
+ from typing import Any
+@@ -22,3 +23,3 @@ class QuestionController(BaseController):
+     async def list_questions(self, db: Database) -> list[dict[str, Any]]:
+-        rows = await db.list_questions()
++        rows = [*await db.list_mission_questions(), *await db.list_questions()]
+         return [
+@@ -38,2 +39,5 @@ class QuestionController(BaseController):
+             )
++        if mission_id := await db.answer_about_mission(question_id, text):
++            await self._wake(redis.publish_mission_new(mission_id))
++            return {"id": question_id, "status": "ANSWERED"}
+         failure = await db.answer_question(question_id, text)
+@@ -43,6 +47,11 @@ class QuestionController(BaseController):
+             )
+-        try:  # wake the agent worker; its sweep reads the answer anyway
+-            await redis.publish_nav2_failure(failure)
++        await self._wake(redis.publish_nav2_failure(failure))
++        return {"id": question_id, "status": "ANSWERED"}
++
++    @staticmethod
++    async def _wake(message: Awaitable[Any]) -> None:
++        """Wake the agent worker; its sweep reads the answer anyway."""
++        try:
++            await message
+         except Exception:  # noqa: BLE001
+             logger.warning("Redis publish failed; the worker reads the answer on its next sweep.")
+-        return {"id": question_id, "status": "ANSWERED"}
+diff --git a/backend/src/helpers/asked.py b/backend/src/helpers/asked.py
+new file mode 100644
+index 0000000..3fe08f9
+--- /dev/null
++++ b/backend/src/helpers/asked.py
+@@ -0,0 +1,28 @@
++"""A mission whose text was not clear, after the person answered the planner's question (stores/agents/ask_unclear.py):
++the question and the answer are two more lines of the mission's text, so every prompt that shows the text has them.
++
++Code that looks for boxes, racks or an "or" in the text reads ``own_words``: "A-037 or A-042?" in the planner's
++question is not the person's choice."""
++
++from __future__ import annotations
++
++ASKED, ANSWERED = "\nYou asked: ", "\nThey answered: "
++
++
++def one_line(text: str) -> str:
++    return " ".join(text.split())
++
++
++def times_asked(text: str) -> int:
++    return text.count(ASKED)
++
++
++def first_text(text: str) -> str:
++    """The mission as it was sent."""
++    return text.split(ASKED)[0]
++
++
++def own_words(text: str) -> str:
++    """The mission as it was sent and the person's answers, one sentence each, without the questions."""
++    first, *talk = text.split(ASKED)
++    return "\n ".join([first, *(turn.partition(ANSWERED)[2] for turn in talk)])
+diff --git a/backend/src/helpers/config.py b/backend/src/helpers/config.py
+index 24d37a4..12ab019 100644
+--- a/backend/src/helpers/config.py
++++ b/backend/src/helpers/config.py
+@@ -90,4 +90,7 @@ class Settings(BaseSettings):
+     SUPERVISOR_MAX_RETRIES: int = 2
+-    # Part E: how long a robot that holds a box waits for a person's answer before it is escalated; 0: never asks
+-    PERSON_QUESTION_S: float = Field(default=1800.0, ge=0)
++    ASK_UNCLEAR_MISSIONS: bool = (
++        True  # ask the person about a mission text that is not clear; else refuse it
++    )
++    # Part E: how long a stuck robot that holds a box waits for a person's answer; 0 (the user's choice): never asks
++    PERSON_QUESTION_S: float = Field(default=0.0, ge=0)
+ 
+diff --git a/backend/src/helpers/rack_lookup.py b/backend/src/helpers/rack_lookup.py
+index d381217..47365c5 100644
+--- a/backend/src/helpers/rack_lookup.py
++++ b/backend/src/helpers/rack_lookup.py
+@@ -12,2 +12,3 @@ from typing import Any
+ 
++from helpers.asked import own_words
+ from helpers.box_catalog import box_catalog, mentioned_box_facts
+@@ -61,6 +62,8 @@ def mission_box_facts(text: str) -> list[dict[str, Any]]:
+     """The boxes the mission names, then those on the racks it names; each box once (its first mention wins). A
+-    mission that names neither gets every box that can be moved (movable_boxes)."""
++    mission that names neither, in the person's own words, gets every box that can be moved too (movable_boxes)."""
+     seen: set[str] = set()
+     facts: list[dict[str, Any]] = []
+-    for fact in mentioned_box_facts(text) + rack_box_facts(text):
++    said = own_words(text)
++    others = [] if mentioned_box_facts(said) or rack_box_facts(said) else movable_box_facts()
++    for fact in mentioned_box_facts(text) + rack_box_facts(text) + others:
+         key = fact["id"] or fact["label"]
+@@ -69,2 +72,2 @@ def mission_box_facts(text: str) -> list[dict[str, Any]]:
+             facts.append(fact)
+-    return facts or movable_box_facts()
++    return facts
+diff --git a/backend/src/models/__init__.py b/backend/src/models/__init__.py
+index 4ddc29f..87eb5f0 100644
+--- a/backend/src/models/__init__.py
++++ b/backend/src/models/__init__.py
+@@ -6,2 +6,3 @@ from .mission_completion import MissionCompletionModel
+ from .mission_plan import MissionPlanModel
++from .mission_questions import MissionQuestionModel
+ from .MissionModel import MissionModel
+@@ -24,2 +25,3 @@ class Database(
+     MissionPlanModel,
++    MissionQuestionModel,
+     MissionCompletionModel,
+@@ -45,2 +47,3 @@ __all__ = [
+     "MissionPlanModel",
++    "MissionQuestionModel",
+     "PersonQuestionModel",
+diff --git a/backend/src/models/mission_questions.py b/backend/src/models/mission_questions.py
+new file mode 100644
+index 0000000..08783e6
+--- /dev/null
++++ b/backend/src/models/mission_questions.py
+@@ -0,0 +1,59 @@
++"""The planner's question about a mission whose text is not clear (stores/agents/ask_unclear.py), kept in the mission's
++``plan.question`` while its status is WAITING_FOR_ANSWER. The answer joins the text (helpers/asked.py) and the mission
++is SUBMITTED again, so it is planned like a new one. No robot works on it yet, so it may wait for any time."""
++
++from __future__ import annotations
++
++from typing import Any
++
++from helpers.asked import ANSWERED, ASKED, one_line
++from models.BaseDataModel import BaseDataModel
++
++WAITING = "status = 'WAITING_FOR_ANSWER'"
++
++
++class MissionQuestionModel(BaseDataModel):
++    async def ask_about_mission(self, mission_id: str, text: str, question: str) -> bool:
++        """Ask it, only while the mission still waits for a plan and has the ``text`` the question is about (one
++        submission can be read twice, from Pub/Sub and by the sweep)."""
++        return bool(
++            await self._require_pool().fetchval(
++                """
++                UPDATE missions SET status = 'WAITING_FOR_ANSWER', plan = $3, updated_at = NOW()
++                WHERE id = $1 AND status = 'SUBMITTED' AND text = $2 RETURNING TRUE
++                """,
++                mission_id,
++                text,
++                {"question": one_line(question)},
++            )
++        )
++
++    async def list_mission_questions(self) -> list[dict[str, Any]]:
++        """The questions that wait for an answer, oldest first. A question's id is its mission's."""
++        rows = await self._require_pool().fetch(
++            "SELECT id, text AS mission, plan->>'question' AS question FROM missions "
++            f"WHERE {WAITING} ORDER BY updated_at, id"
++        )
++        return [
++            {
++                "id": row["id"],
++                "mission_id": row["id"],
++                "mission": row["mission"],
++                "turns": [{"who": "llm", "text": row["question"]}],
++            }
++            for row in rows
++        ]
++
++    async def answer_about_mission(self, question_id: str, answer: str) -> str | None:
++        """Add the answer to the mission's text and plan it again; its id, or None when no such question waits."""
++        return await self._require_pool().fetchval(
++            f"""
++            UPDATE missions SET status = 'SUBMITTED', plan = NULL, updated_at = NOW(),
++                text = text || $2::text || (plan->>'question') || $3::text || $4::text
++            WHERE id = $1 AND {WAITING} RETURNING id
++            """,
++            question_id,
++            ASKED,
++            ANSWERED,
++            one_line(answer),
++        )
+diff --git a/backend/src/routes/questions.py b/backend/src/routes/questions.py
+index 853b134..6ac644d 100644
+--- a/backend/src/routes/questions.py
++++ b/backend/src/routes/questions.py
+@@ -14,3 +14,4 @@ router = APIRouter(prefix="/questions", tags=["questions"])
+ async def list_questions(settings: SettingsDep, db: DatabaseDep) -> list[dict[str, Any]]:
+-    """The questions robots wait on (Part E): may a box go to another place than its goal?"""
++    """The questions that wait: about a mission text that is not clear, and a stuck robot's (Part E: may its box go
++    to another place than its goal?)."""
+     return await QuestionController(settings).list_questions(db)
+diff --git a/backend/src/stores/agents/ask_unclear.py b/backend/src/stores/agents/ask_unclear.py
+new file mode 100644
+index 0000000..07a29eb
+--- /dev/null
++++ b/backend/src/stores/agents/ask_unclear.py
+@@ -0,0 +1,41 @@
++"""The planner asks the person when the mission's text is not clear (which box, how many, where), instead of refusing
++the mission (the user's choice, 2026-12-25). It answers with "question" and no steps; the mission waits, no robot moves,
++and the person's answer joins the text (models/mission_questions.py), which is then planned again.
++
++Only the text is asked about. What is clear but impossible is refused, and a robot stuck on its way asks nobody
++(PERSON_QUESTION_S = 0). Refused too, with what is unclear as the reason: ASK_UNCLEAR_MISSIONS off, or still not
++clear after MAX_QUESTIONS questions."""
++
++from __future__ import annotations
++
++import logging
++
++from helpers.asked import times_asked
++from helpers.config import get_settings
++from stores.agents.state import WorkflowState
++
++logger = logging.getLogger(__name__)
++MAX_QUESTIONS = 4
++
++
++def question_of(state: WorkflowState) -> str | None:
++    """The question of a readable compact answer, None when there is none or it may not be asked."""
++    if state.get("planning_error") or not get_settings().ASK_UNCLEAR_MISSIONS:
++        return None
++    if times_asked(state.get("text") or "") >= MAX_QUESTIONS:
++        return None
++    return (state.get("compact_candidate") or {}).get("question")
++
++
++def ask_when_unclear(validate, db):
++    """The validator node, with the planner's question asked before a plan without steps is refused."""
++
++    async def node(state: WorkflowState) -> dict:
++        question, mission_id = question_of(state), state.get("mission_id")
++        if not question or db is None or not mission_id:
++            return await validate(state)
++        if await db.ask_about_mission(mission_id, state.get("text") or "", question):
++            logger.info("Mission %s is not clear, the planner asks: %s", mission_id, question)
++        return {"status": "WAITING_FOR_ANSWER", "tasks": [], "retry_validation": False}
++
++    return node
+diff --git a/backend/src/stores/agents/box_choice.py b/backend/src/stores/agents/box_choice.py
+index 69c991b..bbf7151 100644
+--- a/backend/src/stores/agents/box_choice.py
++++ b/backend/src/stores/agents/box_choice.py
+@@ -10,2 +10,3 @@ import re
+ 
++from helpers.asked import own_words
+ from helpers.box_catalog import _NAMED_BOX, box_catalog, find_box
+@@ -30,3 +31,3 @@ def offered(text: str, failed: str) -> set[str]:
+     found: set[str] = set()
+-    for sentence in SENTENCE.split(text):
++    for sentence in SENTENCE.split(own_words(text)):
+         names = [(m, find_box(f"{m[1]}-{m[2]}")) for m in _NAMED_BOX.finditer(sentence)]
+diff --git a/backend/src/stores/agents/compact/expand.py b/backend/src/stores/agents/compact/expand.py
+index 89d9902..f70d079 100644
+--- a/backend/src/stores/agents/compact/expand.py
++++ b/backend/src/stores/agents/compact/expand.py
+@@ -70,2 +70,9 @@ def expand_steps(
+ 
++def why_no_steps(plan: CompactPlan) -> str | None:
++    """Why the plan has no steps, for the person: the planner may put it in "rejected" or the summary (H06, H18)."""
++    if plan.infeasible_reason or plan.steps:
++        return plan.infeasible_reason
++    return " ".join(rejection.reason for rejection in plan.rejected) or plan.summary
++
++
+ def expand_plan(plan: CompactPlan, moved: dict[str, str] | None = None) -> dict:
+@@ -74,3 +81,3 @@ def expand_plan(plan: CompactPlan, moved: dict[str, str] | None = None) -> dict:
+         "mission_summary": plan.summary,
+-        "infeasible_reason": plan.infeasible_reason,
++        "infeasible_reason": why_no_steps(plan),
+         "contingency_rules": [],
+diff --git a/backend/src/stores/agents/compact/schema.py b/backend/src/stores/agents/compact/schema.py
+index c7ccb85..0149b86 100644
+--- a/backend/src/stores/agents/compact/schema.py
++++ b/backend/src/stores/agents/compact/schema.py
+@@ -53,3 +53,11 @@ class CompactPlan(BaseModel):
+     infeasible_reason: Name | None = None
++    question: Name | None = None  # the mission is not clear: ask the person (ask_unclear.py)
+     rejected: list[Rejection] = Field(default_factory=list)
+     steps: list[CompactStep] = Field(default_factory=list)
++
++    @model_validator(mode="after")
++    def a_question_is_no_plan(self) -> CompactPlan:
++        if self.question and self.steps:
++            raise ValueError("give either a question or steps, not both")
++        self.infeasible_reason = self.infeasible_reason or self.question  # when it is not asked
++        return self
+diff --git a/backend/src/stores/agents/graph.py b/backend/src/stores/agents/graph.py
+index 194fd71..15a2d5b 100644
+--- a/backend/src/stores/agents/graph.py
++++ b/backend/src/stores/agents/graph.py
+@@ -16,6 +16,5 @@ from __future__ import annotations
+ 
+-import logging
+-
+ from langgraph.graph import StateGraph
+ 
++from stores.agents.ask_unclear import ask_when_unclear
+ from stores.agents.execution import make_execution_node
+@@ -36,4 +35,2 @@ from stores.topo.TopoGraphStore import TopoGraphStore
+ 
+-logger = logging.getLogger(__name__)
+-
+ 
+@@ -96,3 +93,3 @@ def build_graph(
+         )
+-        workflow.add_node(VALIDATOR, validator)
++        workflow.add_node(VALIDATOR, ask_when_unclear(validator, db))
+ 
+diff --git a/backend/src/stores/agents/prompts/compact_template.py b/backend/src/stores/agents/prompts/compact_template.py
+index d3a013a..87c35a4 100644
+--- a/backend/src/stores/agents/prompts/compact_template.py
++++ b/backend/src/stores/agents/prompts/compact_template.py
+@@ -8,4 +8,4 @@ home and zone B, which no evaluation mission names, and there is no exchange exa
+ COMPACT_SYSTEM = """You plan missions for a warehouse robot fleet. Answer with exactly one JSON object and nothing
+-else: {"summary": string, "infeasible_reason": string or null, "rejected": [{"item": "<box id>", "reason":
+-string}, ...], "steps": [step, ...]}
++else: {"summary": string, "infeasible_reason": string or null, "question": string or null,
++"rejected": [{"item": "<box id>", "reason": string}, ...], "steps": [step, ...]}
+ 
+@@ -38,2 +38,10 @@ Rules:
+   or no box it asks for can be carried, give infeasible_reason and no steps.
++- If the mission does not say which box, how many boxes or which place it means, or tells you two things that cannot
++  both be done, do not choose yourself: give "question", one short question to the person in the mission's
++  language, and no steps. These are clear, so never ask about them: a number of boxes from a zone or a rack ("one
++  box from zone A": choose which), and a condition about a blocked place or a free spot (read it under "Now").
++  A clear mission that is impossible, or no work for this fleet, gets infeasible_reason, not a question. An
++  answer without steps always has one of the two.
++  The person's answer comes back under the mission as "They answered": read it as part of the mission, and ask
++  again only what is still not clear.
+ 
+@@ -58,5 +66,5 @@ MOVABLE_FACTS = """The mission names no box and no rack. Below is every box in t
+ other boxes are fixed in place. Take the ones the mission describes. If it gives a number and more boxes than
+-that fit, choose among them. But plan no steps, and say why in infeasible_reason, when
+-- it asks for more boxes than there are: do not move fewer instead, say how many there are;
+-- the number of boxes or the place they go to is not specified: do not choose it yourself, say what is unclear.
++that fit, choose among them. But plan no steps when
++- it asks for more boxes than there are: do not move fewer instead, say in infeasible_reason how many there are;
++- the number of boxes or the place they go to is not specified: do not choose it yourself, ask in "question".
+ "All" or "every" is a number. Facts of these boxes"""
+diff --git a/backend/src/stores/agents/text_fallback.py b/backend/src/stores/agents/text_fallback.py
+index 0bdfd26..6089ba2 100644
+--- a/backend/src/stores/agents/text_fallback.py
++++ b/backend/src/stores/agents/text_fallback.py
+@@ -10,2 +10,3 @@ import re
+ 
++from helpers.asked import own_words
+ from stores.agents.interpretation.grounding import normalize_location_name
+@@ -30,3 +31,3 @@ def fallback_places(text: str, topo) -> set[str]:
+     said = []
+-    for sentence in SENTENCE.split(text):
++    for sentence in SENTENCE.split(own_words(text)):
+         if word := CHOICE.search(sentence):

@@ -10469,20 +10469,20 @@
     "model_type": "labeled_box",
     "frame_id": "world",
     "position": {
-      "x": 10.762,
+      "x": 10.572,
       "y": 14.058,
-      "z": 0.907
+      "z": 0.832
     },
     "rotation_yaw": 3.1416,
     "physical_dimensions": {
-      "width_x": 0.78,
-      "length_y": 0.6,
-      "height_z": 0.45
+      "width_x": 0.4,
+      "length_y": 0.5,
+      "height_z": 0.3
     },
     "dimension_source": "primitive_box",
     "elevation": {
       "shelf_bottom_z": 0.682,
-      "box_top_z": 1.132
+      "box_top_z": 0.982
     },
     "label": "C-104"
   },

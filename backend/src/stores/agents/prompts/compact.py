@@ -4,12 +4,20 @@ from __future__ import annotations
 
 import json
 
+from helpers.asked import times_asked
 from helpers.live_state import LiveState, replay
 from stores.agents.compact.carriers import with_carriers
 from stores.agents.prompts.cards import capability_cards
-from stores.agents.prompts.compact_template import COMPACT_CONTEXT, COMPACT_RETRY, COMPACT_SYSTEM
+from stores.agents.prompts.compact_template import (
+    COMPACT_CONTEXT,
+    COMPACT_RETRY,
+    COMPACT_SYSTEM,
+    MOVABLE_FACTS,
+    NAMED_FACTS,
+)
 from stores.agents.prompts.live import render_live
 from stores.agents.prompts.locations import render_location_summary
+from stores.agents.prompts.mission_chat import PLAN_FROM_CHAT
 from stores.agents.prompts.retry import unique_errors
 
 
@@ -36,6 +44,7 @@ def build_compact_messages(
     )
     user = COMPACT_CONTEXT.format(
         location_index=render_location_summary(location_summary),
+        facts_title=MOVABLE_FACTS if any("zone" in f for f in box_facts or []) else NAMED_FACTS,
         box_facts="\n".join(
             json.dumps(with_carriers(fact), sort_keys=True) for fact in box_facts or []
         )
@@ -43,6 +52,8 @@ def build_compact_messages(
         live=now,
         text=text,
     )
+    if times_asked(text):  # only in a chat: every other mission gets the prompt it always had
+        user += PLAN_FROM_CHAT
     if validation_feedback:
         user += COMPACT_RETRY.format(
             previous=json.dumps(previous_candidate, sort_keys=True),

@@ -1,0 +1,63 @@
+diff --git a/web/README.md b/web/README.md
+index d16cb67..febc76b 100644
+--- a/web/README.md
++++ b/web/README.md
+@@ -34,2 +34,3 @@ python3 web/server.py --code FOLDER      another checkout of the project
+ - **Planner:** Claude Sonnet on Amazon Bedrock when that checkout's `backend/.env` has AWS keys. Each mission costs a few cents on that account; a robot that gets stuck asks the model again. `--planner rules` is free, but it only understands "move X from A to B" and "go to A".
++- **An unclear mission:** when the text does not say which box, how many or where ("Take the box there"), Claude asks you on the map before any robot moves. Answer in your own words; it asks again if that is still not clear, four times at most.
+ - **Boxes stay where the robots leave them.** Close Gazebo and open it again to put them all back.
+diff --git a/web/public/js/app.js b/web/public/js/app.js
+index 7c62c72..2738229 100644
+--- a/web/public/js/app.js
++++ b/web/public/js/app.js
+@@ -174,3 +174,3 @@ function question(q) {
+     try { await state.live.answer(q.id, input.value); say.textContent = 'Sent'; } catch (x) { say.textContent = x.message; say.classList.add('bad'); }
+-  } }, h('p.who', {}, icon('help', 18), `${q.robot ?? 'A robot'} asks`), h('p', { dir: 'auto' }, q.question), h('div.actions', {}, input, h('button.filled', { type: 'submit' }, 'Answer')), say);
++  } }, h('p.who', {}, icon('help', 18), q.robot ? `${q.robot} asks` : 'The planner asks'), h('p', { dir: 'auto' }, q.question), h('div.actions', {}, input, h('button.filled', { type: 'submit' }, 'Answer')), say);
+   $('pane-map').append(card);
+diff --git a/web/public/js/live.js b/web/public/js/live.js
+index f1ac377..cded080 100644
+--- a/web/public/js/live.js
++++ b/web/public/js/live.js
+@@ -116,3 +116,3 @@ export class Live {
+ 
+-    // one question can take several turns: it keeps its id and gets a new text
++    // one question can take several turns: it keeps its id and gets a new text. No robot: the mission's text is not clear
+     for (const q of questions) if (this.questions[q.id] !== q.question) {
+@@ -121,5 +121,6 @@ export class Live {
+       run.answers.push({ t, kind: 'QUESTION', text: q.question, robot: q.robot });
+-      run.decisions.push({ kind: 'ASK_PERSON', reason: q.question, t, robot: q.robot });
++      if (q.robot) run.decisions.push({ kind: 'ASK_PERSON', reason: q.question, t, robot: q.robot });
+     }
+     const open = questions[0] ?? null;
++    if (!open) this.questions = {}; // the planner may ask the same words again after an unclear answer
+     if (!open && run.answers.at(-1)?.kind === 'QUESTION') run.answers.push({ t, kind: 'ANSWER', text: this.said ?? 'answered elsewhere, or time ran out' });
+diff --git a/web/public/js/timeline.js b/web/public/js/timeline.js
+index 4ee2078..c7aa37a 100644
+--- a/web/public/js/timeline.js
++++ b/web/public/js/timeline.js
+@@ -6,3 +6,3 @@ import { BELT, clamp, dropSpot, truckSlot, wrap } from './world.js';
+ const KIND = { WAIT_FOR_LOAD: 'PICK', WAIT_FOR_UNLOAD: 'PLACE', INSPECT_ZONE: 'INSPECT', REPORT_STATUS: 'REPORT' };
+-const GOING = ['SUBMITTED', 'PARSED', 'PLANNED', 'RUNNING', 'CANCELING'];
++const GOING = ['SUBMITTED', 'PARSED', 'PLANNED', 'RUNNING', 'CANCELING', 'WAITING_FOR_ANSWER'];
+ const GRIP = 0.55, LET_GO = 0.6; // when in a pick / put-down the box changes hands, as a share of its time
+@@ -299,3 +299,4 @@ export class Timeline {
+         const d = run.decisions.filter(x => x.kind === 'ASK_PERSON')[asked++];
+-        say(a.t, 'ask', 'asks a person', { robot: a.robot ?? this.openQuestion(a.t)?.robot, detail: d?.plain ?? a.text, reason: d?.plain ? a.text : null, picture: d?.picture });
++        const robot = a.robot ?? this.openQuestion(a.t)?.robot;
++        say(a.t, 'ask', robot ? 'asks a person' : 'The planner asks a person', { robot, detail: d?.plain ?? a.text, reason: d?.plain ? a.text : null, picture: d?.picture });
+       } else say(a.t, 'answer', 'A person answers', { detail: `“${a.text}”` });
+diff --git a/web/public/js/ui/flow.js b/web/public/js/ui/flow.js
+index 04bb3cd..ba009ae 100644
+--- a/web/public/js/ui/flow.js
++++ b/web/public/js/ui/flow.js
+@@ -246,3 +246,3 @@ export class Flow {
+     const ask = this.timeline.openQuestion(t);
+-    set('supervisor', ask || d ? (d && t >= d.t && d.kind === 'ESCALATE' ? 'bad' : 'on') : run.decisions.some(x => x.t <= t) ? 'done' : 'off');
++    set('supervisor', ask?.robot || d ? (d && t >= d.t && d.kind === 'ESCALATE' ? 'bad' : 'on') : run.decisions.some(x => x.t <= t) ? 'done' : 'off');
+     this.stages.planner.classList.toggle('back', !!sent);
+@@ -256,3 +256,3 @@ export class Flow {
+ 
+-    const says = ask ? `Supervisor asks: ${run.decisions.find(x => x.kind === 'ASK_PERSON' && Math.abs(x.t - ask.t) < 6)?.plain ?? ask.text}`
++    const says = ask ? `${ask.robot ? 'Supervisor' : 'Planner'} asks: ${run.decisions.find(x => x.kind === 'ASK_PERSON' && Math.abs(x.t - ask.t) < 6)?.plain ?? ask.text}`
+       : d ? (t < d.t ? `${d.robot ?? 'A robot'} is stuck. The supervisor looks at it.` : `Supervisor: ${d.plain ?? d.reason}`)

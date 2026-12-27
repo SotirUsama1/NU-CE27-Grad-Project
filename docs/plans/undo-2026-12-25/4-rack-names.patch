@@ -1,0 +1,33 @@
+diff --git a/backend/regression_tests/test_rack_lookup.py b/backend/regression_tests/test_rack_lookup.py
+index c912b72..01752b4 100644
+--- a/backend/regression_tests/test_rack_lookup.py
++++ b/backend/regression_tests/test_rack_lookup.py
+@@ -13,2 +13,12 @@ def test_rack_names_and_levels_are_read():
+ 
++def test_a_rack_name_needs_no_word_rack_in_front_of_it():
++    three = [("rack_d2_0", None), ("rack_d2_1", None), ("rack_d5_1", None)]
++    assert (
++        named_racks("From racks D2-0, D2-1 and D5-1, all boxes to the dock except D-038") == three
++    )
++    assert named_racks("rack number D2-0 و D2-1 و رف D5-1") == three
++    assert named_racks("everything on A2_1 level 2") == [("rack_a2_1", 2)]
++    assert named_racks("swap A-037 with box_d_006, then A 2 1, B12-3 and A2 1") == []
++
++
+ def test_a_rack_and_level_lists_every_box_there_with_its_facts():
+diff --git a/backend/src/helpers/rack_lookup.py b/backend/src/helpers/rack_lookup.py
+index d20e854..d381217 100644
+--- a/backend/src/helpers/rack_lookup.py
++++ b/backend/src/helpers/rack_lookup.py
+@@ -2,3 +2,4 @@
+ 
+-"rack A2_1", "rack_a2_1" or "rack a2-1" names a rack; "level 2" or "shelf 2" right after it narrows it to that
++"rack A2_1", "rack_a2_1" or "rack a2-1" names a rack, and so does "A2-1" alone ("racks D2-0, D2-1 and D5-1", "rack
++number D2-0"): no box label looks like it (A-037). "level 2" or "shelf 2" right after it narrows it to that
+ level. Each box comes with the same facts as a box named by its label (box_catalog.mentioned_box_facts).
+@@ -15,3 +16,4 @@ from helpers.movable_boxes import movable_box_facts
+ _RACK = re.compile(
+-    r"\brack[\s_]*([a-d])(\d)[\s_-]?(\d)\b(?:\W+(?:level|shelf)\s*(\d))?", re.IGNORECASE
++    r"(?:\brack[\s_]*|\b(?=[a-d]\d[_-]))([a-d])(\d)[\s_-]?(\d)\b(?:\W+(?:level|shelf)\s*(\d))?",
++    re.IGNORECASE,
+ )

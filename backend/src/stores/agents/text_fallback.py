@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 
+from helpers.asked import own_words
 from stores.agents.interpretation.grounding import normalize_location_name
 
 UNLOAD = "WAIT_FOR_UNLOAD"
@@ -28,7 +29,7 @@ def _names(node_id: str, node: dict) -> set[str]:
 def fallback_places(text: str, topo) -> set[str]:
     """The places named after a word of condition or choice, up to the end of its sentence."""
     said = []
-    for sentence in SENTENCE.split(text):
+    for sentence in SENTENCE.split(own_words(text)):
         if word := CHOICE.search(sentence):
             said.append(normalize_location_name(sentence[word.end() :]))
     return {

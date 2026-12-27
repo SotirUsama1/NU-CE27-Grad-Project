@@ -24,9 +24,7 @@ logger = logging.getLogger(__name__)
 # A failure whose reason says the place does not exist can never pass as it is (S9b 2026-12-14: "no place
 # called 'shelf_box_a_007'", retried twice): values["permanent"], so the supervisory step does not retry it.
 PERMANENT = ("no place called",)
-MOVED_M = (
-    0.05  # the unstick got the robot out: it escaped the keep-out zone or moved at least this far
-)
+MOVED_M = 0.05  # less than this is no move
 
 
 def failure_from_result(result, task: dict) -> dict | None:
@@ -63,7 +61,8 @@ def stalled(task: dict, result) -> bool:
 
 async def recover_stalled_drive(picker, robot_id: str, task: dict, result, failure: dict) -> None:
     """Adds ``values["recovery"]`` to the failure of a stalled drive: {ran, success, status, moved_m, escaped,
-    detail, seconds}. success: the robot got out (escaped, or moved MOVED_M); a costmap clear alone says so."""
+    detail, seconds}. success: it left the keep-out zone; a step away from an obstacle or a costmap
+    clear alone is none (``detail`` says so, and the camera takes its picture)."""
     settings = get_settings()
     if not settings.NAV_STALL_RECOVERY or not stalled(task, result):
         return
@@ -79,17 +78,18 @@ async def recover_stalled_drive(picker, robot_id: str, task: dict, result, failu
     except TimeoutError:  # PickStore.run turns its own socket errors into status ERROR
         out = {"status": "ERROR", "error": "no answer in time"}
     moved, escaped = out.get("moved_m") or 0.0, out.get("escaped")
-    out_of_it = out.get("status") == "RECOVERED" and (escaped is True or moved >= MOVED_M)
-    cleared_only = out.get("status") == "RECOVERED" and not out_of_it
+    detail = out.get("error") or ""
+    if out.get("status") == "RECOVERED" and escaped is not True:
+        detail = "only the costmaps were cleared; the robot did not move"
+        if moved >= MOVED_M:
+            detail = f"it moved {moved} m away from something close, which may still be in the way"
     values["recovery"] = {
         "ran": True,
-        "success": out_of_it,
+        "success": out.get("status") == "RECOVERED" and escaped is True,
         "status": out.get("status"),
         "moved_m": moved,
         "escaped": escaped,
-        "detail": "only the costmaps were cleared; the robot did not move"
-        if cleared_only
-        else out.get("error") or "",
+        "detail": detail,
         "seconds": round(time.monotonic() - started, 1),
     }
     logger.warning(

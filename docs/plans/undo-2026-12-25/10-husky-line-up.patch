@@ -1,0 +1,31 @@
+--- a/Sim/ros_ws/src/warehouse_gripper/scripts/pick.py
++++ b/Sim/ros_ws/src/warehouse_gripper/scripts/pick.py
+@@ -145,6 +145,8 @@
+ SHELF_SIDE_MAX = 0.30   # m: a shelf box further to the side of the robot is refused (once, gripped 0.45 m to the
+                         # side, a Husky was thrown 0.7 m sideways into the next robot while pulling the box out)
+ SHELF_SIDE_FIX = {'husky': 0.14, 'jackal': 0.15, 'mir': 0.12}   # m: further off-centre than this, move along the rack first
++LINE_UP_CLOSER = {'husky': 0.08}   # m: no arm pose from further to the side than this: move along the rack once more,
++                        # to within this (C-104 was refused three times from 0.13 m, H10, 2026-12-25)
+ SIDE_REACH_PICK = {}    # m per robot: up to here no move along the rack when the arm has a clean way to the box. Off: with
+                         # 0.28, husky1 was thrown onto the racks pulling out D-038 from 0.23 m beside it (H01, 2026-12-24)
+ FLAT = 15               # deg: a box tipped more than this after the swing to the carry pose is reported, not driven away
+@@ -1442,6 +1444,8 @@
+     # MiR: skip 90° aisle slides when already within SHELF_SIDE_MAX — those turns make it crab and stall.
+     lost = None                                               # m the last turn back lost along the rack
+     side_fix_lim = SHELF_SIDE_MAX if task.robot_name == 'mir' else SHELF_SIDE_FIX.get(task.robot_name, 0.15)
++    if 'line_up_closer_from_m' in result:
++        side_fix_lim = LINE_UP_CLOSER[task.robot_name]
+     for _ in range(3):
+         e = shelf.side_error()
+         if abs(e) <= side_fix_lim:
+@@ -1527,6 +1531,10 @@
+         result['line_up_after_all'] = True
+         refresh()
+         return pick_shelf(arm, task, args, result, trace)
++    if best is None and 'line_up_closer_from_m' not in result and \
++            abs(shelf.side_error()) > LINE_UP_CLOSER.get(task.robot_name, math.inf):
++        result['line_up_closer_from_m'] = round(shelf.side_error(), 3)
++        return pick_shelf(arm, task, args, result, trace)
+     if best is None:
+         raise NotReachable(f'no arm pose to grip {task.box} on its front face from here (it is '
+                            f'{shelf.side_error():+.2f} m to the side: drive to its shelf_ place again)')

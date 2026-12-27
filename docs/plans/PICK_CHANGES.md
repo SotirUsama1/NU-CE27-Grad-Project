@@ -116,6 +116,47 @@ Whole fleet with Nav2 and the final file: `tests/run_robots.sh` 19 passed, 0 fai
 | `5a2dc97` | a robot facing the rack drove forward into it before a shelf place | `room_to_turn` drives backwards then |
 | `5a2dc97` | a tilted box was let go too high and fell off the conveyor | `lowest_corner_z`, `lower_to_belt`: it is lowered first |
 
+## The dock fix for jackal1 of 2026-12-25
+
+In H24 jackal1 stopped 0.37 m to the side of the dock belt. Its arm could not reach the middle of the belt, so it put D-129
+on the floor.
+
+| | Change | Turn off only this one |
+|---|---|---|
+| 12 | jackal1 only, and only when the arm cannot reach the middle of the belt: the box goes 5 or 10 cm off the middle, on the robot's side. The result has `box_off_centre_m` | set `BELT_OFF_M = {}` |
+
+Undo: `git apply -R docs/plans/undo-2026-12-25/6-jackal-dock.patch`
+
+No robot drives or lines up differently, and husky1 and mir1 never use it. In the 83 saved dock placings it would have acted
+once (D-129).
+
+The second H24 in Gazebo (`20261225-web-h24-2`) passed with this file, but did not need the fix: jackal1 stopped 0.12 to
+0.22 m to the side. So the fix itself is checked only offline, with the real `place_on_conveyor` and a pretend robot: jackal1 at 0.37 m to the side, on
+the floor before and on the belt now, 10 cm off the middle; at 0.16 and 0.20 m the same as before; husky1 at 0.26 m and mir1
+at 0.23 m still in the middle. At 0.42 m jackal1 still cannot reach. The search takes about 25 s longer when it is needed.
+
+## The second line-up for husky1 of 2026-12-25
+
+In the third H10 run husky1 stopped 0.13 m to the side of C-104, just inside the 0.14 m where it does not line up. The arm
+reaches C-104 only from about 0.12 m or less, with its old size and with the smaller one of edit 11. The two retries started from the same place.
+
+| | Change | Turn off only this one |
+|---|---|---|
+| 13 | husky1 only, once per pick, and only after "no arm pose" from more than 0.08 m to the side: it moves along the rack again, to within 0.08 m, and plans again. The result has `line_up_closer_from_m` | set `LINE_UP_CLOSER = {}` |
+
+Undo: `git apply -R docs/plans/undo-2026-12-25/10-husky-line-up.patch`
+
+A pick that worked before never gets to this code. When it is used, it adds one or two moves along the rack.
+
+Checked offline (`throwtest/lineup_all.sh`): the real `pick_shelf` up to the grip, with a pretend robot that slips and rolls as
+in the H10 log. 52 starts with the old and the new file: C-104 from 0.13 and 0.139 m (6 starts) was refused and is gripped
+now; the other 46, with all those of mir1 and jackal1, are the same.
+
+In Gazebo, husky1 alone, without Nav2, starting 0.13 m to the side (`mirshelf/c104.sh`): the old file refused C-104 as in H10. The
+new file picked it 3 of 3 times: it lined up once, to 0.01 to 0.02 m, pulled the box out and put it back. Neither the robot
+nor the box tilted, and no other box moved. In the next
+H10 run (`20261225-web-h10-3`) it was not needed.
+
 ## Tests of the shelf fix (2026-12-24)
 
 One robot, without Nav2, picking a box and putting it back from several arrival poses:

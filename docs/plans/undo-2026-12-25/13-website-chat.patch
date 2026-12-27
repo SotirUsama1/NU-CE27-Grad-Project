@@ -1,0 +1,282 @@
+diff --git a/web/README.md b/web/README.md
+index febc76b..1925d29 100644
+--- a/web/README.md
++++ b/web/README.md
+@@ -32,7 +32,7 @@ python3 web/server.py --code FOLDER      another checkout of the project
+ 
+ - **Which code runs:** `peter-merge` next to this checkout if it is there, else this one. It is only read: `Sim` and `backend` are copied to `web/.gazebo` at every start and run from there.
+ - **Planner:** Claude Sonnet on Amazon Bedrock when that checkout's `backend/.env` has AWS keys. Each mission costs a few cents on that account; a robot that gets stuck asks the model again. `--planner rules` is free, but it only understands "move X from A to B" and "go to A".
+-- **An unclear mission:** when the text does not say which box, how many or where ("Take the box there"), Claude asks you on the map before any robot moves. Answer in your own words; it asks again if that is still not clear, four times at most.
++- **An unclear mission:** when the text does not say which box, how many or where ("Take the box there"), a chat with Claude opens on the map. Talk as you would in any chat, and ask it things too ("what boxes are in zone D?"). The robots start by themselves once it is clear which box goes where.
+ - **Boxes stay where the robots leave them.** Close Gazebo and open it again to put them all back.
+ - **Closing:** "Gazebo" at the top right, or Ctrl+C. Only containers this page started are stopped.
+ - One Gazebo at a time fits on a computer. If another one is open (a test, for example), the page says so and starts nothing.
+diff --git a/web/public/css/app.css b/web/public/css/app.css
+index 68f7a4d..c658d9b 100644
+--- a/web/public/css/app.css
++++ b/web/public/css/app.css
+@@ -130,11 +130,19 @@ main > .broken { grid-column: 1 / -1; grid-row: 1 / -1; }
+ .tag.box { background: #3d2c14; color: #ffe9c4; }
+ .tag.box.down { background: #d9efe2; color: #14532f; }
+ .tag.robot:is([data-mood="ask"], [data-mood="stuck"])::after { content: "!"; display: inline-block; width: 15px; margin-inline-start: 6px; text-align: center; background: var(--bad); color: var(--panel); border-radius: 4px; line-height: 15px; }
+-.question { position: absolute; z-index: 3; left: 10px; bottom: 10px; width: min(380px, calc(100% - 66px)); background: var(--panel); border-radius: var(--r); box-shadow: var(--float); padding: 14px; display: grid; gap: 8px; animation: arrive .2s ease-out; }
+-.question .who { font-weight: 600; display: flex; gap: 7px; align-items: center; color: var(--warn); }
+-.question .actions { flex-wrap: nowrap; }
+-.question input { flex: 1; min-width: 0; border: 1.5px solid var(--edge); border-radius: 8px; padding: 0 10px; background: var(--panel); font-size: 16px; }
+-.question .filled { flex: none; }
++/* the chat about a mission that is not clear */
++.chat { position: absolute; z-index: 3; left: 10px; bottom: 10px; width: min(430px, calc(100% - 66px)); max-height: calc(100% - 66px); background: var(--panel); border-radius: var(--r); box-shadow: var(--float); display: flex; flex-direction: column; overflow: hidden; animation: arrive .2s ease-out; }
++.chat header { display: flex; align-items: center; gap: 8px; padding: 12px 16px 8px; } .chat header button { margin-inline-start: auto; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; }
++.chat .dot { width: 9px; height: 9px; border-radius: 50%; background: #d97757; }
++.chat .log { flex: 1 1 auto; min-height: 90px; overflow-y: auto; overscroll-behavior: contain; padding: 6px 16px 12px; display: flex; flex-direction: column; gap: 14px; }
++.msg { display: grid; gap: 8px; line-height: 1.5; overflow-wrap: anywhere; } .msg.me { align-self: flex-end; max-width: 84%; background: var(--sunk); border-radius: 16px; padding: 8px 13px; white-space: pre-wrap; } .msg.claude { align-self: stretch; }
++.msg ul, .msg ol { padding-inline-start: 22px; display: grid; gap: 3px; } .msg ul { list-style: disc; } .msg ol { list-style: decimal; } .msg blockquote { margin: 0; padding-inline-start: 11px; border-inline-start: 3px solid var(--line); } .msg code { background: var(--sunk); border-radius: 5px; padding: 1px 5px; }
++.msg.typing { display: flex; gap: 5px; padding: 7px 0; } .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-2); animation: typing 1.1s infinite alternate ease-in-out; } .typing i:nth-child(2) { animation-delay: .2s; } .typing i:nth-child(3) { animation-delay: .4s; }
++@keyframes typing { to { opacity: .2; } }
++.chat .problem { color: var(--bad); }
++.chat form { flex: none; display: flex; align-items: flex-end; gap: 8px; margin: 0 12px 12px; padding: 5px 5px 5px 14px; border: 1.5px solid var(--edge); border-radius: 18px; } .chat form:focus-within { border-color: var(--ink); }
++.chat textarea { flex: 1; min-width: 0; border: 0; outline: 0; resize: none; background: none; font-size: 16px; line-height: 22px; padding: 7px 0; max-height: 120px; }
++.chat form .filled { flex: none; width: 36px; min-height: 36px; padding: 0; border-radius: 50%; } .chat form .filled:disabled { opacity: .35; cursor: default; transform: none; }
+ 
+ /* ---- flowchart */
+ .flow { position: relative; display: flex; flex-direction: column; overflow: hidden; container-type: inline-size; }
+diff --git a/web/public/js/app.js b/web/public/js/app.js
+index 2738229..d01e133 100644
+--- a/web/public/js/app.js
++++ b/web/public/js/app.js
+@@ -6,6 +6,7 @@ import { Floor, hasWebGL } from './scene/floor.js';
+ import { Flow } from './ui/flow.js';
+ import { Story } from './ui/story.js';
+ import { Transport } from './ui/transport.js';
++import { Chat } from './ui/chat.js';
+ import { Sheet, rows } from './ui/sheet.js';
+ import { cartonArt, h, icon, setText } from './ui/dom.js';
+ import { Bays, Shot } from './film/scenes.js';
+@@ -155,26 +156,24 @@ function liveRun(run, first) {
+   const tl = state.tl = new Timeline(run, world);
+   floor?.refresh(tl); flow.update(tl); story.open(tl, true); transport.open(tl);
+   if (state.told !== told()) about();
++  talked(run);
+ }
+ 
+ async function cancelLive() {
+   try { toast(await state.live.cancel()); } catch (e) { toast(e.message); }
+ }
+ 
+-let asking = null;
+-function question(q) {
+-  if (asking?.text === q?.question) return;
+-  asking?.card.remove();
+-  asking = null;
+-  if (!q) return;
+-  const input = h('input', { type: 'text', dir: 'auto', required: true, maxlength: '300', placeholder: 'Your answer', 'aria-label': 'Your answer' });
+-  const say = h('p.hint', { role: 'status' });
+-  const card = h('form.question', { onsubmit: async e => {
+-    e.preventDefault();
+-    try { await state.live.answer(q.id, input.value); say.textContent = 'Sent'; } catch (x) { say.textContent = x.message; say.classList.add('bad'); }
+-  } }, h('p.who', {}, icon('help', 18), q.robot ? `${q.robot} asks` : 'The planner asks'), h('p', { dir: 'auto' }, q.question), h('div.actions', {}, input, h('button.filled', { type: 'submit' }, 'Answer')), say);
+-  $('pane-map').append(card);
+-  asking = { text: q.question, card };
++// a mission that is not clear: Claude talks with the person until it is (ui/chat.js)
++let chat = null;
++function question(q, stopped) {
++  if (stopped) { chat?.close(); return; }
++  if (q) chat ??= new Chat($('pane-map'));
++  chat?.ask(q, (id, text) => state.live.answer(id, text));
++}
++function talked(run) {
++  const a = run.attempts[0];
++  if (!chat || run.source !== 'live' || a.end === Infinity) return;
++  chat.end(a.ok ? `Got it, the robots are on it. ${a.summary}` : run.status === 'CANCELED' ? 'The mission is cancelled. No box was moved.' : a.refused);
+ }
+ 
+ // ---- panels
+diff --git a/web/public/js/live.js b/web/public/js/live.js
+index cded080..a38b2f9 100644
+--- a/web/public/js/live.js
++++ b/web/public/js/live.js
+@@ -48,7 +48,7 @@ export class Live {
+     this.ask();
+   }
+ 
+-  stop() { this.stopped = true; clearTimeout(this.timer); this.onquestion(null); }
++  stop() { this.stopped = true; clearTimeout(this.timer); this.onquestion(null, true); }
+ 
+   async ask() {
+     try {
+@@ -87,7 +87,8 @@ export class Live {
+     run.before ??= detail?.before?.map(b => ({ type: b.type, node: b.node, robot: b.robot, box: boxOf(b.params) ?? (b.type === 'WAIT_FOR_LOAD' ? b.node : null) }));
+     const tasks = detail?.tasks?.length ? detail.tasks : mission.tasks ?? [], plan = detail?.plan, first = run.attempts[0];
+     if (first.end === Infinity && (tasks.length || OVER.includes(mission.status))) {
+-      const why = plan?.infeasible_reason ?? (plan?.rejected ?? []).map(x => x.reason).filter(Boolean).join(' ');
++      const errors = plan?.validation_errors ?? []; // one is the reason in words; more are the rule check's notes to the planner
++      const why = plan?.infeasible_reason ?? (errors.length === 1 ? errors[0] : (plan?.rejected ?? []).map(x => x.reason).filter(Boolean).join(' '));
+       Object.assign(first, { end: t, ok: tasks.length > 0, summary: plan?.mission_summary ?? plan?.summary ?? '', refused: tasks.length ? null : why || 'The mission was refused.' });
+       run.refusal = first.refused;
+       if (tasks.length) run.rejected = (plan?.rejected ?? []).map(x => ({ item: x.item ?? x.box ?? '', reason: x.reason ?? '' }));
+@@ -115,9 +116,11 @@ export class Live {
+     if (mission.status === 'ESCALATED' && was !== 'ESCALATED') run.decisions.push({ kind: 'ESCALATE', reason: 'The robots could not go on alone.', t });
+ 
+     // one question can take several turns: it keeps its id and gets a new text. No robot: the mission's text is not clear
+-    for (const q of questions) if (this.questions[q.id] !== q.question) {
++    for (const q of questions) {
++      const key = `${q.turns?.length ?? 0} ${q.question}`; // the same words may come twice in one talk
++      if (this.questions[q.id] === key) continue;
+       if (this.questions[q.id] && run.answers.at(-1)?.kind === 'QUESTION') run.answers.push({ t, kind: 'ANSWER', text: this.said ?? 'answered elsewhere' });
+-      this.questions[q.id] = q.question;
++      this.questions[q.id] = key;
+       run.answers.push({ t, kind: 'QUESTION', text: q.question, robot: q.robot });
+       if (q.robot) run.decisions.push({ kind: 'ASK_PERSON', reason: q.question, t, robot: q.robot });
+     }
+diff --git a/web/public/js/timeline.js b/web/public/js/timeline.js
+index c7aa37a..27a465f 100644
+--- a/web/public/js/timeline.js
++++ b/web/public/js/timeline.js
+@@ -298,8 +298,8 @@ export class Timeline {
+       if (a.kind === 'QUESTION') {
+         const d = run.decisions.filter(x => x.kind === 'ASK_PERSON')[asked++];
+         const robot = a.robot ?? this.openQuestion(a.t)?.robot;
+-        say(a.t, 'ask', robot ? 'asks a person' : 'The planner asks a person', { robot, detail: d?.plain ?? a.text, reason: d?.plain ? a.text : null, picture: d?.picture });
+-      } else say(a.t, 'answer', 'A person answers', { detail: `“${a.text}”` });
++        say(a.t, 'ask', robot ? 'asks a person' : 'Claude asks', { robot, detail: d?.plain ?? a.text.replaceAll('**', ''), reason: d?.plain ? a.text : null, picture: d?.picture });
++      } else say(a.t, 'answer', 'You answer', { detail: `“${a.text}”` });
+     }
+     const last = { COMPLETED: ['end', 'Mission complete'], COMPLETED_PARTIAL: ['end', 'Mission complete, with boxes left out'], ESCALATED: ['fail', 'Stopped. It needs a person'], TIMED_OUT: ['fail', 'Ran out of time'], CANCELED: ['fail', 'Canceled'], CUT: ['fail', 'Gazebo was closed'] }[run.status];
+     if (last && run.status !== 'REJECTED') say(this.finish + 0.1, last[0], last[1], { last: true });
+diff --git a/web/public/js/ui/chat.js b/web/public/js/ui/chat.js
+new file mode 100644
+index 0000000..3281c93
+--- /dev/null
++++ b/web/public/js/ui/chat.js
+@@ -0,0 +1,106 @@
++// The chat with Claude about a mission that is not clear yet: a normal chat, on the map. The talk itself is the
++// backend's (each question brings all turns so far); here is only what is shown while it is on the way.
++import { h, icon } from './dom.js';
++
++// **bold**, *italic*, `code`, lists and paragraphs of a chat reply, as elements: the words never become markup
++export function written(text) {
++  const words = line => line.split(/(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`)/).filter(Boolean).map(w =>
++    w.startsWith('**') && w.length > 4 ? h('strong', {}, words(w.slice(2, -2))) : /^\*[^*]+\*$/.test(w) ? h('em', {}, w.slice(1, -1)) : /^`[^`]+`$/.test(w) ? h('code', {}, w.slice(1, -1)) : w);
++  const out = [];
++  let list = null, para = null, quote = null;
++  for (const raw of text.split('\n')) {
++    const cited = /^\s*>/.test(raw), line = raw.replace(/^\s*>\s?/, '').trim(), item = /^(?:[-*•]|(\d+)[.)])\s+(.*)$/.exec(line);
++    if (item) {
++      const tag = item[1] ? 'ol' : 'ul';
++      if (list?.localName !== tag) out.push(list = h(tag, { dir: 'auto', start: item[1] ?? null }));
++      list.append(h('li', { dir: 'auto' }, words(item[2])));
++      para = null;
++    } else if (!line) para = null; // a list goes on after an empty line
++    else {
++      list = null;
++      if (para && quote === cited) para.append(h('br'), ...words(line)); else out.push(para = h(cited ? 'blockquote' : 'p', { dir: 'auto' }, words(line)));
++      quote = cited;
++    }
++  }
++  return out;
++}
++
++export class Chat {
++  constructor(where) { this.where = where; this.card = null; }
++
++  // q: the open question, null when none waits. send(id, text) gives the person's words to the backend
++  ask(q, send) {
++    if (!q) { if (this.card && !this.over) this.think(); return; }
++    const turns = q.turns?.length ? q.turns : [{ who: 'llm', text: q.question }], key = `${q.id} ${turns.length} ${q.question}`;
++    if (this.key === key) return;
++    if (this.id !== q.id || !this.card) this.build(q);
++    Object.assign(this, { key, id: q.id, send, over: false, waits: false });
++    this.log.replaceChildren(...turns.map(t => this.bubble(t.who, t.text)));
++    this.ready();
++    this.down();
++  }
++
++  build(q) {
++    this.close();
++    this.log = h('div.log', { role: 'log', 'aria-live': 'polite', tabindex: '0' });
++    this.input = h('textarea', { dir: 'auto', rows: '1', maxlength: '900', placeholder: 'Reply to Claude', 'aria-label': 'Your message',
++      oninput: () => this.ready(),
++      onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); this.say(); } } });
++    this.button = h('button.filled', { type: 'submit', 'aria-label': 'Send' }, icon('up', 20));
++    this.form = h('form', { onsubmit: e => { e.preventDefault(); this.say(); } }, this.input, this.button);
++    this.card = h('section.chat', { 'aria-label': 'Chat with Claude' },
++      h('header', {}, h('span.dot'), h('strong', {}, q.robot ? `${q.robot} asks` : 'Claude'), h('button', { type: 'button', 'aria-label': 'Close the chat', hidden: true, onclick: () => this.close() }, icon('close', 18))), this.log, this.form);
++    this.where.append(this.card);
++    this.input.focus({ preventScroll: true });
++  }
++
++  bubble(who, text) { return h(`div.msg.${who === 'person' ? 'me' : 'claude'}`, {}, who === 'person' ? h('p', { dir: 'auto' }, text) : written(text)); }
++
++  // the button works only when there is something to send and Claude is not writing
++  ready() {
++    this.button.disabled = this.waits || !this.input.value.trim();
++    this.input.style.height = 'auto';
++    this.input.style.height = `${Math.min(this.input.scrollHeight + 2, 120)}px`;
++  }
++
++  async say() {
++    const text = this.input.value.trim();
++    if (!text || this.waits) return;
++    const mine = this.bubble('person', text);
++    this.log.querySelector('.problem')?.remove();
++    this.log.append(mine);
++    this.input.value = '';
++    this.think();
++    try { await this.send(this.id, text); } catch (e) {
++      mine.remove();
++      this.input.value = text;
++      this.stopThinking();
++      this.log.append(h('p.problem', { role: 'alert' }, `Not sent: ${e.message}`));
++      this.down();
++    }
++    this.input.focus({ preventScroll: true });
++  }
++
++  think() {
++    if (!this.waits) this.log.append(h('div.msg.claude.typing', { role: 'status', 'aria-label': 'Claude is writing' }, h('i'), h('i'), h('i')));
++    this.waits = true;
++    this.ready();
++    this.down();
++  }
++
++  stopThinking() { this.log.querySelector('.typing')?.remove(); this.waits = false; this.ready(); }
++
++  // the mission is planned, refused or cancelled: a last word, and the chat can be closed
++  end(text) {
++    if (!this.card || this.over) return;
++    this.over = true;
++    this.stopThinking();
++    this.log.append(this.bubble('llm', text));
++    this.form.hidden = true;
++    this.card.querySelector('header button').hidden = false;
++    this.down();
++  }
++
++  down() { this.log.scrollTop = this.log.scrollHeight; }
++  close() { this.card?.remove(); this.card = this.key = this.id = null; this.over = false; this.waits = false; }
++}
+diff --git a/web/public/js/ui/dom.js b/web/public/js/ui/dom.js
+index 33c9f4f..f93f9da 100644
+--- a/web/public/js/ui/dom.js
++++ b/web/public/js/ui/dom.js
+@@ -48,6 +48,7 @@ const PATHS = {
+   rules: '<path d="M10 2.8 16 5v4.6c0 3.8-2.4 6.3-6 7.6-3.6-1.3-6-3.8-6-7.6V5zM7.2 9.8l2 2 3.6-3.9"/>',
+   swap: '<path d="M4 7h11M12 3.8 15.3 7 12 10.2M16 13H5M8 9.8 4.7 13 8 16.2"/>',
+   hand: '<path d="M3.5 6.5h6M3.5 10h4M3.5 13.5h6M12 6.5l4.5 3.5L12 13.5"/>',
++  up: '<path d="M10 16V4.6M5 9.4l5-5 5 5" stroke-width="2.2"/>',
+   help: '<circle cx="10" cy="10" r="7"/><path d="M7.8 8a2.2 2.2 0 1 1 3.2 2c-.7.4-1 .8-1 1.5M10 13.7v.3"/>',
+   runs: '<path d="M3.4 4.5h13.2v11H3.4zM3.4 8h13.2M8.4 10.2v3.2l2.9-1.6z"/>', live: '<circle cx="10" cy="10" r="1.8" fill="currentColor"/><path d="M6 14a5.6 5.6 0 0 1 0-8M14 6a5.6 5.6 0 0 1 0 8M3.6 16.4a9 9 0 0 1 0-12.8M16.4 3.6a9 9 0 0 1 0 12.8"/>',
+   camera: '<path d="M3 6.2h3.2l1.3-2h5l1.3 2H17v9.4H3z"/><circle cx="10" cy="10.7" r="2.7"/>', stop: '<rect x="5" y="5" width="10" height="10" rx="1.5" fill="currentColor"/>',
+diff --git a/web/public/js/ui/flow.js b/web/public/js/ui/flow.js
+index ba009ae..e0f4200 100644
+--- a/web/public/js/ui/flow.js
++++ b/web/public/js/ui/flow.js
+@@ -254,7 +254,7 @@ export class Flow {
+     }
+     setData(this.belt, 'state', done && !a.ok ? 'bad' : frame.over ? 'done' : 'on');
+ 
+-    const says = ask ? `${ask.robot ? 'Supervisor' : 'Planner'} asks: ${run.decisions.find(x => x.kind === 'ASK_PERSON' && Math.abs(x.t - ask.t) < 6)?.plain ?? ask.text}`
++    const says = ask && !ask.robot ? 'The mission is not clear yet. Claude talks with you about it.' : ask ? `Supervisor asks: ${run.decisions.find(x => x.kind === 'ASK_PERSON' && Math.abs(x.t - ask.t) < 6)?.plain ?? ask.text}`
+       : d ? (t < d.t ? `${d.robot ?? 'A robot'} is stuck. The supervisor looks at it.` : `Supervisor: ${d.plain ?? d.reason}`)
+         : sent ? `Plan ${n} sent back: ${run.attempts[n - 1].errors[0] ?? ''}`
+           : thinking ? `The planner writes ${run.attempts.length > 1 ? `plan ${now + 1}` : 'the plan'}`

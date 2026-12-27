@@ -12,7 +12,8 @@ router = APIRouter(prefix="/questions", tags=["questions"])
 
 @router.get("")
 async def list_questions(settings: SettingsDep, db: DatabaseDep) -> list[dict[str, Any]]:
-    """The questions robots wait on (Part E): may a box go to another place than its goal?"""
+    """The questions that wait: about a mission text that is not clear, and a stuck robot's (Part E: may its box go
+    to another place than its goal?)."""
     return await QuestionController(settings).list_questions(db)
 
 

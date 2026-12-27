@@ -11,6 +11,7 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
+from helpers.box_place import STANDS_AT, grounding, on_spot
 from helpers.config import get_settings
 
 BACKEND = Path(__file__).resolve().parents[2]
@@ -71,6 +72,8 @@ def load_boxes(step: dict[str, Any]) -> list[Box]:
     if isinstance(target, str) and target in boxes:
         found.append((target, deepcopy(boxes[target])))
     named = find_box((step.get("params") or {}).get("item"))
+    if found and named and (step.get("params") or {}).get(STANDS_AT) == target:
+        return [(named[0], on_spot(named[1], found[0][1]))]  # one box, on another box's spot
     if named is not None and named[0] not in {box_id for box_id, _ in found}:
         found.append(named)
     return found
@@ -143,20 +146,6 @@ def box_requirements(boxes: list[Box]) -> dict[str, Any]:
         derived["shelf_box_depth_m"] = max(float(shelf["depth_m"]) for shelf in shelves)
         derived["shelf_box_width_m"] = max(float(shelf["width_m"]) for shelf in shelves)
     return derived
-
-
-def grounding(box: Box) -> dict[str, Any]:
-    """Where a box stands, recorded on its load step for rack coordination (C3/C4c); not a navigation target."""
-    box_id, entry = box
-    shelf = entry.get("shelf") or {}
-    approach = entry.get("approach") or {}
-    return {
-        "id": box_id,
-        "rack": shelf.get("rack"),
-        "side": shelf.get("side"),
-        "level": shelf.get("level"),
-        "approach_id": approach.get("approach_id"),
-    }
 
 
 def describe(boxes: list[Box]) -> str:

@@ -14,10 +14,9 @@ Nodes are plain closures built in the other agent modules.
 
 from __future__ import annotations
 
-import logging
-
 from langgraph.graph import StateGraph
 
+from stores.agents.ask_unclear import ask_when_unclear
 from stores.agents.execution import make_execution_node
 from stores.agents.interpretation import make_interpretation_node
 from stores.agents.routes import wire_edges
@@ -33,8 +32,6 @@ from stores.agents.state import (
 from stores.agents.supervisory import make_supervisory_node
 from stores.agents.validator import make_validator_node
 from stores.topo.TopoGraphStore import TopoGraphStore
-
-logger = logging.getLogger(__name__)
 
 
 def build_graph(
@@ -94,7 +91,7 @@ def build_graph(
         validator = make_validator_node(
             topo, db=db, redis_client=redis_client, max_retries=validator_max_retries
         )
-        workflow.add_node(VALIDATOR, validator)
+        workflow.add_node(VALIDATOR, ask_when_unclear(validator, db, llm, topo))
 
     wire_edges(workflow, validated=llm is not None)
     return workflow.compile()

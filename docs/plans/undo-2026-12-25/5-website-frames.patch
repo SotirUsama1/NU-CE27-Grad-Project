@@ -1,0 +1,77 @@
+diff -ruN a/web/public/js/app.js b/web/public/js/app.js
+--- a/web/public/js/app.js	2026-12-25 19:16:04.382118664 +0200
++++ b/web/public/js/app.js	2026-12-25 19:16:04.383598727 +0200
+@@ -15,6 +15,7 @@
+ import { Live, connect, gazebo } from './live.js';
+ import { GazeboPanel } from './ui/gazebo.js';
+ import { EXAMPLES } from './examples.js';
++import { due, rate } from './rate.js';
+ 
+ const $ = id => document.getElementById(id);
+ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+@@ -89,7 +90,7 @@
+   if (!stage && floor && floor.host.clientWidth) floor.draw(state.t, { now: now / 1000, playing: playing });
+   state.shown = state.t;
+ }
+-const loop = now => { tick(now); requestAnimationFrame(loop); };
++const ready = due(), loop = now => { if (ready(now)) tick(now); requestAnimationFrame(loop); };
+ 
+ // ---- what the person asks for
+ 
+@@ -138,6 +139,7 @@
+ function heard(info) {
+   const was = backend;
+   backend = info;
++  rate.gazebo(info.on || ['starting', 'ready', 'stopping'].includes(info.gazebo?.state));
+   if (info.gazebo && info.gazebo.state !== was.gazebo?.state && ['failed', 'stopping', 'off'].includes(info.gazebo.state)) { failed = waiting; waiting = null; }
+   panel.tell(info.gazebo, waiting);
+   if (was.on !== info.on || can(was) !== can(info)) buttons();
+diff -ruN a/web/public/js/film/film.js b/web/public/js/film/film.js
+--- a/web/public/js/film/film.js	2026-12-25 19:16:04.382846853 +0200
++++ b/web/public/js/film/film.js	2026-12-25 19:16:04.384405529 +0200
+@@ -1,6 +1,7 @@
+ // The opening scene. husky1 puts boxes on the belt, mir1 takes them off, and jackal1 has a tower of parcels and too much speed.
+ import * as THREE from 'three';
+ import { clamp } from '../world.js';
++import { due, rate } from '../rate.js';
+ import { Actor, ease, soft } from './cast.js';
+ import { Lens } from './lens.js';
+ import { BELT, Warehouse } from './set.js';
+@@ -34,7 +35,8 @@
+     host.addEventListener('click', e => { const a = this.hit(e); if (a) this.greet(a); });
+     if (calm) for (let i = 0; i < 90; i++) this.play(1 / 30, true);
+     this.last = performance.now();
+-    this.frame = now => { if (this.gone) return; const dt = Math.max(0, now - this.last) / 1000; this.last = now; this.pace(dt); this.draw(Math.min(0.05, dt)); if (!calm || this.stirred > 0) this.wait = requestAnimationFrame(this.frame); };
++    const ready = due();
++    this.frame = now => { if (this.gone) return; if (!ready(now)) { this.wait = requestAnimationFrame(this.frame); return; } const dt = Math.max(0, now - this.last) / 1000; this.last = now; this.pace(dt); this.draw(Math.min(0.05, dt)); if (!calm || this.stirred > 0) this.wait = requestAnimationFrame(this.frame); };
+     this.wait = requestAnimationFrame(this.frame);
+   }
+ 
+@@ -94,9 +96,10 @@
+ 
+   // a slow computer gets fewer dots, never a jerky picture
+   pace(dt) {
++    if (this.fps !== rate.fps) { this.fps = rate.fps; this.slow = 1 / rate.fps; this.count = 0; }
+     if (++this.count < 40 || this.calm) return;
+     this.slow = this.slow * 0.96 + dt * 0.04;
+-    if (this.slow > 0.0215 && this.scale > 0.71) { this.scale *= 0.84; this.slow = 0.016; this.count = 0; this.size(); }
++    if (this.slow > 1.29 / rate.fps && this.scale > 0.71) { this.scale *= 0.84; this.slow = 1 / rate.fps; this.count = 0; this.size(); }
+   }
+ 
+   hit(e) {
+diff -ruN a/web/public/js/rate.js b/web/public/js/rate.js
+--- a/web/public/js/rate.js	1970-01-01 02:00:00.000000000 +0200
++++ b/web/public/js/rate.js	2026-12-25 19:16:04.383624765 +0200
+@@ -0,0 +1,12 @@
++// How often the page draws. Gazebo needs the processor more than the page does: while it is open, half as often.
++export const rate = { fps: 60, gazebo(open) { this.fps = open ? 30 : 60; } };
++
++// The screen may ask 165 times a second. Says yes only when a picture is due.
++export function due() {
++  let next = 0;
++  return now => {
++    if (now < next) return false;
++    next = Math.max(next + 1000 / rate.fps, now);
++    return true;
++  };
++}

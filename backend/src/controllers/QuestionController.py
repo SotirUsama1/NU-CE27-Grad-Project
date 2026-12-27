@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Awaitable
 from typing import Any
 
 from helpers.config import Settings
@@ -20,7 +21,7 @@ class QuestionController(BaseController):
         self.app_settings = app_settings
 
     async def list_questions(self, db: Database) -> list[dict[str, Any]]:
-        rows = await db.list_questions()
+        rows = [*await db.list_mission_questions(), *await db.list_questions()]
         return [
             {"question": row["turns"][-1]["text"], **{key: row.get(key) for key in SHOWN}}
             for row in rows
@@ -36,13 +37,21 @@ class QuestionController(BaseController):
             raise self.error(
                 ResponseSignal.UNPROCESSABLE, detail=f"Answer with 1 to {MAX_ANSWER} characters."
             )
+        if mission_id := await db.answer_about_mission(question_id, text):
+            await self._wake(redis.publish_mission_new(mission_id))
+            return {"id": question_id, "status": "ANSWERED"}
         failure = await db.answer_question(question_id, text)
         if failure is None:
             raise self.error(
                 ResponseSignal.NOT_FOUND, detail=f"No question '{question_id}' waits for an answer."
             )
-        try:  # wake the agent worker; its sweep reads the answer anyway
-            await redis.publish_nav2_failure(failure)
+        await self._wake(redis.publish_nav2_failure(failure))
+        return {"id": question_id, "status": "ANSWERED"}
+
+    @staticmethod
+    async def _wake(message: Awaitable[Any]) -> None:
+        """Wake the agent worker; its sweep reads the answer anyway."""
+        try:
+            await message
         except Exception:  # noqa: BLE001
             logger.warning("Redis publish failed; the worker reads the answer on its next sweep.")
-        return {"id": question_id, "status": "ANSWERED"}

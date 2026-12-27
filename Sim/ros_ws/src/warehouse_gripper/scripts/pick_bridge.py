@@ -16,7 +16,8 @@ Before a pick or a shelf put the robot drives the last metres to the shelf_ plac
 Result:   {"id", "robot", "box", "mode", "status", "error"}: first STARTED (the request arrived; the backend
           sends it again until then), then the status as pick.py prints it (CARRYING, PLACED, PLACED_BADLY,
           TOO_HEAVY, NOT_REACHABLE, DROPPED, NOT_HELD, ERROR; unstick: RECOVERED, NOT_RECOVERED), NOT_REACHABLE when the drive to the shelf_ place
-          fails, or BUSY / ERROR from here. One request at a time per robot: another one meanwhile gets BUSY.
+          fails, or BUSY / ERROR from here; an unstick's also has "escaped" and "moved_m", as unstick.py prints them.
+          One request at a time per robot: another one meanwhile gets BUSY.
 Parking brake (Peter's warehouse_gripper parking_brake plugin, service /<robot>/park): the robot is parked after each
 request, whatever pick.py left the brake at. The backend releases it before its drives and parks idle robots
 (backend tasks/parking/brake.py), as Peter's navigator.py does around a trip. Parked, a robot is held while no drive
@@ -24,6 +25,8 @@ command comes (the MiR circles by itself otherwise: 1 m loops at ~5 cm/s on dd6b
 freezes when Nav2 pauses its commands. Parking also replaces a hard brake pick.py left on.
 """
 import json
+import os
+import re
 import subprocess
 import threading
 
@@ -33,7 +36,7 @@ from std_msgs.msg import String
 from std_srvs.srv import SetBool
 
 TIMEOUT_S = 1500.0   # wall seconds; pick.py waits up to 900 s (simulated) for a busy rack
-LEAVE_S = 120.0      # wall seconds for unstick.py after a put on the belt
+LEAVE_S = 120.0      # wall seconds for unstick.py after a put on the belt or a pick
 CONVEYOR_PLACE = 'conveyor_south'   # go_to.py place: the south end of the belt, the robot's rear to it
 
 
@@ -58,9 +61,29 @@ def approach(request):
     return ['ros2', 'run', 'warehouse_navigation', 'go_to.py', '--robot', request['robot'], f'shelf_{target}']
 
 
-def leave(request):
-    """unstick.py after a put on the belt (nothing to do for it when the robot stands in free space), else None"""
-    return command({**request, 'mode': 'unstick'}) if request.get('mode') == 'conveyor' else None
+def too_near(result):
+    """True when pick.py's last move ended inside the planner's keep-out zone: Nav2 finds no way from there. 5 of
+    husky1's 131 picks up to 2026-12-26, none of the others'; H12 lost 45 s. Never an error: the box is picked."""
+    at = re.findall(r'\(at (-?[\d.]+) (-?[\d.]+) ', ' '.join(result.get('moves') or []))
+    if not at:
+        return False
+    try:    # as in pick.py, not a package dependency
+        from ament_index_python.packages import get_package_share_directory
+        from warehouse_nav.grid import GridMap
+        from warehouse_nav.navigator import PASS_CLEARANCE
+        maps = os.path.join(get_package_share_directory('warehouse_navigation'), 'maps')
+        grid = GridMap.from_yaml(os.path.join(maps, 'warehouse.yaml'))
+        return not grid.clear_of_obstacles(PASS_CLEARANCE)[grid.cell(*map(float, at[-1]))]
+    except (ImportError, LookupError, OSError):
+        return False
+
+
+def leave(request, result):
+    """unstick.py after a put on the belt (nothing to do for it when the robot stands in free space) and after a pick
+    that ended too near a rack, else None"""
+    mode = request.get('mode', 'pick')
+    picked = mode == 'pick' and result.get('status') == 'CARRYING' and too_near(result)
+    return command({**request, 'mode': 'unstick'}) if mode == 'conveyor' or picked else None
 
 
 def command(request):
@@ -111,8 +134,10 @@ class PickBridge(Node):
         return True
 
 
-    def reply(self, request, status, error=''):
+    def reply(self, request, status, error='', result=None):
         out = {k: request.get(k) for k in ('id', 'robot', 'box', 'mode')}
+        if request.get('mode') == 'unstick':    # whether it got the robot out (backend tasks/drive_failure.py)
+            out.update({k: result[k] for k in ('escaped', 'moved_m') if k in (result or {})})
         self.pub.publish(String(data=json.dumps({**out, 'status': status, 'error': error})))
 
     def record(self, request, drive, result, stderr=''):
@@ -151,15 +176,17 @@ class PickBridge(Node):
                     return self.reply(request, 'NOT_REACHABLE', f'could not drive to {drive[-1]}: {error}')
             done = subprocess.run(command(request), capture_output=True, text=True, timeout=TIMEOUT_S)
             result = last_json(done.stdout)
-            if leave(request) and result.get('status'):      # before the reply: then the backend drives it
+            out_of_it = leave(request, result) if result.get('status') else None
+            if out_of_it:                                    # before the reply: then the backend drives it
+                left = 'left_belt' if request.get('mode') == 'conveyor' else 'left_rack'
                 try:
-                    out = subprocess.run(leave(request), capture_output=True, text=True, timeout=LEAVE_S)
-                    result['left_belt'] = last_json(out.stdout)
-                except subprocess.TimeoutExpired:            # the box is down all the same
-                    result['left_belt'] = {'status': 'NOT_RECOVERED', 'error': f'longer than {LEAVE_S:.0f} s'}
+                    out = subprocess.run(out_of_it, capture_output=True, text=True, timeout=LEAVE_S)
+                    result[left] = last_json(out.stdout)
+                except subprocess.TimeoutExpired:            # the box is down (or picked) all the same
+                    result[left] = {'status': 'NOT_RECOVERED', 'error': f'longer than {LEAVE_S:.0f} s'}
             self.record(request, went_json, result, done.stderr)
             error = result.get('error') or ('' if result else (done.stderr or '').strip()[-300:])
-            self.reply(request, result.get('status', 'ERROR'), error)
+            self.reply(request, result.get('status', 'ERROR'), error, result)
         except subprocess.TimeoutExpired:
             self.reply(request, 'ERROR', f'pick.py took longer than {TIMEOUT_S:.0f} s')
         finally:

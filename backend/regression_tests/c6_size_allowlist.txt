@@ -17,7 +17,7 @@
 1113 regression_tests/test_live_mission_acceptance.py
 439 regression_tests/test_planning_easy.py
 508 regression_tests/test_planning_experiment.py
-250 src/helpers/box_catalog.py
+239 src/helpers/box_catalog.py
 473 src/models/TaskModel.py
 287 src/stores/agents/dag_recovery.py
 404 src/stores/agents/validator.py

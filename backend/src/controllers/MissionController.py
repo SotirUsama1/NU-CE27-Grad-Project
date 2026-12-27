@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any
 
+from helpers.asked import first_text
 from models import Database
 from models.enums import ResponseSignal
 from stores.redis import RedisStore
@@ -41,7 +42,7 @@ class MissionController(BaseController):
             if not key:
                 raise self.error(ResponseSignal.UNPROCESSABLE, detail="Idempotency-Key is empty.")
             mission, created = await db.create_mission_once(text, key)
-            if mission["text"] != text:
+            if first_text(mission["text"]) != text:
                 raise self.error(
                     ResponseSignal.CONFLICT,
                     detail="Idempotency-Key is bound to different mission text.",

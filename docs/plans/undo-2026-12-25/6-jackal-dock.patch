@@ -1,0 +1,30 @@
+diff --git a/Sim/ros_ws/src/warehouse_gripper/scripts/pick.py b/Sim/ros_ws/src/warehouse_gripper/scripts/pick.py
+index 3d7bc58..09ff006 100755
+--- a/Sim/ros_ws/src/warehouse_gripper/scripts/pick.py
++++ b/Sim/ros_ws/src/warehouse_gripper/scripts/pick.py
+@@ -2282,6 +2282,10 @@ def pick(arm, task, args, result, trace):
+ 
+ BELT_DROP_MAX_M = 0.05  # a box whose lowest corner is this far above the belt or more is lowered before release
+ BELT_DROP_LEAVE_M = 0.03  # it is lowered to this gap: never pressed onto the belt (pressing explodes Gazebo)
++# m off the belt's centre, towards the robot, tried only when the arm cannot reach the centre. The Jackal only: its short
++# arm put D-129 on the floor when it stopped 0.37 m to the side (H24, 2026-12-25). No more than 0.10, as for
++# the belt's sides in plan_belt.
++BELT_OFF_M = {'jackal': (0.05, 0.10)}
+ 
+ 
+ def lowest_corner_z(task):
+@@ -2436,6 +2440,14 @@ def place_on_conveyor(arm, task, args, result, trace, q_now):
+         return None
+ 
+     best = planning(plan_belt, kin, task, q_now)
++    if best is None and side_name == 'conveyor_south':
++        for off in BELT_OFF_M.get(task.robot_name, ()):
++            off = math.copysign(off, float(task.world_base[0, 3]) - x0)
++            drop_b = (inv_wb @ (drop_w + np.array([off, 0.0, 0.0, 0.0])))[:3]
++            best = planning(plan_belt, kin, task, q_now)
++            if best is not None:
++                result['box_off_centre_m'] = round(off, 2)
++                break
+     if best is None:
+         # Fallback to normal floor place so mission still completes if belt is unreachable
+         result['conveyor_fallback'] = 'could not plan arm reach onto conveyor; placed on floor'

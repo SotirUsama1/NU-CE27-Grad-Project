@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 
+from helpers.asked import own_words
 from helpers.box_catalog import _NAMED_BOX, box_catalog, find_box
 from stores.agents.compact.schema import CompactPlan
 from stores.agents.text_fallback import CHOICE, SENTENCE
@@ -28,7 +29,7 @@ def failed_box(tasks: list[dict], failure: dict) -> str | None:
 def offered(text: str, failed: str) -> set[str]:
     """The boxes the text offers in place of this one."""
     found: set[str] = set()
-    for sentence in SENTENCE.split(text):
+    for sentence in SENTENCE.split(own_words(text)):
         names = [(m, find_box(f"{m[1]}-{m[2]}")) for m in _NAMED_BOX.finditer(sentence)]
         boxes = [(m, box[0]) for m, box in names if box]
         if failed not in {box for _, box in boxes}:

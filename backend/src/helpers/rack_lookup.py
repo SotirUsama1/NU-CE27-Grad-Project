@@ -1,6 +1,7 @@
 """Boxes on a rack the mission names (C6 US3 AC2): the code lists them, the planner chooses among them.
 
-"rack A2_1", "rack_a2_1" or "rack a2-1" names a rack; "level 2" or "shelf 2" right after it narrows it to that
+"rack A2_1", "rack_a2_1" or "rack a2-1" names a rack, and so does "A2-1" alone ("racks D2-0, D2-1 and D5-1", "rack
+number D2-0"): no box label looks like it (A-037). "level 2" or "shelf 2" right after it narrows it to that
 level. Each box comes with the same facts as a box named by its label (box_catalog.mentioned_box_facts).
 """
 
@@ -9,10 +10,13 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from helpers.asked import own_words
 from helpers.box_catalog import box_catalog, mentioned_box_facts
+from helpers.movable_boxes import movable_box_facts
 
 _RACK = re.compile(
-    r"\brack[\s_]*([a-d])(\d)[\s_-]?(\d)\b(?:\W+(?:level|shelf)\s*(\d))?", re.IGNORECASE
+    r"(?:\brack[\s_]*|\b(?=[a-d]\d[_-]))([a-d])(\d)[\s_-]?(\d)\b(?:\W+(?:level|shelf)\s*(\d))?",
+    re.IGNORECASE,
 )
 
 
@@ -55,12 +59,17 @@ def rack_box_facts(text: str) -> list[dict[str, Any]]:
 
 
 def mission_box_facts(text: str) -> list[dict[str, Any]]:
-    """The boxes the mission names, then those on the racks it names; each box once (its first mention wins)."""
+    """The boxes the mission names, then those on the racks it names; each box once (its first mention wins). A
+    mission that names neither, in the person's own words, gets every box that can be moved too (movable_boxes)."""
     seen: set[str] = set()
     facts: list[dict[str, Any]] = []
-    for fact in mentioned_box_facts(text) + rack_box_facts(text):
+    said = own_words(text)
+    others = [] if mentioned_box_facts(said) or rack_box_facts(said) else movable_box_facts()
+    # a box Claude named in the chat keeps its zone and rack: "all of zone D" means that one too
+    whole = {fact["id"]: fact for fact in others}
+    for fact in mentioned_box_facts(text) + rack_box_facts(text) + others:
         key = fact["id"] or fact["label"]
         if key not in seen:
             seen.add(key)
-            facts.append(fact)
+            facts.append(whole.get(key, fact))
     return facts

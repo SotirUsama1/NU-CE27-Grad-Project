@@ -1,0 +1,112 @@
+diff --git a/backend/data/fleet_specs.json b/backend/data/fleet_specs.json
+index d0c31fe..99b96a5 100644
+--- a/backend/data/fleet_specs.json
++++ b/backend/data/fleet_specs.json
+@@ -1,5 +1,5 @@
+ {
+-  "_about": "The simulated fleet as Gazebo runs it, described by parts (C6 D12); helpers/fleet_parts.py derives each robot's capabilities and flat specs from them. platform.cargo_kg is the vendor payload of the base (Clearpath Husky 75 kg, Jackal 20 kg, MiR-250 250 kg): a base that holds cargo gives CARRY. arm (Sim warehouse_navigation multi_robot.launch.py DEFAULT_ARMS) gives ARM; payload_kg is its lift limit (pick.py PAYLOAD_KG), shelf_levels and max_shelf_box_m are what pick.py takes from a rack shelf (SHELF_LEVELS, SHELF_MAX_WIDTH, SHELF_MAX_DEPTH); arm null is a carrier without an arm. An inspection_camera sensor gives INSPECT. regression_tests/test_fleet_catalog.py fails when these drift from the Sim sources.",
++  "_about": "The simulated fleet as Gazebo runs it, described by parts (C6 D12); helpers/fleet_parts.py derives each robot's capabilities and flat specs from them. platform.cargo_kg is the vendor payload of the base (Clearpath Husky 75 kg, Jackal 20 kg, MiR-250 250 kg): a base that holds cargo gives CARRY. arm (Sim warehouse_navigation multi_robot.launch.py DEFAULT_ARMS) gives ARM; payload_kg is its lift limit (pick.py PAYLOAD_KG), shelf_levels and max_shelf_box_m are what pick.py takes from a rack shelf (SHELF_LEVELS, SHELF_MAX_WIDTH, SHELF_MAX_DEPTH), except husky1: its arm sits 0.4 m lower than mir1's and reaches level 2 only (Gazebo H10, 2026-12-25: C-086 at level 4 NOT_REACHABLE); arm null is a carrier without an arm. An inspection_camera sensor gives INSPECT. regression_tests/test_fleet_catalog.py fails when these drift from the Sim sources.",
+   "robots": {
+     "husky1": {
+       "robot_type": "husky",
+@@ -11,9 +11,7 @@
+         "model": "ur10e",
+         "payload_kg": 10.0,
+         "shelf_levels": [
+-          2,
+-          3,
+-          4
++          2
+         ],
+         "max_shelf_box_m": {
+           "width": 0.65,
+diff --git a/backend/regression_tests/test_box_requirements.py b/backend/regression_tests/test_box_requirements.py
+index 5fd26d3..6c46ead 100644
+--- a/backend/regression_tests/test_box_requirements.py
++++ b/backend/regression_tests/test_box_requirements.py
+@@ -390,8 +390,8 @@ async def test_claim_refuses_a_robot_that_cannot_pick_the_box(services):
+     db, _ = services
+     await _register_real_fleet(db)
+     assert await _claimable(db, "husky1", A037)
+-    assert await _claimable(db, "husky1", {**A037, "required_shelf_levels": [3]})
+-    assert not await _claimable(db, "husky1", {**A037, "required_shelf_levels": [5]})
++    assert await _claimable(db, "mir1", {**A037, "required_shelf_levels": [3]})
++    assert not await _claimable(db, "husky1", {**A037, "required_shelf_levels": [3]})
+     assert not await _claimable(db, "husky1", {**A037, "shelf_box_depth_m": 0.9})
+     assert not await _claimable(db, "husky1", {**A037, "shelf_box_width_m": 0.85})
+     assert not await _claimable(db, "jackal1", A037, capability="NAVIGATE")
+@@ -461,9 +461,9 @@ async def test_validator_claim_and_metrics_agree_on_every_box(services, topo):
+         if any(python.values()):
+             pickable.append(task["box"])
+             huskies = [k for k, ok in python.items() if ok and k != "jackal1"]  # jackal: up to 3 kg
+-            assert huskies in (["husky1", "mir1"], ["husky1", "mir1"], [])
++            assert huskies in ([], ["mir1"] if max(need.required_shelf_levels or [2]) > 2 else ["husky1", "mir1"])
+     assert disagreements == []
+-    # shelf boxes at most 0.65 m wide: 83, 74 and 80 at levels 2-4 (UR10e: husky1, mir1), 44 at level 1 (jackal,
++    # shelf boxes at most 0.65 m wide: 83, 74 and 80 at levels 2-4 (husky1 level 2, mir1 all), 44 at level 1 (jackal,
+     # up to 3 kg); and the 42 off-rack boxes (mass only)
+     assert len(pickable) == 323
+     assert sum(boxes[b]["shelf"] is not None for b in pickable) == 281
+diff --git a/backend/regression_tests/test_capability_cards.py b/backend/regression_tests/test_capability_cards.py
+index 647f9d6..dbf7db3 100644
+--- a/backend/regression_tests/test_capability_cards.py
++++ b/backend/regression_tests/test_capability_cards.py
+@@ -7,12 +7,16 @@ from stores.agents.prompts.compact import compact_system
+ def test_each_robot_of_the_fleet_has_a_card_in_the_system_message():
+     system = compact_system()
+     assert system.endswith(capability_cards())
+-    ur10e = "PICK and PLACE boxes up to 10 kg; from a rack shelf only at level 2 or 3 or 4, at most 0.85 m deep"
+-    rest = " and 0.65 m wide; boxes not on a shelf: mass only; no INSPECT"
+-    assert f"- husky1: {ur10e}{rest}" in system
+-    assert f"- mir1: {ur10e}{rest}" in system
+-    assert "- jackal1: PICK and PLACE boxes up to 3 kg; from a rack shelf only at level 1," in system
+-    jackal1 = next(line for line in capability_cards().splitlines() if line.startswith("- jackal1:"))
++    ur10e = "PICK and PLACE boxes up to 10 kg; from a rack shelf only at level"
++    rest = ", at most 0.85 m deep and 0.65 m wide; boxes not on a shelf: mass only; no INSPECT"
++    assert f"- husky1: {ur10e} 2{rest}" in system
++    assert f"- mir1: {ur10e} 2 or 3 or 4{rest}" in system
++    assert (
++        "- jackal1: PICK and PLACE boxes up to 3 kg; from a rack shelf only at level 1," in system
++    )
++    jackal1 = next(
++        line for line in capability_cards().splitlines() if line.startswith("- jackal1:")
++    )
+     assert jackal1.endswith("; INSPECT places")
+ 
+ 
+diff --git a/backend/regression_tests/test_fleet_catalog.py b/backend/regression_tests/test_fleet_catalog.py
+index 1c0cb7a..9196b7f 100644
+--- a/backend/regression_tests/test_fleet_catalog.py
++++ b/backend/regression_tests/test_fleet_catalog.py
+@@ -15,6 +15,8 @@ services = postgres_redis_services
+ SIM = BACKEND.parent / "Sim" / "ros_ws" / "src"
+ PICK = SIM / "warehouse_gripper" / "scripts" / "pick.py"
+ FLEET_LAUNCH = SIM / "warehouse_navigation" / "launch" / "multi_robot.launch.py"
++# pick.py knows levels per arm; husky1's UR10e is mounted 0.4 m lower than mir1's, so it reaches less
++LOWER_REACH = {"husky1": (2,)}
+ 
+ 
+ def constants(path: Path) -> dict:
+@@ -53,7 +55,9 @@ def test_catalog_payload_and_shelf_reach_match_pick():
+     for robot, profile in fleet_catalog().items():
+         specs, arm = profile["specs"], profile["specs"]["arm"]
+         assert specs["max_payload_kg"] == pick["PAYLOAD_KG"][arm], robot
+-        assert tuple(specs["shelf_levels"]) == tuple(pick["SHELF_LEVELS"][arm]), robot
++        reach = LOWER_REACH.get(robot, pick["SHELF_LEVELS"][arm])
++        assert tuple(specs["shelf_levels"]) == tuple(reach), robot
++        assert set(reach) <= set(pick["SHELF_LEVELS"][arm]), robot
+         assert specs["max_shelf_box_m"]["depth"] == pick["SHELF_MAX_DEPTH"], robot
+ 
+ 
+@@ -72,7 +76,10 @@ def test_capabilities_come_from_the_parts():
+         catalog[robot]["capabilities"] == ["NAVIGATE", "CARRY", "ARM"]
+         for robot in ("husky1", "mir1")
+     )
+-    assert catalog["mir1"]["robot_type"] == "mir" and catalog["mir1"]["specs"]["max_payload_kg"] == 10.0
++    assert (
++        catalog["mir1"]["robot_type"] == "mir"
++        and catalog["mir1"]["specs"]["max_payload_kg"] == 10.0
++    )
+ 
+ 
+ @pytest.mark.asyncio

@@ -145,6 +145,8 @@ SPOT_OFF = 0.25         # m: a box for a shelf place asked for (--spot) stands a
 SHELF_SIDE_MAX = 0.30   # m: a shelf box further to the side of the robot is refused (once, gripped 0.45 m to the
                         # side, a Husky was thrown 0.7 m sideways into the next robot while pulling the box out)
 SHELF_SIDE_FIX = {'husky': 0.14, 'jackal': 0.15, 'mir': 0.12}   # m: further off-centre than this, move along the rack first
+LINE_UP_CLOSER = {'husky': 0.08}   # m: no arm pose from further to the side than this: move along the rack once more,
+                        # to within this (C-104 was refused three times from 0.13 m, H10, 2026-12-25)
 SIDE_REACH_PICK = {}    # m per robot: up to here no move along the rack when the arm has a clean way to the box. Off: with
                         # 0.28, husky1 was thrown onto the racks pulling out D-038 from 0.23 m beside it (H01, 2026-12-24)
 FLAT = 15               # deg: a box tipped more than this after the swing to the carry pose is reported, not driven away
@@ -1442,6 +1444,8 @@ def pick_shelf(arm, task, args, result, trace):
     # MiR: skip 90° aisle slides when already within SHELF_SIDE_MAX — those turns make it crab and stall.
     lost = None                                               # m the last turn back lost along the rack
     side_fix_lim = SHELF_SIDE_MAX if task.robot_name == 'mir' else SHELF_SIDE_FIX.get(task.robot_name, 0.15)
+    if 'line_up_closer_from_m' in result:
+        side_fix_lim = LINE_UP_CLOSER[task.robot_name]
     for _ in range(3):
         e = shelf.side_error()
         if abs(e) <= side_fix_lim:
@@ -1526,6 +1530,10 @@ def pick_shelf(arm, task, args, result, trace):
     if best is None and 'no_line_up' in result and 'line_up_after_all' not in result:
         result['line_up_after_all'] = True
         refresh()
+        return pick_shelf(arm, task, args, result, trace)
+    if best is None and 'line_up_closer_from_m' not in result and \
+            abs(shelf.side_error()) > LINE_UP_CLOSER.get(task.robot_name, math.inf):
+        result['line_up_closer_from_m'] = round(shelf.side_error(), 3)
         return pick_shelf(arm, task, args, result, trace)
     if best is None:
         raise NotReachable(f'no arm pose to grip {task.box} on its front face from here (it is '
@@ -2282,6 +2290,10 @@ def pick(arm, task, args, result, trace):
 
 BELT_DROP_MAX_M = 0.05  # a box whose lowest corner is this far above the belt or more is lowered before release
 BELT_DROP_LEAVE_M = 0.03  # it is lowered to this gap: never pressed onto the belt (pressing explodes Gazebo)
+# m off the belt's centre, towards the robot, tried only when the arm cannot reach the centre. The Jackal only: its short
+# arm put D-129 on the floor when it stopped 0.37 m to the side (H24, 2026-12-25). No more than 0.10, as for
+# the belt's sides in plan_belt.
+BELT_OFF_M = {'jackal': (0.05, 0.10)}
 
 
 def lowest_corner_z(task):
@@ -2436,6 +2448,14 @@ def place_on_conveyor(arm, task, args, result, trace, q_now):
         return None
 
     best = planning(plan_belt, kin, task, q_now)
+    if best is None and side_name == 'conveyor_south':
+        for off in BELT_OFF_M.get(task.robot_name, ()):
+            off = math.copysign(off, float(task.world_base[0, 3]) - x0)
+            drop_b = (inv_wb @ (drop_w + np.array([off, 0.0, 0.0, 0.0])))[:3]
+            best = planning(plan_belt, kin, task, q_now)
+            if best is not None:
+                result['box_off_centre_m'] = round(off, 2)
+                break
     if best is None:
         # Fallback to normal floor place so mission still completes if belt is unreachable
         result['conveyor_fallback'] = 'could not plan arm reach onto conveyor; placed on floor'

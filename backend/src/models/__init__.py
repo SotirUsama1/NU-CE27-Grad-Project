@@ -4,6 +4,7 @@ from .handover import HandoverModel
 from .mission_cancellation import MissionCancellationModel
 from .mission_completion import MissionCompletionModel
 from .mission_plan import MissionPlanModel
+from .mission_questions import MissionQuestionModel
 from .MissionModel import MissionModel
 from .person_questions import PersonQuestionModel
 from .robot_status import RobotStatusModel
@@ -22,6 +23,7 @@ class Database(
     MissionModel,
     MissionCancellationModel,
     MissionPlanModel,
+    MissionQuestionModel,
     MissionCompletionModel,
     TaskModel,
     TaskFailureModel,
@@ -43,6 +45,7 @@ __all__ = [
     "MissionCompletionModel",
     "MissionModel",
     "MissionPlanModel",
+    "MissionQuestionModel",
     "PersonQuestionModel",
     "RobotModel",
     "RobotStatusModel",

@@ -10167,19 +10167,19 @@
       </link>
     </model>
     <model name='box_C_104'>
-      <pose>10.762 14.058 0.907 0 0 3.1416</pose>
+      <pose>10.572 14.058 0.832 0 0 3.1416</pose>
       <link name='link'>
         <inertial>
           <mass>8.0</mass>
-          <inertia><ixx>0.37500</ixx><iyy>0.54060</iyy><izz>0.64560</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+          <inertia><ixx>0.22667</ixx><iyy>0.16667</iyy><izz>0.27333</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
         </inertial>
         <collision name='collision'>
-          <geometry><box><size>0.78 0.6 0.45</size></box></geometry>
+          <geometry><box><size>0.4 0.5 0.3</size></box></geometry>
           <surface><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface>
         </collision>
         <visual name='visual'>
           <cast_shadows>0</cast_shadows>
-          <geometry><box><size>0.78 0.6 0.45</size></box></geometry>
+          <geometry><box><size>0.4 0.5 0.3</size></box></geometry>
           <material><script>
             <uri>model://labeled_boxes/materials/scripts</uri>
             <uri>model://labeled_boxes/materials/textures</uri>

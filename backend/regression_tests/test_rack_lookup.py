@@ -11,6 +11,16 @@ def test_rack_names_and_levels_are_read():
     assert named_racks("a 2 kg box from the rack near home") == []
 
 
+def test_a_rack_name_needs_no_word_rack_in_front_of_it():
+    three = [("rack_d2_0", None), ("rack_d2_1", None), ("rack_d5_1", None)]
+    assert (
+        named_racks("From racks D2-0, D2-1 and D5-1, all boxes to the dock except D-038") == three
+    )
+    assert named_racks("rack number D2-0 و D2-1 و رف D5-1") == three
+    assert named_racks("everything on A2_1 level 2") == [("rack_a2_1", 2)]
+    assert named_racks("swap A-037 with box_d_006, then A 2 1, B12-3 and A2 1") == []
+
+
 def test_a_rack_and_level_lists_every_box_there_with_its_facts():
     facts = rack_box_facts("Bring the lightest box from rack D1_0 level 2 to the dock")
     assert [fact["label"] for fact in facts] == D1_LEVEL_2

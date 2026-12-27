@@ -10,6 +10,7 @@ own group. `after` on a step delays its first move: on a PLACE that is the loade
 
 from __future__ import annotations
 
+from helpers.box_place import stands_at
 from stores.agents.compact.schema import CompactPlan, CompactStep
 
 NAV, LOAD, UNLOAD, CHECK = "NAVIGATE_TO", "WAIT_FOR_LOAD", "WAIT_FOR_UNLOAD", "INSPECT_ZONE"
@@ -63,16 +64,24 @@ def expand_steps(
         if step.do == "PLACE":
             where[box] = node
         out += [primitive(go, NAV, node, chain + waits, group, CARRY)]
-        out += [primitive(ends[step.id], kind, node, [go], group, CARRY, item=box)]
+        mark = stands_at(box, node) if step.do == "PICK" else {}
+        out += [primitive(ends[step.id], kind, node, [go], group, CARRY, item=box, **mark)]
         previous[box] = ends[step.id]
     return out
+
+
+def why_no_steps(plan: CompactPlan) -> str | None:
+    """Why the plan has no steps, for the person: the planner may put it in "rejected" or the summary (H06, H18)."""
+    if plan.infeasible_reason or plan.steps:
+        return plan.infeasible_reason
+    return " ".join(rejection.reason for rejection in plan.rejected) or plan.summary
 
 
 def expand_plan(plan: CompactPlan, moved: dict[str, str] | None = None) -> dict:
     """PlannedMissionDAG fields; an infeasible plan keeps its reason and gets no steps."""
     return {
         "mission_summary": plan.summary,
-        "infeasible_reason": plan.infeasible_reason,
+        "infeasible_reason": why_no_steps(plan),
         "contingency_rules": [],
         "rejected": [rejection.model_dump() for rejection in plan.rejected],
         "steps": [] if plan.infeasible_reason else expand_steps(plan, moved),

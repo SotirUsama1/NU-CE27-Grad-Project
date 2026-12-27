@@ -51,5 +51,13 @@ class CompactPlan(BaseModel):
 
     summary: Name
     infeasible_reason: Name | None = None
+    question: Name | None = None  # the mission is not clear: ask the person (ask_unclear.py)
     rejected: list[Rejection] = Field(default_factory=list)
     steps: list[CompactStep] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def a_question_is_no_plan(self) -> CompactPlan:
+        if self.question and self.steps:
+            raise ValueError("give either a question or steps, not both")
+        self.infeasible_reason = self.infeasible_reason or self.question  # when it is not asked
+        return self

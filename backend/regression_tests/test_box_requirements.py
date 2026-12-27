@@ -390,8 +390,8 @@ async def test_claim_refuses_a_robot_that_cannot_pick_the_box(services):
     db, _ = services
     await _register_real_fleet(db)
     assert await _claimable(db, "husky1", A037)
-    assert await _claimable(db, "husky1", {**A037, "required_shelf_levels": [3]})
-    assert not await _claimable(db, "husky1", {**A037, "required_shelf_levels": [5]})
+    assert await _claimable(db, "mir1", {**A037, "required_shelf_levels": [3]})
+    assert not await _claimable(db, "husky1", {**A037, "required_shelf_levels": [3]})
     assert not await _claimable(db, "husky1", {**A037, "shelf_box_depth_m": 0.9})
     assert not await _claimable(db, "husky1", {**A037, "shelf_box_width_m": 0.85})
     assert not await _claimable(db, "jackal1", A037, capability="NAVIGATE")
@@ -461,9 +461,9 @@ async def test_validator_claim_and_metrics_agree_on_every_box(services, topo):
         if any(python.values()):
             pickable.append(task["box"])
             huskies = [k for k, ok in python.items() if ok and k != "jackal1"]  # jackal: up to 3 kg
-            assert huskies in (["husky1", "mir1"], ["husky1", "mir1"], [])
+            assert huskies in ([], ["mir1"] if max(need.required_shelf_levels or [2]) > 2 else ["husky1", "mir1"])
     assert disagreements == []
-    # shelf boxes at most 0.65 m wide: 83, 74 and 80 at levels 2-4 (UR10e: husky1, mir1), 44 at level 1 (jackal,
+    # shelf boxes at most 0.65 m wide: 83, 74 and 80 at levels 2-4 (husky1 level 2, mir1 all), 44 at level 1 (jackal,
     # up to 3 kg); and the 42 off-rack boxes (mass only)
     assert len(pickable) == 323
     assert sum(boxes[b]["shelf"] is not None for b in pickable) == 281

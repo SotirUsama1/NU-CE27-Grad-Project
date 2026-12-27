@@ -1,0 +1,99 @@
+--- a/Sim/worlds/Our_Structured_Warehouse/Our_Structured_Warehouse.world
++++ b/Sim/worlds/Our_Structured_Warehouse/Our_Structured_Warehouse.world
+@@ -10167,19 +10167,19 @@
+       </link>
+     </model>
+     <model name='box_C_104'>
+-      <pose>10.762 14.058 0.907 0 0 3.1416</pose>
++      <pose>10.572 14.058 0.832 0 0 3.1416</pose>
+       <link name='link'>
+         <inertial>
+           <mass>8.0</mass>
+-          <inertia><ixx>0.37500</ixx><iyy>0.54060</iyy><izz>0.64560</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
++          <inertia><ixx>0.22667</ixx><iyy>0.16667</iyy><izz>0.27333</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+         </inertial>
+         <collision name='collision'>
+-          <geometry><box><size>0.78 0.6 0.45</size></box></geometry>
++          <geometry><box><size>0.4 0.5 0.3</size></box></geometry>
+           <surface><friction><ode><mu>1.0</mu><mu2>1.0</mu2></ode></friction></surface>
+         </collision>
+         <visual name='visual'>
+           <cast_shadows>0</cast_shadows>
+-          <geometry><box><size>0.78 0.6 0.45</size></box></geometry>
++          <geometry><box><size>0.4 0.5 0.3</size></box></geometry>
+           <material><script>
+             <uri>model://labeled_boxes/materials/scripts</uri>
+             <uri>model://labeled_boxes/materials/textures</uri>
+--- a/Sim/ros_ws/src/warehouse_navigation/maps/semantic.json
++++ b/Sim/ros_ws/src/warehouse_navigation/maps/semantic.json
+@@ -10469,20 +10469,20 @@
+     "model_type": "labeled_box",
+     "frame_id": "world",
+     "position": {
+-      "x": 10.762,
++      "x": 10.572,
+       "y": 14.058,
+-      "z": 0.907
++      "z": 0.832
+     },
+     "rotation_yaw": 3.1416,
+     "physical_dimensions": {
+-      "width_x": 0.78,
+-      "length_y": 0.6,
+-      "height_z": 0.45
++      "width_x": 0.4,
++      "length_y": 0.5,
++      "height_z": 0.3
+     },
+     "dimension_source": "primitive_box",
+     "elevation": {
+       "shelf_bottom_z": 0.682,
+-      "box_top_z": 1.132
++      "box_top_z": 0.982
+     },
+     "label": "C-104"
+   },
+--- a/backend/data/box_catalog.json
++++ b/backend/data/box_catalog.json
+@@ -13349,23 +13349,23 @@
+    "mass_kg": 8.0,
+    "movable": true,
+    "pose": {
+-    "x": 10.762,
++    "x": 10.572,
+     "y": 14.058,
+     "yaw": 3.1416,
+-    "z": 0.907
++    "z": 0.832
+    },
+    "shelf": {
+-    "depth_m": 0.78,
++    "depth_m": 0.4,
+     "level": 2,
+     "rack": "rack_c5_1",
+     "shelf_top_m": 0.68,
+     "side": 1,
+-    "width_m": 0.6
++    "width_m": 0.5
+    },
+    "size_m": [
+-    0.78,
+-    0.6,
+-    0.45
++    0.4,
++    0.5,
++    0.3
+    ],
+    "world_model": "box_C_104"
+   },
+@@ -17776,8 +17776,8 @@
+  "sources": {
+   "Sim/ros_ws/src/warehouse_navigation/config/racks.yaml": "7fa813d6277058aa74d66dbb7cb6d5f20e2f9ac7c6dcb456a6b48e35bf3dc8fe",
+   "Sim/ros_ws/src/warehouse_navigation/config/waypoints.yaml": "1713cad7a93030da8a8dc2e5a7830e7b4d669292ab7c7298427b3fac6d329abd",
+-  "Sim/ros_ws/src/warehouse_navigation/maps/semantic.json": "790b1c1c2f7906806bee1108adaf5eba8e11171e4c1a71193fdce6bbd7c0927a",
++  "Sim/ros_ws/src/warehouse_navigation/maps/semantic.json": "37aee21fb8ccdd75a5b5d3919a2ebc5d459a576f7157f04bd2e990ab1469b420",
+   "Sim/ros_ws/src/warehouse_navigation/warehouse_nav/racks.py": "467977289794cf463ed88946dc6b23b725b9c7eac234664508491f604301e74a",
+-  "Sim/worlds/Our_Structured_Warehouse/Our_Structured_Warehouse.world": "261ceb9f2ce2723c01ad074c1555f60d5cc32811d5103b133e41144aab4f13d6"
++  "Sim/worlds/Our_Structured_Warehouse/Our_Structured_Warehouse.world": "2cd9332fa503883854fc0e5f22d4b51f021015cad533e4d8bf7869c45e84330d"
+  }
+ }
