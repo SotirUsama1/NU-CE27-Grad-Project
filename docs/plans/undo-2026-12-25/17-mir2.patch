@@ -1,0 +1,411 @@
+diff --git a/Sim/gzScripts/runFleetBridge b/Sim/gzScripts/runFleetBridge
+index 20e0097..fe65327 100755
+--- a/Sim/gzScripts/runFleetBridge
++++ b/Sim/gzScripts/runFleetBridge
+@@ -3,6 +3,7 @@
+ # for the CyberScape backend and benchmarks. This is the exact setup the C1 acceptance run used.
+ #
+ #   Sim/gzScripts/runFleetBridge                     build Sim/ros_ws in the container, then launch the fleet
++#   FLEET_MIR2=1 Sim/gzScripts/runFleetBridge        the same with a fourth robot, mir2 (a second MiR with a UR10e)
+ #   Sim/gzScripts/runFleetBridge gui:=true           any multi_robot.launch.py argument is passed through
+ #
+ # Then, from the project root (backend dependencies installed):
+@@ -37,6 +38,9 @@ if command -v xhost &> /dev/null; then
+     xhost +local:docker > /dev/null || true
+ fi
+ 
++[ "${FLEET_MIR2:-0}" = 1 ] &&
++    set -- robots:=husky1,mir1,jackal1,mir2 arms:=husky1:ur10e,mir1:ur10e,jackal1:ur3e,mir2:ur10e "$@"
++
+ tty_flags=(-i)
+ [ -t 0 ] && tty_flags=(-it)
+ # With an NVIDIA GPU, Gazebo draws on it: without these, on a laptop whose screen is on the Intel GPU, GLX falls
+diff --git a/Sim/ros_ws/src/warehouse_navigation/config/waypoints.yaml b/Sim/ros_ws/src/warehouse_navigation/config/waypoints.yaml
+index c583d7a..2772cad 100644
+--- a/Sim/ros_ws/src/warehouse_navigation/config/waypoints.yaml
++++ b/Sim/ros_ws/src/warehouse_navigation/config/waypoints.yaml
+@@ -1173,6 +1173,8 @@ places:
+     description: start pose of jackal1}
+   home_mir1: {x: -1.5, y: 4.0, yaw: 0.0, kind: home, clearance: 1.45, distance_to_target: 0.0,
+     description: start pose of mir1}
++  home_mir2: {x: 6.0, y: 24.5, yaw: 0.0, kind: home, clearance: 4.4, distance_to_target: 0.0,
++    description: start pose of mir2}
+   jackal_drop_1: {x: -6.04, y: -0.3, yaw: 0.0, kind: drop, clearance: 1.35, distance_to_target: 0.0,
+     description: 'Jackal drop place, south of its start'}
+   jackal_drop_2: {x: -4.84, y: 8.95, yaw: 0.0, kind: drop, clearance: 1.5, distance_to_target: 0.0,
+diff --git a/Sim/ros_ws/src/warehouse_navigation/launch/multi_robot.launch.py b/Sim/ros_ws/src/warehouse_navigation/launch/multi_robot.launch.py
+index b7c3f8e..6a9db2a 100644
+--- a/Sim/ros_ws/src/warehouse_navigation/launch/multi_robot.launch.py
++++ b/Sim/ros_ws/src/warehouse_navigation/launch/multi_robot.launch.py
+@@ -55,6 +55,7 @@ ROBOT_SPAWNS = {
+     'jackal1': {'x': 4.0, 'y': 7.5, 'yaw': 0.0},   # Peter's runFleetConveyorDemo.sh
+     'jackal2': {'x': -2.5, 'y': 5.0, 'yaw': 0.0},
+     'mir1': {'x': -1.5, 'y': 4.0, 'yaw': 0.0},   # Peter's runFleetConveyorDemo.sh (husky2's place)
++    'mir2': {'x': 6.0, 'y': 24.5, 'yaw': 0.0},   # open floor in zone D, 20 m from husky1 and mir1 (topo wait_mir2)
+ }
+ FALLBACK_SPREAD_M = 2.0   # extra robots line up along +y behind the defaults
+ 
+@@ -194,6 +195,7 @@ def _fleet(context: LaunchContext) -> list:
+         RegisterEventHandler(OnProcessExit(target_action=waiters[name], on_exit=next_actions))
+         if name in waiters else _start_next_robot(name, robot_type, next_actions)
+         for name, robot_type, next_actions in zip(robots, robot_types, [*fleet[1:], []])
++        if next_actions or name not in waiters   # a MiR that is last starts nobody: OnProcessExit fails on []
+     ]
+     return [*handlers, *fleet[0]]
+ 
+diff --git a/Sim/ros_ws/src/warehouse_navigation/scripts/generate_waypoints.py b/Sim/ros_ws/src/warehouse_navigation/scripts/generate_waypoints.py
+index 857cf9f..570e791 100755
+--- a/Sim/ros_ws/src/warehouse_navigation/scripts/generate_waypoints.py
++++ b/Sim/ros_ws/src/warehouse_navigation/scripts/generate_waypoints.py
+@@ -53,6 +53,7 @@ FIXED_PLACES = {
+     'home': (*HOME, 'home', 'open floor near the start'),
+     'home_husky1': (-1.5, 2.0, 0.0, 'home', 'start pose of husky1'),
+     'home_mir1': (-1.5, 4.0, 0.0, 'home', 'start pose of mir1'),
++    'home_mir2': (6.0, 24.5, 0.0, 'home', 'start pose of mir2'),
+     'home_jackal1': (4.0, 7.5, 0.0, 'home', 'start pose of jackal1'),
+     'packing_station_1': (9.0, 10.5, 0.0, 'station', 'packing station 1 (floor point, no model)'),
+     # heading: the way robots arrive (from the dock entrance at about (-0.84, 20.25)), so they need not turn
+diff --git a/Sim/ros_ws/src/warehouse_navigation/test/smoke_mixed_fleet.py b/Sim/ros_ws/src/warehouse_navigation/test/smoke_mixed_fleet.py
+index 6e54e5f..7419d8c 100644
+--- a/Sim/ros_ws/src/warehouse_navigation/test/smoke_mixed_fleet.py
++++ b/Sim/ros_ws/src/warehouse_navigation/test/smoke_mixed_fleet.py
+@@ -35,6 +35,7 @@ MIN_TRAVEL_M = 0.45
+ 
+ # multi_robot.launch.py DEFAULT_ARMS
+ EXPECTED_ARMS = {'husky1': 'ur10e', 'mir1': 'ur10e', 'jackal1': 'ur3e'}
++MIR2 = {'mir2': (6.90, 24.5)}   # --mir2: the fourth robot (FLEET_MIR2=1), a second mir1
+ ARM_TYPES = ('ur3e', 'ur5e', 'ur10e')
+ # warehouse_husky scripts/arm_pose.py POSES['travel'] (the launch files fold every arm into it)
+ ARM_JOINTS = ['arm_shoulder_pan_joint', 'arm_shoulder_lift_joint', 'arm_elbow_joint',
+@@ -207,7 +208,7 @@ async def smoke_test(url, checks_only=False):
+                         failures.append(robot)
+                 if failures:
+                     raise AssertionError(f'Mixed fleet navigation failed: {", ".join(failures)}')
+-                print('PASS: three robots with folded arms drove concurrently')
++                print(f'PASS: {"three" if len(GOALS) == 3 else len(GOALS)} robots with folded arms drove concurrently')
+             finally:
+                 reader.cancel()
+                 await asyncio.gather(reader, return_exceptions=True)
+@@ -220,5 +221,9 @@ if __name__ == '__main__':
+     parser.add_argument('--url', default='ws://127.0.0.1:9090')
+     parser.add_argument('--checks-only', action='store_true',
+                         help='verify arms, controllers and fold, then exit without sending any goal')
++    parser.add_argument('--mir2', action='store_true', help='the fleet has the fourth robot, mir2')
+     args = parser.parse_args()
++    if args.mir2:
++        GOALS.update(MIR2)
++        EXPECTED_ARMS['mir2'] = 'ur10e'
+     asyncio.run(smoke_test(args.url, checks_only=args.checks_only))
+diff --git a/backend/data/box_catalog.json b/backend/data/box_catalog.json
+index f5add0c..a149e73 100644
+--- a/backend/data/box_catalog.json
++++ b/backend/data/box_catalog.json
+@@ -17775,7 +17775,7 @@
+  "generator": "backend/scripts/build_box_catalog.py",
+  "sources": {
+   "Sim/ros_ws/src/warehouse_navigation/config/racks.yaml": "7fa813d6277058aa74d66dbb7cb6d5f20e2f9ac7c6dcb456a6b48e35bf3dc8fe",
+-  "Sim/ros_ws/src/warehouse_navigation/config/waypoints.yaml": "1713cad7a93030da8a8dc2e5a7830e7b4d669292ab7c7298427b3fac6d329abd",
++  "Sim/ros_ws/src/warehouse_navigation/config/waypoints.yaml": "14d9c6dd4b2609457d95c5bb349df7b2d40b4e93cec713ef095f00e9cd8f83cb",
+   "Sim/ros_ws/src/warehouse_navigation/maps/semantic.json": "37aee21fb8ccdd75a5b5d3919a2ebc5d459a576f7157f04bd2e990ab1469b420",
+   "Sim/ros_ws/src/warehouse_navigation/warehouse_nav/racks.py": "467977289794cf463ed88946dc6b23b725b9c7eac234664508491f604301e74a",
+   "Sim/worlds/Our_Structured_Warehouse/Our_Structured_Warehouse.world": "2cd9332fa503883854fc0e5f22d4b51f021015cad533e4d8bf7869c45e84330d"
+diff --git a/backend/data/fleet_specs_mir2.json b/backend/data/fleet_specs_mir2.json
+new file mode 100644
+index 0000000..6d03edb
+--- /dev/null
++++ b/backend/data/fleet_specs_mir2.json
+@@ -0,0 +1,106 @@
++{
++  "_about": "fleet_specs.json plus mir2, a second mir1 (FLEET_MIR2=1; FLEET_SPECS_PATH points the backend here). regression_tests/test_fleet_mir2.py fails when the two files drift apart.",
++  "robots": {
++    "husky1": {
++      "robot_type": "husky",
++      "platform": {
++        "model": "husky",
++        "cargo_kg": 75.0
++      },
++      "arm": {
++        "model": "ur10e",
++        "payload_kg": 10.0,
++        "shelf_levels": [
++          2
++        ],
++        "max_shelf_box_m": {
++          "width": 0.65,
++          "depth": 0.85
++        },
++        "shapes": [
++          "box"
++        ]
++      },
++      "sensors": [
++        "lidar"
++      ]
++    },
++    "jackal1": {
++      "robot_type": "jackal",
++      "platform": {
++        "model": "jackal",
++        "cargo_kg": 20.0
++      },
++      "arm": {
++        "model": "ur3e",
++        "payload_kg": 3.0,
++        "shelf_levels": [
++          1
++        ],
++        "max_shelf_box_m": {
++          "width": 0.65,
++          "depth": 0.85
++        },
++        "shapes": [
++          "small_box"
++        ]
++      },
++      "sensors": [
++        "lidar",
++        "inspection_camera"
++      ]
++    },
++    "mir1": {
++      "robot_type": "mir",
++      "platform": {
++        "model": "mir250",
++        "cargo_kg": 250.0
++      },
++      "arm": {
++        "model": "ur10e",
++        "payload_kg": 10.0,
++        "shelf_levels": [
++          2,
++          3,
++          4
++        ],
++        "max_shelf_box_m": {
++          "width": 0.65,
++          "depth": 0.85
++        },
++        "shapes": [
++          "box"
++        ]
++      },
++      "sensors": [
++        "lidar"
++      ]
++    },
++    "mir2": {
++      "robot_type": "mir",
++      "platform": {
++        "model": "mir250",
++        "cargo_kg": 250.0
++      },
++      "arm": {
++        "model": "ur10e",
++        "payload_kg": 10.0,
++        "shelf_levels": [
++          2,
++          3,
++          4
++        ],
++        "max_shelf_box_m": {
++          "width": 0.65,
++          "depth": 0.85
++        },
++        "shapes": [
++          "box"
++        ]
++      },
++      "sensors": [
++        "lidar"
++      ]
++    }
++  }
++}
+diff --git a/backend/data/topo_graph.json b/backend/data/topo_graph.json
+index e2d2860..717b98f 100644
+--- a/backend/data/topo_graph.json
++++ b/backend/data/topo_graph.json
+@@ -5768,6 +5768,13 @@
+       "to": "spine_A_v-1_n6",
+       "weight": 0.26
+     },
++    {
++      "from": "wait_mir2",
++      "key": "lock:edge:wait_mir2_cross_D_v5_n171",
++      "single_lane": true,
++      "to": "cross_D_v5_n171",
++      "weight": 1.829
++    },
+     {
+       "from": "wait_jackal1",
+       "key": "lock:edge:wait_jackal1_cross_A_h8_n42",
+@@ -12800,6 +12807,15 @@
+       "y": 4.04,
+       "zone": "?"
+     },
++    "wait_mir2": {
++      "capacity": 1,
++      "label": "where mir2 waits",
++      "robot": "mir2",
++      "type": "wait",
++      "x": 6.0,
++      "y": 24.5,
++      "zone": "?"
++    },
+     "zone_a": {
+       "capacity": 1,
+       "label": "centre of zone A",
+diff --git a/backend/regression_tests/test_fleet_mir2.py b/backend/regression_tests/test_fleet_mir2.py
+new file mode 100644
+index 0000000..2c2bac2
+--- /dev/null
++++ b/backend/regression_tests/test_fleet_mir2.py
+@@ -0,0 +1,28 @@
++"""The fourth robot, mir2, is a switch (FLEET_MIR2=1): its fleet file is fleet_specs.json plus a second mir1, and the
++three-robot fleet never sees it."""
++
++import json
++
++from test_stress_failures import BACKEND
++
++from tasks.parking.spots import wait_spots
++
++DATA = BACKEND / "data"
++
++
++def robots(name: str) -> dict:
++    return json.loads((DATA / name).read_text())["robots"]
++
++
++class Graph:
++    nodes = json.loads((DATA / "topo_graph.json").read_text())["nodes"]
++
++
++def test_the_file_is_the_fleet_plus_a_second_mir1():
++    three = robots("fleet_specs.json")
++    assert robots("fleet_specs_mir2.json") == {**three, "mir2": three["mir1"]}
++
++
++def test_mir2_has_its_own_waiting_place_that_no_other_robot_uses():
++    assert "wait_mir2" in wait_spots(Graph, "mir2") and "wait_mir1" not in wait_spots(Graph, "mir2")
++    assert all("wait_mir2" not in wait_spots(Graph, robot) for robot in robots("fleet_specs.json"))
+diff --git a/tests/lib/close_place.sh b/tests/lib/close_place.sh
+index a891ada..46aa54c 100644
+--- a/tests/lib/close_place.sh
++++ b/tests/lib/close_place.sh
+@@ -19,7 +19,7 @@ def near():
+     if m is None:
+         return True
+     at = {n: p.position for n, p in zip(m.name, m.pose)}
+-    return any(math.hypot(at[r].x - x, at[r].y - y) < 4.0 for r in ("husky1", "mir1", "jackal1"))
++    return any(math.hypot(at[r].x - x, at[r].y - y) < 4.0 for r in ("husky1", "mir1", "jackal1", "mir2") if r in at)
+ while near():
+     rclpy.spin_once(node, timeout_sec=1.0)
+ request = SpawnEntity.Request(name=name, xml=xml)
+diff --git a/tests/run_gazebo_l.sh b/tests/run_gazebo_l.sh
+index ea3f0d0..0772f62 100644
+--- a/tests/run_gazebo_l.sh
++++ b/tests/run_gazebo_l.sh
+@@ -7,6 +7,7 @@
+ #   bash tests/run_gazebo_l.sh                 both planners
+ #   ARMS=LLM_COMPACT bash tests/run_gazebo_l.sh
+ #   LLM=bedrock ARMS=LLM_COMPACT bash tests/run_gazebo_l.sh       the planner on Claude Sonnet 4.6 (Amazon Bedrock)
++#   FLEET_MIR2=1 bash tests/run_gazebo_l.sh                       with the fourth robot, mir2
+ # A fresh fleet per case and planner (tests/run_robots.sh build, ready, smoke; KEEP=1): Gazebo keeps no reset.
+ set -u
+ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+@@ -26,6 +27,8 @@ else
+ fi
+ mkdir -p "$OUT"
+ export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-42}"
++FLEET_ROBOTS="husky1 mir1 jackal1"; FLEET_FILE=data/fleet_specs.json
++[ "${FLEET_MIR2:-0}" = 1 ] && { FLEET_ROBOTS="$FLEET_ROBOTS mir2"; FLEET_FILE=data/fleet_specs_mir2.json; }
+ 
+ GO_TO='source /opt/ros/humble/setup.bash; source /opt/ros2_robots/install/setup.bash; source /main/ros_ws/install/setup.bash; timeout 300 ros2 run warehouse_navigation go_to.py'
+ fleet_up() {  # a fresh fleet for every case: robots at their spawn places, every box on its shelf
+@@ -77,7 +80,7 @@ while rclpy.ok():
+ '
+ poses_up() {  # the POSE_WATCH above, inside the fleet container, into $OUT/poses-<case>.log with this machine's time
+     ( docker exec cyberscape-fleet bash -c "source /opt/ros/humble/setup.bash; python3 -c \"\$0\"" \
+-        "MODELS = 'husky1 mir1 jackal1 ${POSE_BOXES:-}'${POSE_WATCH}" 2>&1 |
++        "MODELS = '$FLEET_ROBOTS ${POSE_BOXES:-}'${POSE_WATCH}" 2>&1 |
+         while IFS= read -r line; do echo "$(date +%T)$line"; done > "$OUT/poses-$1.log" ) &
+     POSES_PID=$!
+ }
+@@ -121,7 +124,7 @@ while rclpy.ok():
+ '
+ nav_up() {  # the NAV_WATCH above, inside the fleet container, into $OUT/nav-<case>.log
+     docker exec cyberscape-fleet bash -c "source /opt/ros/humble/setup.bash; python3 -c \"\$0\"" \
+-        "ROBOTS = '${NAV_LOG_ROBOTS:-husky1 mir1 jackal1}'${NAV_WATCH}" > "$OUT/nav-$1.log" 2>&1 &
++        "ROBOTS = '${NAV_LOG_ROBOTS:-$FLEET_ROBOTS}'${NAV_WATCH}" > "$OUT/nav-$1.log" 2>&1 &
+     NAV_PID=$!
+ }
+ fleet_down() {  # the container goes with --rm: wait until it is gone, or the next fleet finds the name taken
+@@ -160,7 +163,7 @@ for case in ${CASES//,/ }; do
+         [ -n "${PERSON_ANSWERS:-}" ] && { in_backend env AUTH_API_KEY=test-person PERSON_ANSWERS="$PERSON_ANSWERS" \
+             python3 "$ROOT/tests/lib/answer_person.py" > "$OUT/person-$case-$label.log" 2>&1 & CLOSE_PID="${CLOSE_PID:-} $!"; }
+         # CAMERA_PICTURE_DIR: the front-camera pictures of drives that failed for good (tasks/obstacle_picture.py)
+-        in_backend env ROBOT_CARGO=1 NAV_KEEP_FREE_ROUTE=1 FIXED_BOXES_UNPICKABLE=1 BENCH_LOG_LEVEL=INFO ROSBRIDGE_WS_URL=ws://localhost:9090 \
++        in_backend env FLEET_SPECS_PATH="$FLEET_FILE" ROBOT_CARGO=1 NAV_KEEP_FREE_ROUTE=1 FIXED_BOXES_UNPICKABLE=1 BENCH_LOG_LEVEL=INFO ROSBRIDGE_WS_URL=ws://localhost:9090 \
+             CAMERA_PICTURE_DIR="$OUT/camera-$case-$label" PERSON_QUESTION_S="${PERSON_QUESTION_S:-0}" \
+             "${LLM_ENV[@]}" \
+             python3 -m benchmarks.run_benchmark --mode gazebo --runs 1 --llm-timeout 240 \
+diff --git a/tests/run_hard40.sh b/tests/run_hard40.sh
+index 0651255..95d3d69 100644
+--- a/tests/run_hard40.sh
++++ b/tests/run_hard40.sh
+@@ -4,12 +4,14 @@
+ #   bash tests/run_hard40.sh                         the rules (M0+), free
+ #   ARMS="M0_PLUS QWEN" bash tests/run_hard40.sh     also Qwen (container c5-ollama must be running)
+ #   ARMS=SONNET bash tests/run_hard40.sh             Claude Sonnet 4.6 on Bedrock (keys in backend/.env), paid
++#   FLEET_MIR2=1 bash tests/run_hard40.sh           with the fourth robot, mir2
+ #   CASES=H01,H17 bash tests/run_hard40.sh           only these
+ set -u
+ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ . "$ROOT/tests/lib/services.sh"
+ OUT=${OUT:-$ROOT/tests/runs/hard40-$(date +%Y%m%d-%H%M%S)}
+ ARMS=${ARMS:-M0_PLUS}
++FLEET_FILE=data/fleet_specs.json; [ "${FLEET_MIR2:-0}" = 1 ] && FLEET_FILE=data/fleet_specs_mir2.json
+ CASES=${CASES:-$(for n in $(seq -w 1 40); do printf 'H%s,' "$n"; done | sed 's/,$//')}
+ mkdir -p "$OUT"
+ start_services || exit 1
+@@ -18,7 +20,7 @@ arm() {  # label, config, environment...; every case is its own process, so one
+     local label=$1 config=$2 case; shift 2
+     mkdir -p "$OUT/$label"
+     for case in ${CASES//,/ }; do
+-        in_backend env FIXED_BOXES_UNPICKABLE=1 "$@" python3 -m benchmarks.run_benchmark --mode sim_mock --runs 1 \
++        in_backend env FLEET_SPECS_PATH="$FLEET_FILE" FIXED_BOXES_UNPICKABLE=1 "$@" python3 -m benchmarks.run_benchmark --mode sim_mock --runs 1 \
+             --configs "$config" --planner-prompt compact --llm-timeout 240 --execution-timeout 60 \
+             --scenarios "$case" --output "$OUT/$label/$case.json" > "$OUT/$label/$case.log" 2>&1 \
+             || echo "  $case exit $? (see $OUT/$label/$case.log)"
+diff --git a/tests/run_robots.sh b/tests/run_robots.sh
+index c205265..30e894e 100755
+--- a/tests/run_robots.sh
++++ b/tests/run_robots.sh
+@@ -11,6 +11,7 @@
+ #   bash tests/run_robots.sh              headless (fastest)
+ #   GUI=1 bash tests/run_robots.sh        with the Gazebo window
+ #   KEEP=1 bash tests/run_robots.sh       leave the fleet running afterwards (docker stop cyberscape-fleet)
++#   FLEET_MIR2=1 bash tests/run_robots.sh with the fourth robot, mir2 (stages build, ready and smoke)
+ #   STAGES=build,ready,smoke ...          stop after the stages named (default: all four)
+ set -uo pipefail
+ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+@@ -64,7 +65,7 @@ result PASS build "${built:-colcon build ok}; rosbridge up after $(( $(date +%s)
+ 
+ # ---- 2. Nav2 active on every robot
+ if want ready; then
+-    for r in husky1 mir1 jackal1; do
++    for r in husky1 mir1 jackal1 $([ "${FLEET_MIR2:-0}" = 1 ] && echo mir2); do
+         ok=0; t0=$(date +%s)
+         while [ $(( $(date +%s) - t0 )) -lt 420 ]; do
+             in_fleet "ros2 lifecycle get /$r/bt_navigator 2>/dev/null" | grep -q '^active' && { ok=1; break; }
+@@ -79,7 +80,8 @@ fi
+ if want smoke; then
+     docker run --rm --network host -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$ROOT:$ROOT" -w "$ROOT" \
+         -e PYTHONPATH="$ROOT/backend/src" "$TEST_IMAGE" \
+-        timeout 900 python3 Sim/ros_ws/src/warehouse_navigation/test/smoke_mixed_fleet.py > "$RUN/smoke.log" 2>&1
++        timeout 900 python3 Sim/ros_ws/src/warehouse_navigation/test/smoke_mixed_fleet.py \
++        $([ "${FLEET_MIR2:-0}" = 1 ] && echo --mir2) > "$RUN/smoke.log" 2>&1
+     code=$?
+     last=$(grep -E 'PASS|FAIL' "$RUN/smoke.log" | tail -1 | cut -c1-150)
+     if [ $code = 0 ]; then result PASS smoke "${last:-exit 0}"; else result FAIL smoke "exit $code: ${last:-see smoke.log}"; exit 1; fi

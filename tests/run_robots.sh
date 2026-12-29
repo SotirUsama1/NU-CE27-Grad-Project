@@ -11,6 +11,7 @@
 #   bash tests/run_robots.sh              headless (fastest)
 #   GUI=1 bash tests/run_robots.sh        with the Gazebo window
 #   KEEP=1 bash tests/run_robots.sh       leave the fleet running afterwards (docker stop cyberscape-fleet)
+#   FLEET_MIR2=1 bash tests/run_robots.sh with the fourth robot, mir2 (stages build, ready and smoke)
 #   STAGES=build,ready,smoke ...          stop after the stages named (default: all four)
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -64,7 +65,7 @@ result PASS build "${built:-colcon build ok}; rosbridge up after $(( $(date +%s)
 
 # ---- 2. Nav2 active on every robot
 if want ready; then
-    for r in husky1 mir1 jackal1; do
+    for r in husky1 mir1 jackal1 $([ "${FLEET_MIR2:-0}" = 1 ] && echo mir2); do
         ok=0; t0=$(date +%s)
         while [ $(( $(date +%s) - t0 )) -lt 420 ]; do
             in_fleet "ros2 lifecycle get /$r/bt_navigator 2>/dev/null" | grep -q '^active' && { ok=1; break; }
@@ -79,7 +80,8 @@ fi
 if want smoke; then
     docker run --rm --network host -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$ROOT:$ROOT" -w "$ROOT" \
         -e PYTHONPATH="$ROOT/backend/src" "$TEST_IMAGE" \
-        timeout 900 python3 Sim/ros_ws/src/warehouse_navigation/test/smoke_mixed_fleet.py > "$RUN/smoke.log" 2>&1
+        timeout 900 python3 Sim/ros_ws/src/warehouse_navigation/test/smoke_mixed_fleet.py \
+        $([ "${FLEET_MIR2:-0}" = 1 ] && echo --mir2) > "$RUN/smoke.log" 2>&1
     code=$?
     last=$(grep -E 'PASS|FAIL' "$RUN/smoke.log" | tail -1 | cut -c1-150)
     if [ $code = 0 ]; then result PASS smoke "${last:-exit 0}"; else result FAIL smoke "exit $code: ${last:-see smoke.log}"; exit 1; fi

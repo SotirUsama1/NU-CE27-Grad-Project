@@ -19,7 +19,7 @@ def near():
     if m is None:
         return True
     at = {n: p.position for n, p in zip(m.name, m.pose)}
-    return any(math.hypot(at[r].x - x, at[r].y - y) < 4.0 for r in ("husky1", "mir1", "jackal1"))
+    return any(math.hypot(at[r].x - x, at[r].y - y) < 4.0 for r in ("husky1", "mir1", "jackal1", "mir2") if r in at)
 while near():
     rclpy.spin_once(node, timeout_sec=1.0)
 request = SpawnEntity.Request(name=name, xml=xml)

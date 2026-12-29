@@ -53,6 +53,7 @@ FIXED_PLACES = {
     'home': (*HOME, 'home', 'open floor near the start'),
     'home_husky1': (-1.5, 2.0, 0.0, 'home', 'start pose of husky1'),
     'home_mir1': (-1.5, 4.0, 0.0, 'home', 'start pose of mir1'),
+    'home_mir2': (6.0, 24.5, 0.0, 'home', 'start pose of mir2'),
     'home_jackal1': (4.0, 7.5, 0.0, 'home', 'start pose of jackal1'),
     'packing_station_1': (9.0, 10.5, 0.0, 'station', 'packing station 1 (floor point, no model)'),
     # heading: the way robots arrive (from the dock entrance at about (-0.84, 20.25)), so they need not turn

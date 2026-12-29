@@ -1,0 +1,381 @@
+--- a/docs/cyberscape-system.tex
++++ b/docs/cyberscape-system.tex
+@@ -72,7 +72,7 @@
+ warehouse robots. A large language model (LLM), Claude Sonnet 4.6, plans the mission, talks with the user when the
+ request is unclear, and chooses a recovery when a robot fails. It never drives a robot, never assigns a robot in
+ the plan, and never writes to the database: ordinary code checks every answer before anything moves. This document explains the
+-whole system: the simulation, the backend and how it works with ROS~2, the LLM pipeline and its prompts, how failures are handled, the website, what we
++whole system: the simulation, the way of every message from the wheels through ROS~2 to the backend and back, the LLM pipeline and its prompts, how failures are handled, the website, what we
+ modified and why, the measured results, and what is still open. It describes the code of branch
+ \texttt{peter\_dd6b88b\_merge} at commit \texttt{287ccf7}.
+ \end{abstract}
+@@ -192,7 +192,7 @@
+ \subsection{The link to the backend}
+ 
+ The backend talks to ROS through \textbf{rosbridge}, a WebSocket on port 9090, and needs no ROS installation itself.
+-Section~\ref{sec:ros} explains this link in detail.
++Section~\ref{sec:low} follows the messages from the wheels to the edge of ROS, and Section~\ref{sec:ros} from there to the backend.
+ 
+ %======================================================================
+ \section{The backend}
+@@ -418,13 +418,43 @@
+ \end{table}
+ 
+ %======================================================================
+-\section{The backend and ROS 2}
+-\label{sec:ros}
++\section{Inside ROS: from the wheels up}
++\label{sec:low}
+ 
+-The backend is not a ROS program, and yet it moves every robot. This chapter explains how: which topics, services and actions it uses, how they
+-work together during a drive and a pick, and what happens when the connection breaks.
++This chapter starts at the lowest level, the simulated wheels and sensors, and climbs to the edge of ROS. Section~\ref{sec:ros} continues from there to
++the backend. The rates and connections were measured on the running fleet on 28~December 2026: three robots, about 130 ROS programs and 270 topics.
++
++\subsection{The layers}
+ 
+-\subsection{Three ways to talk in ROS}
++\begin{figure}[H]
++\centering
++\begin{tikzpicture}[x=1cm,y=1cm]
++\foreach \y/\s/\n/\t in {
++ 0/store/gz/{\textbf{Gazebo}\\physics, wheels, lidar, camera, suction},
++ 1.5/det/drv/{\textbf{Wheel and arm controllers, position}\\ros2\_control, EKF, localization},
++ 3/det/nav/{\textbf{Navigation and safety}\\Nav2, collision monitor, traffic guard, arm},
++ 4.5/det/rb/{\textbf{rosbridge}\\ROS messages to JSON and back},
++ 6/det/be/{\textbf{Orchestrator}\\dispatcher, route reservation, API},
++ 7.5/store/db/{\textbf{PostgreSQL and Redis}\\facts, queue, messages},
++ 9/llm/wk/{\textbf{Agent worker and LLM}\\plan and recovery}}
++ {\node[\s,minimum width=72mm,minimum height=9.5mm,inner sep=2.5pt] (\n) at (0,\y) {\t};}
++\foreach \a/\b/\u/\d in {
++ gz/drv/{wheel angles, turning, position}/{wheel speeds, arm forces},
++ drv/nav/{position and speed}/{\texttt{cmd\_vel}, arm movement},
++ nav/rb/{\texttt{amcl\_pose}, \texttt{traffic\_state}, results}/{\texttt{follow\_path}, pick request},
++ rb/be/{JSON over WebSocket}/{JSON over WebSocket},
++ be/db/{positions, results, failures}/{tasks, route granted},
++ db/wk/{mission, robots, evidence}/{checked plan, decision}}
++ {\draw[flow] ([xshift=-20mm]\a.north) -- node[lab,left=17mm,align=right]{\u} ([xshift=-20mm]\b.south);
++  \draw[flow] ([xshift=20mm]\b.south) -- node[lab,right=17mm,align=left]{\d} ([xshift=20mm]\a.north);}
++\node[lab,font=\small\bfseries] at (-5.4,9.85) {Facts go up};
++\node[lab,font=\small\bfseries] at (5.4,9.85) {Orders go down};
++\end{tikzpicture}
++\caption{The whole system as layers, with the main facts and orders between them. The website talks to the orchestrator's API.}
++\label{fig:layers}
++\end{figure}
++
++\subsection{How ROS programs talk}
+ 
+ \begin{table}[H]
+ \centering\small
+@@ -440,12 +470,206 @@
+ \caption{ROS communication in short.}
+ \end{table}
+ 
+-Every robot has its own copy of all of them under its own name: \code{/husky1/amcl_pose}, \code{/mir1/amcl_pose}, and so on. The backend
+-reads the robot from the first part of the name. The same code therefore serves any number of robots.
++\textbf{How a message travels.} A ROS program is called a node. A node that has data \emph{publishes} it on a topic by name; every node that has
++\emph{subscribed} to this name gets a copy. The two never need to know each other. ROS~2 has no central server: the nodes find each other through
++a network layer called DDS (here Fast~DDS).
++
++\textbf{One name for each robot.} \code{husky1} and \code{mir1} run the same programs. Each one's topics start with its own name, so
++\code{/husky1/scan} and \code{/mir1/scan} never mix. Only a few topics are shared by all: \code{/clock}, \code{/pick_request}, \code{/pick_result} and \code{/rack_busy}.
++In this chapter, names are written without the robot's name.
++
++\textbf{Three kinds of delivery.} The sender chooses what happens when a message is lost or a listener comes late:
++
++\begin{table}[H]
++\centering\small
++\begin{tabularx}{\linewidth}{@{}l Y Y@{}}
++\toprule
++Delivery & Meaning & Used for \\
++\midrule
++Reliable & A lost message is sent again & Speeds, \code{traffic_stop}, \code{heartbeat} \\
++Reliable, last one kept & A late listener also gets the latest message & \code{amcl_pose}, the map, the costmaps \\
++Best effort & A lost message is forgotten; the next one is newer & \code{scan_costmap}, \code{/clock} \\
++\bottomrule
++\end{tabularx}
++\caption{Delivery settings (quality of service, QoS).}
++\end{table}
++
++\subsection{The lowest level: Gazebo}
++
++Gazebo calculates the physics 500 times per simulated second. Small plugins inside it play the part of the real hardware and speak ROS:
++
++\begin{table}[H]
++\centering\small
++\begin{tabularx}{\linewidth}{@{}P{4.1cm} P{4.2cm} r Y@{}}
++\toprule
++Hardware & Topic or service & Per second & Who uses it \\
++\midrule
++Wheel motors and sensors & \code{joint_states} & 50 & Robot model (where each part is) \\
++Gyroscope & \code{imu/data_raw} & 100 & Position filter (EKF) \\
++Lidar, 360 beams & \code{scan} & 10 & \code{other_robots.py} \\
++Front camera & \code{camera/image_raw} & 2 & Backend, after a failed drive \\
++Exact position & \code{ground_truth/odom} & 20 & Localization, arm program \\
++Suction sensors & \code{suction/vacuum}, \code{suction/part_present} & 20 & Arm program \\
++Suction valve & \code{suction/set_vacuum} & on call & Arm program \\
++Brakes & \code{park}, \code{parking_brake} & on call & Backend, arm program \\
++All models in the world & \code{/gazebo/model_states} & 10 & Arm program (box positions) \\
++Clock & \code{/clock} & 10 & Almost every program \\
++\bottomrule
++\end{tabularx}
++\caption{What comes out of the simulated hardware. The rates are per simulated second.}
++\label{tab:hw}
++\end{table}
++
++\textbf{Everything runs on simulation time.} The ROS programs read \code{/clock} instead of the computer's clock. If the computer is slow, everything
++slows down together. A program that is timed by this clock cannot run more often than the clock ticks: the position filter is set to 50 times a second, but we
++measured about 10.
++
++\subsection{Where am I?}
++
++\begin{figure}[H]
++\centering
++\begin{tikzpicture}
++\node[store,minimum width=30mm] (wh) at (0,0) {Wheels\\50 per second};
++\node[store,minimum width=30mm] (im) at (0,-1.7) {Gyroscope\\100 per second};
++\node[store,minimum width=30mm] (gt) at (0,-3.7) {Exact position\\20 per second};
++\node[det,minimum width=34mm] (ekf) at (5.4,-0.85) {\textbf{EKF}\\joins the two};
++\node[det,minimum width=34mm] (loc) at (5.4,-3.7) {\textbf{Localization}\\corrects the drift};
++\node[det,minimum width=38mm] (nv) at (12,-0.85) {\textbf{Nav2}\\speed and position};
++\node[det,minimum width=38mm] (up) at (12,-3.7) {\textbf{Heartbeat, rosbridge}\\and so the backend};
++\draw[flow] (wh.east) -- node[lab,above,sloped]{\texttt{odom}} (ekf.north west);
++\draw[flow] (im.east) -- (ekf.south west);
++\draw[flow] (gt) -- (loc);
++\draw[flow] (ekf) -- node[lab,above]{\texttt{odometry/filtered}} node[lab,below]{and \texttt{tf}} (nv);
++\draw[flow] (ekf) -- node[lab,right]{\texttt{tf}} (loc);
++\draw[flow] (loc.north east) -- node[lab,below right,pos=0.45]{\texttt{tf}} (nv.south west);
++\draw[flow] (loc) -- node[lab,below]{\texttt{amcl\_pose}} (up);
++\end{tikzpicture}
++\caption{How a position is made. \texttt{tf} is the ROS topic that says where each part and frame is relative to another.}
++\label{fig:pos}
++\end{figure}
++
++\begin{enumerate}
++\item \textbf{The wheels} count how far they turned. When a robot turns, its wheels slip, so this count drifts.
++\item \textbf{The EKF}, a filter, joins the wheels' forward speed with the gyroscope's turning rate. The result is smooth, but it still drifts slowly.
++\item \textbf{Localization} corrects the drift with the exact position from Gazebo, and publishes \code{amcl_pose} five times a second. With AMCL, the lidar and
++      the map would give this correction on the same topic, less exactly. The programs that listen to it would stay the same.
++\end{enumerate}
++
++A moment from a test drive of \code{husky1} shows why every step is needed. After two drives, the wheels alone were 1.6~m wrong, the EKF 0.4~m, and the
++corrected position is the exact one.
++
++\subsection{What is around me?}
++
++\begin{figure}[H]
++\centering
++\begin{tikzpicture}
++\node[store,minimum width=28mm] (sc) at (0,0) {Lidar\\\texttt{scan}};
++\node[store,minimum width=28mm] (ot) at (0,-2.2) {Other robots'\\position and outline};
++\node[det,minimum width=34mm] (or) at (5,-1.1) {\textbf{other\_robots.py}\\draws them in};
++\node[det,minimum width=52mm] (gc) at (11.7,1.1) {\textbf{Global costmap}\\Nav2 planner: finds the path};
++\node[det,minimum width=52mm] (lc) at (11.7,-0.4) {\textbf{Local costmap}\\Nav2 controller: avoids obstacles};
++\node[det,minimum width=52mm] (cm) at (11.7,-1.9) {\textbf{Collision monitor}\\slows down near things};
++\node[det,minimum width=52mm] (tg) at (11.7,-3.4) {\textbf{Traffic guard}\\stops for other robots};
++\draw[flow] (sc.east) -- (or.north west);
++\draw[flow] (ot.east) -- (or.south west);
++\foreach \n in {gc,lc,cm,tg} {\draw[flow] (or.east) -- (\n.west);}
++\node[lab] at (7.2,-2.95) {\texttt{scan\_costmap}};
++\end{tikzpicture}
++\caption{One lidar scan feeds four users, ten times a second.}
++\label{fig:scan}
++\end{figure}
++
++The lidar is mounted high and sees little of another robot. \code{other_robots.py} therefore reads the position (\code{/mir1/tf}) and outline of every other
++robot and draws them into the scan. A costmap is a grid of the floor that says how close each cell is to an obstacle.
++
++The robots also talk to each other directly, without the backend:
++
++\begin{itemize}
++\item Each \textbf{traffic guard} reads the others' positions, outlines, planned routes (\code{plan}) and \code{traffic_state}. So it knows that another robot is waiting because of it, and
++      can move out of the way.
++\item The \textbf{arm programs} announce on \code{/rack_busy} that they work at a rack, so two arms do not work close together.
++\end{itemize}
++
++\subsection{From a path to the wheels}
++\label{sec:wheels}
++
++\begin{figure}[H]
++\centering
++\begin{tikzpicture}
++\node[det,minimum width=34mm] (ctrl) at (0,0) {\textbf{Nav2 controller}\\follows the path};
++\node[det,minimum width=34mm] (mon) at (6.4,0) {\textbf{Collision monitor}\\slows near things};
++\node[det,minimum width=34mm] (mux) at (12.8,0) {\textbf{twist\_mux}\\highest priority wins};
++\node[det,minimum width=34mm] (guard) at (6.4,-2.7) {\textbf{Traffic guard}\\watches other robots};
++\node[store,minimum width=34mm] (wheel) at (12.8,-2.7) {Wheels in Gazebo};
++\node[det,minimum width=34mm] (back) at (0,-2.7) {\textbf{Backend}};
++\draw[flow] (ctrl) -- node[lab,above]{\texttt{cmd\_vel\_raw}} (mon);
++\draw[flow] (mon) -- node[lab,above]{\texttt{cmd\_vel\_nav}} (mux);
++\draw[flow] (guard.north east) -- node[lab,above left,pos=0.55]{\texttt{traffic\_stop}} (mux.south west);
++\draw[flow] (mux) -- (wheel);
++\draw[flow] (back) -- node[lab,right]{\texttt{follow\_path}} (ctrl);
++\draw[flow] (guard) -- node[lab,below]{\texttt{traffic\_state}} (back);
++\end{tikzpicture}
++\caption{The speed commands of one robot. On the Jackal and the MiR, one more small program lifts turns that are too slow for their wheels.}
++\label{fig:vel}
++\end{figure}
++
++\begin{enumerate}
++\item \textbf{The controller} follows the path and publishes a speed ten times a second: forward (m/s) and turning (rad/s).
++\item \textbf{The collision monitor} passes it on, and lowers it to 0.5~m/s when something is closer than about 25~cm.
++\item \textbf{twist\_mux} chooses one source. Nav2 has priority~5. The traffic guard's lock \code{traffic_stop} has 6, so while it is true Nav2's commands do not reach the wheels, and
++      the backend cannot override this. Moving aside for another robot uses \code{cmd_vel} with priority~7, which passes the lock.
++\item \textbf{The wheel controller} turns the speed into a turning speed for each wheel. If no command comes for half a second, it stops the robot.
++\end{enumerate}
++
++\begin{table}[H]
++\centering\small
++\begin{tabularx}{\linewidth}{@{}P{3.6cm} P{6.6cm} Y@{}}
++\toprule
++From & Topic & Value \\
++\midrule
++Nav2 controller & \code{cmd_vel_raw} & 0.80~m/s, 0.04~rad/s \\
++Collision monitor & \code{cmd_vel_nav} & 0.80~m/s, 0.04~rad/s \\
++twist\_mux & \code{husky_velocity_controller/cmd_vel_unstamped} & 0.80~m/s, 0.04~rad/s \\
++Wheels, measured & \code{joint_states} & 4.7 to 5.0~rad/s \\
++\bottomrule
++\end{tabularx}
++\caption{One moment of a real drive of \texttt{husky1}. A wheel has a radius of 16.5~cm, so 0.80~m/s needs 4.8~rad/s.}
++\label{tab:chain}
++\end{table}
++
++\subsection{The arm and the suction cups}
++
++The arm program \code{pick.py} does for the arm what Nav2 does for the wheels:
++
++\begin{enumerate}
++\item It reads the box and robot positions from \code{/gazebo/model_states}, and the arm's angles from \code{joint_states}.
++\item It turns the brake off to line the robot up with small speeds on \code{cmd_vel_nav}, and sets \code{parking_brake} while the arm works.
++\item It calculates the joint angles for the wanted hand position (inverse kinematics) and sends them as a movement to the action
++      \code{arm_controller/follow_joint_trajectory}. The controller moves the six joints along it.
++\item It calls \code{suction/set_vacuum} and checks \code{suction/vacuum} and \code{suction/part_present}: is the box really held?
++\item It prints one status, such as \code{CARRYING}. The pick bridge publishes this on \code{/pick_result}.
++\end{enumerate}
++
++\subsection{What leaves ROS}
++
++Each robot has about 90 topics, but only three of them flow to the backend all the time: \code{amcl_pose} (5 per second), \code{traffic_state} (10 per second) and
++\code{heartbeat} (1 per second). Lidar scans, costmaps and speeds stay inside ROS. The robot reacts to them itself, and the backend gets only what it needs to decide.
++
++%======================================================================
++\section{The backend and ROS 2}
++\label{sec:ros}
++
++The backend is not a ROS program, and yet it moves every robot. This chapter explains how: which topics, services and actions it uses, how they
++work together during a drive and a pick, and what happens when the connection breaks.
+ 
+ \subsection{rosbridge: the only door}
++\label{sec:door}
+ 
+-rosbridge is a program on the ROS side that translates between ROS and JSON over a WebSocket. The backend opens three kinds of connection to it:
++rosbridge is a program on the ROS side that translates between ROS and JSON over a WebSocket. To ROS it is a normal node; to the backend it is a server on port~9090. The backend first sends
++\code{subscribe} with a topic's name. From then on, rosbridge forwards every message of this topic, and nothing that was not asked for. The backend reads the robot from the first part of the name,
++so the same code serves any number of robots.
++
++The backend opens three kinds of connection to it:
+ 
+ \begin{table}[H]
+ \centering\small
+@@ -664,37 +888,6 @@
+ \caption{What the backend can order through \texttt{/pick\_request}. A robot does one job at a time; a second request is answered with \texttt{BUSY}.}
+ \end{table}
+ 
+-\subsection{Inside one robot: from path to wheels}
+-
+-These topics stay on the ROS side. They show why a robot is safe even when the backend is not looking.
+-
+-\begin{figure}[H]
+-\centering
+-\begin{tikzpicture}
+-\node[det,minimum width=34mm] (ctrl) at (0,0) {\textbf{Nav2 controller}\\follows the path};
+-\node[det,minimum width=34mm] (mon) at (6.4,0) {\textbf{Collision monitor}\\slows near things};
+-\node[det,minimum width=34mm] (mux) at (12.8,0) {\textbf{twist\_mux}\\highest priority wins};
+-\node[det,minimum width=34mm] (guard) at (6.4,-2.7) {\textbf{Traffic guard}\\watches other robots};
+-\node[store,minimum width=34mm] (wheel) at (12.8,-2.7) {Wheels in Gazebo};
+-\node[det,minimum width=34mm] (back) at (0,-2.7) {\textbf{Backend}};
+-\draw[flow] (ctrl) -- node[lab,above]{\texttt{cmd\_vel\_raw}} (mon);
+-\draw[flow] (mon) -- node[lab,above]{\texttt{cmd\_vel\_nav}} (mux);
+-\draw[flow] (guard.north east) -- node[lab,above left,pos=0.55]{\texttt{traffic\_stop}} (mux.south west);
+-\draw[flow] (mux) -- (wheel);
+-\draw[flow] (back) -- node[lab,right]{\texttt{follow\_path}} (ctrl);
+-\draw[flow] (guard) -- node[lab,below]{\texttt{traffic\_state}} (back);
+-\end{tikzpicture}
+-\caption{The speed commands of one robot. On the Jackal and the MiR, one more small program lifts turns that are too slow for their wheels.}
+-\label{fig:vel}
+-\end{figure}
+-
+-\begin{itemize}
+-\item While \code{traffic_stop} is true, Nav2's commands do not reach the wheels. The backend cannot override this.
+-\item The lidar is mounted high and sees little of another robot. The program \code{other_robots.py} therefore draws every other robot's outline into the scan
+-      (\code{scan_costmap}), and Nav2 drives around the whole body.
+-\item The arm programs of different robots talk to each other on \code{/rack_busy}, so two arms do not work close together at one rack.
+-\end{itemize}
+-
+ \subsection{Stopping a robot, and losing the connection}
+ 
+ \textbf{Cancel.} When a user stops a mission, the backend sends a cancel message and repeats it every second until Nav2 confirms that the robot stands. Only then is the route
+@@ -730,6 +923,63 @@
+ 
+ The failure is then stored in the task's row, and a message on \code{cyberscape:failure:nav2} wakes the agent worker (Section~\ref{sec:recovery}).
+ 
++\subsection{The whole way: one position up, one sentence down}
++\label{sec:whole}
++
++\begin{table}[H]
++\centering\small
++\begin{tabularx}{\linewidth}{@{}r P{3.6cm} Y@{}}
++\toprule
++ & Where & What happens to the position of \code{husky1} \\
++\midrule
++1 & Gazebo & The physics moves the robot; \code{/husky1/ground_truth/odom}, 20 per second \\
++2 & Localization & Publishes \code{/husky1/amcl_pose}, 5 per second, 364 bytes each \\
++3 & rosbridge & Turns it into JSON, about 450 characters, and sends it over the WebSocket \\
++4 & Main connection & Reads the robot from the topic's name, turns the message into $(x, y, \mathrm{heading})$, and keeps it in memory \\
++5 & Orchestrator & Uses it at once: free the route behind the robot, is the goal occupied, is the robot getting closer \\
++6 & PostgreSQL & The same position is written to the robot's row in \code{robots} \\
++7 & API and website & The page asks once a second and moves the robot on the map \\
++8 & Agent worker & Puts it into the prompt when a mission is planned or a failure is judged \\
++\bottomrule
++\end{tabularx}
++\caption{The way up. Steps 1 and 2 are ROS, step 3 is the door, and the rest is the backend.}
++\label{tab:up}
++\end{table}
++
++This is step 3 on the wire (shortened):
++
++\begin{lstlisting}
++{"op": "publish", "topic": "/husky1/amcl_pose",
++ "msg": {"header": {"stamp": {"sec": 64, "nanosec": 548000000}, "frame_id": "map"},
++         "pose": {"pose": {"position": {"x": -1.51, "y": 2.00, "z": 0.0},
++                           "orientation": {"x": 0.0, "y": 0.0, "z": 0.0, "w": 1.0}}, ...}}}
++\end{lstlisting}
++
++\begin{table}[H]
++\centering\small
++\begin{tabularx}{\linewidth}{@{}r P{3.6cm} Y@{}}
++\toprule
++ & Where & What happens to ``Take A-037 to the dock'' \\
++\midrule
++1 & Website, API & \code{POST /missions}: the text is stored, and Redis announces it \\
++2 & Agent worker, LLM & Sonnet writes a short plan: pick A-037, place it at the dock \\
++3 & Agent worker & Checks the plan and stores it as tasks: drive, load, drive, unload \\
++4 & Dispatcher & The nearest able robot claims the first task \\
++5 & Dispatcher, Nav2 & \code{compute_path_to_pose}: the robot's own planner returns a path \\
++6 & Redis & The whole route is reserved for this robot, or nothing \\
++7 & rosbridge & \code{park} releases the brake; \code{follow_path} sends the path \\
++8 & Nav2 to twist\_mux & \code{cmd_vel_raw}, \code{cmd_vel_nav}, ten times a second (Figure~\ref{fig:vel}) \\
++9 & Wheel controller, Gazebo & The wheels turn, and the robot moves \\
++10 & Back up & Status 4 arrives, the task is completed, and the next one starts: \code{/pick_request} \\
++\bottomrule
++\end{tabularx}
++\caption{The way down. The words end at step 3: from there on, code and ROS work with places, paths and speeds.}
++\label{tab:down}
++\end{table}
++
++\textbf{How long the ROS part takes.} In a test drive of 5.5~m on 28~December we recorded every message. The path came back after 0.07~s, with 228 points in 44~kB of JSON. Releasing the brake took
++0.02~s. The drive itself took 15~s. So the messages cost almost nothing compared with the driving.
++
+ %======================================================================
+ \section{The LLM architecture}
+ 

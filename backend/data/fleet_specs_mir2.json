@@ -1,0 +1,106 @@
+{
+  "_about": "fleet_specs.json plus mir2, a second mir1 (FLEET_MIR2=1; FLEET_SPECS_PATH points the backend here). regression_tests/test_fleet_mir2.py fails when the two files drift apart.",
+  "robots": {
+    "husky1": {
+      "robot_type": "husky",
+      "platform": {
+        "model": "husky",
+        "cargo_kg": 75.0
+      },
+      "arm": {
+        "model": "ur10e",
+        "payload_kg": 10.0,
+        "shelf_levels": [
+          2
+        ],
+        "max_shelf_box_m": {
+          "width": 0.65,
+          "depth": 0.85
+        },
+        "shapes": [
+          "box"
+        ]
+      },
+      "sensors": [
+        "lidar"
+      ]
+    },
+    "jackal1": {
+      "robot_type": "jackal",
+      "platform": {
+        "model": "jackal",
+        "cargo_kg": 20.0
+      },
+      "arm": {
+        "model": "ur3e",
+        "payload_kg": 3.0,
+        "shelf_levels": [
+          1
+        ],
+        "max_shelf_box_m": {
+          "width": 0.65,
+          "depth": 0.85
+        },
+        "shapes": [
+          "small_box"
+        ]
+      },
+      "sensors": [
+        "lidar",
+        "inspection_camera"
+      ]
+    },
+    "mir1": {
+      "robot_type": "mir",
+      "platform": {
+        "model": "mir250",
+        "cargo_kg": 250.0
+      },
+      "arm": {
+        "model": "ur10e",
+        "payload_kg": 10.0,
+        "shelf_levels": [
+          2,
+          3,
+          4
+        ],
+        "max_shelf_box_m": {
+          "width": 0.65,
+          "depth": 0.85
+        },
+        "shapes": [
+          "box"
+        ]
+      },
+      "sensors": [
+        "lidar"
+      ]
+    },
+    "mir2": {
+      "robot_type": "mir",
+      "platform": {
+        "model": "mir250",
+        "cargo_kg": 250.0
+      },
+      "arm": {
+        "model": "ur10e",
+        "payload_kg": 10.0,
+        "shelf_levels": [
+          2,
+          3,
+          4
+        ],
+        "max_shelf_box_m": {
+          "width": 0.65,
+          "depth": 0.85
+        },
+        "shapes": [
+          "box"
+        ]
+      },
+      "sensors": [
+        "lidar"
+      ]
+    }
+  }
+}

@@ -1173,6 +1173,8 @@ places:
     description: start pose of jackal1}
   home_mir1: {x: -1.5, y: 4.0, yaw: 0.0, kind: home, clearance: 1.45, distance_to_target: 0.0,
     description: start pose of mir1}
+  home_mir2: {x: 6.0, y: 24.5, yaw: 0.0, kind: home, clearance: 4.4, distance_to_target: 0.0,
+    description: start pose of mir2}
   jackal_drop_1: {x: -6.04, y: -0.3, yaw: 0.0, kind: drop, clearance: 1.35, distance_to_target: 0.0,
     description: 'Jackal drop place, south of its start'}
   jackal_drop_2: {x: -4.84, y: 8.95, yaw: 0.0, kind: drop, clearance: 1.5, distance_to_target: 0.0,

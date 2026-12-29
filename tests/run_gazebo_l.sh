@@ -7,6 +7,7 @@
 #   bash tests/run_gazebo_l.sh                 both planners
 #   ARMS=LLM_COMPACT bash tests/run_gazebo_l.sh
 #   LLM=bedrock ARMS=LLM_COMPACT bash tests/run_gazebo_l.sh       the planner on Claude Sonnet 4.6 (Amazon Bedrock)
+#   FLEET_MIR2=1 bash tests/run_gazebo_l.sh                       with the fourth robot, mir2
 # A fresh fleet per case and planner (tests/run_robots.sh build, ready, smoke; KEEP=1): Gazebo keeps no reset.
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -26,6 +27,8 @@ else
 fi
 mkdir -p "$OUT"
 export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-42}"
+FLEET_ROBOTS="husky1 mir1 jackal1"; FLEET_FILE=data/fleet_specs.json
+[ "${FLEET_MIR2:-0}" = 1 ] && { FLEET_ROBOTS="$FLEET_ROBOTS mir2"; FLEET_FILE=data/fleet_specs_mir2.json; }
 
 GO_TO='source /opt/ros/humble/setup.bash; source /opt/ros2_robots/install/setup.bash; source /main/ros_ws/install/setup.bash; timeout 300 ros2 run warehouse_navigation go_to.py'
 fleet_up() {  # a fresh fleet for every case: robots at their spawn places, every box on its shelf
@@ -77,7 +80,7 @@ while rclpy.ok():
 '
 poses_up() {  # the POSE_WATCH above, inside the fleet container, into $OUT/poses-<case>.log with this machine's time
     ( docker exec cyberscape-fleet bash -c "source /opt/ros/humble/setup.bash; python3 -c \"\$0\"" \
-        "MODELS = 'husky1 mir1 jackal1 ${POSE_BOXES:-}'${POSE_WATCH}" 2>&1 |
+        "MODELS = '$FLEET_ROBOTS ${POSE_BOXES:-}'${POSE_WATCH}" 2>&1 |
         while IFS= read -r line; do echo "$(date +%T)$line"; done > "$OUT/poses-$1.log" ) &
     POSES_PID=$!
 }
@@ -121,7 +124,7 @@ while rclpy.ok():
 '
 nav_up() {  # the NAV_WATCH above, inside the fleet container, into $OUT/nav-<case>.log
     docker exec cyberscape-fleet bash -c "source /opt/ros/humble/setup.bash; python3 -c \"\$0\"" \
-        "ROBOTS = '${NAV_LOG_ROBOTS:-husky1 mir1 jackal1}'${NAV_WATCH}" > "$OUT/nav-$1.log" 2>&1 &
+        "ROBOTS = '${NAV_LOG_ROBOTS:-$FLEET_ROBOTS}'${NAV_WATCH}" > "$OUT/nav-$1.log" 2>&1 &
     NAV_PID=$!
 }
 fleet_down() {  # the container goes with --rm: wait until it is gone, or the next fleet finds the name taken
@@ -160,7 +163,7 @@ for case in ${CASES//,/ }; do
         [ -n "${PERSON_ANSWERS:-}" ] && { in_backend env AUTH_API_KEY=test-person PERSON_ANSWERS="$PERSON_ANSWERS" \
             python3 "$ROOT/tests/lib/answer_person.py" > "$OUT/person-$case-$label.log" 2>&1 & CLOSE_PID="${CLOSE_PID:-} $!"; }
         # CAMERA_PICTURE_DIR: the front-camera pictures of drives that failed for good (tasks/obstacle_picture.py)
-        in_backend env ROBOT_CARGO=1 NAV_KEEP_FREE_ROUTE=1 FIXED_BOXES_UNPICKABLE=1 BENCH_LOG_LEVEL=INFO ROSBRIDGE_WS_URL=ws://localhost:9090 \
+        in_backend env FLEET_SPECS_PATH="$FLEET_FILE" ROBOT_CARGO=1 NAV_KEEP_FREE_ROUTE=1 FIXED_BOXES_UNPICKABLE=1 BENCH_LOG_LEVEL=INFO ROSBRIDGE_WS_URL=ws://localhost:9090 \
             CAMERA_PICTURE_DIR="$OUT/camera-$case-$label" PERSON_QUESTION_S="${PERSON_QUESTION_S:-0}" \
             "${LLM_ENV[@]}" \
             python3 -m benchmarks.run_benchmark --mode gazebo --runs 1 --llm-timeout 240 \

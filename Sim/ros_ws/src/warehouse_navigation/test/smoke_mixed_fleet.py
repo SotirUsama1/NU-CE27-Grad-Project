@@ -35,6 +35,7 @@ MIN_TRAVEL_M = 0.45
 
 # multi_robot.launch.py DEFAULT_ARMS
 EXPECTED_ARMS = {'husky1': 'ur10e', 'mir1': 'ur10e', 'jackal1': 'ur3e'}
+MIR2 = {'mir2': (6.90, 24.5)}   # --mir2: the fourth robot (FLEET_MIR2=1), a second mir1
 ARM_TYPES = ('ur3e', 'ur5e', 'ur10e')
 # warehouse_husky scripts/arm_pose.py POSES['travel'] (the launch files fold every arm into it)
 ARM_JOINTS = ['arm_shoulder_pan_joint', 'arm_shoulder_lift_joint', 'arm_elbow_joint',
@@ -207,7 +208,7 @@ async def smoke_test(url, checks_only=False):
                         failures.append(robot)
                 if failures:
                     raise AssertionError(f'Mixed fleet navigation failed: {", ".join(failures)}')
-                print('PASS: three robots with folded arms drove concurrently')
+                print(f'PASS: {"three" if len(GOALS) == 3 else len(GOALS)} robots with folded arms drove concurrently')
             finally:
                 reader.cancel()
                 await asyncio.gather(reader, return_exceptions=True)
@@ -220,5 +221,9 @@ if __name__ == '__main__':
     parser.add_argument('--url', default='ws://127.0.0.1:9090')
     parser.add_argument('--checks-only', action='store_true',
                         help='verify arms, controllers and fold, then exit without sending any goal')
+    parser.add_argument('--mir2', action='store_true', help='the fleet has the fourth robot, mir2')
     args = parser.parse_args()
+    if args.mir2:
+        GOALS.update(MIR2)
+        EXPECTED_ARMS['mir2'] = 'ur10e'
     asyncio.run(smoke_test(args.url, checks_only=args.checks_only))

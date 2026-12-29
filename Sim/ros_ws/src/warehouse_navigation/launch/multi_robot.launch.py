@@ -55,6 +55,7 @@ ROBOT_SPAWNS = {
     'jackal1': {'x': 4.0, 'y': 7.5, 'yaw': 0.0},   # Peter's runFleetConveyorDemo.sh
     'jackal2': {'x': -2.5, 'y': 5.0, 'yaw': 0.0},
     'mir1': {'x': -1.5, 'y': 4.0, 'yaw': 0.0},   # Peter's runFleetConveyorDemo.sh (husky2's place)
+    'mir2': {'x': 6.0, 'y': 24.5, 'yaw': 0.0},   # open floor in zone D, 20 m from husky1 and mir1 (topo wait_mir2)
 }
 FALLBACK_SPREAD_M = 2.0   # extra robots line up along +y behind the defaults
 
@@ -194,6 +195,7 @@ def _fleet(context: LaunchContext) -> list:
         RegisterEventHandler(OnProcessExit(target_action=waiters[name], on_exit=next_actions))
         if name in waiters else _start_next_robot(name, robot_type, next_actions)
         for name, robot_type, next_actions in zip(robots, robot_types, [*fleet[1:], []])
+        if next_actions or name not in waiters   # a MiR that is last starts nobody: OnProcessExit fails on []
     ]
     return [*handlers, *fleet[0]]
 

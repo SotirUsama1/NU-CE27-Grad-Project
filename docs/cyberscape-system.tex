@@ -1,0 +1,1835 @@
+% CyberScape: the whole system, its LLM architecture, its backend and our modifications.
+% Self-contained: compile with  pdflatex cyberscape-system.tex  (three times, for the contents and references).
+\PassOptionsToPackage{obeyspaces,hyphens}{url}
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{microtype}
+\usepackage{booktabs,tabularx,array,longtable}
+\usepackage[table]{xcolor}
+\usepackage{caption}
+\usepackage{listings}
+\usepackage{float}
+\usepackage{etoolbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit}
+\usepackage[colorlinks=true,linkcolor=ink,urlcolor=ink]{hyperref}
+
+\definecolor{ink}{HTML}{1F3A5F}
+\definecolor{llmfill}{HTML}{FCE8CF}
+\definecolor{llmline}{HTML}{B5651D}
+\definecolor{codefill}{HTML}{E6EEF7}
+\definecolor{codeline}{HTML}{3B6592}
+\definecolor{storefill}{HTML}{EDEDED}
+\definecolor{storeline}{HTML}{6B6B6B}
+\definecolor{listbg}{HTML}{F7F7F5}
+
+\hypersetup{pdftitle={CyberScape: system, LLM architecture, backend and modifications}}
+\DeclareUrlCommand\code{\urlstyle{tt}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\captionsetup{font=small,labelfont=bf}
+\renewcommand{\arraystretch}{1.18}
+\emergencystretch=2em
+\setlength{\parskip}{4pt plus 1pt}
+\setlength{\parindent}{0pt}
+\makeatletter
+\def\@listi{\leftmargin\leftmargini \topsep 2pt \parsep 0pt \itemsep 3pt}
+\let\@listI\@listi
+\makeatother
+
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,breakatwhitespace=true,breakindent=1em,
+  columns=fullflexible,keepspaces=true,showstringspaces=false,backgroundcolor=\color{listbg},
+  frame=single,rulecolor=\color{black!20},aboveskip=8pt,belowskip=8pt,captionpos=t}
+
+\lstdefinestyle{prompt}{basicstyle=\ttfamily\fontsize{7.1}{8.8}\selectfont}
+% Start a new page when less than #1 is left, so that no heading stands alone at the bottom.
+\newcommand{\needroom}[1]{\par\ifdim\dimexpr\pagegoal-\pagetotal\relax<#1\relax\newpage\fi}
+\pretocmd{\section}{\needroom{5cm}}{}{}
+\pretocmd{\subsection}{\needroom{4cm}}{}{}
+
+\tikzset{
+  every node/.style={font=\small},
+  llm/.style={draw=llmline,fill=llmfill,rounded corners=3pt,align=center,minimum height=9mm,inner sep=5pt},
+  det/.style={draw=codeline,fill=codefill,rounded corners=3pt,align=center,minimum height=9mm,inner sep=5pt},
+  store/.style={draw=storeline,fill=storefill,align=center,minimum height=9mm,inner sep=5pt},
+  flow/.style={-{Stealth[length=2.2mm]},thick,draw=black!70},
+  lab/.style={font=\footnotesize,text=black!75,inner sep=2pt},
+}
+
+\title{\textbf{CyberScape}\\[4pt]\Large An LLM-planned fleet of warehouse robots\\[2pt]
+\large System, LLM architecture, backend and modifications}
+\author{NU CE27 Graduation Project}
+\date{28 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent CyberScape turns a sentence such as ``swap box A-037 with D-006'' into coordinated work for three simulated
+warehouse robots. A large language model (LLM), Claude Sonnet 4.6, plans the mission, talks with the user when the
+request is unclear, and chooses a recovery when a robot fails. It never drives a robot, never assigns a robot in
+the plan, and never writes to the database: ordinary code checks every answer before anything moves. This document explains the
+whole system: the simulation, the way of every message from the wheels through ROS~2 to the backend and back, the LLM pipeline and its prompts, how failures are handled, the website, what we
+modified and why, the measured results, and what is still open. It describes the code of branch
+\texttt{peter\_dd6b88b\_merge} at commit \texttt{287ccf7}.
+\end{abstract}
+
+{\small\setlength{\parskip}{0pt}\tableofcontents}
+\newpage
+
+%======================================================================
+\section{The system at a glance}
+
+\subsection{What it does}
+
+A person types a mission in English or Arabic. The system works out which boxes and places are meant, splits the
+work into robot tasks, shares them between the robots, and watches the work until it is finished. If something goes
+wrong, it looks for another way before it asks for help.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l l c c Y@{}}
+\toprule
+Robot & Base and arm & Lift limit & Shelf levels & Role \\
+\midrule
+\code{husky1} & Husky with UR10e & 10 kg & 2 & Carries boxes \\
+\code{mir1} & MiR-250 with UR10e & 10 kg & 2, 3, 4 & Carries boxes \\
+\code{jackal1} & Jackal with UR3e & 3 kg & 1 & Carries small boxes, inspects places \\
+\bottomrule
+\end{tabularx}
+\caption{The fleet (\texttt{backend/data/fleet\_specs.json}). Both the LLM prompt and the checks read this file.}
+\label{tab:fleet}
+\end{table}
+
+A second MiR, \code{mir2}, can be switched on with \code{FLEET_MIR2=1}. It is off by default and newer than the commit named above.
+
+The warehouse has four zones, A to D, with 575 boxes on shelves. In the simulation 50 of them can be moved: 42 in zone
+A, 2 in zone C and 6 in zone D. The rest are fixed scenery. The main destinations are the shipping dock (a conveyor), the staging area,
+the centres of the zones, and the shelf spots of other boxes.
+
+\subsection{The main rule: the LLM proposes, code decides}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}Y Y@{}}
+\toprule
+The LLM decides & Code decides \\
+\midrule
+What the sentence means: which boxes, which places, in which order & Whether each box and place exists \\
+Which box to take when the user leaves a choice & Whether a robot can lift and reach that box \\
+Whether a request is unclear or impossible, and what to tell the user & Which robot does each task, and when \\
+Which recovery fits a failure & Whether that recovery is allowed and safe \\
+Which of the offered ways round an obstacle to take & Which ways exist, and whether they can be driven \\
+\bottomrule
+\end{tabularx}
+\caption{Division of work between the LLM and the code.}
+\label{tab:split}
+\end{table}
+
+\subsection{The path of a mission}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=5mm and 7mm]
+\node[det,minimum width=30mm] (text) {\textbf{1. Mission text}\\website or API};
+\node[llm,minimum width=30mm,right=of text] (plan) {\textbf{2. Plan}\\LLM writes a\\short plan};
+\node[det,minimum width=30mm,right=of plan] (check) {\textbf{3. Check}\\expand and\\validate};
+\node[store,minimum width=30mm,right=of check] (db) {\textbf{4. Store}\\tasks in\\PostgreSQL};
+\node[det,minimum width=30mm,below=14mm of db] (disp) {\textbf{5. Dispatch}\\choose a robot,\\reserve a route};
+\node[det,minimum width=30mm,left=of disp] (robot) {\textbf{6. Work}\\drive, pick, place};
+\node[llm,minimum width=30mm,left=of robot] (rec) {\textbf{7. Recover}\\LLM chooses,\\code checks};
+\node[det,minimum width=30mm,left=of rec] (done) {\textbf{8. Close}\\final status};
+\draw[flow] (text) -- (plan);
+\draw[flow] (plan) -- (check);
+\draw[flow] (check) -- (db);
+\draw[flow] (db) -- (disp);
+\draw[flow] (disp) -- (robot);
+\draw[flow] (robot) -- node[lab,above]{fails} (rec);
+\draw[flow] (rec) -- (done);
+\draw[flow] (check.north) to[out=125,in=55] node[lab,above]{errors: try again} (plan.north);
+\draw[flow] (plan.north) to[out=125,in=55] node[lab,above]{unclear: ask} (text.north);
+\draw[flow] (rec.south) -- ++(0,-6mm) -| node[lab,pos=0.25,below]{run again, another way, or new steps} (disp.south);
+\draw[flow] (robot.north) -- ++(0,6mm) -| node[lab,pos=0.25,above]{all tasks done} (done.north);
+\end{tikzpicture}
+\caption{From sentence to delivery. Orange boxes use the LLM; blue boxes are ordinary code; grey is storage.}
+\label{fig:path}
+\end{figure}
+
+%======================================================================
+\section{Simulation and robots}
+\label{sec:sim}
+
+\subsection{The simulated warehouse}
+
+The robots run in \textbf{Gazebo Classic} with full physics, controlled through \textbf{ROS~2 Humble}. One launch file starts
+the world, the three robots, one separate navigation stack per robot, and the bridge to the backend. Each robot
+has its own namespace, for example \code{/husky1/...}, so their topics never mix.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}P{3.4cm} Y@{}}
+\toprule
+Part & What it does here \\
+\midrule
+Navigation & Nav2. The NavFn planner (Dijkstra) finds a route on a 5 cm grid map; the MPPI controller drives it and avoids what the lidar sees \\
+Position & The robots' exact position from Gazebo, published in the same way as AMCL would. With three robots, AMCL let the Jackal drift by more than 1 m. AMCL is still available as an option \\
+Traffic guard & On each robot, ten times a second: stops it before it touches another robot. With arms on board, a touch can upset the physics \\
+Arm program & \code{pick.py}: lines the robot up, computes the arm movement by inverse kinematics, grips with suction cups, and places on a shelf, on the floor or on the conveyor \\
+Unstick & \code{unstick.py}: clears the obstacle maps and drives a stuck robot out of a tight spot \\
+Front camera & A 480 $\times$ 360 camera on each robot, used only when a drive has failed \\
+Heartbeat & Once a second, stamped with simulation time, so a slow simulation does not look like a dead robot \\
+\bottomrule
+\end{tabularx}
+\caption{What runs on the robots' side.}
+\end{table}
+
+The arm program takes box and robot positions from the simulator, not from vision. This is a deliberate
+simplification: the project studies planning and coordination, not perception.
+
+\subsection{The link to the backend}
+
+The backend talks to ROS through \textbf{rosbridge}, a WebSocket on port 9090, and needs no ROS installation itself.
+Section~\ref{sec:low} follows the messages from the wheels to the edge of ROS, and Section~\ref{sec:ros} from there to the backend.
+
+%======================================================================
+\section{The backend}
+
+\subsection{Processes}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\node[det,minimum width=30mm] (web) at (0,0) {\textbf{Website}\\map, chat, plan};
+\node[det,minimum width=40mm] (orch) at (5.6,0) {\textbf{Orchestrator}\\API, dispatcher,\\heartbeat monitor};
+\node[det,minimum width=34mm] (ros) at (12,0) {\textbf{rosbridge}\\port 9090};
+\node[store,minimum width=30mm] (pg) at (3.4,-3) {\textbf{PostgreSQL}\\facts and queue};
+\node[store,minimum width=30mm] (rd) at (7.8,-3) {\textbf{Redis}\\events and locks};
+\node[det,minimum width=34mm] (sim) at (12,-3) {\textbf{Robots}\\Nav2, arms, Gazebo};
+\node[det,minimum width=40mm] (worker) at (5.6,-6) {\textbf{Agent worker}\\LangGraph workflow};
+\node[llm,minimum width=34mm] (llm) at (12,-6) {\textbf{Claude Sonnet 4.6}\\Amazon Bedrock};
+\draw[flow,<->] (web) -- node[lab,above]{HTTP} (orch);
+\draw[flow,<->] (orch) -- node[lab,above]{WebSocket} (ros);
+\draw[flow,<->] (ros) -- (sim);
+\draw[flow,<->] (orch) -- (pg);
+\draw[flow,<->] (orch) -- (rd);
+\draw[flow,<->] (worker) -- (pg);
+\draw[flow,<->] (worker) -- (rd);
+\draw[flow,<->] (worker) -- node[lab,above]{HTTPS} (llm);
+\end{tikzpicture}
+\caption{The parts of the system. Only the agent worker talks to the LLM, and only the orchestrator talks to the robots.}
+\label{fig:deploy}
+\end{figure}
+
+The \textbf{orchestrator} is a FastAPI application. It must react to robots quickly. The \textbf{agent worker} runs the LLM
+workflow, where one answer takes seconds. Keeping them apart means that a slow LLM never stops robots that are already working. The two
+never call each other: they share PostgreSQL for facts and Redis for messages.
+
+Docker Compose starts them as separate containers. The website and the test runner start the same code in one
+process. Section~\ref{sec:limits} names one important difference between the two.
+
+\subsection{Code layers}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l Y@{}}
+\toprule
+Folder in \texttt{backend/src} & Job \\
+\midrule
+\code{routes/}, \code{controllers/} & The REST API \\
+\code{models/} & Every SQL query: missions, tasks, claims, failures, handovers \\
+\code{stores/agents/} & The LLM workflow, prompts, plan checks and recovery decisions \\
+\code{stores/llm/} & The connection to the LLM provider \\
+\code{stores/redis/}, \code{stores/topo/}, \code{stores/ros/} & Locks and messages; the warehouse map; the link to the robots \\
+\code{tasks/} & Dispatcher, drives, detours, parking, heartbeats \\
+\code{helpers/} & Settings, the fleet file, the box catalogue \\
+\bottomrule
+\end{tabularx}
+\caption{The backend's layers, about 14,300 lines of Python. A layer may only import certain other layers, and an automatic check
+enforces this.}
+\end{table}
+
+\subsection{PostgreSQL: the permanent record}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l Y@{}}
+\toprule
+Table & Main contents \\
+\midrule
+\code{robots} & Status, position, last heartbeat, abilities and limits \\
+\code{missions} & The text, including any chat about it, the status, and the checked plan as JSON \\
+\code{tasks} & One row per robot task: type, place, status, robot, the steps it waits for (\code{depends_on}), and the group that one robot must do (\code{affinity_group}) \\
+\bottomrule
+\end{tabularx}
+\caption{The three tables (\texttt{backend/sql/schema.sql}).}
+\end{table}
+
+\code{depends_on} makes a plan a directed acyclic graph (DAG) instead of a list, so different boxes can move at the same time.
+\code{affinity_group} keeps one box with one robot from pick-up to put-down.
+
+\textbf{Task types:} \code{NAVIGATE_TO}, \code{WAIT_FOR_LOAD} (pick up), \code{WAIT_FOR_UNLOAD} (put down), \code{INSPECT_ZONE}
+and \code{REPORT_STATUS}.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}P{4.6cm} Y@{}}
+\toprule
+Mission status & Meaning \\
+\midrule
+\code{SUBMITTED} & Stored, waiting to be planned \\
+\code{WAITING_FOR_ANSWER} & The text is unclear; the user has been asked \\
+\code{PARSED}, \code{PLANNED} & The plan is stored; then its tasks are stored and robots work on them \\
+\code{COMPLETED} & All work done \\
+\code{COMPLETED_PARTIAL} & Done, but some boxes were left out for a stated reason \\
+\code{REJECTED} & No valid plan; the reason is stored \\
+\code{ESCALATED} & A human is needed \\
+\code{CANCELING}, \code{CANCELED} & The user stopped it \\
+\bottomrule
+\end{tabularx}
+\caption{The life of a mission.}
+\end{table}
+
+\subsection{Redis: messages and locks}
+
+Redis carries four kinds of short messages: a new mission, a failure, an idle robot, and a freed route. It also holds the
+route reservations and the list of blocked spots, which expire by themselves. Messages can be lost, so none of them is the
+only record of anything: the worker checks the database every 10~seconds and the dispatcher every 7~seconds.
+
+\subsection{Starting up}
+
+The orchestrator starts its parts in a fixed order, because each one needs those before it:
+
+\begin{enumerate}
+\item the connection pool to PostgreSQL;
+\item the connection to Redis;
+\item the warehouse map, a graph of places and lanes (\code{topo_graph.json});
+\item the heartbeat monitor;
+\item the ROS connection, with one set of subscriptions for each robot in the database;
+\item the dispatcher.
+\end{enumerate}
+
+Gazebo may start before or after the backend: the ROS connection keeps trying once a second until it succeeds. PostgreSQL must be up first.
+Without it, the heartbeat monitor and the dispatcher are not started.
+
+\subsection{What runs all the time}
+
+The orchestrator is one Python process. It does many things at once with \code{asyncio}: whenever one job waits for an answer from
+a robot, the database or Redis, another job continues. Heavy calculations, such as turning a path into floor cells, run in a separate thread, so that
+they do not hold up incoming robot messages.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}P{3.6cm} P{4.2cm} Y@{}}
+\toprule
+Job & When it runs & What it does \\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{Orchestrator}} \\
+ROS receiver & At every message & Sorts messages from the robots (Section~\ref{sec:ros}) \\
+Dispatcher, by message & New mission, idle robot, or freed route & Gives waiting tasks to idle robots \\
+Dispatcher, by clock & Every 7 s & The same, in case a message was lost \\
+Heartbeat monitor & Every 1 s & Finds robots that have gone silent \\
+One job per running task & While the task runs & Drives, picks, inspects, and watches the progress \\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{Agent worker}} \\
+Worker, by message & New mission or failure & Runs the LangGraph workflow \\
+Worker, by clock & Every 10 s & Finds missions and failures whose message was lost \\
+\bottomrule
+\end{tabularx}
+\caption{The backend's permanent jobs.}
+\label{tab:loops}
+\end{table}
+
+\subsection{One mission through the backend}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}r P{2.6cm} Y P{4.3cm}@{}}
+\toprule
+ & Who & What happens & Message sent (Redis) \\
+\midrule
+1 & API & Stores the text as a mission, \code{SUBMITTED} & \code{mission:new} \\
+2 & Agent worker & Plans and checks. Stores the plan (\code{PARSED}), then its tasks (\code{PLANNED}) & \code{mission:new} \\
+3 & Dispatcher & An idle robot claims a task; the robot becomes \code{BUSY} & \\
+4 & Dispatcher & Runs the task through ROS & \\
+5 & Dispatcher & Frees the route, marks the task \code{COMPLETED} and the robot \code{IDLE} & \code{segment:released}, \code{robot:idle} \\
+6 & Dispatcher & Repeats 3 to 5; with the last task the mission becomes \code{COMPLETED} & \\
+\midrule
+ & Dispatcher & \textbf{If a task fails:} stores the failure with its evidence & \code{failure:nav2} \\
+ & Agent worker & Chooses a recovery and stores it. The task waits again, or new tasks are added & \code{robot:idle} or \code{mission:new} \\
+\bottomrule
+\end{tabularx}
+\caption{The normal path of a mission, and what a failure adds. All message names start with \texttt{cyberscape:}.}
+\label{tab:trace}
+\end{table}
+
+Two rules make this safe when something is lost. \textbf{The database is written first and the message is sent second}, so a message never announces
+something that is not stored. And \textbf{every failure has its own number}, which must still match when a decision is applied, so an old decision
+cannot change a newer situation.
+
+\subsection{The states of a task and of a robot}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l l Y@{}}
+\toprule
+ & Status & Meaning \\
+\midrule
+Task & \code{PENDING} & Waiting for a robot, or for earlier steps \\
+ & \code{CLAIMED} & One robot is working on it \\
+ & \code{COMPLETED} & Done \\
+ & \code{FAILED} & Failed; a recovery decision is awaited, or it was given to a human \\
+ & \code{CANCELED} & Not needed any more \\
+\midrule
+Robot & \code{IDLE} & Free; may claim a task or drive to a waiting spot \\
+ & \code{BUSY} & Has a task, or a failure that is not decided yet \\
+ & \code{UNRESPONSIVE} & Heartbeat missing for a short time; returns to work by itself \\
+ & \code{QUARANTINED} & Heartbeat missing for longer; its task goes back to the queue and its place is closed \\
+ & \code{MAINTENANCE} & A failure was given to a human; a person returns it to work \\
+\bottomrule
+\end{tabularx}
+\caption{Task and robot statuses. A robot with an undecided failure stays \texttt{BUSY}, so it gets no new work while it may still hold a box.}
+\label{tab:states}
+\end{table}
+
+\subsection{The API}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}P{5.6cm} Y@{}}
+\toprule
+Endpoint & Purpose \\
+\midrule
+\code{POST /missions} & Submit a mission as text \\
+\code{GET /missions/{id}} & Status of a mission and its tasks \\
+\code{POST /missions/{id}/cancel} & Stop a mission \\
+\code{GET /questions} & Questions waiting for the user \\
+\code{POST /questions/{id}/answer} & Answer one in plain words \\
+\code{GET /robots}, \code{POST /robots} & List the fleet, or register a robot \\
+\code{POST /robots/{id}/resume} & Return a robot from maintenance to work \\
+\code{POST /override} & Lift a quarantine (admin) \\
+\code{GET /health} & Liveness check \\
+\bottomrule
+\end{tabularx}
+\caption{The REST API. Requests need the \texttt{X-API-Key} header, except \texttt{/health}, \texttt{/override} (which has its own admin token) and
+the documentation pages.}
+\end{table}
+
+%======================================================================
+\section{Inside ROS: from the wheels up}
+\label{sec:low}
+
+This chapter starts at the lowest level, the simulated wheels and sensors, and climbs to the edge of ROS. Section~\ref{sec:ros} continues from there to
+the backend. The rates and connections were measured on the running fleet on 28~December 2026: three robots, about 130 ROS programs and 270 topics.
+
+\subsection{The layers}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\foreach \y/\s/\n/\t in {
+ 0/store/gz/{\textbf{Gazebo}\\physics, wheels, lidar, camera, suction},
+ 1.5/det/drv/{\textbf{Wheel and arm controllers, position}\\ros2\_control, EKF, localization},
+ 3/det/nav/{\textbf{Navigation and safety}\\Nav2, collision monitor, traffic guard, arm},
+ 4.5/det/rb/{\textbf{rosbridge}\\ROS messages to JSON and back},
+ 6/det/be/{\textbf{Orchestrator}\\dispatcher, route reservation, API},
+ 7.5/store/db/{\textbf{PostgreSQL and Redis}\\facts, queue, messages},
+ 9/llm/wk/{\textbf{Agent worker and LLM}\\plan and recovery}}
+ {\node[\s,minimum width=72mm,minimum height=9.5mm,inner sep=2.5pt] (\n) at (0,\y) {\t};}
+\foreach \a/\b/\u/\d in {
+ gz/drv/{wheel angles, turning, position}/{wheel speeds, arm forces},
+ drv/nav/{position and speed}/{\texttt{cmd\_vel}, arm movement},
+ nav/rb/{\texttt{amcl\_pose}, \texttt{traffic\_state}, results}/{\texttt{follow\_path}, pick request},
+ rb/be/{JSON over WebSocket}/{JSON over WebSocket},
+ be/db/{positions, results, failures}/{tasks, route granted},
+ db/wk/{mission, robots, evidence}/{checked plan, decision}}
+ {\draw[flow] ([xshift=-20mm]\a.north) -- node[lab,left=17mm,align=right]{\u} ([xshift=-20mm]\b.south);
+  \draw[flow] ([xshift=20mm]\b.south) -- node[lab,right=17mm,align=left]{\d} ([xshift=20mm]\a.north);}
+\node[lab,font=\small\bfseries] at (-5.4,9.85) {Facts go up};
+\node[lab,font=\small\bfseries] at (5.4,9.85) {Orders go down};
+\end{tikzpicture}
+\caption{The whole system as layers, with the main facts and orders between them. The website talks to the orchestrator's API.}
+\label{fig:layers}
+\end{figure}
+
+\subsection{How ROS programs talk}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l Y Y@{}}
+\toprule
+Kind & How it works & Example here \\
+\midrule
+Topic & A stream of messages in one direction; anyone may listen & A robot's position \\
+Service & One question, one quick answer & ``Is this path still free?'' \\
+Action & A long job: a goal is sent, it can be canceled, and a result comes at the end & ``Drive along this path'' \\
+\bottomrule
+\end{tabularx}
+\caption{ROS communication in short.}
+\end{table}
+
+\textbf{How a message travels.} A ROS program is called a node. A node that has data \emph{publishes} it on a topic by name; every node that has
+\emph{subscribed} to this name gets a copy. The two never need to know each other. ROS~2 has no central server: the nodes find each other through
+a network layer called DDS (here Fast~DDS).
+
+\textbf{One name for each robot.} \code{husky1} and \code{mir1} run the same programs. Each one's topics start with its own name, so
+\code{/husky1/scan} and \code{/mir1/scan} never mix. Only a few topics are shared by all: \code{/clock}, \code{/pick_request}, \code{/pick_result} and \code{/rack_busy}.
+In this chapter, names are written without the robot's name.
+
+\textbf{Three kinds of delivery.} The sender chooses what happens when a message is lost or a listener comes late:
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l Y Y@{}}
+\toprule
+Delivery & Meaning & Used for \\
+\midrule
+Reliable & A lost message is sent again & Speeds, \code{traffic_stop}, \code{heartbeat} \\
+Reliable, last one kept & A late listener also gets the latest message & \code{amcl_pose}, the map, the costmaps \\
+Best effort & A lost message is forgotten; the next one is newer & \code{scan_costmap}, \code{/clock} \\
+\bottomrule
+\end{tabularx}
+\caption{Delivery settings (quality of service, QoS).}
+\end{table}
+
+\subsection{The lowest level: Gazebo}
+
+Gazebo calculates the physics 500 times per simulated second. Small plugins inside it play the part of the real hardware and speak ROS:
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}P{4.1cm} P{4.2cm} r Y@{}}
+\toprule
+Hardware & Topic or service & Per second & Who uses it \\
+\midrule
+Wheel motors and sensors & \code{joint_states} & 50 & Robot model (where each part is) \\
+Gyroscope & \code{imu/data_raw} & 100 & Position filter (EKF) \\
+Lidar, 360 beams & \code{scan} & 10 & \code{other_robots.py} \\
+Front camera & \code{camera/image_raw} & 2 & Backend, after a failed drive \\
+Exact position & \code{ground_truth/odom} & 20 & Localization, arm program \\
+Suction sensors & \code{suction/vacuum}, \code{suction/part_present} & 20 & Arm program \\
+Suction valve & \code{suction/set_vacuum} & on call & Arm program \\
+Brakes & \code{park}, \code{parking_brake} & on call & Backend, arm program \\
+All models in the world & \code{/gazebo/model_states} & 10 & Arm program (box positions) \\
+Clock & \code{/clock} & 10 & Almost every program \\
+\bottomrule
+\end{tabularx}
+\caption{What comes out of the simulated hardware. The rates are per simulated second.}
+\label{tab:hw}
+\end{table}
+
+\textbf{Everything runs on simulation time.} The ROS programs read \code{/clock} instead of the computer's clock. If the computer is slow, everything
+slows down together. A program that is timed by this clock cannot run more often than the clock ticks: the position filter is set to 50 times a second, but we
+measured about 10.
+
+\subsection{Where am I?}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\node[store,minimum width=30mm] (wh) at (0,0) {Wheels\\50 per second};
+\node[store,minimum width=30mm] (im) at (0,-1.7) {Gyroscope\\100 per second};
+\node[store,minimum width=30mm] (gt) at (0,-3.7) {Exact position\\20 per second};
+\node[det,minimum width=34mm] (ekf) at (5.4,-0.85) {\textbf{EKF}\\joins the two};
+\node[det,minimum width=34mm] (loc) at (5.4,-3.7) {\textbf{Localization}\\corrects the drift};
+\node[det,minimum width=38mm] (nv) at (12,-0.85) {\textbf{Nav2}\\speed and position};
+\node[det,minimum width=38mm] (up) at (12,-3.7) {\textbf{Heartbeat, rosbridge}\\and so the backend};
+\draw[flow] (wh.east) -- node[lab,above,sloped]{\texttt{odom}} (ekf.north west);
+\draw[flow] (im.east) -- (ekf.south west);
+\draw[flow] (gt) -- (loc);
+\draw[flow] (ekf) -- node[lab,above]{\texttt{odometry/filtered}} node[lab,below]{and \texttt{tf}} (nv);
+\draw[flow] (ekf) -- node[lab,right]{\texttt{tf}} (loc);
+\draw[flow] (loc.north east) -- node[lab,below right,pos=0.45]{\texttt{tf}} (nv.south west);
+\draw[flow] (loc) -- node[lab,below]{\texttt{amcl\_pose}} (up);
+\end{tikzpicture}
+\caption{How a position is made. \texttt{tf} is the ROS topic that says where each part and frame is relative to another.}
+\label{fig:pos}
+\end{figure}
+
+\begin{enumerate}
+\item \textbf{The wheels} count how far they turned. When a robot turns, its wheels slip, so this count drifts.
+\item \textbf{The EKF}, a filter, joins the wheels' forward speed with the gyroscope's turning rate. The result is smooth, but it still drifts slowly.
+\item \textbf{Localization} corrects the drift with the exact position from Gazebo, and publishes \code{amcl_pose} five times a second. With AMCL, the lidar and
+      the map would give this correction on the same topic, less exactly. The programs that listen to it would stay the same.
+\end{enumerate}
+
+A moment from a test drive of \code{husky1} shows why every step is needed. After two drives, the wheels alone were 1.6~m wrong, the EKF 0.4~m, and the
+corrected position is the exact one.
+
+\subsection{What is around me?}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\node[store,minimum width=28mm] (sc) at (0,0) {Lidar\\\texttt{scan}};
+\node[store,minimum width=28mm] (ot) at (0,-2.2) {Other robots'\\position and outline};
+\node[det,minimum width=34mm] (or) at (5,-1.1) {\textbf{other\_robots.py}\\draws them in};
+\node[det,minimum width=52mm] (gc) at (11.7,1.1) {\textbf{Global costmap}\\Nav2 planner: finds the path};
+\node[det,minimum width=52mm] (lc) at (11.7,-0.4) {\textbf{Local costmap}\\Nav2 controller: avoids obstacles};
+\node[det,minimum width=52mm] (cm) at (11.7,-1.9) {\textbf{Collision monitor}\\slows down near things};
+\node[det,minimum width=52mm] (tg) at (11.7,-3.4) {\textbf{Traffic guard}\\stops for other robots};
+\draw[flow] (sc.east) -- (or.north west);
+\draw[flow] (ot.east) -- (or.south west);
+\foreach \n in {gc,lc,cm,tg} {\draw[flow] (or.east) -- (\n.west);}
+\node[lab] at (7.2,-2.95) {\texttt{scan\_costmap}};
+\end{tikzpicture}
+\caption{One lidar scan feeds four users, ten times a second.}
+\label{fig:scan}
+\end{figure}
+
+The lidar is mounted high and sees little of another robot. \code{other_robots.py} therefore reads the position (\code{/mir1/tf}) and outline of every other
+robot and draws them into the scan. A costmap is a grid of the floor that says how close each cell is to an obstacle.
+
+The robots also talk to each other directly, without the backend:
+
+\begin{itemize}
+\item Each \textbf{traffic guard} reads the others' positions, outlines, planned routes (\code{plan}) and \code{traffic_state}. So it knows that another robot is waiting because of it, and
+      can move out of the way.
+\item The \textbf{arm programs} announce on \code{/rack_busy} that they work at a rack, so two arms do not work close together.
+\end{itemize}
+
+\subsection{From a path to the wheels}
+\label{sec:wheels}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\node[det,minimum width=34mm] (ctrl) at (0,0) {\textbf{Nav2 controller}\\follows the path};
+\node[det,minimum width=34mm] (mon) at (6.4,0) {\textbf{Collision monitor}\\slows near things};
+\node[det,minimum width=34mm] (mux) at (12.8,0) {\textbf{twist\_mux}\\highest priority wins};
+\node[det,minimum width=34mm] (guard) at (6.4,-2.7) {\textbf{Traffic guard}\\watches other robots};
+\node[store,minimum width=34mm] (wheel) at (12.8,-2.7) {Wheels in Gazebo};
+\node[det,minimum width=34mm] (back) at (0,-2.7) {\textbf{Backend}};
+\draw[flow] (ctrl) -- node[lab,above]{\texttt{cmd\_vel\_raw}} (mon);
+\draw[flow] (mon) -- node[lab,above]{\texttt{cmd\_vel\_nav}} (mux);
+\draw[flow] (guard.north east) -- node[lab,above left,pos=0.55]{\texttt{traffic\_stop}} (mux.south west);
+\draw[flow] (mux) -- (wheel);
+\draw[flow] (back) -- node[lab,right]{\texttt{follow\_path}} (ctrl);
+\draw[flow] (guard) -- node[lab,below]{\texttt{traffic\_state}} (back);
+\end{tikzpicture}
+\caption{The speed commands of one robot. On the Jackal and the MiR, one more small program lifts turns that are too slow for their wheels.}
+\label{fig:vel}
+\end{figure}
+
+\begin{enumerate}
+\item \textbf{The controller} follows the path and publishes a speed ten times a second: forward (m/s) and turning (rad/s).
+\item \textbf{The collision monitor} passes it on, and lowers it to 0.5~m/s when something is closer than about 25~cm.
+\item \textbf{twist\_mux} chooses one source. Nav2 has priority~5. The traffic guard's lock \code{traffic_stop} has 6, so while it is true Nav2's commands do not reach the wheels, and
+      the backend cannot override this. Moving aside for another robot uses \code{cmd_vel} with priority~7, which passes the lock.
+\item \textbf{The wheel controller} turns the speed into a turning speed for each wheel. If no command comes for half a second, it stops the robot.
+\end{enumerate}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}P{3.6cm} P{6.6cm} Y@{}}
+\toprule
+From & Topic & Value \\
+\midrule
+Nav2 controller & \code{cmd_vel_raw} & 0.80~m/s, 0.04~rad/s \\
+Collision monitor & \code{cmd_vel_nav} & 0.80~m/s, 0.04~rad/s \\
+twist\_mux & \code{husky_velocity_controller/cmd_vel_unstamped} & 0.80~m/s, 0.04~rad/s \\
+Wheels, measured & \code{joint_states} & 4.7 to 5.0~rad/s \\
+\bottomrule
+\end{tabularx}
+\caption{One moment of a real drive of \texttt{husky1}. A wheel has a radius of 16.5~cm, so 0.80~m/s needs 4.8~rad/s.}
+\label{tab:chain}
+\end{table}
+
+\subsection{The arm and the suction cups}
+
+The arm program \code{pick.py} does for the arm what Nav2 does for the wheels:
+
+\begin{enumerate}
+\item It reads the box and robot positions from \code{/gazebo/model_states}, and the arm's angles from \code{joint_states}.
+\item It turns the brake off to line the robot up with small speeds on \code{cmd_vel_nav}, and sets \code{parking_brake} while the arm works.
+\item It calculates the joint angles for the wanted hand position (inverse kinematics) and sends them as a movement to the action
+      \code{arm_controller/follow_joint_trajectory}. The controller moves the six joints along it.
+\item It calls \code{suction/set_vacuum} and checks \code{suction/vacuum} and \code{suction/part_present}: is the box really held?
+\item It prints one status, such as \code{CARRYING}. The pick bridge publishes this on \code{/pick_result}.
+\end{enumerate}
+
+\subsection{What leaves ROS}
+
+Each robot has about 90 topics, but only three of them flow to the backend all the time: \code{amcl_pose} (5 per second), \code{traffic_state} (10 per second) and
+\code{heartbeat} (1 per second). Lidar scans, costmaps and speeds stay inside ROS. The robot reacts to them itself, and the backend gets only what it needs to decide.
+
+%======================================================================
+\section{The backend and ROS 2}
+\label{sec:ros}
+
+The backend is not a ROS program, and yet it moves every robot. This chapter explains how: which topics, services and actions it uses, how they
+work together during a drive and a pick, and what happens when the connection breaks.
+
+\subsection{rosbridge: the only door}
+\label{sec:door}
+
+rosbridge is a program on the ROS side that translates between ROS and JSON over a WebSocket. To ROS it is a normal node; to the backend it is a server on port~9090. The backend first sends
+\code{subscribe} with a topic's name. From then on, rosbridge forwards every message of this topic, and nothing that was not asked for. The backend reads the robot from the first part of the name,
+so the same code serves any number of robots.
+
+The backend opens three kinds of connection to it:
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}P{3.1cm} P{3.4cm} Y@{}}
+\toprule
+Connection & Lifetime & Used for \\
+\midrule
+Main\newline \code{RosBridgeStore.py} & Always open & Positions, heartbeats, traffic states, Nav2 paths and drives, service calls \\
+Arm\newline \code{pick_store.py} & Opened at the first pick, then kept & Pick, place and unstick requests, and their results \\
+Sensors\newline \code{scan_store.py}, \code{camera_store.py} & One message, then closed & One lidar scan and one camera picture after a failed drive \\
+\bottomrule
+\end{tabularx}
+\caption{The backend's connections to ROS. They are separate so that a large camera picture (about 0.7~MB) never delays a position.}
+\end{table}
+
+A request is a small JSON message. This one asks \code{husky1}'s Nav2 to follow a path:
+
+\begin{lstlisting}
+{"op": "send_action_goal", "id": "cyberscape:husky1:5f0c...",
+ "action": "/husky1/follow_path", "action_type": "nav2_msgs/action/FollowPath",
+ "args": {"path": {...}, "controller_id": "FollowPath",
+          "goal_checker_id": "general_goal_checker"}}
+\end{lstlisting}
+
+The answer has the same \code{id} and a status number: 4 means succeeded, 5 canceled, 6 aborted (Nav2 gave up).
+
+\subsection{Everything the backend uses in ROS}
+
+\begin{longtable}{@{}P{5.3cm} P{3.7cm} P{6.4cm}@{}}
+\toprule
+Name (below the robot's name) & ROS side & What the backend does with it \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\bottomrule
+\noalign{\vskip 2mm}
+\caption{Every topic, action and service that the backend uses.}
+\endlastfoot
+\multicolumn{3}{@{}l}{\textbf{Topics the backend listens to}} \\*
+\code{amcl_pose} & Localization, up to 5 times a second & Position and heading: for the map, waiting, progress and evidence \\
+\code{heartbeat} & Heartbeat program, once a second & Is the robot alive? Carries the simulation time \\
+\code{traffic_state} & Traffic guard, 10 times a second & \code{GO}, \code{STOP}, \code{YIELD}\,\ldots: is the robot waiting for another one? \\
+\code{/pick_result} (one for all robots) & Pick bridge & Started, and the result of a pick or place \\
+\code{scan} & Lidar & One message after a failed drive: the distance ahead \\
+\code{camera/image_raw} & Front camera & One picture after a failed drive \\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{The only topic the backend sends on}} \\*
+\code{/pick_request} (one for all robots) & Pick bridge & Pick, place, or get unstuck \\
+\midrule
+\multicolumn{3}{@{}l}{\textbf{Actions (Nav2)}} \\*
+\code{compute_path_to_pose} & Planner server & Ask for a path; nothing moves \\
+\code{compute_path_through_poses} & Planner server & Ask for a path along a detour; nothing moves \\
+\code{follow_path} & Controller server & Drive exactly the reserved path \\
+\pagebreak
+\multicolumn{3}{@{}l}{\textbf{Services}} \\*
+\code{is_path_valid} & Planner server & Is the reserved path still free? \\
+\code{.../clear_entirely_global_costmap}, \code{.../clear_entirely_local_costmap} & Nav2 costmaps & Forget old obstacles before planning again \\
+\code{park} & Parking brake & Hold the robot when it stands; release it before a drive \\
+\code{follow_path/_action/cancel_goal} & Controller server & Emergency stop after a lost connection \\
+\end{longtable}
+
+\textbf{The backend never sends a wheel speed or an arm movement.} It says where to go and along which path. Nav2 and the arm program decide how. If
+the backend is slow for a second, robots still avoid each other and obstacles.
+
+\subsection{Three speeds of control}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l l Y@{}}
+\toprule
+Layer & How fast & Decides \\
+\midrule
+LLM & Several seconds per answer & What to do: the plan, and the recovery after a failure \\
+Backend & About once a second & Who does it and along which route; whether a drive makes progress \\
+Robot (Nav2, traffic guard) & 10 times a second & How fast to drive now; whether to stop for something close \\
+\bottomrule
+\end{tabularx}
+\caption{Each layer works without waiting for the slower one above it.}
+\end{table}
+
+\subsection{From a topic message to a decision}
+
+One receiver job reads every message on the main connection and sorts it:
+
+\begin{itemize}
+\item \textbf{A topic message} updates the latest value in memory: \code{poses}, \code{heartbeats} or \code{traffic}, one entry per robot. Fast decisions
+      read these values directly.
+\item \textbf{An answer} to a path request, a drive or a service call is matched by its \code{id} and wakes up the job that waits for it. So several
+      robots can plan and drive at the same time over one connection.
+\end{itemize}
+
+Slower work, such as writing to the database, runs beside the receiver, so it never blocks the next message.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\node[det,minimum width=31mm] (pose) at (0,0) {\texttt{amcl\_pose}};
+\node[det,minimum width=31mm] (hb) at (0,-2.1) {\texttt{heartbeat}};
+\node[det,minimum width=31mm] (tr) at (0,-4.2) {\texttt{traffic\_state}};
+\node[store,minimum width=33mm] (mem) at (6,0) {Positions in memory};
+\node[store,minimum width=33mm] (dbn) at (6,-2.1) {\texttt{robots} table};
+\node[store,minimum width=33mm] (trm) at (6,-4.2) {Traffic in memory};
+\node[det,minimum width=43mm] (use1) at (12.6,0) {Free the route behind,\\goal occupied? arrived?};
+\node[det,minimum width=43mm] (use2) at (12.6,-2.1) {API and website,\\heartbeat monitor};
+\node[det,minimum width=43mm] (use3) at (12.6,-4.2) {Progress check,\\evidence for the LLM};
+\draw[flow] (pose) -- (mem);
+\draw[flow] (pose.south east) -- (dbn.north west);
+\draw[flow] (hb) -- (dbn);
+\draw[flow] (tr) -- (trm);
+\draw[flow] (mem) -- (use1);
+\draw[flow] (mem.south east) to[out=-35,in=165] (use3.north west);
+\draw[flow] (dbn) -- (use2);
+\draw[flow] (trm) -- (use3);
+\end{tikzpicture}
+\caption{Where the three permanent topics go. Quick decisions use memory; everything that others must see goes to the database.}
+\label{fig:topics}
+\end{figure}
+
+\textbf{Heartbeats use simulation time.} When Gazebo runs at 60\,\% of real speed, heartbeats arrive late by the wall clock but on time by the simulation
+clock, so no robot is wrongly declared dead. If the simulation is paused, no time passes and nothing happens.
+
+\subsection{A drive, step by step}
+\label{sec:drive}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[det,minimum width=30mm] (h1) at (1.5,0) {\textbf{Dispatcher}};
+\node[store,minimum width=26mm] (h2) at (6.4,0) {\textbf{Redis}};
+\node[det,minimum width=30mm] (h3) at (12.6,0) {\textbf{Robot}\\through rosbridge};
+\draw[black!40,dashed] (1.5,-0.75) -- (1.5,-10.3);
+\draw[black!40,dashed] (6.4,-0.6) -- (6.4,-10.3);
+\draw[black!40,dashed] (12.6,-0.75) -- (12.6,-10.3);
+\draw[flow] (1.5,-1.4) -- node[lab,above,pos=0.72]{\texttt{compute\_path\_to\_pose}} (12.6,-1.4);
+\draw[flow] (12.6,-2.1) -- node[lab,above,pos=0.28]{path (nothing has moved yet)} (1.5,-2.1);
+\draw[flow] (1.5,-2.9) -- node[lab,above]{reserve all, or none} (6.4,-2.9);
+\draw[flow] (6.4,-3.6) -- node[lab,above]{granted} (1.5,-3.6);
+\draw[flow] (1.5,-4.4) -- node[lab,above,pos=0.72]{\texttt{park}: release the brake} (12.6,-4.4);
+\draw[flow] (1.5,-5.2) -- node[lab,above,pos=0.72]{\texttt{follow\_path} with that path} (12.6,-5.2);
+\draw[draw=llmline,fill=llmfill!45,rounded corners=3pt] (0.3,-5.6) rectangle (14.1,-8.2);
+\node[lab,anchor=north west] at (0.4,-5.65) {\textbf{while driving}};
+\draw[flow] (12.6,-6.4) -- node[lab,above,pos=0.28]{\texttt{amcl\_pose}, \texttt{traffic\_state}} (1.5,-6.4);
+\draw[flow] (1.5,-7.1) -- node[lab,above]{renew; free behind} (6.4,-7.1);
+\draw[flow] (1.5,-7.8) -- node[lab,above,pos=0.72]{is the path still free?} (12.6,-7.8);
+\draw[flow] (12.6,-8.8) -- node[lab,above,pos=0.28]{result: status 4, 5 or 6} (1.5,-8.8);
+\draw[flow] (1.5,-9.4) -- node[lab,above]{release the rest} (6.4,-9.4);
+\draw[flow] (1.5,-10.0) -- node[lab,above,pos=0.72]{\texttt{park}: brake on} (12.6,-10.0);
+\end{tikzpicture}
+\caption{One drive. The robot starts only after its whole route is reserved.}
+\label{fig:drive}
+\end{figure}
+
+\begin{enumerate}
+\item \textbf{Is the goal free?} If another robot stands within 1~m of it, the drive waits (Section~\ref{sec:goalwait}).
+\item \textbf{Ask for a path.} The robot's own Nav2 plans from where it stands now. A path that stops more than 0.25~m short of the goal counts as no path. After ``no path'',
+      the backend clears the robot's obstacle maps and asks again, up to 6 times in a row, with pauses of 1, 2, 4, 5 and 5~seconds.
+\item \textbf{Reserve the route} in Redis (Section~\ref{sec:reserve}). If a part is taken, nothing moves and the task goes back to the queue.
+\item \textbf{Release the brake and drive} exactly this path. Nav2 may slow down or swerve a little, but it may not choose another route on its own.
+\item \textbf{Watch.} While the robot drives, several small jobs run beside each other (Table~\ref{tab:watch}).
+\item \textbf{Finish.} The reservation is released and the brake is set. If Nav2 gave up within 0.5~m of the goal, the drive still counts as arrived.
+\end{enumerate}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l l Y Y@{}}
+\toprule
+Every & Uses & Checks & If something is wrong \\
+\midrule
+0.2 s & \code{amcl_pose} & Has it reached the dock or waiting spot? & Ends the drive; the heading does not matter there \\
+1 s & Nav2 path, \code{is_path_valid} & Is the reserved path still free? & Stops, releases the route, plans again \\
+1 s & \code{amcl_pose}, \code{traffic_state} & Is it getting closer? & After 120~s without 1~m of progress: stops, and the drive has failed \\
+2 s & Redis & Is the reservation still ours? & Stops the robot \\
+2 s & \code{amcl_pose} & What is already behind the robot? & (Frees it for the others) \\
+\bottomrule
+\end{tabularx}
+\caption{The jobs that watch one drive. Time spent waiting for another robot does not count in the 120~s, but more than 300~s of waiting also ends the drive.}
+\label{tab:watch}
+\end{table}
+
+\textbf{A real example} (H05, 28 December). \code{husky1} reserved its route to A-032: 65 floor cells and lanes. \code{mir1}, which stood close by, wanted to
+reach A-043, but its route needed some of the same cells and was refused. About 7~seconds later, by simulation time, those cells were free again and
+\code{mir1} got its route of 313 cells and lanes. No LLM was involved.
+
+\subsection{A pick, step by step}
+
+The arm cannot be controlled well over a network connection, so the backend only orders the job. The \textbf{pick bridge}, a small ROS program, does the rest.
+
+\begin{lstlisting}
+backend -> /pick_request   {"id": "12f4...", "robot": "mir2", "box": "box_d_006", "mode": "pick"}
+bridge  -> /pick_result    {"id": "12f4...", ..., "status": "STARTED",  "error": ""}
+bridge  -> /pick_result    {"id": "12f4...", ..., "status": "CARRYING", "error": ""}
+\end{lstlisting}
+
+\begin{enumerate}
+\item The backend sends the request again every 3~seconds, at most 5 times, until it hears \code{STARTED}. The bridge ignores an \code{id} it already knows, so the
+      job never runs twice.
+\item For a shelf or the conveyor, the bridge first runs \code{go_to.py}, which drives the last metres to the exact place in front of it.
+\item It runs \code{pick.py}, which lines the robot up, moves the arm and switches the suction cups.
+\item It sets the parking brake and sends the result. The backend completes the task, or records a failure with the reason.
+\end{enumerate}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l Y l@{}}
+\toprule
+Mode & Job & Good result \\
+\midrule
+\code{pick} & Take a box from a shelf, or from where it was put down & \code{CARRYING} \\
+\code{shelf} & Put the box on a certain shelf spot & \code{PLACED} \\
+\code{conveyor} & Put it on the conveyor at the dock & \code{PLACED_ON_CONVEYOR} \\
+\code{floor} & Put it on the floor behind the robot & \code{PLACED} \\
+\code{unstick} & Clear the obstacle maps and drive out of a tight spot & \code{RECOVERED} \\
+\bottomrule
+\end{tabularx}
+\caption{What the backend can order through \texttt{/pick\_request}. A robot does one job at a time; a second request is answered with \texttt{BUSY}.}
+\end{table}
+
+\subsection{Stopping a robot, and losing the connection}
+
+\textbf{Cancel.} When a user stops a mission, the backend sends a cancel message and repeats it every second until Nav2 confirms that the robot stands. Only then is the route
+released and the robot free. The mission shows \code{CANCELING} until that moment.
+
+\textbf{Lost connection.} Everything that waits for an answer ends at once with an error. The backend reconnects, trying once a second, and subscribes to every topic again. No drive is
+given out in the meantime. If a robot was driving, its old goal number is useless on the new connection. The backend then uses the controller's own
+\code{cancel_goal} service, and reads \code{follow_path/_action/status} until the controller is idle. The route stays reserved during all of this.
+
+\textbf{Backend stopped.} Reservations are not renewed and expire after 5~seconds, so they never block the other robots for ever.
+
+\subsection{After a failed drive: ROS as a witness}
+
+The LLM cannot see the warehouse. Before it is asked, the backend collects evidence, mostly from ROS, in this order:
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}r P{3.4cm} P{5.2cm} Y@{}}
+\toprule
+ & Evidence & From & Tells the LLM \\
+\midrule
+1 & \code{recovery} & \code{/pick_request}, mode \code{unstick} & Did the robot get free, and how far did it move? \\
+2 & \code{camera} & \code{camera/image_raw} & What stands in front of it \\
+3 & \code{seen} & Positions and traffic in memory, database & Which robots are near, busy or idle, and what they hold \\
+4 & \code{front} & \code{scan} & Distance to the nearest thing ahead \\
+5 & \code{detours} & Map search, then \code{compute_path_through_poses} & Ways round that Nav2 can really drive \\
+6 & \code{handover} & Map, database & Could another robot finish the job? \\
+\bottomrule
+\end{tabularx}
+\caption{The evidence, collected in this order. The picture is taken only when the robot's own recovery did not solve the problem.}
+\label{tab:evidence}
+\end{table}
+
+The failure is then stored in the task's row, and a message on \code{cyberscape:failure:nav2} wakes the agent worker (Section~\ref{sec:recovery}).
+
+\subsection{The whole way: one position up, one sentence down}
+\label{sec:whole}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}r P{3.6cm} Y@{}}
+\toprule
+ & Where & What happens to the position of \code{husky1} \\
+\midrule
+1 & Gazebo & The physics moves the robot; \code{/husky1/ground_truth/odom}, 20 per second \\
+2 & Localization & Publishes \code{/husky1/amcl_pose}, 5 per second, 364 bytes each \\
+3 & rosbridge & Turns it into JSON, about 450 characters, and sends it over the WebSocket \\
+4 & Main connection & Reads the robot from the topic's name, turns the message into $(x, y, \mathrm{heading})$, and keeps it in memory \\
+5 & Orchestrator & Uses it at once: free the route behind the robot, is the goal occupied, is the robot getting closer \\
+6 & PostgreSQL & The same position is written to the robot's row in \code{robots} \\
+7 & API and website & The page asks once a second and moves the robot on the map \\
+8 & Agent worker & Puts it into the prompt when a mission is planned or a failure is judged \\
+\bottomrule
+\end{tabularx}
+\caption{The way up. Steps 1 and 2 are ROS, step 3 is the door, and the rest is the backend.}
+\label{tab:up}
+\end{table}
+
+This is step 3 on the wire (shortened):
+
+\begin{lstlisting}
+{"op": "publish", "topic": "/husky1/amcl_pose",
+ "msg": {"header": {"stamp": {"sec": 64, "nanosec": 548000000}, "frame_id": "map"},
+         "pose": {"pose": {"position": {"x": -1.51, "y": 2.00, "z": 0.0},
+                           "orientation": {"x": 0.0, "y": 0.0, "z": 0.0, "w": 1.0}}, ...}}}
+\end{lstlisting}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}r P{3.6cm} Y@{}}
+\toprule
+ & Where & What happens to ``Take A-037 to the dock'' \\
+\midrule
+1 & Website, API & \code{POST /missions}: the text is stored, and Redis announces it \\
+2 & Agent worker, LLM & Sonnet writes a short plan: pick A-037, place it at the dock \\
+3 & Agent worker & Checks the plan and stores it as tasks: drive, load, drive, unload \\
+4 & Dispatcher & The nearest able robot claims the first task \\
+5 & Dispatcher, Nav2 & \code{compute_path_to_pose}: the robot's own planner returns a path \\
+6 & Redis & The whole route is reserved for this robot, or nothing \\
+7 & rosbridge & \code{park} releases the brake; \code{follow_path} sends the path \\
+8 & Nav2 to twist\_mux & \code{cmd_vel_raw}, \code{cmd_vel_nav}, ten times a second (Figure~\ref{fig:vel}) \\
+9 & Wheel controller, Gazebo & The wheels turn, and the robot moves \\
+10 & Back up & Status 4 arrives, the task is completed, and the next one starts: \code{/pick_request} \\
+\bottomrule
+\end{tabularx}
+\caption{The way down. The words end at step 3: from there on, code and ROS work with places, paths and speeds.}
+\label{tab:down}
+\end{table}
+
+\textbf{How long the ROS part takes.} In a test drive of 5.5~m on 28~December we recorded every message. The path came back after 0.07~s, with 228 points in 44~kB of JSON. Releasing the brake took
+0.02~s. The drive itself took 15~s. So the messages cost almost nothing compared with the driving.
+
+%======================================================================
+\section{The LLM architecture}
+
+\subsection{The model and how it is called}
+
+The model is \textbf{Claude Sonnet 4.6 on Amazon Bedrock}. The folder \code{stores/llm/} hides the provider: the workflow only calls
+\code{llm.ainvoke(messages)} and reads text back. One setting switches to any server with the OpenAI interface, such as
+a local Qwen 2.5 7B, which we used in early tests. With no model at all, a small set of fixed rules still understands ``move X from A to B''
+and ``go to A''.
+
+\begin{itemize}
+\item \textbf{Temperature is 0}, to keep answers as repeatable as the provider allows.
+\item \textbf{The model has no tools.} It answers with one JSON object, and code reads it. It cannot call a robot, a database
+      or a program.
+\item \textbf{It has no memory between calls.} Code builds every prompt from the current facts.
+\item \textbf{Keys} stay in \code{backend/.env}, which is not in Git.
+\end{itemize}
+
+There are three kinds of call, and a clear mission without failures needs only the first.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l Y Y@{}}
+\toprule
+Call & When & Answer \\
+\midrule
+Planner & Every new mission, after a rejected plan, and when planning again & A short plan, a question, or a reason why it is impossible \\
+Chat & Only when the planner finds the text unclear & A normal reply to the user \\
+Supervisor & When a step fails & One recovery decision with a reason \\
+\bottomrule
+\end{tabularx}
+\caption{The LLM's three jobs.}
+\end{table}
+
+\subsection{The workflow}
+
+The workflow is a LangGraph \code{StateGraph} with five nodes. LangGraph gives it an explicit state and conditional
+edges. \textbf{Code chooses the edges}, never the model directly: the model's answer is data that the routing code reads.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\node[det] (start) at (0,0) {Start};
+\node[llm,minimum width=30mm] (interp) at (4,1.7) {\textbf{interpretation}\\planner};
+\node[det,minimum width=28mm] (valid) at (8.7,1.7) {\textbf{validator}\\checks the plan};
+\node[det,minimum width=26mm] (exec) at (13.2,1.7) {\textbf{execution}\\stores tasks};
+\node[llm,minimum width=30mm] (sup) at (4,-1.9) {\textbf{supervisory}\\recovery};
+\node[det,minimum width=28mm] (retry) at (8.7,-3.5) {\textbf{retry}\\step runs again};
+\node[det] (end) at (13.2,-3.5) {End};
+\draw[flow] (start) |- node[lab,pos=0.75,above]{new mission} (interp);
+\draw[flow] (start) |- node[lab,pos=0.75,below]{failure} (sup);
+\draw[flow] (interp) -- (valid);
+\draw[flow] (valid) -- node[lab,above]{valid} (exec);
+\draw[flow] (valid.north) to[out=120,in=60] node[lab,above]{errors, up to 2 more tries} (interp.north);
+\draw[flow] (valid.south) -- node[lab,pos=0.36,left=2mm,align=right]{rejected, or\\user asked} (end.north west);
+\draw[flow] (sup.east) -| node[lab,pos=0.22,above]{new steps} ([xshift=4mm]exec.south);
+\draw[flow] (sup.south) |- node[lab,pos=0.75,above]{run again} (retry);
+\draw[flow] (retry) -- (end);
+\draw[flow] (exec.east) -- ++(0.5,0) |- (end.east);
+\draw[flow] (sup.south west) |- ([yshift=-9mm]retry.south) -| node[lab,pos=0.2,above]{human needed, or canceled} (end.south);
+\end{tikzpicture}
+\caption{The workflow (\texttt{stores/agents/graph.py}, \texttt{routes.py}). Orange nodes call the LLM. The validator contains no LLM of
+its own; only the chat for an unclear mission is called from the step in front of it.}
+\label{fig:graph}
+\end{figure}
+
+LangGraph itself is a small part: the wiring is under 200 lines. Most of the work is in the code around it, which prepares the facts,
+checks the answers, and carries out the decisions.
+
+\subsection{Planning step 1: collect the facts}
+
+What the prompt leaves out, the model cannot know. Code therefore selects the facts first:
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}P{3cm} P{4.4cm} Y@{}}
+\toprule
+Fact & Source & What is included \\
+\midrule
+Places & Map graph (849 nodes, 917 edges) & Docks, zones, racks, junctions, and the boxes the text names \\
+Boxes & Box catalogue & Boxes and racks the text names: weight, size, level, and \emph{which robots can carry each}. If it names neither, all 50 movable boxes \\
+Robots & PostgreSQL & Status, live position with the nearest place, boxes held, current work \\
+Moved boxes & Completed tasks, replayed & Where each box is now, and which shelf spots are free \\
+Blocked places & Redis & Quarantined places and spots where a robot found an obstacle \\
+\bottomrule
+\end{tabularx}
+\caption{What the planner is told. The code matches names; there is no vector search.}
+\end{table}
+
+\subsection{Planning step 2: the model writes a short plan}
+
+The model may use only three commands. It decides \emph{what} should happen; code adds the \emph{how}.
+
+\begin{lstlisting}
+{"id": "...", "do": "PICK",    "box": "<box id>"}
+{"id": "...", "do": "PLACE",   "box": "<box id>", "at": "<place id>"}
+{"id": "...", "do": "INSPECT", "at": "<place id>"}
+\end{lstlisting}
+
+Any step may add \code{"after": [step ids]} when the order matters. The place \code{slot:<box id>} means ``the spot where that box
+stands'', which is how a swap is written. Swapping A-037 with D-006, for example, has this form:
+
+\begin{lstlisting}
+{"summary": "Swap A-037 and D-006", "infeasible_reason": null, "rejected": [], "steps": [
+  {"id": "a",     "do": "PICK",  "box": "box_a_037"},
+  {"id": "d",     "do": "PICK",  "box": "box_d_006"},
+  {"id": "a_put", "do": "PLACE", "box": "box_a_037", "at": "slot:box_d_006", "after": ["d"]},
+  {"id": "d_put", "do": "PLACE", "box": "box_d_006", "at": "slot:box_a_037", "after": ["a"]}]}
+\end{lstlisting}
+
+Driving steps and robot names are not part of the format, so the model cannot get them wrong. In early tests with Qwen, this short
+format cut the median answer on four simple cases from 646 to 222 tokens, compared with the older format where the model wrote every robot task.
+
+\subsection{Planning step 3: code checks and expands it}
+
+\begin{enumerate}
+\item \textbf{Format.} A strict schema refuses unknown or missing fields.
+\item \textbf{Logic of the short plan.} Every picked box is placed, every \code{after} exists, a box goes onto a spot only after that spot is emptied,
+      and only boxes shown in the prompt are used.
+\item \textbf{Expansion.} Each command becomes robot tasks. \code{PICK} becomes a drive and a load; \code{PLACE} a drive and an unload;
+      \code{INSPECT} a drive and an inspection. Weight, shelf level and size come from the catalogue.
+\item \textbf{Validation of the full plan} (Table~\ref{tab:validator}).
+\end{enumerate}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}P{3.2cm} Y@{}}
+\toprule
+Check & A plan is refused when \\
+\midrule
+Places and boxes & A name is not on the map, or the box is fixed in place \\
+Blocked places & It goes to a blocked place although the text allows another \\
+Order & The dependencies contain a circle or an unknown step \\
+Ability & No working robot can do a step: too heavy, wrong shelf level, box too large \\
+Groups & One robot would have to do two things at once \\
+Holding & It needs more boxes held at once than there are robots able to hold them. This prevents swaps that wait for each other for ever \\
+Temporary place & A box is put down right in front of a shelf spot that is still needed \\
+Cargo & A put-down has no earlier pick-up \\
+\bottomrule
+\end{tabularx}
+\caption{The main checks between the LLM and the robots.}
+\label{tab:validator}
+\end{table}
+
+If there are errors, the model gets its own answer back with the exact errors, and must return a complete corrected plan. It has three
+attempts in all. After that the mission is rejected, with the reason.
+
+\subsection{When the mission is unclear: a chat}
+\label{sec:chat}
+
+``Take the box there'' does not say which box or where. The planner then returns a \code{question} instead of steps. No robot moves for
+the mission, and a second call to the same model writes a normal chat reply that the user sees on the website. The user's answer joins the mission text, and
+the whole text is planned again. This repeats until the mission is clear or the user drops it.
+
+\begin{itemize}
+\item The user may ask back (``which boxes are in zone D?'') or ask for a suggestion.
+\item Asking for an example is not an order. A rule in the prompt says so, because otherwise robots would start to move.
+\item A mission that is clear but impossible is refused with a reason, not asked about.
+\end{itemize}
+
+\subsection{Why this design, and not a free agent?}
+
+In a ReAct agent, the model thinks, calls a tool, reads the result, and repeats until it is satisfied. We chose a \textbf{plan-and-execute}
+design with a validator and closed-loop replanning. The reasons:
+
+\begin{itemize}
+\item \textbf{Safety.} The whole plan is checked before the first robot moves. A free agent acts step by step, before the end of its plan exists.
+\item \textbf{Several robots.} A DAG shows what can happen in parallel, and who must wait. A step-by-step loop handles this poorly.
+\item \textbf{Cost and time.} Most missions need one LLM call.
+\item \textbf{Repeatability.} Every answer is one JSON object that can be saved, checked and replayed.
+\end{itemize}
+
+The price is less freedom: the model cannot ask for a fact that the code did not provide. For the same reason, it is not a ReAct agent when it
+looks at a camera picture: code decides to take the picture, not the model. Recovery is still a real feedback loop, because the model sees the
+result of the robots' work and changes the plan.
+
+%======================================================================
+\section{Carrying out the plan}
+
+From here until something fails, no LLM is involved.
+
+\subsection{Giving a task to a robot}
+
+The dispatcher lets each idle robot claim one task. The SQL query uses \code{FOR UPDATE SKIP LOCKED}, so two robots can never take the same one. A
+robot may claim a task only if:
+
+\begin{itemize}
+\item all the steps it waits for are completed;
+\item the robot has the ability, lift limit and shelf level it needs;
+\item no other robot already owns that box's group;
+\item the robot is not holding a different box.
+\end{itemize}
+
+New work goes to the able robot with the shortest route. \code{jackal1} is the only inspector, so it counts as 50~m further away for carrying
+work. If the better robot does not take the task within 15~seconds, another may.
+
+\subsection{Reserving the route}
+\label{sec:reserve}
+
+Two robots must not meet head-on in a narrow aisle. Before a drive:
+
+\begin{enumerate}
+\item The backend asks the robot's own Nav2 for a path.
+\item It converts the path into 0.5~m floor cells with a 1~m margin, plus the map edges and junctions it touches.
+\item One atomic Redis script reserves all of them, or none. If something is taken, the task goes back to the queue, and the robot may get another
+      task that is possible now.
+\item Only then does the robot drive. The space behind it is freed every 2~seconds as it moves.
+\end{enumerate}
+
+``Atomic'' means that Redis runs the whole script as one step, so two robots can never both get the same cell, even if they ask at the same moment. A refused task is
+tried again after 1~second, or at once when another robot frees its route.
+
+A reservation lives for only 5~seconds and is renewed every 2~seconds. This is deliberate: if the backend stops, its reservations disappear by themselves. If a
+renewal is refused, the robot is stopped, because the space may now belong to another robot.
+
+\subsection{When another robot stands on the goal}
+\label{sec:goalwait}
+
+A robot counts as standing on a goal when it is within 1~m of it, and as gone when it is more than 1.5~m away. While the goal is occupied:
+
+\begin{itemize}
+\item an \textbf{idle} robot there is asked to leave at once, to a waiting spot;
+\item a robot that is \textbf{working} there may finish, and the other one keeps waiting;
+\item the waiting robot drives to a waiting spot near the goal, if that brings it at least 3~m nearer;
+\item after 120~seconds on a robot that is not working, the drive fails, and the LLM is asked with the evidence.
+\end{itemize}
+
+\subsection{Picking, placing and waiting}
+
+\begin{itemize}
+\item \textbf{Pick and place.} A bridge program on the ROS side runs \code{pick.py} and returns a status such as \code{CARRYING}, \code{PLACED},
+      \code{NOT_REACHABLE} or \code{NOT_HELD}. A box goes on the conveyor at the dock, on a shelf in a swap, and on the floor elsewhere.
+\item \textbf{Parking.} An idle robot goes to a waiting spot after 10~seconds, or at once if it is in the way.
+\item \textbf{Lost robots.} With no heartbeat a robot becomes \code{UNRESPONSIVE}, and later \code{QUARANTINED}: its task returns to the queue and
+      its place is closed until a human lifts it.
+\end{itemize}
+
+\subsection{Finishing a task and a mission}
+
+After each task, the backend stores where the robot is, marks the task as completed and makes the robot idle. Its next task may be claimed within the same second, because
+the ``robot idle'' message wakes the dispatcher. When no task is left, the mission is closed with its final status.
+
+%======================================================================
+\section{Recovering from failures}
+\label{sec:recovery}
+
+\subsection{What code tries first}
+
+Many problems never reach the LLM. When Nav2 finds no path, the code clears the obstacle maps and tries again, up to 6 times. A drive
+that ends within 0.5~m of its goal counts as arrived. A drive that gets less than 1~m closer in 120~seconds is stopped. After a
+failed drive, \code{unstick.py} tries to free the robot.
+
+\subsection{The evidence for the LLM}
+
+If the step still fails, code collects what the supervisor needs to judge it:
+
+\begin{itemize}
+\item the reason, and what the unstick program did;
+\item the robots near the failure: idle or busy, holding a box or not;
+\item the distance to the nearest thing the lidar sees ahead;
+\item a \textbf{front-camera picture} of what stands in the way;
+\item up to three \textbf{ways round} the obstacle, found on the map and checked with Nav2;
+\item whether \textbf{another robot} could take over the box.
+\end{itemize}
+
+\subsection{The eight decisions}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l Y Y@{}}
+\toprule
+Decision & Meaning & What code enforces \\
+\midrule
+\code{RETRY} & Run the same step again & At most 2 per step; never for a permanent failure \\
+\code{WAIT} & Run it again after a pause & Only 5 to 120 seconds \\
+\code{CLEAR_WAY} & Send away an idle robot that is in the way & Only an idle robot seen near the failure \\
+\code{REROUTE} & Drive another way round the obstacle & Only a way the code offered; the spot is then closed for all robots for 10 minutes \\
+\code{HANDOVER} & Put the box on a free shelf spot; another robot finishes & The spot must fit the box and suit both robots \\
+\code{REPLAN} & Plan the remaining work again & The new plan passes every planning check \\
+\code{PATCH_DAG} & Replace certain steps & The patch is checked against the running mission \\
+\code{ESCALATE} & Call a human & Always allowed \\
+\bottomrule
+\end{tabularx}
+\caption{The supervisor's decisions. After 2 retries of a step, or a time-out, the failure goes to a human without asking the LLM.}
+\label{tab:decisions}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\node[det,minimum width=38mm] (fail) at (0,0) {Step failed;\\evidence collected};
+\node[det,minimum width=38mm] (budget) at (0,-1.9) {Timed out, or\\2 retries used?};
+\node[llm,minimum width=38mm] (sup) at (0,-4.1) {\textbf{Supervisor}\\chooses a recovery};
+\node[det,minimum width=36mm] (human) at (6,-1.9) {A human is called};
+\node[llm,minimum width=36mm] (replan) at (6,-4.1) {\textbf{Planner} plans the\\remaining work};
+\node[det,minimum width=32mm] (check) at (11.6,-4.1) {Patch is checked};
+\node[det,minimum width=38mm] (again) at (0,-6.5) {Same step runs again};
+\node[det,minimum width=32mm] (apply) at (11.6,-6.5) {New steps stored};
+\draw[flow] (fail) -- (budget);
+\draw[flow] (budget) -- node[lab,above]{yes} (human);
+\draw[flow] (budget) -- node[lab,right]{no} (sup);
+\draw[flow] (sup) -- node[lab,above]{replan} (replan);
+\draw[flow] (replan) -- (check);
+\draw[flow] (check) -- node[lab,right]{valid} (apply);
+\draw[flow] (sup) -- node[lab,right,align=left]{retry, wait,\\clear way, reroute} (again);
+\draw[flow] (sup.north east) -- node[lab,below right,pos=0.55]{escalate} (human.south west);
+\draw[flow] (sup.south east) -- node[lab,pos=0.62,above right]{handover, patch} (apply.west);
+\end{tikzpicture}
+\caption{Recovery. If a new plan is not valid, the step is retried, or a human is called when the failure is permanent.}
+\label{fig:recovery}
+\end{figure}
+
+\subsection{Rules that protect the user's request}
+
+A model could ``solve'' a failure by changing what was asked. Code prevents this:
+
+\begin{itemize}
+\item The destination may change only to a place the mission text itself offers, such as ``if the way is blocked, take it to zone C''.
+\item Another box may be taken only if the text offers it, such as ``A-032 or A-042''.
+\item Finished and running steps are never changed, and a held box stays with its robot unless a handover is applied.
+\item Escalation stops only the failed box and the steps that wait for it. Other robots finish their work.
+\end{itemize}
+
+\subsection{Two real examples from Gazebo}
+
+\textbf{A blocked destination (H26).} Mission: ``Take A-037 to staging; if the way gets blocked, take it to the middle of zone C.''
+A real obstacle appeared at staging while \code{husky1} was carrying the box. After five lost routes near the goal, the drive was reported as blocked. The LLM
+changed the plan to zone C within 12~seconds, code confirmed that the text allows it, and the box was put down 0.85~m from the middle of zone C. The mission took 402~seconds
+and 3 LLM calls.
+
+\textbf{Two robots stuck at once (H42).} Mission: ``Deliver A-037 to the shipping dock conveyor and A-060 to the middle of zone B. Work on
+both shipments at the same time, with two robots.'' Two obstacles 25~cm high were placed, too low for the lidar to see, so Nav2 kept driving into them. For each robot, the code offered ways round and the LLM chose
+the shortest. \code{mir1} drove 18.7~m and \code{husky1} 25.4~m, and both boxes arrived. The mission took 419~seconds and 3 LLM calls.
+
+%======================================================================
+\section{The website}
+
+The website (folder \code{web/}, started with \code{python3 web/server.py}) is where a user works with the system. It shows a live map of the warehouse, a flowchart
+of the plan, the story of the mission, and the chat for unclear missions.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l Y Y@{}}
+\toprule
+Mode & What the user sees & What is real \\
+\midrule
+Preview & The mission acted out on the map & Map, boxes and robot limits. Planning uses simple rules, not the LLM, and driving is an estimate \\
+Recorded runs & Ten saved Gazebo runs & Plans, positions, decisions and camera pictures \\
+Live & The mission running in Gazebo now & Everything the backend reports \\
+\bottomrule
+\end{tabularx}
+\caption{The website's three modes.}
+\end{table}
+
+``Run in Gazebo'' starts everything that is needed: the database, Redis, Gazebo with the three robots, and the backend with the LLM. It runs from a copy, so
+the project's files are never changed.
+
+%======================================================================
+\section{What we modified}
+\label{sec:mods}
+
+The simulation started from our teammate Peter's branch \code{Feature/Hetro-World} (commit \code{dd6b88b}): the world, the MiR robot, the Nav2 settings
+and the first version of the arm program. That branch has no backend and no website. The tables list our main changes and the problem behind each one.
+
+\subsection{LLM pipeline}
+
+\begin{longtable}{@{}P{5.1cm} P{10.4cm}@{}}
+\toprule
+Change & Problem it solves \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Short plan format (\code{PICK}, \code{PLACE}, \code{INSPECT}) & Long plans were slow, and the model broke the chains between steps \\
+Claude on Amazon Bedrock & The local 7B model planned many missions wrongly \\
+Real replanning of the remaining work & A failure could only repeat the same step \\
+Only boxes shown in the prompt may be used & The model once wrote a box id that did not exist \\
+Two swaps at once are counted together & Each robot held a box of a different swap, and both waited for ever (H01) \\
+Swap direction is kept on a second try & The corrected plan sometimes turned the circle of boxes round (H03) \\
+List of the 50 movable boxes & ``The two movable boxes in zone C'' was refused, because the model did not know them (H10, H23) \\
+Rack names without the word ``rack'' & ``Racks D2-0, D2-1 and D5-1'' was only partly understood (H24) \\
+Picking a box again from another box's spot & A correct plan was refused by our own check (H04) \\
+Questions and chat for unclear missions & Unclear missions were refused without help (H41) \\
+\end{longtable}
+
+\subsection{Recovery}
+
+\begin{longtable}{@{}P{5.1cm} P{10.4cm}@{}}
+\toprule
+Change & Problem it solves \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+No-progress check & A stuck robot could keep trying until the 600~s limit \\
+Front camera pictures & The model could not know what blocked the robot \\
+Live positions in the prompts & The model saw only the last place a robot had reached \\
+\code{REROUTE} and shared blocked spots & Nav2 forgets an obstacle once the robot turns away, and drives back into it \\
+\code{CLEAR_WAY} and \code{WAIT} & An idle robot blocked the dock or an aisle \\
+\code{HANDOVER} & A robot that could not finish kept its box until a human came \\
+Escalation of one box only & One failure stopped the work of all robots \\
+\end{longtable}
+
+\subsection{Dispatch and traffic}
+
+\begin{longtable}{@{}P{5.1cm} P{10.4cm}@{}}
+\toprule
+Change & Problem it solves \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Work goes to the nearest able robot & Robots took work in the order of their names \\
+One box per robot, also after a cancelled step & A loaded robot could be given a second box \\
+Waiting spots, two of them near the dock & Finished robots stood where others had to go \\
+Route is freed behind the robot & A robot kept the dock reserved until it had parked \\
+Map fitted to the real aisles & Box points and lines did not match where robots can drive \\
+\end{longtable}
+
+\subsection{Simulation and robots}
+
+\begin{longtable}{@{}P{5.1cm} P{10.4cm}@{}}
+\toprule
+Change & Problem it solves \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+MiR parking brake and wheel inertia & It slid while standing, and barely reversed with a box: 0.73~m instead of 1.44~m \\
+Minimum turning speed for Jackal and MiR & They turned too slowly to finish a drive, or slid sideways \\
+Exact position instead of AMCL & The Jackal's estimate drifted by more than 1~m \\
+Clean exit of the drive and unstick programs & Later programs could not hear the simulator, and a pick could take minutes \\
+Boxes go to the requested shelf spot & \code{mir1} put boxes on the rack across the aisle \\
+Arm keeps clear of every rack & \code{husky1}'s arm hit a rack, and the robot was thrown over \\
+Refuse a turned-over arm pose; check the box is level & A box was tipped while being lifted (H01) \\
+Second try of a pick from the new position & A pushed or missed box ended the pick \\
+Leave the rack after a pick & The robot stood too close to a rack for Nav2 to find a way (H12) \\
+\code{husky1} limited to shelf level 2 & Its arm sits 0.4~m lower than \code{mir1}'s, and it failed at level 4 (H10) \\
+Box C-104 made smaller & Too big for \code{husky1} to carry over itself (H10) \\
+\end{longtable}
+
+Nav2's own settings are mostly those of the base branch. We tried other turning values and returned to the older ones, which were faster. Every
+change since 25 December has a tested undo patch in \code{docs/plans/}.
+
+%======================================================================
+\section{Tests and results}
+\label{sec:results}
+
+\subsection{How it is tested}
+
+\begin{itemize}
+\item \textbf{Automatic backend tests:} on 27 December, 753 passed and 1 failed. The failure is an old one: a file that the test needs is missing.
+\item \textbf{Simple simulation:} the real planner, checks, database and dispatcher, with stand-in robots that always succeed unless a fault is
+      added. It takes seconds and tests the LLM and the logic.
+\item \textbf{Gazebo:} full physics, real driving and real arm movement. It takes 4 to 17 minutes per mission.
+\end{itemize}
+
+The team wrote \textbf{40 hard missions} (H01 to H40), most of them in Arabic: swaps, quantities, order, conditions, exceptions, faults on the way, impossible requests
+and unclear requests. H41 and H42 were added later for the chat and for rerouting.
+
+\subsection{Planning results in the simple simulation}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}Y l l@{}}
+\toprule
+Test & Planner & Right \\
+\midrule
+36 missions, 16 December & Hand-written rules & 9 of 36 \\
+The same 36 missions, 16 December & Claude Sonnet 4.6 & 30 of 36 \\
+All 40 missions, 25 December, improved system & Claude Sonnet 4.6 & 36 of 40 \\
+\bottomrule
+\end{tabularx}
+\caption{One run of each mission. The rule planner passes through the same checks as the LLM.}
+\label{tab:sim}
+\end{table}
+
+The four that were wrong on 25 December:
+
+\begin{itemize}
+\item \textbf{H04} was fixed on 27 December. It then passed in the simple simulation and in Gazebo.
+\item \textbf{H38} (``take A-037 to the dock and leave it in its place'') contradicts itself. For the English sentence, the model asks the user, which the team accepts
+      as correct. The Arabic sentence is still planned as a normal delivery.
+\item \textbf{H29 and H30} still fail. The test expects the robot to keep the box and call a human, but the newer handover puts the box down. H29 also showed a real
+      fault (Section~\ref{sec:limits}).
+\end{itemize}
+
+\subsection{Results in Gazebo}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}l Y r@{}}
+\toprule
+No. & Mission (translated from Arabic, except H42) & Time \\
+\midrule
+H02 & Swap A-032 with D-006, A-037 with D-038, and A-042 with D-114 & 1032 s \\
+H24 & From racks D2-0, D2-1 and D5-1, take everything that can be picked to the dock, except D-038 & 821 s \\
+H08 & Empty rack A3-0 level 2 and take the boxes to the middle of zone B & 677 s \\
+H12 & Deliver to the dock in this order: A-037, D-006, A-042 & 645 s \\
+H04 & Swap A-021 with D-114, then take A-021 to the dock & 563 s \\
+H05 & Swap A-032 with A-043, and at the same time take D-006 to the dock & 438 s \\
+H42 & Two deliveries at once, with both ways blocked & 419 s \\
+H26 & Take A-037 to staging; if the way gets blocked, take it to zone C & 402 s \\
+H31 & Take A-037 to the dock; the first pick and the first drive fail & 322 s \\
+H28 & Take A-037 to the dock; the first robot breaks down & 238 s \\
+\bottomrule
+\end{tabularx}
+\caption{Ten of the passed missions. Obstacles in H26 and H42 were real objects; the failures in H28 and H31 were triggered by code.}
+\label{tab:gazebo}
+\end{table}
+
+Of the 40 missions, the team counts \textbf{20 as passed in Gazebo} between 24 and 27 December, with the current or a nearly current version. Another 16 were checked for planning only, mostly
+because the right result is a refusal. The other four: H11 failed, H29 was stopped before its end, H23 was not run because it is very long, and H30 was not run again with the current version.
+
+\subsection{How to read these numbers}
+
+\begin{itemize}
+\item \textbf{This is not an independent test.} The team wrote the missions, with AI help, and then fixed faults that they revealed.
+\item \textbf{Two of the 20 were accepted with a known fault.} In H03, the last box could not be put back on a shelf from the floor. In H22, the boxes were
+      delivered correctly, but a robot later pushed two of them.
+\item \textbf{Some missions passed only after a fix or a second try,} among them H01, H04, H08 and H24. Most have one successful run, so the results do not
+      measure reliability.
+\end{itemize}
+
+\subsection{Time and cost of the LLM}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}l r r r r@{}}
+\toprule
+Call & Calls & Median time & Longest & Median tokens, in / out \\
+\midrule
+Planning & 46 & 3.5 s & 13.4 s & 3670 / 282 \\
+Recovery & 12 & 7.6 s & 11.1 s & 3956 / 536 \\
+\bottomrule
+\end{tabular}
+\caption{All LLM calls in the run of the 40 missions on 25 December.}
+\end{table}
+
+A normal mission needs 1 to 4 calls, about 5 to 10 US cents at list prices. Compared with minutes of driving, a few seconds of planning is small.
+
+%======================================================================
+\section{Known limits}
+\label{sec:limits}
+
+\textbf{Understanding}
+\begin{itemize}
+\item Code can check that a plan is possible, not that it is what the user meant. A wrong but valid plan is not caught.
+\item A contradiction is not always noticed (H38 in Arabic).
+\end{itemize}
+
+\textbf{Execution}
+\begin{itemize}
+\item A box that lands on the floor beside the dock still counts as delivered, and the LLM is not told.
+\item A handover can offer a shelf spot that another box is already on its way to (H29).
+\item Two robots at neighbouring shelf spots can block each other (H11).
+\item Boxes on the floor at staging are too low for the lidar, so a robot can push them.
+\item A box lifted from the floor cannot be put back on a shelf (H03).
+\item Two robots that swap boxes can each wait for the other to leave its place. If neither has a nearer waiting spot, both drives fail after 120~seconds. It
+      depends on the timing: it was seen with saved recovery answers (H05, 28 December), not yet in a run with the real LLM.
+\item In its folded position, the arm model passes slightly through itself. Gazebo does not stop this.
+\end{itemize}
+
+\textbf{Deployment}
+\begin{itemize}
+\item \textbf{The worker started by Docker Compose uses the older, long plan format.} The website and all tests use the short format described here. To
+      deploy what was tested, the worker must be started with \code{planner_prompt="compact"}.
+\item \textbf{The orchestrator started by Docker Compose does not listen to \texttt{traffic\_state}.} The website and the tests do. Without it, time spent waiting for another
+      robot counts as ``no progress'', and the LLM does not see the traffic state.
+\item If the orchestrator restarts while a robot works, that robot's task stays \code{CLAIMED}. No code takes it up again.
+\item The API key has a default value in the code and must be changed for shared use.
+\item The camera picture is read by the LLM only during recovery. Boxes are located by the simulator, so real robots would need perception.
+\end{itemize}
+
+%======================================================================
+\appendix
+\addtocontents{toc}{\protect\setcounter{tocdepth}{1}}
+\section{How to run it}
+
+\begin{lstlisting}
+cd peter-merge
+cp backend/.env.example backend/.env     # then add your own AWS keys
+python3 web/server.py                    # open http://127.0.0.1:8080
+\end{lstlisting}
+
+It needs Docker with the project's images, and \code{rsync}. Only one Gazebo can run at a time. The backend's tests run with \code{bash tests/run_backend.sh}.
+
+\section{Main settings}
+
+Settings are environment variables, read by \code{backend/src/helpers/config.py}.
+
+\begin{longtable}{@{}P{5.6cm} P{3cm} P{6.6cm}@{}}
+\toprule
+Setting & Default & Meaning \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\code{LLM_PROVIDER} & \code{openai} & \code{bedrock} for Claude; the website sets it \\
+\code{BEDROCK_MODEL} & Sonnet 4.6 & The model on Bedrock \\
+\code{VALIDATOR_MAX_RETRIES} & 2 & Extra planning attempts \\
+\code{SUPERVISOR_MAX_RETRIES} & 2 & Retries of a failed step \\
+\code{ASK_UNCLEAR_MISSIONS} & on & Chat about unclear missions \\
+\code{PERSON_QUESTION_S} & 0 (off) & Let a stuck robot ask a person about another place \\
+\code{CAMERA_PICTURES} & on & Picture after a failed drive \\
+\code{NAV_NO_PROGRESS_M}, \code{NAV_NO_PROGRESS_S} & 1 m, 120 s & When a drive counts as stuck \\
+\code{NAV_NO_PATH_TRIES} & 6 & ``No path'' answers before a drive fails \\
+\code{NAV_WAIT_LIMIT_S} & 300 s & Longest total wait for other robots in one drive \\
+\code{NAV_KEEP_FREE_ROUTE} & off & Keep the reserved route while \code{is_path_valid} says it is free; on in Gazebo and on the website. Off: plan again when Nav2 finds another route \\
+\code{ROSBRIDGE_WS_URL} & port 9090 & Address of rosbridge \\
+\code{DISPATCH_SWEEP_INTERVAL_S} & 7 s & The dispatcher's regular check \\
+\code{ROBOT_CARGO} & off & Real picking and placing; on in Gazebo \\
+\code{FIXED_BOXES_UNPICKABLE} & off & Only the 50 movable boxes can be picked; on in Gazebo \\
+\code{SEGMENT_LOCK_TTL_S} & 5 s & Life of a route reservation \\
+\code{HEARTBEAT_TIMEOUT_S} & 3 s & Silence before \code{UNRESPONSIVE}; 15 s on the website \\
+\code{HEARTBEAT_QUARANTINE_S} & 10 s & Silence before \code{QUARANTINED}; 120 s on the website \\
+\end{longtable}
+
+\section{Where to find what}
+
+\begin{longtable}{@{}P{8.2cm} P{7.2cm}@{}}
+\toprule
+Path & Contents \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\code{backend/src/stores/agents/graph.py}, \code{routes.py} & The LangGraph workflow \\
+\code{backend/src/stores/agents/interpretation/} & The planner node \\
+\code{backend/src/stores/agents/compact/} & Short plan: schema, rules, expansion \\
+\code{backend/src/stores/agents/validator.py} & Checks of the full plan \\
+\code{backend/src/stores/agents/ask_unclear.py}, \code{mission_chat.py} & Questions and chat \\
+\code{backend/src/stores/agents/supervisory.py}, \code{triage_dag.py} & Choosing a recovery \\
+\code{backend/src/stores/agents/reroute.py}, \code{handover.py}, \code{clear_way.py} & Carrying out a decision \\
+\code{backend/src/stores/agents/replanning/}, \code{dag_recovery.py} & Planning again; checking a patch \\
+\code{backend/src/stores/agents/prompts/} & The prompts \\
+\code{backend/src/lifespan.py}, \code{fleet_services.py} & Start-up order \\
+\code{backend/src/stores/ros/} & Everything that talks to rosbridge \\
+\code{backend/src/tasks/dispatcher.py} & Giving tasks to robots \\
+\code{backend/src/tasks/route_drive.py}, \code{path_request.py}, \code{drive_watch.py} & One drive: path, reservation, progress \\
+\code{backend/src/tasks/parking/} & Waiting spots, occupied goals, brake \\
+\code{backend/src/tasks/heartbeat.py}, \code{quarantine.py} & Silent robots \\
+\code{backend/data/} & Fleet, box catalogue, map graph \\
+\code{Sim/ros_ws/src/warehouse_gripper/scripts/} & Arm program and its bridge \\
+\code{Sim/ros_ws/src/warehouse_navigation/} & Nav2 settings, traffic guard, heartbeat, rosbridge start, unstick \\
+\code{web/} & The website \\
+\code{docs/plans/} & Change logs, undo patches, the 40 missions with their results \\
+\end{longtable}
+
+\section{The prompts in full}
+\label{app:prompts}
+
+These are copied from the source code. Names in single braces are filled in by code.
+
+\subsection{Planner: system message}
+One line per robot, generated from the fleet file, follows this text.
+\begin{lstlisting}[style=prompt]
+You plan missions for a warehouse robot fleet. Answer with exactly one JSON object and nothing
+else: {"summary": string, "infeasible_reason": string or null, "question": string or null,
+"rejected": [{"item": "<box id>", "reason": string}, ...], "steps": [step, ...]}
+
+A step is one of:
+  {"id": "...", "do": "PICK", "box": "<box id>"}                      a robot takes the box from where it is
+  {"id": "...", "do": "PLACE", "box": "<box id>", "at": "<place id>"}  the robot holding it puts it down there
+  {"id": "...", "do": "INSPECT", "at": "<place id>"}                  a scout checks the place
+Any step may add "after": [step ids]; it starts only when those steps are done.
+
+Rules:
+- Every box you PICK must later be PLACEd. A box is picked again only after it has been placed.
+- The system drives the robots there and chooses which robot does each box. Never name a robot and never add
+  driving steps.
+- Each box fact gives robots_that_can_carry. A box whose list is empty cannot be moved: never PICK it. When the
+  mission lets you choose ("any", "one of", "either", "whichever"), choose exactly one box whose list is not
+  empty and plan only that box. When the mission asks for several boxes and some cannot be moved, plan the
+  others and list each one that cannot in "rejected" with the reason; otherwise "rejected" is [].
+- Steps of different boxes run at the same time on different robots. Add "after" only when the mission asks
+  for an order.
+- Two kinds of waiting for a check:
+  "the box may be picked up now, but carried there only after the check": the PICK has no "after"; put "after"
+  on the PLACE.
+  "do nothing before the check is done": put "after" on the PICK.
+- To check a box or the shelf spot of a box, INSPECT "at": "<that box id>".
+- To put a box on the spot where another box stands, use "at": "slot:<that box id>" and make that PLACE wait
+  for the PICK of that other box. To swap two boxes: PICK both, and PLACE each on "slot:<the other box id>",
+  each PLACE waiting for the PICK of the other box. A free spot listed under "Now" is used like a slot and needs
+  no PICK; put at most one box on it.
+- Use only ids from the places list or the box facts in the message. If the mission names something unknown,
+  or no box it asks for can be carried, give infeasible_reason and no steps.
+- If the mission does not say which box, how many boxes or which place it means, or tells you two things that cannot
+  both be done, do not choose yourself: give "question", one short question to the person in the mission's
+  language, and no steps. These are clear, so never ask about them: a number of boxes from a zone or a rack ("one
+  box from zone A": choose which), and a condition about a blocked place or a free spot (read it under "Now").
+  A clear mission that is impossible, or no work for this fleet, gets infeasible_reason, not a question. An
+  answer without steps always has one of the two.
+  The person's answer comes back under the mission as "They answered": read it as part of the mission, and ask
+  again only what is still not clear.
+
+Examples:
+Mission: Carry box A-004 to home and box D-038 to the centre of zone B at the same time.
+{"summary":"A-004 to home and D-038 to zone B in parallel","infeasible_reason":null,"rejected":[],"steps":[
+  {"id":"a004","do":"PICK","box":"box_a_004"},
+  {"id":"a004_put","do":"PLACE","box":"box_a_004","at":"home"},
+  {"id":"d038","do":"PICK","box":"box_d_038"},
+  {"id":"d038_put","do":"PLACE","box":"box_d_038","at":"zone_b"}]}
+
+Mission: Take box D-038 to the centre of zone B; it may be collected now, but a scout must check zone B before
+the loaded trip there.
+{"summary":"Check zone B, deliver D-038 there after the check","infeasible_reason":null,"rejected":[],
+"steps":[
+  {"id":"check","do":"INSPECT","at":"zone_b"},
+  {"id":"d038","do":"PICK","box":"box_d_038"},
+  {"id":"d038_put","do":"PLACE","box":"box_d_038","at":"zone_b","after":["check"]}]}
+\end{lstlisting}
+
+\subsection{Planner: user message}
+\begin{lstlisting}[style=prompt]
+Places (ids you may use):
+{location_index}
+
+{facts_title} (mass in kg; depth and width in m
+as the box sits on its shelf; shelf level; null where not on a shelf or not known):
+{box_facts}
+
+Now:
+{live}
+
+Mission: {text}
+\end{lstlisting}
+
+When the mission names no box and no rack, the title of the facts is:
+\begin{lstlisting}[style=prompt]
+The mission names no box and no rack. Below is every box in the warehouse that can be moved, with its zone; all
+other boxes are fixed in place. Take the ones the mission describes. If it gives a number and more boxes than
+that fit, choose among them. But plan no steps when
+- it asks for more boxes than there are: do not move fewer instead, say in infeasible_reason how many there are;
+- the number of boxes or the place they go to is not specified: do not choose it yourself, ask in "question".
+"All" or "every" is a number. Facts of these boxes
+\end{lstlisting}
+
+\subsection{Planner: added after a rejected plan}
+\begin{lstlisting}[style=prompt]
+Your previous answer was rejected. It was:
+{previous}
+
+Fix every one of these errors and answer with the complete corrected plan:
+{errors}
+\end{lstlisting}
+
+\subsection{Planner: added when planning again}
+\begin{lstlisting}[style=prompt]
+REPLAN: this mission started and a step failed. Plan ONLY the work still to do, as a new plan.
+Failed: {failure}
+Done, do not repeat: {done}
+Held by a robot now, PLACE it with no PICK: {held}
+In progress on another robot, leave out: {busy}
+Still to do: {todo}
+If the mission says what to do when this place cannot be reached, do that now instead of going there again.
+\end{lstlisting}
+
+\subsection{Chat about an unclear mission}
+\begin{lstlisting}[style=prompt]
+{who}You are chatting with a person on the web page of a warehouse. They type a mission, and a small team of
+robots carries it out: it moves boxes and looks at places. Their mission cannot be planned yet. A note on what is still
+open (only a hint: where it differs from the facts below, the facts are right):
+{open_point}
+
+Talk the way you do in any normal chat. Reply to what they actually said, warmly and briefly, in the language and
+dialect of their latest message: English gets English, Egyptian Arabic gets Egyptian Arabic (not Gulf). If they did not understand you or are unsure, explain it in other words,
+with a concrete example or two from the facts below; do not repeat a sentence you already used. If they ask something,
+answer it first. If they ask what you suggest or leave it to you, suggest one complete mission from the facts (which
+boxes, where to), so that a "yes" is enough. If they chat about something else, answer that in a line and come back to
+the mission. Ask only for what is still missing: "the dock" is always the shipping dock.
+
+What is true here:
+- No robot moves for this mission until it is clear. The system starts it by itself when it is, so do not say that
+  you have started, planned or sent anything, and do not ask for a final confirmation.
+- Only the boxes listed below can be moved; all other boxes are fixed in place. A box without a robot cannot be moved.
+- Do not invent boxes, places or robots. Use a box's label (A-037) and plain names for places ("the shipping dock",
+  "the staging area", "the centre of zone B"), never an id with underscores. The system chooses the robot.
+- If they clearly want to drop the mission, say goodbye to it in a sentence and write {end} alone on the last line.
+  Write {end} in no other case.
+
+Boxes (label, zone, shelf level, kg, robots that can carry it):
+{boxes}
+
+Places a box can go to (and the shelf spot of another box, when the two are swapped):
+{places}
+\end{lstlisting}
+
+\subsection{Supervisor: system message}
+The user message is the mission, the plan, all tasks, the fleet and the failure as one JSON object.
+\begin{lstlisting}[style=prompt]
+Recover a warehouse mission DAG after a task abort.
+Return exactly one JSON object with decision, reason, and patch (object or null); with REROUTE also "detour".
+The failure's values.recovery says whether the robot's unstick ran and whether it got the robot out.
+values.permanent true: the failed step can never pass as it is; never answer RETRY for it.
+Use RETRY for a transient failure with a viable goal and robot: the failed step runs again.
+Use REPLAN when the work still to do should be planned again from the live state: the planner does it.
+When contingency_rules is empty and the mission's text names another place or box for this failure, answer REPLAN:
+the planner knows the ids of the places.
+Use ESCALATE for an unsafe state, exhausted budget, or no feasible recovery.
+values.seen (a failed drive): where the robot is, its goal, and the robots near it or its goal (status,
+doing, holding, on_goal, traffic). An IDLE robot there in the way: answer CLEAR_WAY with "robot": its id; it goes
+to a wait spot, then the step runs again. A BUSY robot on the goal: answer WAIT with "seconds" (5 to 120).
+A failed pick (values.pick_status): every try drives to the shelf and lines up again, and the plan already checked
+that this robot's arm, shelf levels and payload fit the box. So a first NOT_REACHABLE or NOT_HELD is about where the
+robot stood this time, not about the robot: RETRY, or REPLAN when the mission's text offers another box.
+values.closed true: something stands on the goal and no robot is near it, so going there again will not help:
+REPLAN when the mission's text says what to do then, else ESCALATE.
+values.no_progress: the robot kept driving or planning but got no closer to its goal, so the
+same drive again rarely helps: a robot in the way near it: WAIT or CLEAR_WAY; else REROUTE when values.detours
+offers a way, else REPLAN when the text offers a way.
+values.detours (a failed drive): ways round the spot ahead of the robot, found by the code on the map; each avoids it
+and every blocked place. A thing (not a robot, not a person) blocks the way and the goal is free: answer REROUTE with
+"detour": a label of values.detours.ways; prefer the shortest whose robots_near is empty. The spot is then blocked
+for the whole fleet for 10 minutes. No ways (none_because): WAIT, REPLAN or ESCALATE.
+values.front (a failed drive): front_m, the nearest thing the robot's lidar sees within 20 degrees of straight
+ahead. With values.no_progress and front_m over 1 m: what blocks it is too low or too high for the lidar (a low
+box, a pallet, a hanging load), a thing that stays. The same when the reason says Nav2 found no path: REROUTE.
+Neither of the two: front_m over 1 m only says the floor ahead is free. Nav2 gave up by itself (often in a sharp turn),
+so do not assume a hidden thing: RETRY, not REROUTE. Nav2 looks 2 m ahead: with front_m over 2 m a pallet or box seen
+further on did not stop the robot either: RETRY.
+values.detours.spot.robot: that fleet robot stands where this one is stuck, it is what blocks (in the picture
+too): IDLE: CLEAR_WAY with "robot": it; BUSY: WAIT. Not ESCALATE for it.
+values.detours.tried: this drive already went round by that way and still failed: choose another way, else REPLAN or
+ESCALATE.
+values.handover (a failed drive of a robot holding a box): HANDOVER puts the box on values.handover.spot and one of
+values.handover.to picks it up there and delivers it; this robot goes back to other work. When this robot cannot
+finish the drive (no way round is left, or the way tried failed too) and no robot in the way is to be cleared or
+waited for, answer HANDOVER rather than ESCALATE or REPLAN.
+For RETRY, REPLAN, ESCALATE, CLEAR_WAY, WAIT, REROUTE and HANDOVER set patch to null.
+Use PATCH_DAG with a patch object for structural failures the current plan permits recovering.
+The patch has retire_robot_to_maintenance (boolean), cancel_step_keys (array of pending keys),
+and add_steps (array of new DAG steps). A step contains step_key, primitive_type, target_node,
+required_capability, affinity_group, depends_on (array of keys), and params.
+Keep completed and claimed work. The failed key is retired automatically, so cancel any
+pending steps depending on it that must be replaced. New keys must be unique to this mission.
+Keep existing capability, payload, shape and attachment requirements. Use only real nodes
+grounded in the mission and its contingency rules. For a blocked destination, replace
+delivery, unload and report steps using the authorized fallback. If a rule requires fallback
+inspection, make delivery depend on it, reusing a valid inspection already in the DAG.
+Keep an already-loaded cargo group with its current robot. For a robot fault before loading,
+replace the remaining cargo steps under a fresh affinity group and retire the unsafe robot.
+Every new load, unload or inspection must obey the dependencies and affinity constraints.
+\end{lstlisting}
+
+\subsection{Supervisor: added with a camera picture}
+\begin{lstlisting}[style=prompt]
+The picture is {robot}'s front camera, taken after this drive failed for good: the robot's own recovery did not help. Look at what stands in its way: a robot, a box or pallet, a person, a shelf, or nothing.
+Start "reason" with "Camera: <what you see>." Then decide with the same decisions and the same rules; the picture does not lift a rule. The fleet's robots look like carts or vehicles (a MiR is a flat grey cart that may bear a label): a robot values.seen names near this one is that robot, an IDLE one: CLEAR_WAY. Something that moves away by itself (a working robot, a person): WAIT. Something that stays (a box, a pallet, a fallen load): REROUTE when values.detours offers a way round it, else REPLAN when the mission's text offers another way, else ESCALATE. A person in the way: WAIT or ESCALATE, never CLEAR_WAY or REROUTE. Racks, boxes on racks and pallets beside free floor are not in the way. With values.front.front_m over 2, no values.no_progress and a path found, nothing you see ahead stopped the robot, a pallet further on neither: it is too far away, so count it as nothing in the way. Nothing in the way: RETRY, also when values.detours offers ways (a REROUTE would close free floor for the whole fleet), except with values.no_progress, values.closed or a reason that says no path was found: there an empty picture proves nothing (the robot may face away from what blocks it), so follow the rule for those values.
+\end{lstlisting}
+
+\end{document}

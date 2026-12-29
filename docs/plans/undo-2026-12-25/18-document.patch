@@ -1,0 +1,562 @@
+--- a/docs/cyberscape-system.tex
++++ b/docs/cyberscape-system.tex
+@@ -62,7 +62,7 @@
+ \title{\textbf{CyberScape}\\[4pt]\Large An LLM-planned fleet of warehouse robots\\[2pt]
+ \large System, LLM architecture, backend and modifications}
+ \author{NU CE27 Graduation Project}
+-\date{27 December 2026}
++\date{28 December 2026}
+ 
+ \begin{document}
+ \maketitle
+@@ -72,7 +72,7 @@
+ warehouse robots. A large language model (LLM), Claude Sonnet 4.6, plans the mission, talks with the user when the
+ request is unclear, and chooses a recovery when a robot fails. It never drives a robot, never assigns a robot in
+ the plan, and never writes to the database: ordinary code checks every answer before anything moves. This document explains the
+-whole system: the simulation, the backend, the LLM pipeline and its prompts, how failures are handled, the website, what we
++whole system: the simulation, the backend and how it works with ROS~2, the LLM pipeline and its prompts, how failures are handled, the website, what we
+ modified and why, the measured results, and what is still open. It describes the code of branch
+ \texttt{peter\_dd6b88b\_merge} at commit \texttt{287ccf7}.
+ \end{abstract}
+@@ -104,6 +104,8 @@
+ \label{tab:fleet}
+ \end{table}
+ 
++A second MiR, \code{mir2}, can be switched on with \code{FLEET_MIR2=1}. It is off by default and newer than the commit named above.
++
+ The warehouse has four zones, A to D, with 575 boxes on shelves. In the simulation 50 of them can be moved: 42 in zone
+ A, 2 in zone C and 6 in zone D. The rest are fixed scenery. The main destinations are the shipping dock (a conveyor), the staging area,
+ the centres of the zones, and the shelf spots of other boxes.
+@@ -189,9 +191,8 @@
+ 
+ \subsection{The link to the backend}
+ 
+-The backend talks to ROS through \textbf{rosbridge}, a WebSocket on port 9090. It reads positions, heartbeats, traffic
+-states, one lidar scan and one camera picture when needed. It sends route requests, drives, and pick or place requests. The
+-backend itself needs no ROS installation.
++The backend talks to ROS through \textbf{rosbridge}, a WebSocket on port 9090, and needs no ROS installation itself.
++Section~\ref{sec:ros} explains this link in detail.
+ 
+ %======================================================================
+ \section{The backend}
+@@ -297,6 +298,102 @@
+ route reservations and the list of blocked spots, which expire by themselves. Messages can be lost, so none of them is the
+ only record of anything: the worker checks the database every 10~seconds and the dispatcher every 7~seconds.
+ 
++\subsection{Starting up}
++
++The orchestrator starts its parts in a fixed order, because each one needs those before it:
++
++\begin{enumerate}
++\item the connection pool to PostgreSQL;
++\item the connection to Redis;
++\item the warehouse map, a graph of places and lanes (\code{topo_graph.json});
++\item the heartbeat monitor;
++\item the ROS connection, with one set of subscriptions for each robot in the database;
++\item the dispatcher.
++\end{enumerate}
++
++Gazebo may start before or after the backend: the ROS connection keeps trying once a second until it succeeds. PostgreSQL must be up first.
++Without it, the heartbeat monitor and the dispatcher are not started.
++
++\subsection{What runs all the time}
++
++The orchestrator is one Python process. It does many things at once with \code{asyncio}: whenever one job waits for an answer from
++a robot, the database or Redis, another job continues. Heavy calculations, such as turning a path into floor cells, run in a separate thread, so that
++they do not hold up incoming robot messages.
++
++\begin{table}[H]
++\centering\small
++\begin{tabularx}{\linewidth}{@{}P{3.6cm} P{4.2cm} Y@{}}
++\toprule
++Job & When it runs & What it does \\
++\midrule
++\multicolumn{3}{@{}l}{\textbf{Orchestrator}} \\
++ROS receiver & At every message & Sorts messages from the robots (Section~\ref{sec:ros}) \\
++Dispatcher, by message & New mission, idle robot, or freed route & Gives waiting tasks to idle robots \\
++Dispatcher, by clock & Every 7 s & The same, in case a message was lost \\
++Heartbeat monitor & Every 1 s & Finds robots that have gone silent \\
++One job per running task & While the task runs & Drives, picks, inspects, and watches the progress \\
++\midrule
++\multicolumn{3}{@{}l}{\textbf{Agent worker}} \\
++Worker, by message & New mission or failure & Runs the LangGraph workflow \\
++Worker, by clock & Every 10 s & Finds missions and failures whose message was lost \\
++\bottomrule
++\end{tabularx}
++\caption{The backend's permanent jobs.}
++\label{tab:loops}
++\end{table}
++
++\subsection{One mission through the backend}
++
++\begin{table}[H]
++\centering\small
++\begin{tabularx}{\linewidth}{@{}r P{2.6cm} Y P{4.3cm}@{}}
++\toprule
++ & Who & What happens & Message sent (Redis) \\
++\midrule
++1 & API & Stores the text as a mission, \code{SUBMITTED} & \code{mission:new} \\
++2 & Agent worker & Plans and checks. Stores the plan (\code{PARSED}), then its tasks (\code{PLANNED}) & \code{mission:new} \\
++3 & Dispatcher & An idle robot claims a task; the robot becomes \code{BUSY} & \\
++4 & Dispatcher & Runs the task through ROS & \\
++5 & Dispatcher & Frees the route, marks the task \code{COMPLETED} and the robot \code{IDLE} & \code{segment:released}, \code{robot:idle} \\
++6 & Dispatcher & Repeats 3 to 5; with the last task the mission becomes \code{COMPLETED} & \\
++\midrule
++ & Dispatcher & \textbf{If a task fails:} stores the failure with its evidence & \code{failure:nav2} \\
++ & Agent worker & Chooses a recovery and stores it. The task waits again, or new tasks are added & \code{robot:idle} or \code{mission:new} \\
++\bottomrule
++\end{tabularx}
++\caption{The normal path of a mission, and what a failure adds. All message names start with \texttt{cyberscape:}.}
++\label{tab:trace}
++\end{table}
++
++Two rules make this safe when something is lost. \textbf{The database is written first and the message is sent second}, so a message never announces
++something that is not stored. And \textbf{every failure has its own number}, which must still match when a decision is applied, so an old decision
++cannot change a newer situation.
++
++\subsection{The states of a task and of a robot}
++
++\begin{table}[H]
++\centering\small
++\begin{tabularx}{\linewidth}{@{}l l Y@{}}
++\toprule
++ & Status & Meaning \\
++\midrule
++Task & \code{PENDING} & Waiting for a robot, or for earlier steps \\
++ & \code{CLAIMED} & One robot is working on it \\
++ & \code{COMPLETED} & Done \\
++ & \code{FAILED} & Failed; a recovery decision is awaited, or it was given to a human \\
++ & \code{CANCELED} & Not needed any more \\
++\midrule
++Robot & \code{IDLE} & Free; may claim a task or drive to a waiting spot \\
++ & \code{BUSY} & Has a task, or a failure that is not decided yet \\
++ & \code{UNRESPONSIVE} & Heartbeat missing for a short time; returns to work by itself \\
++ & \code{QUARANTINED} & Heartbeat missing for longer; its task goes back to the queue and its place is closed \\
++ & \code{MAINTENANCE} & A failure was given to a human; a person returns it to work \\
++\bottomrule
++\end{tabularx}
++\caption{Task and robot statuses. A robot with an undecided failure stays \texttt{BUSY}, so it gets no new work while it may still hold a box.}
++\label{tab:states}
++\end{table}
++
+ \subsection{The API}
+ 
+ \begin{table}[H]
+@@ -321,6 +418,319 @@
+ \end{table}
+ 
+ %======================================================================
++\section{The backend and ROS 2}
++\label{sec:ros}
++
++The backend is not a ROS program, and yet it moves every robot. This chapter explains how: which topics, services and actions it uses, how they
++work together during a drive and a pick, and what happens when the connection breaks.
++
++\subsection{Three ways to talk in ROS}
++
++\begin{table}[H]
++\centering\small
++\begin{tabularx}{\linewidth}{@{}l Y Y@{}}
++\toprule
++Kind & How it works & Example here \\
++\midrule
++Topic & A stream of messages in one direction; anyone may listen & A robot's position \\
++Service & One question, one quick answer & ``Is this path still free?'' \\
++Action & A long job: a goal is sent, it can be canceled, and a result comes at the end & ``Drive along this path'' \\
++\bottomrule
++\end{tabularx}
++\caption{ROS communication in short.}
++\end{table}
++
++Every robot has its own copy of all of them under its own name: \code{/husky1/amcl_pose}, \code{/mir1/amcl_pose}, and so on. The backend
++reads the robot from the first part of the name. The same code therefore serves any number of robots.
++
++\subsection{rosbridge: the only door}
++
++rosbridge is a program on the ROS side that translates between ROS and JSON over a WebSocket. The backend opens three kinds of connection to it:
++
++\begin{table}[H]
++\centering\small
++\begin{tabularx}{\linewidth}{@{}P{3.1cm} P{3.4cm} Y@{}}
++\toprule
++Connection & Lifetime & Used for \\
++\midrule
++Main\newline \code{RosBridgeStore.py} & Always open & Positions, heartbeats, traffic states, Nav2 paths and drives, service calls \\
++Arm\newline \code{pick_store.py} & Opened at the first pick, then kept & Pick, place and unstick requests, and their results \\
++Sensors\newline \code{scan_store.py}, \code{camera_store.py} & One message, then closed & One lidar scan and one camera picture after a failed drive \\
++\bottomrule
++\end{tabularx}
++\caption{The backend's connections to ROS. They are separate so that a large camera picture (about 0.7~MB) never delays a position.}
++\end{table}
++
++A request is a small JSON message. This one asks \code{husky1}'s Nav2 to follow a path:
++
++\begin{lstlisting}
++{"op": "send_action_goal", "id": "cyberscape:husky1:5f0c...",
++ "action": "/husky1/follow_path", "action_type": "nav2_msgs/action/FollowPath",
++ "args": {"path": {...}, "controller_id": "FollowPath",
++          "goal_checker_id": "general_goal_checker"}}
++\end{lstlisting}
++
++The answer has the same \code{id} and a status number: 4 means succeeded, 5 canceled, 6 aborted (Nav2 gave up).
++
++\subsection{Everything the backend uses in ROS}
++
++\begin{longtable}{@{}P{5.3cm} P{3.7cm} P{6.4cm}@{}}
++\toprule
++Name (below the robot's name) & ROS side & What the backend does with it \\
++\midrule
++\endhead
++\bottomrule
++\endfoot
++\bottomrule
++\noalign{\vskip 2mm}
++\caption{Every topic, action and service that the backend uses.}
++\endlastfoot
++\multicolumn{3}{@{}l}{\textbf{Topics the backend listens to}} \\*
++\code{amcl_pose} & Localization, up to 5 times a second & Position and heading: for the map, waiting, progress and evidence \\
++\code{heartbeat} & Heartbeat program, once a second & Is the robot alive? Carries the simulation time \\
++\code{traffic_state} & Traffic guard, 10 times a second & \code{GO}, \code{STOP}, \code{YIELD}\,\ldots: is the robot waiting for another one? \\
++\code{/pick_result} (one for all robots) & Pick bridge & Started, and the result of a pick or place \\
++\code{scan} & Lidar & One message after a failed drive: the distance ahead \\
++\code{camera/image_raw} & Front camera & One picture after a failed drive \\
++\midrule
++\multicolumn{3}{@{}l}{\textbf{The only topic the backend sends on}} \\*
++\code{/pick_request} (one for all robots) & Pick bridge & Pick, place, or get unstuck \\
++\midrule
++\multicolumn{3}{@{}l}{\textbf{Actions (Nav2)}} \\*
++\code{compute_path_to_pose} & Planner server & Ask for a path; nothing moves \\
++\code{compute_path_through_poses} & Planner server & Ask for a path along a detour; nothing moves \\
++\code{follow_path} & Controller server & Drive exactly the reserved path \\
++\pagebreak
++\multicolumn{3}{@{}l}{\textbf{Services}} \\*
++\code{is_path_valid} & Planner server & Is the reserved path still free? \\
++\code{.../clear_entirely_global_costmap}, \code{.../clear_entirely_local_costmap} & Nav2 costmaps & Forget old obstacles before planning again \\
++\code{park} & Parking brake & Hold the robot when it stands; release it before a drive \\
++\code{follow_path/_action/cancel_goal} & Controller server & Emergency stop after a lost connection \\
++\end{longtable}
++
++\textbf{The backend never sends a wheel speed or an arm movement.} It says where to go and along which path. Nav2 and the arm program decide how. If
++the backend is slow for a second, robots still avoid each other and obstacles.
++
++\subsection{Three speeds of control}
++
++\begin{table}[H]
++\centering\small
++\begin{tabularx}{\linewidth}{@{}l l Y@{}}
++\toprule
++Layer & How fast & Decides \\
++\midrule
++LLM & Several seconds per answer & What to do: the plan, and the recovery after a failure \\
++Backend & About once a second & Who does it and along which route; whether a drive makes progress \\
++Robot (Nav2, traffic guard) & 10 times a second & How fast to drive now; whether to stop for something close \\
++\bottomrule
++\end{tabularx}
++\caption{Each layer works without waiting for the slower one above it.}
++\end{table}
++
++\subsection{From a topic message to a decision}
++
++One receiver job reads every message on the main connection and sorts it:
++
++\begin{itemize}
++\item \textbf{A topic message} updates the latest value in memory: \code{poses}, \code{heartbeats} or \code{traffic}, one entry per robot. Fast decisions
++      read these values directly.
++\item \textbf{An answer} to a path request, a drive or a service call is matched by its \code{id} and wakes up the job that waits for it. So several
++      robots can plan and drive at the same time over one connection.
++\end{itemize}
++
++Slower work, such as writing to the database, runs beside the receiver, so it never blocks the next message.
++
++\begin{figure}[H]
++\centering
++\begin{tikzpicture}
++\node[det,minimum width=31mm] (pose) at (0,0) {\texttt{amcl\_pose}};
++\node[det,minimum width=31mm] (hb) at (0,-2.1) {\texttt{heartbeat}};
++\node[det,minimum width=31mm] (tr) at (0,-4.2) {\texttt{traffic\_state}};
++\node[store,minimum width=33mm] (mem) at (6,0) {Positions in memory};
++\node[store,minimum width=33mm] (dbn) at (6,-2.1) {\texttt{robots} table};
++\node[store,minimum width=33mm] (trm) at (6,-4.2) {Traffic in memory};
++\node[det,minimum width=43mm] (use1) at (12.6,0) {Free the route behind,\\goal occupied? arrived?};
++\node[det,minimum width=43mm] (use2) at (12.6,-2.1) {API and website,\\heartbeat monitor};
++\node[det,minimum width=43mm] (use3) at (12.6,-4.2) {Progress check,\\evidence for the LLM};
++\draw[flow] (pose) -- (mem);
++\draw[flow] (pose.south east) -- (dbn.north west);
++\draw[flow] (hb) -- (dbn);
++\draw[flow] (tr) -- (trm);
++\draw[flow] (mem) -- (use1);
++\draw[flow] (mem.south east) to[out=-35,in=165] (use3.north west);
++\draw[flow] (dbn) -- (use2);
++\draw[flow] (trm) -- (use3);
++\end{tikzpicture}
++\caption{Where the three permanent topics go. Quick decisions use memory; everything that others must see goes to the database.}
++\label{fig:topics}
++\end{figure}
++
++\textbf{Heartbeats use simulation time.} When Gazebo runs at 60\,\% of real speed, heartbeats arrive late by the wall clock but on time by the simulation
++clock, so no robot is wrongly declared dead. If the simulation is paused, no time passes and nothing happens.
++
++\subsection{A drive, step by step}
++\label{sec:drive}
++
++\begin{figure}[H]
++\centering
++\begin{tikzpicture}[x=1cm,y=1cm]
++\node[det,minimum width=30mm] (h1) at (1.5,0) {\textbf{Dispatcher}};
++\node[store,minimum width=26mm] (h2) at (6.4,0) {\textbf{Redis}};
++\node[det,minimum width=30mm] (h3) at (12.6,0) {\textbf{Robot}\\through rosbridge};
++\draw[black!40,dashed] (1.5,-0.75) -- (1.5,-10.3);
++\draw[black!40,dashed] (6.4,-0.6) -- (6.4,-10.3);
++\draw[black!40,dashed] (12.6,-0.75) -- (12.6,-10.3);
++\draw[flow] (1.5,-1.4) -- node[lab,above,pos=0.72]{\texttt{compute\_path\_to\_pose}} (12.6,-1.4);
++\draw[flow] (12.6,-2.1) -- node[lab,above,pos=0.28]{path (nothing has moved yet)} (1.5,-2.1);
++\draw[flow] (1.5,-2.9) -- node[lab,above]{reserve all, or none} (6.4,-2.9);
++\draw[flow] (6.4,-3.6) -- node[lab,above]{granted} (1.5,-3.6);
++\draw[flow] (1.5,-4.4) -- node[lab,above,pos=0.72]{\texttt{park}: release the brake} (12.6,-4.4);
++\draw[flow] (1.5,-5.2) -- node[lab,above,pos=0.72]{\texttt{follow\_path} with that path} (12.6,-5.2);
++\draw[draw=llmline,fill=llmfill!45,rounded corners=3pt] (0.3,-5.6) rectangle (14.1,-8.2);
++\node[lab,anchor=north west] at (0.4,-5.65) {\textbf{while driving}};
++\draw[flow] (12.6,-6.4) -- node[lab,above,pos=0.28]{\texttt{amcl\_pose}, \texttt{traffic\_state}} (1.5,-6.4);
++\draw[flow] (1.5,-7.1) -- node[lab,above]{renew; free behind} (6.4,-7.1);
++\draw[flow] (1.5,-7.8) -- node[lab,above,pos=0.72]{is the path still free?} (12.6,-7.8);
++\draw[flow] (12.6,-8.8) -- node[lab,above,pos=0.28]{result: status 4, 5 or 6} (1.5,-8.8);
++\draw[flow] (1.5,-9.4) -- node[lab,above]{release the rest} (6.4,-9.4);
++\draw[flow] (1.5,-10.0) -- node[lab,above,pos=0.72]{\texttt{park}: brake on} (12.6,-10.0);
++\end{tikzpicture}
++\caption{One drive. The robot starts only after its whole route is reserved.}
++\label{fig:drive}
++\end{figure}
++
++\begin{enumerate}
++\item \textbf{Is the goal free?} If another robot stands within 1~m of it, the drive waits (Section~\ref{sec:goalwait}).
++\item \textbf{Ask for a path.} The robot's own Nav2 plans from where it stands now. A path that stops more than 0.25~m short of the goal counts as no path. After ``no path'',
++      the backend clears the robot's obstacle maps and asks again, up to 6 times in a row, with pauses of 1, 2, 4, 5 and 5~seconds.
++\item \textbf{Reserve the route} in Redis (Section~\ref{sec:reserve}). If a part is taken, nothing moves and the task goes back to the queue.
++\item \textbf{Release the brake and drive} exactly this path. Nav2 may slow down or swerve a little, but it may not choose another route on its own.
++\item \textbf{Watch.} While the robot drives, several small jobs run beside each other (Table~\ref{tab:watch}).
++\item \textbf{Finish.} The reservation is released and the brake is set. If Nav2 gave up within 0.5~m of the goal, the drive still counts as arrived.
++\end{enumerate}
++
++\begin{table}[H]
++\centering\small
++\begin{tabularx}{\linewidth}{@{}l l Y Y@{}}
++\toprule
++Every & Uses & Checks & If something is wrong \\
++\midrule
++0.2 s & \code{amcl_pose} & Has it reached the dock or waiting spot? & Ends the drive; the heading does not matter there \\
++1 s & Nav2 path, \code{is_path_valid} & Is the reserved path still free? & Stops, releases the route, plans again \\
++1 s & \code{amcl_pose}, \code{traffic_state} & Is it getting closer? & After 120~s without 1~m of progress: stops, and the drive has failed \\
++2 s & Redis & Is the reservation still ours? & Stops the robot \\
++2 s & \code{amcl_pose} & What is already behind the robot? & (Frees it for the others) \\
++\bottomrule
++\end{tabularx}
++\caption{The jobs that watch one drive. Time spent waiting for another robot does not count in the 120~s, but more than 300~s of waiting also ends the drive.}
++\label{tab:watch}
++\end{table}
++
++\textbf{A real example} (H05, 28 December). \code{husky1} reserved its route to A-032: 65 floor cells and lanes. \code{mir1}, which stood close by, wanted to
++reach A-043, but its route needed some of the same cells and was refused. About 7~seconds later, by simulation time, those cells were free again and
++\code{mir1} got its route of 313 cells and lanes. No LLM was involved.
++
++\subsection{A pick, step by step}
++
++The arm cannot be controlled well over a network connection, so the backend only orders the job. The \textbf{pick bridge}, a small ROS program, does the rest.
++
++\begin{lstlisting}
++backend -> /pick_request   {"id": "12f4...", "robot": "mir2", "box": "box_d_006", "mode": "pick"}
++bridge  -> /pick_result    {"id": "12f4...", ..., "status": "STARTED",  "error": ""}
++bridge  -> /pick_result    {"id": "12f4...", ..., "status": "CARRYING", "error": ""}
++\end{lstlisting}
++
++\begin{enumerate}
++\item The backend sends the request again every 3~seconds, at most 5 times, until it hears \code{STARTED}. The bridge ignores an \code{id} it already knows, so the
++      job never runs twice.
++\item For a shelf or the conveyor, the bridge first runs \code{go_to.py}, which drives the last metres to the exact place in front of it.
++\item It runs \code{pick.py}, which lines the robot up, moves the arm and switches the suction cups.
++\item It sets the parking brake and sends the result. The backend completes the task, or records a failure with the reason.
++\end{enumerate}
++
++\begin{table}[H]
++\centering\small
++\begin{tabularx}{\linewidth}{@{}l Y l@{}}
++\toprule
++Mode & Job & Good result \\
++\midrule
++\code{pick} & Take a box from a shelf, or from where it was put down & \code{CARRYING} \\
++\code{shelf} & Put the box on a certain shelf spot & \code{PLACED} \\
++\code{conveyor} & Put it on the conveyor at the dock & \code{PLACED_ON_CONVEYOR} \\
++\code{floor} & Put it on the floor behind the robot & \code{PLACED} \\
++\code{unstick} & Clear the obstacle maps and drive out of a tight spot & \code{RECOVERED} \\
++\bottomrule
++\end{tabularx}
++\caption{What the backend can order through \texttt{/pick\_request}. A robot does one job at a time; a second request is answered with \texttt{BUSY}.}
++\end{table}
++
++\subsection{Inside one robot: from path to wheels}
++
++These topics stay on the ROS side. They show why a robot is safe even when the backend is not looking.
++
++\begin{figure}[H]
++\centering
++\begin{tikzpicture}
++\node[det,minimum width=34mm] (ctrl) at (0,0) {\textbf{Nav2 controller}\\follows the path};
++\node[det,minimum width=34mm] (mon) at (6.4,0) {\textbf{Collision monitor}\\slows near things};
++\node[det,minimum width=34mm] (mux) at (12.8,0) {\textbf{twist\_mux}\\highest priority wins};
++\node[det,minimum width=34mm] (guard) at (6.4,-2.7) {\textbf{Traffic guard}\\watches other robots};
++\node[store,minimum width=34mm] (wheel) at (12.8,-2.7) {Wheels in Gazebo};
++\node[det,minimum width=34mm] (back) at (0,-2.7) {\textbf{Backend}};
++\draw[flow] (ctrl) -- node[lab,above]{\texttt{cmd\_vel\_raw}} (mon);
++\draw[flow] (mon) -- node[lab,above]{\texttt{cmd\_vel\_nav}} (mux);
++\draw[flow] (guard.north east) -- node[lab,above left,pos=0.55]{\texttt{traffic\_stop}} (mux.south west);
++\draw[flow] (mux) -- (wheel);
++\draw[flow] (back) -- node[lab,right]{\texttt{follow\_path}} (ctrl);
++\draw[flow] (guard) -- node[lab,below]{\texttt{traffic\_state}} (back);
++\end{tikzpicture}
++\caption{The speed commands of one robot. On the Jackal and the MiR, one more small program lifts turns that are too slow for their wheels.}
++\label{fig:vel}
++\end{figure}
++
++\begin{itemize}
++\item While \code{traffic_stop} is true, Nav2's commands do not reach the wheels. The backend cannot override this.
++\item The lidar is mounted high and sees little of another robot. The program \code{other_robots.py} therefore draws every other robot's outline into the scan
++      (\code{scan_costmap}), and Nav2 drives around the whole body.
++\item The arm programs of different robots talk to each other on \code{/rack_busy}, so two arms do not work close together at one rack.
++\end{itemize}
++
++\subsection{Stopping a robot, and losing the connection}
++
++\textbf{Cancel.} When a user stops a mission, the backend sends a cancel message and repeats it every second until Nav2 confirms that the robot stands. Only then is the route
++released and the robot free. The mission shows \code{CANCELING} until that moment.
++
++\textbf{Lost connection.} Everything that waits for an answer ends at once with an error. The backend reconnects, trying once a second, and subscribes to every topic again. No drive is
++given out in the meantime. If a robot was driving, its old goal number is useless on the new connection. The backend then uses the controller's own
++\code{cancel_goal} service, and reads \code{follow_path/_action/status} until the controller is idle. The route stays reserved during all of this.
++
++\textbf{Backend stopped.} Reservations are not renewed and expire after 5~seconds, so they never block the other robots for ever.
++
++\subsection{After a failed drive: ROS as a witness}
++
++The LLM cannot see the warehouse. Before it is asked, the backend collects evidence, mostly from ROS, in this order:
++
++\begin{table}[H]
++\centering\small
++\begin{tabularx}{\linewidth}{@{}r P{3.4cm} P{5.2cm} Y@{}}
++\toprule
++ & Evidence & From & Tells the LLM \\
++\midrule
++1 & \code{recovery} & \code{/pick_request}, mode \code{unstick} & Did the robot get free, and how far did it move? \\
++2 & \code{camera} & \code{camera/image_raw} & What stands in front of it \\
++3 & \code{seen} & Positions and traffic in memory, database & Which robots are near, busy or idle, and what they hold \\
++4 & \code{front} & \code{scan} & Distance to the nearest thing ahead \\
++5 & \code{detours} & Map search, then \code{compute_path_through_poses} & Ways round that Nav2 can really drive \\
++6 & \code{handover} & Map, database & Could another robot finish the job? \\
++\bottomrule
++\end{tabularx}
++\caption{The evidence, collected in this order. The picture is taken only when the robot's own recovery did not solve the problem.}
++\label{tab:evidence}
++\end{table}
++
++The failure is then stored in the task's row, and a message on \code{cyberscape:failure:nav2} wakes the agent worker (Section~\ref{sec:recovery}).
++
++%======================================================================
+ \section{The LLM architecture}
+ 
+ \subsection{The model and how it is called}
+@@ -517,16 +927,36 @@
+ work. If the better robot does not take the task within 15~seconds, another may.
+ 
+ \subsection{Reserving the route}
++\label{sec:reserve}
+ 
+ Two robots must not meet head-on in a narrow aisle. Before a drive:
+ 
+ \begin{enumerate}
+ \item The backend asks the robot's own Nav2 for a path.
+ \item It converts the path into 0.5~m floor cells with a 1~m margin, plus the map edges and junctions it touches.
+-\item One atomic Redis script reserves all of them, or none. If something is taken, the task waits.
+-\item Only then does the robot drive. The space behind it is freed as it moves, and the reservation expires by itself if the backend stops.
++\item One atomic Redis script reserves all of them, or none. If something is taken, the task goes back to the queue, and the robot may get another
++      task that is possible now.
++\item Only then does the robot drive. The space behind it is freed every 2~seconds as it moves.
+ \end{enumerate}
+ 
++``Atomic'' means that Redis runs the whole script as one step, so two robots can never both get the same cell, even if they ask at the same moment. A refused task is
++tried again after 1~second, or at once when another robot frees its route.
++
++A reservation lives for only 5~seconds and is renewed every 2~seconds. This is deliberate: if the backend stops, its reservations disappear by themselves. If a
++renewal is refused, the robot is stopped, because the space may now belong to another robot.
++
++\subsection{When another robot stands on the goal}
++\label{sec:goalwait}
++
++A robot counts as standing on a goal when it is within 1~m of it, and as gone when it is more than 1.5~m away. While the goal is occupied:
++
++\begin{itemize}
++\item an \textbf{idle} robot there is asked to leave at once, to a waiting spot;
++\item a robot that is \textbf{working} there may finish, and the other one keeps waiting;
++\item the waiting robot drives to a waiting spot near the goal, if that brings it at least 3~m nearer;
++\item after 120~seconds on a robot that is not working, the drive fails, and the LLM is asked with the evidence.
++\end{itemize}
++
+ \subsection{Picking, placing and waiting}
+ 
+ \begin{itemize}
+@@ -537,7 +967,10 @@
+       its place is closed until a human lifts it.
+ \end{itemize}
+ 
+-When no task is left, the mission is closed with its final status.
++\subsection{Finishing a task and a mission}
++
++After each task, the backend stores where the robot is, marks the task as completed and makes the robot idle. Its next task may be claimed within the same second, because
++the ``robot idle'' message wakes the dispatcher. When no task is left, the mission is closed with its final status.
+ 
+ %======================================================================
+ \section{Recovering from failures}
+@@ -855,6 +1288,8 @@
+ \item Two robots at neighbouring shelf spots can block each other (H11).
+ \item Boxes on the floor at staging are too low for the lidar, so a robot can push them.
+ \item A box lifted from the floor cannot be put back on a shelf (H03).
++\item Two robots that swap boxes can each wait for the other to leave its place. If neither has a nearer waiting spot, both drives fail after 120~seconds. It
++      depends on the timing: it was seen with saved recovery answers (H05, 28 December), not yet in a run with the real LLM.
+ \item In its folded position, the arm model passes slightly through itself. Gazebo does not stop this.
+ \end{itemize}
+ 
+@@ -862,6 +1297,9 @@
+ \begin{itemize}
+ \item \textbf{The worker started by Docker Compose uses the older, long plan format.} The website and all tests use the short format described here. To
+       deploy what was tested, the worker must be started with \code{planner_prompt="compact"}.
++\item \textbf{The orchestrator started by Docker Compose does not listen to \texttt{traffic\_state}.} The website and the tests do. Without it, time spent waiting for another
++      robot counts as ``no progress'', and the LLM does not see the traffic state.
++\item If the orchestrator restarts while a robot works, that robot's task stays \code{CLAIMED}. No code takes it up again.
+ \item The API key has a default value in the code and must be changed for shared use.
+ \item The camera picture is read by the LLM only during recovery. Boxes are located by the simulator, so real robots would need perception.
+ \end{itemize}
+@@ -899,6 +1337,10 @@
+ \code{CAMERA_PICTURES} & on & Picture after a failed drive \\
+ \code{NAV_NO_PROGRESS_M}, \code{NAV_NO_PROGRESS_S} & 1 m, 120 s & When a drive counts as stuck \\
+ \code{NAV_NO_PATH_TRIES} & 6 & ``No path'' answers before a drive fails \\
++\code{NAV_WAIT_LIMIT_S} & 300 s & Longest total wait for other robots in one drive \\
++\code{NAV_KEEP_FREE_ROUTE} & off & Keep the reserved route while \code{is_path_valid} says it is free; on in Gazebo and on the website. Off: plan again when Nav2 finds another route \\
++\code{ROSBRIDGE_WS_URL} & port 9090 & Address of rosbridge \\
++\code{DISPATCH_SWEEP_INTERVAL_S} & 7 s & The dispatcher's regular check \\
+ \code{ROBOT_CARGO} & off & Real picking and placing; on in Gazebo \\
+ \code{FIXED_BOXES_UNPICKABLE} & off & Only the 50 movable boxes can be picked; on in Gazebo \\
+ \code{SEGMENT_LOCK_TTL_S} & 5 s & Life of a route reservation \\
+@@ -924,10 +1366,15 @@
+ \code{backend/src/stores/agents/reroute.py}, \code{handover.py}, \code{clear_way.py} & Carrying out a decision \\
+ \code{backend/src/stores/agents/replanning/}, \code{dag_recovery.py} & Planning again; checking a patch \\
+ \code{backend/src/stores/agents/prompts/} & The prompts \\
++\code{backend/src/lifespan.py}, \code{fleet_services.py} & Start-up order \\
++\code{backend/src/stores/ros/} & Everything that talks to rosbridge \\
+ \code{backend/src/tasks/dispatcher.py} & Giving tasks to robots \\
++\code{backend/src/tasks/route_drive.py}, \code{path_request.py}, \code{drive_watch.py} & One drive: path, reservation, progress \\
++\code{backend/src/tasks/parking/} & Waiting spots, occupied goals, brake \\
++\code{backend/src/tasks/heartbeat.py}, \code{quarantine.py} & Silent robots \\
+ \code{backend/data/} & Fleet, box catalogue, map graph \\
+ \code{Sim/ros_ws/src/warehouse_gripper/scripts/} & Arm program and its bridge \\
+-\code{Sim/ros_ws/src/warehouse_navigation/} & Nav2 settings, traffic guard, unstick \\
++\code{Sim/ros_ws/src/warehouse_navigation/} & Nav2 settings, traffic guard, heartbeat, rosbridge start, unstick \\
+ \code{web/} & The website \\
+ \code{docs/plans/} & Change logs, undo patches, the 40 missions with their results \\
+ \end{longtable}

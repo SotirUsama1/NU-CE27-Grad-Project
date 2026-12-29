@@ -3,6 +3,7 @@
 # for the CyberScape backend and benchmarks. This is the exact setup the C1 acceptance run used.
 #
 #   Sim/gzScripts/runFleetBridge                     build Sim/ros_ws in the container, then launch the fleet
+#   FLEET_MIR2=1 Sim/gzScripts/runFleetBridge        the same with a fourth robot, mir2 (a second MiR with a UR10e)
 #   Sim/gzScripts/runFleetBridge gui:=true           any multi_robot.launch.py argument is passed through
 #
 # Then, from the project root (backend dependencies installed):
@@ -36,6 +37,9 @@ fi
 if command -v xhost &> /dev/null; then
     xhost +local:docker > /dev/null || true
 fi
+
+[ "${FLEET_MIR2:-0}" = 1 ] &&
+    set -- robots:=husky1,mir1,jackal1,mir2 arms:=husky1:ur10e,mir1:ur10e,jackal1:ur3e,mir2:ur10e "$@"
 
 tty_flags=(-i)
 [ -t 0 ] && tty_flags=(-it)

@@ -5769,6 +5769,13 @@
       "weight": 0.26
     },
     {
+      "from": "wait_mir2",
+      "key": "lock:edge:wait_mir2_cross_D_v5_n171",
+      "single_lane": true,
+      "to": "cross_D_v5_n171",
+      "weight": 1.829
+    },
+    {
       "from": "wait_jackal1",
       "key": "lock:edge:wait_jackal1_cross_A_h8_n42",
       "single_lane": true,
@@ -12798,6 +12805,15 @@
       "type": "wait",
       "x": -0.8,
       "y": 4.04,
+      "zone": "?"
+    },
+    "wait_mir2": {
+      "capacity": 1,
+      "label": "where mir2 waits",
+      "robot": "mir2",
+      "type": "wait",
+      "x": 6.0,
+      "y": 24.5,
       "zone": "?"
     },
     "zone_a": {
